@@ -237,19 +237,27 @@ export function SettingsModal({
               {t.settingsModal.clockFormatLabel}
             </span>
             <div
-              className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5"
               role="radiogroup"
               aria-label={t.settingsModal.clockFormatLabel}
+              className="relative grid grid-cols-2 gap-2 p-1 rounded-xl bg-[var(--bg-sidebar)] border border-[var(--border-subtle)]"
             >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-1 bottom-1 start-1 w-[calc((100%-1rem)/2)] rounded-lg bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] transition-transform duration-[180ms] ease-[var(--ease-out)] motion-reduce:transition-none ${
+                  clockFormat === '24h'
+                    ? 'translate-x-[calc(100%+0.5rem)] rtl:translate-x-[calc(-100%-0.5rem)]'
+                    : 'translate-x-0'
+                }`}
+              />
               <button
                 type="button"
                 role="radio"
                 aria-checked={clockFormat === '12h'}
                 onClick={() => setClockFormat('12h')}
-                className={`daab-focus-ring flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors motion-reduce:transition-none min-h-[44px] ${
+                className={`daab-focus-ring relative z-10 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium min-h-[44px] transition-colors duration-[var(--dur-fast)] motion-reduce:transition-none ${
                   clockFormat === '12h'
-                    ? 'bg-[var(--accent)]/10 border-[var(--accent)] text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-sidebar)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                    ? 'text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <span>{t.settingsModal.format12h}</span>
@@ -263,10 +271,10 @@ export function SettingsModal({
                 role="radio"
                 aria-checked={clockFormat === '24h'}
                 onClick={() => setClockFormat('24h')}
-                className={`daab-focus-ring flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors motion-reduce:transition-none min-h-[44px] ${
+                className={`daab-focus-ring relative z-10 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium min-h-[44px] transition-colors duration-[var(--dur-fast)] motion-reduce:transition-none ${
                   clockFormat === '24h'
-                    ? 'bg-[var(--accent)]/10 border-[var(--accent)] text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-sidebar)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                    ? 'text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <span>{t.settingsModal.format24h}</span>

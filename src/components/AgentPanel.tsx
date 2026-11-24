@@ -151,10 +151,17 @@ export function AgentPanel({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const dragStartYRef = useRef<number | null>(null);
+  const lastYRef = useRef<number>(0);
+  const lastTimeRef = useRef<number>(0);
+  const velocityRef = useRef<number>(0);
+  const closingTimerRef = useRef<number | null>(null);
   const wasOpenRef = useRef(false);
 
   const [draftCommand, setDraftCommand] = useState(command);
   const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [isSnapping, setIsSnapping] = useState(false);
+  const [mounted, setMounted] = useState(open);
+  const [isClosing, setIsClosing] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     changes.filter((change) => change.selected !== false).map((change) => change.id),
   );
@@ -170,15 +177,43 @@ export function AgentPanel({
   }, [changes]);
 
   const handleCloseWithFocusReturn = useCallback(() => {
-    onClose();
-  }, [onClose]);
+    if (isClosing) return;
+    setIsClosing(true);
+    closingTimerRef.current = window.setTimeout(() => {
+      setMounted(false);
+      setIsClosing(false);
+      onClose();
+    }, 200);
+  }, [isClosing, onClose]);
+
+  useEffect(() => {
+    if (open) {
+      if (closingTimerRef.current) window.clearTimeout(closingTimerRef.current);
+      setMounted(true);
+      setIsClosing(false);
+      setDragOffsetY(0);
+      setIsSnapping(false);
+    } else if (mounted && !isClosing) {
+      setIsClosing(true);
+      closingTimerRef.current = window.setTimeout(() => {
+        setMounted(false);
+        setIsClosing(false);
+      }, 200);
+    }
+  }, [open, mounted, isClosing]);
+
+  useEffect(() => {
+    return () => {
+      if (closingTimerRef.current) window.clearTimeout(closingTimerRef.current);
+    };
+  }, []);
 
   // Focus entry on open & focus restoration on close
   useEffect(() => {
-    if (!open) {
+    if (!mounted || isClosing) {
       setDragOffsetY(0);
       dragStartYRef.current = null;
-      if (wasOpenRef.current) {
+      if (wasOpenRef.current && !open) {
         wasOpenRef.current = false;
         onReturnFocus?.();
       }
@@ -199,7 +234,7 @@ export function AgentPanel({
         window.clearTimeout(focusTimer);
       };
     }
-  }, [open, state, onReturnFocus]);
+  }, [mounted, isClosing, open, state, onReturnFocus]);
 
   useEffect(() => {
     if (!open) return;
@@ -273,28 +308,44 @@ export function AgentPanel({
     }
   }, [open, state, changes.length, resolvedAppliedCount, t.agent.liveAnnouncements]);
 
-  if (!open) {
+  if (!mounted && !open) {
     return null;
   }
 
   const handlePointerDown = (clientY: number) => {
     if (typeof window !== 'undefined' && window.innerWidth >= 600) return;
+    if (isClosing) return;
     dragStartYRef.current = clientY;
+    lastYRef.current = clientY;
+    lastTimeRef.current = performance.now();
+    velocityRef.current = 0;
+    setIsSnapping(false);
   };
 
   const handlePointerMove = (clientY: number) => {
-    if (dragStartYRef.current === null) return;
+    if (dragStartYRef.current === null || isClosing) return;
     const delta = Math.max(0, clientY - dragStartYRef.current);
+    const now = performance.now();
+    const dt = now - lastTimeRef.current;
+    if (dt > 0) {
+      velocityRef.current = (clientY - lastYRef.current) / dt;
+      lastYRef.current = clientY;
+      lastTimeRef.current = now;
+    }
     setDragOffsetY(delta);
   };
 
   const handlePointerEnd = () => {
     if (dragStartYRef.current === null) return;
-    const shouldDismiss = dragOffsetY > 84;
+    const shouldDismiss = (dragOffsetY > 84 || velocityRef.current > 0.5);
     dragStartYRef.current = null;
-    setDragOffsetY(0);
     if (shouldDismiss) {
+      setDragOffsetY(0);
+      setIsSnapping(false);
       handleCloseWithFocusReturn();
+    } else {
+      setIsSnapping(true);
+      setDragOffsetY(0);
     }
   };
 
@@ -374,6 +425,13 @@ export function AgentPanel({
     ? 'h-[90dvh] max-h-[90dvh]'
     : 'h-[min(94dvh,max(55dvh,360px))] max-h-[94dvh]';
 
+  const panelStyle =
+    dragOffsetY > 0
+      ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' }
+      : isSnapping
+        ? { transform: 'translateY(0)', transition: 'transform 300ms var(--ease-spring)' }
+        : undefined;
+
   return (
     <div
       ref={panelRef}
@@ -382,12 +440,15 @@ export function AgentPanel({
       role="dialog"
       aria-modal={false}
       aria-labelledby={titleId}
-      style={
-        dragOffsetY > 0
-          ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' }
-          : undefined
-      }
-      className={`daab-sheet-panel fixed bottom-0 inset-x-0 z-40 w-full ${mobileDetentClass} rounded-t-2xl border-t border-[var(--border-subtle)] shadow-[0_-12px_32px_-8px_rgba(2,6,23,0.45)] min-[600px]:inset-auto min-[600px]:top-[4.3125rem] lg:top-0 min-[600px]:bottom-0 min-[600px]:end-0 min-[600px]:w-[400px] min-[600px]:max-w-full min-[600px]:h-auto min-[600px]:max-h-none min-[600px]:rounded-none min-[600px]:border-t-0 min-[600px]:border-s min-[600px]:shadow-2xl bg-[var(--bg-surface)] flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] min-[600px]:pb-0 transition-[height] duration-200 motion-reduce:transition-none focus:outline-none`}
+      style={panelStyle}
+      onTransitionEnd={(e) => {
+        if (e.target === panelRef.current && isSnapping) {
+          setIsSnapping(false);
+        }
+      }}
+      className={`${
+        isClosing ? 'daab-agent-side-out' : 'daab-agent-side-in'
+      } fixed bottom-0 inset-x-0 z-40 w-full ${mobileDetentClass} rounded-t-2xl border-t border-[var(--border-subtle)] shadow-[0_-12px_32px_-8px_rgba(2,6,23,0.45)] min-[600px]:inset-auto min-[600px]:top-[4.3125rem] lg:top-0 min-[600px]:bottom-0 min-[600px]:end-0 min-[600px]:w-[400px] min-[600px]:max-w-full min-[600px]:h-auto min-[600px]:max-h-none min-[600px]:rounded-none min-[600px]:border-t-0 min-[600px]:border-s min-[600px]:shadow-2xl bg-[var(--bg-surface)] flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] min-[600px]:pb-0 transition-[height] duration-200 motion-reduce:transition-none focus:outline-none`}
     >
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
@@ -540,10 +601,11 @@ export function AgentPanel({
                   {t.agent.planHeading}
                 </h3>
                 <ol className="space-y-2">
-                  {steps.map((step) => (
+                  {steps.map((step, index) => (
                     <li
                       key={step.id}
-                      className="flex items-start gap-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] px-3.5 py-3"
+                      style={{ animationDelay: `${index * 50}ms` }}
+                      className="daab-agent-step-in flex items-start gap-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] px-3.5 py-3"
                     >
                       <span className="mt-0.5 flex items-center justify-center w-5 h-5 shrink-0">
                         {renderStepIcon(step.status)}
@@ -720,12 +782,18 @@ export function AgentPanel({
           )}
 
           {state === 'done' && (
-            <div className="bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4">
+            <div className="daab-agent-done-in bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4">
               <div className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className="mt-1.5 w-3 h-3 rounded-full bg-emerald-500 shrink-0"
-                />
+                <div className="relative flex items-center justify-center shrink-0 mt-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="daab-agent-pulse absolute inset-0 w-3 h-3 rounded-full bg-emerald-500/50 pointer-events-none"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="w-3 h-3 rounded-full bg-emerald-500 shrink-0"
+                  />
+                </div>
                 <div className="space-y-1 min-w-0">
                   <p className="text-[0.75rem] font-medium text-[var(--text-muted)]">
                     {t.agent.doneHeading}
