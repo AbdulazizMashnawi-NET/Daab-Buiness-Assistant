@@ -21,7 +21,13 @@ function AppContent() {
     );
   }
 
-  return user || isGuest ? <TaskWorkspace /> : <SignInView />;
+  return user || isGuest ? (
+    <div className="daab-app-enter">
+      <TaskWorkspace />
+    </div>
+  ) : (
+    <SignInView />
+  );
 }
 
 export default function App() {
