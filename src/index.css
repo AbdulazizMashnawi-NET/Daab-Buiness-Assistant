@@ -1,0 +1,597 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Sans Arabic", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg-canvas: #f8fafc;
+  --bg-sidebar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #f1f5f9;
+  --bg-surface-hover: #e2e8f0;
+  --bg-input: #f8fafc;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --track-bg: #7d8ea6;
+  --accent: #f2a65a;
+  --accent-hover: #e59648;
+  --accent-text: #a1550b;
+  --accent-fg: #070d1b;
+  --focus-ring: #f2a65a;
+  --category-work: #0284c7;
+  --category-personal: #64748b;
+  --category-finance: #059669;
+  --category-health: #7c3aed;
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html.dark {
+  --bg-canvas: #070d1b;
+  --bg-sidebar: #0b1222;
+  --bg-surface: #0e172a;
+  --bg-surface-alt: #17233c;
+  --bg-surface-hover: #19243a;
+  --bg-input: #070d1b;
+  --border-subtle: #19243a;
+  --border-strong: #263554;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #90a1b9;
+  --track-bg: #556987;
+  --accent: #f2a65a;
+  --accent-hover: #e59648;
+  --accent-text: #f2a65a;
+  --accent-fg: #070d1b;
+  --focus-ring: #f2a65a;
+  --category-work: #38bdf8;
+  --category-personal: #94a3b8;
+  --category-finance: #34d399;
+  --category-health: #a78bfa;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    font-size: 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    scrollbar-color: var(--border-strong) var(--bg-canvas);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-muted);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  html[dir="rtl"] h1,
+  html[dir="rtl"] h2,
+  html[dir="rtl"] h3,
+  html[dir="rtl"] .tracking-tight {
+    letter-spacing: 0;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href] {
+    cursor: pointer;
+  }
+
+  button {
+    transition-property: transform, background-color, border-color, color, opacity;
+    transition-duration: 100ms, var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  button:not(:disabled):not(.daab-no-press):active {
+    transform: scale(0.97);
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  button:focus:not(:focus-visible),
+  a:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+@layer components {
+  .daab-focus-ring:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .daab-app-enter {
+    animation: daab-fade-in var(--dur-base) var(--ease-out) both;
+  }
+
+  .daab-scrim-in {
+    animation: daab-fade-in var(--dur-base) var(--ease-out) both;
+  }
+
+  .daab-scrim-out {
+    animation: daab-fade-out var(--dur-base) var(--ease-in) both;
+  }
+
+  .daab-sheet-panel {
+    animation: daab-modal-in var(--dur-base) var(--ease-out) both;
+  }
+
+  .daab-sheet-panel-out {
+    animation: daab-modal-out var(--dur-base) var(--ease-in) both;
+  }
+
+  @media (max-width: 599px) {
+    .daab-sheet-panel {
+      animation: daab-sheet-up var(--dur-slow) var(--ease-out) both;
+    }
+
+    .daab-sheet-panel-out {
+      animation: daab-sheet-down var(--dur-base) var(--ease-in) both;
+    }
+  }
+
+  .daab-drawer-in {
+    animation: daab-drawer-enter-ltr var(--dur-slow) var(--ease-out) both;
+  }
+
+  .daab-drawer-out {
+    animation: daab-drawer-exit-ltr var(--dur-base) var(--ease-in) both;
+  }
+
+  html[dir="rtl"] .daab-drawer-in {
+    animation: daab-drawer-enter-rtl var(--dur-slow) var(--ease-out) both;
+  }
+
+  html[dir="rtl"] .daab-drawer-out {
+    animation: daab-drawer-exit-rtl var(--dur-base) var(--ease-in) both;
+  }
+
+  .daab-agent-side-in {
+    animation: daab-agent-enter-ltr var(--dur-slow) var(--ease-out) both;
+  }
+
+  .daab-agent-side-out {
+    animation: daab-agent-exit-ltr var(--dur-base) var(--ease-in) both;
+  }
+
+  html[dir="rtl"] .daab-agent-side-in {
+    animation: daab-agent-enter-rtl var(--dur-slow) var(--ease-out) both;
+  }
+
+  html[dir="rtl"] .daab-agent-side-out {
+    animation: daab-agent-exit-rtl var(--dur-base) var(--ease-in) both;
+  }
+
+  @media (max-width: 599px) {
+    .daab-agent-side-in {
+      animation: daab-sheet-up var(--dur-slow) var(--ease-out) both;
+    }
+
+    .daab-agent-side-out {
+      animation: daab-sheet-down var(--dur-base) var(--ease-in) both;
+    }
+  }
+
+  .daab-view-enter-forward {
+    animation: daab-view-forward-ltr 150ms var(--ease-out) both;
+  }
+
+  .daab-view-enter-back {
+    animation: daab-view-back-ltr 150ms var(--ease-out) both;
+  }
+
+  html[dir="rtl"] .daab-view-enter-forward {
+    animation: daab-view-back-ltr 150ms var(--ease-out) both;
+  }
+
+  html[dir="rtl"] .daab-view-enter-back {
+    animation: daab-view-forward-ltr 150ms var(--ease-out) both;
+  }
+
+  .daab-task-enter {
+    animation: daab-task-slide-in var(--dur-base) var(--ease-out) both;
+  }
+
+  .daab-task-flash {
+    animation: daab-flash-fade 800ms var(--ease-out) both;
+  }
+
+  .daab-check-pop {
+    animation: daab-check-pop var(--dur-base) var(--ease-out) both;
+  }
+
+  .daab-check-stroke {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 0;
+    animation: daab-check-draw 180ms var(--ease-out) both;
+  }
+
+  .daab-snackbar-in {
+    animation: daab-task-slide-in var(--dur-base) var(--ease-out) both;
+  }
+
+  .daab-celebration-ring {
+    animation: daab-success-ring 750ms var(--ease-out) 1 both;
+  }
+
+  .daab-agent-step-in {
+    animation: daab-task-slide-in var(--dur-base) var(--ease-out) both;
+  }
+
+  .daab-agent-done-in {
+    animation: daab-task-slide-in 250ms var(--ease-out) both;
+  }
+
+  @keyframes daab-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes daab-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes daab-modal-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes daab-modal-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+
+  @keyframes daab-sheet-up {
+    from {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes daab-sheet-down {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes daab-drawer-enter-ltr {
+    from {
+      opacity: 0;
+      transform: translateX(-100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes daab-drawer-exit-ltr {
+    from {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(-100%);
+    }
+  }
+
+  @keyframes daab-drawer-enter-rtl {
+    from {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes daab-drawer-exit-rtl {
+    from {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes daab-agent-enter-ltr {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes daab-agent-exit-ltr {
+    from {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+
+  @keyframes daab-agent-enter-rtl {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes daab-agent-exit-rtl {
+    from {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+
+  @keyframes daab-view-forward-ltr {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes daab-view-back-ltr {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes daab-task-slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes daab-flash-fade {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes daab-check-pop {
+    0% {
+      transform: scale(0.9);
+    }
+    55% {
+      transform: scale(1.1);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes daab-check-draw {
+    from {
+      stroke-dashoffset: 24;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes daab-success-ring {
+    0% {
+      transform: scale(0.85);
+      opacity: 0.75;
+    }
+    100% {
+      transform: scale(1.65);
+      opacity: 0;
+    }
+  }
+
+  .mic-pulse-ring {
+    animation: mic-ring-pulse 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  @keyframes mic-ring-pulse {
+    0% {
+      transform: scale(0.95);
+      opacity: 0.75;
+    }
+    70% {
+      transform: scale(1.38);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1.38);
+      opacity: 0;
+    }
+  }
+
+  .voice-wave-bar {
+    transform-origin: center;
+    animation: voice-wave 1.05s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .voice-wave-bar:nth-child(2n) {
+    animation-duration: 0.85s;
+    animation-delay: -0.25s;
+  }
+
+  .voice-wave-bar:nth-child(3n) {
+    animation-duration: 1.15s;
+    animation-delay: -0.55s;
+  }
+
+  .voice-wave-bar:nth-child(5n) {
+    animation-duration: 0.95s;
+    animation-delay: -0.4s;
+  }
+
+  @keyframes voice-wave {
+    0%, 100% {
+      transform: scaleY(0.28);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --dur-fast: 100ms;
+      --dur-base: 100ms;
+      --dur-slow: 100ms;
+    }
+
+    button {
+      transition-property: background-color, border-color, color, opacity;
+      transition-duration: 100ms;
+    }
+
+    button:not(:disabled):not(.daab-no-press):active {
+      transform: none;
+    }
+
+    .daab-app-enter,
+    .daab-scrim-in,
+    .daab-sheet-panel,
+    .daab-drawer-in,
+    .daab-agent-side-in,
+    .daab-view-enter-forward,
+    .daab-view-enter-back,
+    .daab-task-enter,
+    .daab-snackbar-in,
+    .daab-agent-step-in,
+    .daab-agent-done-in {
+      animation: daab-fade-in 100ms linear both !important;
+      animation-delay: 0ms !important;
+    }
+
+    .daab-scrim-out,
+    .daab-sheet-panel-out,
+    .daab-drawer-out,
+    .daab-agent-side-out {
+      animation: daab-fade-out 100ms linear both !important;
+    }
+
+    .voice-wave-bar,
+    .mic-pulse-ring,
+    .daab-check-pop,
+    .daab-check-stroke,
+    .daab-celebration-ring,
+    .daab-task-flash {
+      animation: none !important;
+    }
+
+    .daab-celebration-ring {
+      opacity: 0 !important;
+    }
+  }
+}

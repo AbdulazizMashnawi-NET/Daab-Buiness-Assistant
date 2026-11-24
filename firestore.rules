@@ -1,0 +1,114 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidDueDate(val) {
+      return val == null
+        || (val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    function isValidDueTime(val) {
+      return val == null
+        || (val is string && val.size() == 5 && val.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'));
+    }
+
+    function isValidCategory(val) {
+      return val is string && val in ['work', 'finance', 'health', 'personal'];
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'completed',
+          'priority',
+          'dueDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'completed',
+          'priority',
+          'dueDate',
+          'dueTime',
+          'category',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.trim().size() >= 1
+        && data.title.size() <= 200
+        && data.completed is bool
+        && data.priority is string
+        && data.priority in ['low', 'medium', 'high']
+        && isValidDueDate(data.dueDate)
+        && (!('dueTime' in data) || isValidDueTime(data.dueTime))
+        && (!('category' in data) || isValidCategory(data.category))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /tasks/{taskId} {
+      allow get: if isSignedIn()
+        && isValidId(taskId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priority', 'dueDate', 'dueTime', 'category', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'completed', 'priority', 'dueDate', 'dueTime', 'category', 'updatedAt'])
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(taskId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

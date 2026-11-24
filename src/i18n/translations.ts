@@ -1,0 +1,1289 @@
+import type { CategoryFilter, PriorityFilter, TaskCategory, TaskPriority, TaskViewFilter } from '../types/task';
+
+export type AppLanguage = 'en' | 'ar';
+
+export interface PolicySectionCopy {
+  heading: string;
+  body: string;
+}
+
+export interface PrivacyCollectRow {
+  data: string;
+  why: string;
+  where: string;
+}
+
+export interface PrivacyPolicyBlock {
+  id: string;
+  heading: string;
+  paragraphs?: string[];
+  bullets?: string[];
+  hasCollectTable?: boolean;
+}
+
+export interface Translations {
+  loadingWorkspace: string;
+  brandName: string;
+  theme: {
+    light: string;
+    dark: string;
+    system: string;
+    switchToLight: string;
+    switchToDark: string;
+  };
+  language: {
+    toggleAria: string;
+    arCode: string;
+    enCode: string;
+    switchToArabic: string;
+    switchToEnglish: string;
+  };
+  header: {
+    openMenuAria: string;
+    accountSettingsAria: string;
+    signOut: string;
+    exitGuest: string;
+    guestBadge: string;
+    guestName: string;
+    accountFallback: string;
+    googleAccountLabel: string;
+    guestExitConfirmTitle: string;
+    guestExitConfirmBody: string;
+    guestExitConfirmAction: string;
+    cancel: string;
+    dictateTask: string;
+    summaryCounts: (active: number, completed: number) => string;
+  };
+  views: Record<TaskViewFilter, string>;
+  priorities: Record<TaskPriority, string>;
+  priorityFilters: Record<PriorityFilter, string>;
+  categories: Record<TaskCategory, string>;
+  categoryFilters: Record<CategoryFilter, string>;
+  sidebar: {
+    closeNavAria: string;
+    categoryHeading: string;
+    priorityHeading: string;
+    privacyAndAccount: string;
+    settings: string;
+  };
+  signIn: {
+    topTagline: string;
+    headline: string;
+    subtitle: string;
+    bullets: string[];
+    cardTitle: string;
+    cardSubtitle: string;
+    dismiss: string;
+    connectingGoogle: string;
+    continueGoogle: string;
+    tryGuest: string;
+    guestHelper: string;
+    consentPrefix: string;
+    termsOfUse: string;
+    consentAnd: string;
+    privacyPolicy: string;
+  };
+  composer: {
+    newTaskBtn: string;
+    closeComposerAria: string;
+    titleLabel: string;
+    placeholder: string;
+    voiceLabel: string;
+    stopLabel: string;
+    voiceInput: string;
+    stopVoiceInput: string;
+    voiceDisabledHint: string;
+    startVoiceAria: (langLabel: string) => string;
+    stopVoiceAria: string;
+    voiceUnavailableAria: string;
+    dictateTooltip: (langLabel: string) => string;
+    addTask: string;
+    addingTask: string;
+    dueDateAria: string;
+    dueTimeAria: string;
+    priorityAria: string;
+    categoryAria: string;
+    listeningSpeech: (langLabel: string) => string;
+    recordingFallback: (langLabel: string) => string;
+    listeningHintEn: string;
+    listeningHintAr: string;
+    doneAndParse: string;
+    transcribing: string;
+    parsing: string;
+    parsedCount: (count: number) => string;
+    discardAll: string;
+    parsedTitleAria: (index: number) => string;
+    removeDraftAria: (title: string) => string;
+    cycleCategoryTitle: string;
+    addBatchBtn: (count: number) => string;
+    emptyParseError: string;
+    parseFallbackError: string;
+  };
+  taskRow: {
+    editTitleAria: string;
+    editPriorityAria: string;
+    editCategoryAria: string;
+    editDueDateAria: string;
+    editDueTimeAria: string;
+    cancel: string;
+    saveChanges: string;
+    saving: string;
+    markActiveAria: (title: string) => string;
+    markCompletedAria: (title: string) => string;
+    editAria: (title: string) => string;
+    deleteAria: (title: string) => string;
+    overdueLabel: (date: string) => string;
+    completedLabel: string;
+  };
+  workspace: {
+    dismiss: string;
+    deletedPrefix: string;
+    completedPrefix: string;
+    undo: string;
+    restoring: string;
+    dismissUndoAria: string;
+    dismissCompletedUndoAria: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    clearSearchAria: string;
+    clearFilters: string;
+    loadingTasksAria: string;
+    noMatchingTitle: string;
+    noMatchingBody: string;
+    resetFilters: string;
+    createTask: string;
+    highPrioritySection: string;
+    laterTodaySection: string;
+    otherTasksSection: string;
+    progressSummary: (done: number, total: number) => string;
+    allDoneToday: string;
+    nextTaskHeading: string;
+    noNextTask: string;
+    syncedDevices: string;
+    guestNotice: string;
+    signInToSync: string;
+    clockHeading: string;
+    settingsAria: string;
+    calendarLabels: {
+      gregorian: string;
+      hijri: string;
+    };
+    emptyCopy: Record<TaskViewFilter, { title: string; body: string }>;
+  };
+  settingsModal: {
+    title: string;
+    closeAria: string;
+    calendarHeading: string;
+    calendarSubtitle: string;
+    gregorian: string;
+    hijri: string;
+    clockHeading: string;
+    clockSubtitle: string;
+    showClockLabel: string;
+    showSecondsLabel: string;
+    clockFormatLabel: string;
+    format12h: string;
+    format24h: string;
+    appearanceHeading: string;
+    appearanceDescription: string;
+    themeLabel: string;
+    languageLabel: string;
+    privacyAccountLink: string;
+    privacyAccountSubtitle: string;
+  };
+  privacyModal: {
+    policyTitle: string;
+    accountTitle: string;
+    closeAria: string;
+    viewPolicyBtn: string;
+    policyIntro: string;
+    policyMeta: string;
+    collectTableHeaders: [string, string, string];
+    collectTableRows: PrivacyCollectRow[];
+    policyBlocks: PrivacyPolicyBlock[];
+    aiConsentHeading: string;
+    aiConsentDescription: string;
+    aiConsentToggleAria: string;
+    aiConsentOnLabel: string;
+    aiConsentOffLabel: string;
+    dangerTitle: string;
+    dangerBody: (email: string) => string;
+    signedInUserFallback: string;
+    deleteBtn: string;
+    confirmDeleteBtn: string;
+    deletingBtn: string;
+    cancel: string;
+    guestNoteTitle: string;
+    guestNoteBody: string;
+    clearGuestDataBtn: string;
+    clearGuestConfirmTitle: string;
+    clearGuestConfirmBody: string;
+    clearGuestConfirmAction: string;
+    clearedGuestDataMsg: string;
+  };
+  aiConsentModal: {
+    title: string;
+    closeAria: string;
+    body: string;
+    details: string;
+    allowBtn: string;
+    notNowBtn: string;
+  };
+  termsModal: {
+    title: string;
+    closeAria: string;
+    intro: string;
+    sections: PolicySectionCopy[];
+  };
+  validation: {
+    titleRequired: string;
+    titleTooLong: (max: number) => string;
+    invalidPriority: string;
+    invalidCategory: string;
+    invalidDate: string;
+    invalidTime: string;
+  };
+  voiceErrors: {
+    permissionDenied: string;
+    noMicrophone: string;
+    noSpeech: string;
+    micInUse: string;
+    unsupported: string;
+    startFailed: string;
+    recorderStopped: string;
+    generic: string;
+  };
+  agent: {
+    name: string;
+    subtitle: string;
+    closeAria: string;
+    commandLabel: string;
+    commandPlaceholder: string;
+    micAria: string;
+    runBtn: string;
+    writeRequestHint: string;
+    examplesHeading: string;
+    examples: string[];
+    commandTitleLabel: string;
+    planHeading: string;
+    stepStatusLabels: {
+      pending: string;
+      running: string;
+      done: string;
+      needs_approval: string;
+      failed: string;
+    };
+    stopBtn: string;
+    reviewHeading: string;
+    changeGroups: {
+      add: string;
+      update: string;
+      complete: string;
+      delete: string;
+    };
+    deleteFlagLabel: string;
+    selectChangeAria: (title: string) => string;
+    applySelected: (count: number) => string;
+    cancelBtn: string;
+    doneHeading: string;
+    doneSummary: (count: number) => string;
+    undoBtn: string;
+    newRequestBtn: string;
+    errorHeading: string;
+    defaultError: string;
+    tryAgainBtn: string;
+    closeBtn: string;
+    devPreviewLabel: string;
+    stateNames: {
+      idle: string;
+      working: string;
+      review: string;
+      done: string;
+      error: string;
+    };
+    liveAnnouncements: {
+      idle: string;
+      working: string;
+      review: (count: number) => string;
+      done: (count: number) => string;
+      error: string;
+    };
+  };
+}
+
+export const TRANSLATIONS: Record<AppLanguage, Translations> = {
+  en: {
+    loadingWorkspace: 'Loading workspace...',
+    brandName: 'Daab',
+    theme: {
+      light: 'Light',
+      dark: 'Dark',
+      system: 'System',
+      switchToLight: 'Switch to Light mode',
+      switchToDark: 'Switch to Dark mode',
+    },
+    language: {
+      toggleAria: 'Switch interface language',
+      arCode: 'AR',
+      enCode: 'EN',
+      switchToArabic: 'Switch to Arabic (AR)',
+      switchToEnglish: 'Switch to English (EN)',
+    },
+    header: {
+      openMenuAria: 'Open navigation menu',
+      accountSettingsAria: 'Privacy & Account',
+      signOut: 'Sign out',
+      exitGuest: 'Exit guest mode',
+      guestBadge: 'Guest mode',
+      guestName: 'Guest mode',
+      accountFallback: 'Account',
+      googleAccountLabel: 'Google Account',
+      guestExitConfirmTitle: 'Exit guest mode?',
+      guestExitConfirmBody:
+        'Your local tasks are stored only on this device in guest mode. Leaving guest mode and clearing or resetting browser data will lose local tasks unless you sign in to sync.',
+      guestExitConfirmAction: 'Exit guest mode',
+      cancel: 'Cancel',
+      dictateTask: 'Dictate a task',
+      summaryCounts: (active, completed) => `${active} active · ${completed} completed`,
+    },
+    views: {
+      today: 'Today',
+      upcoming: 'Upcoming',
+      all: 'All',
+      completed: 'Completed',
+    },
+    priorities: {
+      high: 'High priority',
+      medium: 'Medium priority',
+      low: 'Low priority',
+    },
+    priorityFilters: {
+      all: 'All Priorities',
+      high: 'High Priority',
+      medium: 'Medium Priority',
+      low: 'Low Priority',
+    },
+    categories: {
+      work: 'Work',
+      finance: 'Finance',
+      health: 'Health',
+      personal: 'Personal',
+    },
+    categoryFilters: {
+      all: 'All Categories',
+      work: 'Work',
+      finance: 'Finance',
+      health: 'Health',
+      personal: 'Personal',
+    },
+    sidebar: {
+      closeNavAria: 'Close navigation',
+      categoryHeading: 'Categories',
+      priorityHeading: 'Priority Filter',
+      privacyAndAccount: 'Privacy & Account',
+      settings: 'Settings',
+    },
+    signIn: {
+      topTagline: 'Daab · Your daily tasks',
+      headline: 'Your daily tasks, clear, organized, and private.',
+      subtitle:
+        'Capture tasks by voice or typing, move effortlessly between Today and Upcoming, and keep changes synced across all your devices.',
+      bullets: [
+        'Bilingual Arabic & English voice dictation',
+        'Priorities, categories, and due dates',
+        'Private records tied strictly to your account',
+      ],
+      cardTitle: 'Sign in',
+      cardSubtitle:
+        'Choose your account to access your tasks across devices.',
+      dismiss: 'Dismiss',
+      connectingGoogle: 'Connecting to Google...',
+      continueGoogle: 'Continue with Google',
+      tryGuest: 'Try as guest',
+      guestHelper: 'Your tasks stay on this device only.',
+      consentPrefix: 'By continuing you agree to the',
+      termsOfUse: 'Terms of Use',
+      consentAnd: 'and',
+      privacyPolicy: 'Privacy Policy',
+    },
+    composer: {
+      newTaskBtn: 'New task',
+      closeComposerAria: 'Close task composer',
+      titleLabel: 'New task title',
+      placeholder: 'Add a task, dictate by voice, or paste notes...',
+      voiceLabel: 'Voice',
+      stopLabel: 'Stop',
+      voiceInput: 'Voice input',
+      stopVoiceInput: 'Stop voice input',
+      voiceDisabledHint: 'Voice input and smart parsing are off. Enable them in Privacy & Account.',
+      startVoiceAria: (langLabel) => `Start ${langLabel} voice input`,
+      stopVoiceAria: 'Stop voice recording and parse tasks',
+      voiceUnavailableAria: 'Voice input unavailable in this browser',
+      dictateTooltip: (langLabel) => `Voice input (${langLabel})`,
+      addTask: 'Add task',
+      addingTask: 'Adding...',
+      dueDateAria: 'Due date',
+      dueTimeAria: 'Due time',
+      priorityAria: 'Priority',
+      categoryAria: 'Category',
+      listeningSpeech: (langLabel) => `Listening (${langLabel})`,
+      recordingFallback: (langLabel) => `Recording (${langLabel}) — tap Done & Parse when finished`,
+      listeningHintEn:
+        'Speak naturally... e.g. "Tomorrow at 10 AM send report to Fahad and pay electricity bill"',
+      listeningHintAr:
+        'تحدث الآن... مثلاً: بكره الصباح لازم أرسل التقرير لفهد وأدفع فاتورة الكهرباء',
+      doneAndParse: 'Done & Parse',
+      transcribing: 'Transcribing voice recording...',
+      parsing: 'Extracting task titles, priorities, due dates, times, and categories...',
+      parsedCount: (count) => `Parsed ${count} ${count === 1 ? 'task' : 'tasks'}`,
+      discardAll: 'Discard all',
+      parsedTitleAria: (index) => `Parsed task ${index} title`,
+      removeDraftAria: (title) => `Remove parsed task ${title}`,
+      cycleCategoryTitle: 'Click to cycle category',
+      addBatchBtn: (count) => `Add ${count} ${count === 1 ? 'task' : 'tasks'}`,
+      emptyParseError: 'Speak or paste some text to parse into tasks.',
+      parseFallbackError: 'Could not parse tasks.',
+    },
+    taskRow: {
+      editTitleAria: 'Edit task title',
+      editPriorityAria: 'Edit task priority',
+      editCategoryAria: 'Edit task category',
+      editDueDateAria: 'Edit due date',
+      editDueTimeAria: 'Edit due time',
+      cancel: 'Cancel',
+      saveChanges: 'Save changes',
+      saving: 'Saving...',
+      markActiveAria: (title) => `Mark "${title}" as active`,
+      markCompletedAria: (title) => `Mark "${title}" as completed`,
+      editAria: (title) => `Edit "${title}"`,
+      deleteAria: (title) => `Delete "${title}"`,
+      overdueLabel: (date) => `Overdue (${date})`,
+      completedLabel: 'Completed',
+    },
+    workspace: {
+      dismiss: 'Dismiss',
+      deletedPrefix: 'Deleted',
+      completedPrefix: 'Completed',
+      undo: 'Undo',
+      restoring: 'Restoring...',
+      dismissUndoAria: 'Dismiss delete notification',
+      dismissCompletedUndoAria: 'Dismiss completion notification',
+      searchPlaceholder: 'Search tasks',
+      searchAria: 'Search tasks',
+      clearSearchAria: 'Clear search',
+      clearFilters: 'Clear filters',
+      loadingTasksAria: 'Loading tasks',
+      noMatchingTitle: 'No matching tasks found',
+      noMatchingBody: 'Try adjusting your search query or filters.',
+      resetFilters: 'Reset filters',
+      createTask: 'New task',
+      highPrioritySection: 'High Priority',
+      laterTodaySection: 'Later Today',
+      otherTasksSection: 'Other Tasks',
+      progressSummary: (done, total) => `${done} of ${total} completed`,
+      allDoneToday: 'All done for today',
+      nextTaskHeading: 'Next Task',
+      noNextTask: 'All caught up',
+      syncedDevices: 'Synced across all your devices',
+      guestNotice: 'Guest mode: tasks are saved only on this device.',
+      signInToSync: 'Sign in to sync',
+      clockHeading: 'Current Time',
+      settingsAria: 'Open settings',
+      calendarLabels: {
+        gregorian: 'Gregorian',
+        hijri: 'Hijri',
+      },
+      emptyCopy: {
+        all: {
+          title: 'Your task list is empty',
+          body: 'Add your first task or use voice input to get organized.',
+        },
+        today: {
+          title: 'Nothing scheduled for today',
+          body: 'Tasks due today or overdue will appear here automatically.',
+        },
+        upcoming: {
+          title: 'No upcoming scheduled tasks',
+          body: 'Assign a future due date to any task to plan ahead.',
+        },
+        completed: {
+          title: 'No completed tasks yet',
+          body: 'Complete an active task to see it listed here.',
+        },
+      },
+    },
+    settingsModal: {
+      title: 'Settings',
+      closeAria: 'Close settings',
+      calendarHeading: 'Calendar type',
+      calendarSubtitle: 'Choose how dates appear on the home page and in tasks.',
+      gregorian: 'Gregorian',
+      hijri: 'Hijri',
+      clockHeading: 'Clock',
+      clockSubtitle: 'Customize the live clock on the home page.',
+      showClockLabel: 'Show clock on the home page',
+      showSecondsLabel: 'Show seconds',
+      clockFormatLabel: 'Time format',
+      format12h: '12-hour',
+      format24h: '24-hour',
+      appearanceHeading: 'Appearance and language',
+      appearanceDescription: 'Choose appearance mode and display language.',
+      themeLabel: 'Appearance',
+      languageLabel: 'Language',
+      privacyAccountLink: 'Privacy & Account',
+      privacyAccountSubtitle: 'Privacy policy, delete account',
+    },
+    privacyModal: {
+      policyTitle: 'Privacy Policy',
+      accountTitle: 'Privacy & Account',
+      closeAria: 'Close dialog',
+      viewPolicyBtn: 'Privacy Policy',
+      policyIntro:
+        'Daab collects only what it needs to show your tasks, and you can delete all of it from inside the app.',
+      policyMeta:
+        'Last updated: November 24, 2026. Operated by <DEVELOPER NAME>. Contact: <PRIVACY EMAIL>.',
+      collectTableHeaders: ['Data', 'Why', 'Where it lives'],
+      collectTableRows: [
+        {
+          data: 'Google account ID, email address, display name and profile photo (when you sign in with Google)',
+          why: 'Only to authenticate your session',
+          where: 'Google sign-in; your ID is the key your tasks are stored under',
+        },
+        {
+          data: 'Tasks: titles, priorities, due dates, categories and completion status',
+          why: 'To show your lists on every device you sign in on',
+          where: 'Cloud Firestore, under your own identifier',
+        },
+        {
+          data: 'Display preferences: language, theme, calendar and clock format',
+          why: 'To remember your settings',
+          where: 'Your device only (browser storage)',
+        },
+        {
+          data: 'Voice dictation audio (only if you use it)',
+          why: 'To turn speech into text',
+          where: 'See "Voice dictation" below',
+        },
+        {
+          data: 'Text or audio you dictate or enter for smart task parsing',
+          why: 'To turn it into tasks',
+          where: "Sent to Google's Gemini API; not stored by Daab after processing",
+        },
+        {
+          data: 'Guest tasks (guest mode only)',
+          why: 'To let you try Daab without an account',
+          where: 'Your browser only; never sent to us',
+        },
+      ],
+      policyBlocks: [
+        {
+          id: 'collects',
+          heading: 'What Daab collects',
+          hasCollectTable: true,
+        },
+        {
+          id: 'does-not-do',
+          heading: 'What Daab does not do',
+          paragraphs: [
+            'Daab does not sell your data, does not share it with other users, and does not run advertising or tracking tools. Daab does not use analytics or crash-reporting tools.',
+          ],
+        },
+        {
+          id: 'who-handles',
+          heading: 'Who else handles your data',
+          paragraphs: [
+            "Google provides sign-in and Cloud Firestore storage for Daab. Google processes your data only on our behalf, to run the app, under data-processing terms that give it protection equal to this policy. Your data is stored in Google's data centers, which may be outside your country.",
+            "When you use voice dictation or smart task parsing, the audio or text you enter is sent to Google's Gemini API to turn it into tasks.",
+          ],
+        },
+        {
+          id: 'protect',
+          heading: 'How we protect it',
+          paragraphs: [
+            'Cloud Firestore security rules allow every read, query, edit and deletion only for the verified owner of the data.',
+          ],
+        },
+        {
+          id: 'retention',
+          heading: 'How long we keep it',
+          paragraphs: [
+            'Your tasks stay saved until you delete them or delete your account. When you delete your account, we permanently remove your tasks and your sign-in record.',
+          ],
+        },
+        {
+          id: 'choices',
+          heading: 'Your choices',
+          bullets: [
+            'Delete any task, or all tasks, at any time.',
+            'Delete your account in Settings → Privacy & Account → Delete my account and data. It needs no email or call.',
+            'Withdraw consent by turning off voice & smart task parsing in Privacy & Account, signing out and removing Daab from the third-party connections in your Google Account, or turning off microphone access in your browser or device settings.',
+            'Ask for a copy of your data or a correction by emailing <PRIVACY EMAIL>.',
+          ],
+        },
+        {
+          id: 'guest',
+          heading: 'Guest mode',
+          paragraphs: [
+            'In guest mode, your tasks are saved only in this browser on this device. They are never sent to us or to Cloud Firestore, and they are lost if you clear site data or select "Clear local guest tasks".',
+          ],
+        },
+        {
+          id: 'voice',
+          heading: 'Voice dictation',
+          paragraphs: [
+            "Voice dictation is optional and asks for microphone permission. Depending on your browser, speech is converted to text by your browser's built-in speech recognition, or Daab sends a short audio recording to our server, which forwards it to Google's Gemini API to transcribe it. The audio is not kept after transcription. You can use Daab without voice by typing your tasks.",
+          ],
+        },
+        {
+          id: 'children',
+          heading: 'Children',
+          paragraphs: [
+            'Daab is not directed to children under 13, and we do not knowingly collect their data.',
+          ],
+        },
+        {
+          id: 'changes',
+          heading: 'Changes to this policy',
+          paragraphs: [
+            'When we change this policy, we update the date at the top and tell you in the app if the change is material.',
+          ],
+        },
+        {
+          id: 'contact',
+          heading: 'Contact',
+          paragraphs: ['<PRIVACY EMAIL>'],
+        },
+      ],
+      aiConsentHeading: 'Voice & smart task parsing (Gemini AI)',
+      aiConsentDescription:
+        "Allow Daab to send dictated audio or pasted/dictated text to Google's Gemini API to turn it into tasks. Turn off at any time to keep tasks saved as typed.",
+      aiConsentToggleAria: 'Toggle voice and smart task parsing with Gemini AI',
+      aiConsentOnLabel: 'Allowed',
+      aiConsentOffLabel: 'Off (tasks saved as typed)',
+      dangerTitle: 'Permanent account deletion',
+      dangerBody: (email) =>
+        `This permanently deletes your account (${email}) and all personal tasks stored in Firestore. This action cannot be undone.`,
+      signedInUserFallback: 'signed-in user',
+      deleteBtn: 'Delete my account and data',
+      confirmDeleteBtn: 'Confirm permanent deletion',
+      deletingBtn: 'Deleting account...',
+      cancel: 'Cancel',
+      guestNoteTitle: 'Guest mode is on',
+      guestNoteBody:
+        "You're using Daab in guest mode. Tasks are saved only in this browser and are not synced to Cloud Firestore.",
+      clearGuestDataBtn: 'Clear local guest tasks',
+      clearGuestConfirmTitle: 'Clear local guest tasks?',
+      clearGuestConfirmBody:
+        'This permanently deletes all tasks saved on this device in guest mode. This action cannot be undone.',
+      clearGuestConfirmAction: 'Clear tasks',
+      clearedGuestDataMsg: 'Local guest tasks cleared.',
+    },
+    aiConsentModal: {
+      title: 'Voice & smart task parsing',
+      closeAria: 'Close consent dialog',
+      body: "When you use voice dictation or smart task parsing, Daab sends your audio recording (when browser speech recognition isn't used) or text to our server and Google's Gemini API to transcribe speech and extract tasks.",
+      details:
+        'Daab does not store the audio or parsing payload after processing. If you choose Not now, voice input and smart parsing stay off and tasks are saved as typed. You can change this anytime in Privacy & Account.',
+      allowBtn: 'Allow',
+      notNowBtn: 'Not now',
+    },
+    termsModal: {
+      title: 'Terms of Use',
+      closeAria: 'Close Terms of Use',
+      intro: 'By using Daab, you agree to these terms governing access to your personal task workspace.',
+      sections: [
+        {
+          heading: 'Use of the service',
+          body: 'Daab provides personal task planning, scheduling, and voice-to-task extraction. You are responsible for maintaining the security of your device and sign-in credentials.',
+        },
+        {
+          heading: 'Your content',
+          body: 'You retain full ownership of all tasks, notes, and reminders you create in Daab. You must not use the service to store or transmit unlawful content.',
+        },
+        {
+          heading: 'Guest mode & cloud sync',
+          body: 'Guest mode saves tasks only on your current device and browser; clearing browser storage or exiting may result in data loss. Signed-in accounts sync tasks to Cloud Firestore.',
+        },
+        {
+          heading: 'Availability & termination',
+          body: 'You may stop using Daab or delete your account and associated cloud data at any time through Privacy & Account.',
+        },
+      ],
+    },
+    validation: {
+      titleRequired: 'Please enter a task title.',
+      titleTooLong: (max) => `Task title must be ${max} characters or fewer.`,
+      invalidPriority: 'Please select a valid priority level.',
+      invalidCategory: 'Please select a valid category.',
+      invalidDate: 'Due date must use YYYY-MM-DD format.',
+      invalidTime: 'Due time must use HH:MM 24-hour format.',
+    },
+    voiceErrors: {
+      permissionDenied:
+        'Microphone permission was denied. Allow microphone access in your browser settings to dictate tasks.',
+      noMicrophone: 'No microphone was detected. Connect a microphone and try again.',
+      noSpeech: 'No speech was detected. Try speaking closer to your microphone.',
+      micInUse: 'Your microphone is currently in use by another app. Close it and try again.',
+      unsupported: 'Voice input is not supported in this browser. Try Chrome, Edge, or Safari.',
+      startFailed: 'Could not start microphone dictation. Please try again.',
+      recorderStopped: 'Audio recording stopped unexpectedly. Please try again.',
+      generic: 'Voice dictation stopped unexpectedly. Please try again.',
+    },
+    agent: {
+      name: 'Daoub',
+      subtitle: 'Your task agent',
+      closeAria: 'Close Daoub panel',
+      commandLabel: 'Task instruction',
+      commandPlaceholder: 'What should I get done?',
+      micAria: 'Voice command for Daoub',
+      runBtn: 'Run',
+      writeRequestHint: 'Write a request first',
+      examplesHeading: 'Examples',
+      examples: [
+        "Reorder today's tasks by priority",
+        'Move overdue tasks to tomorrow',
+        'Summarize my week',
+      ],
+      commandTitleLabel: 'Request',
+      planHeading: 'Plan',
+      stepStatusLabels: {
+        pending: 'Pending',
+        running: 'In progress',
+        done: 'Done',
+        needs_approval: 'Needs approval',
+        failed: 'Failed',
+      },
+      stopBtn: 'Stop',
+      reviewHeading: 'Proposed changes',
+      changeGroups: {
+        add: 'Add',
+        update: 'Update',
+        complete: 'Complete',
+        delete: 'Delete',
+      },
+      deleteFlagLabel: 'Delete',
+      selectChangeAria: (title) => `Select change: ${title}`,
+      applySelected: (count) => `Apply selected (${count})`,
+      cancelBtn: 'Cancel',
+      doneHeading: 'Completed',
+      doneSummary: (count) =>
+        `${count} ${count === 1 ? 'change applied' : 'changes applied'}`,
+      undoBtn: 'Undo',
+      newRequestBtn: 'New request',
+      errorHeading: 'Could not complete request',
+      defaultError: 'Something went wrong while preparing changes.',
+      tryAgainBtn: 'Try again',
+      closeBtn: 'Close',
+      devPreviewLabel: 'Preview state',
+      stateNames: {
+        idle: 'Idle',
+        working: 'Working',
+        review: 'Review',
+        done: 'Done',
+        error: 'Error',
+      },
+      liveAnnouncements: {
+        idle: 'Daoub is ready for a task instruction.',
+        working: 'Daoub is working on your plan.',
+        review: (count) =>
+          `Daoub proposed ${count} ${count === 1 ? 'change' : 'changes'} for your review.`,
+        done: (count) =>
+          `${count} ${count === 1 ? 'change applied' : 'changes applied'}.`,
+        error: 'Daoub encountered an error.',
+      },
+    },
+  },
+  ar: {
+    loadingWorkspace: 'جاري تحميل مساحة العمل...',
+    brandName: 'دأب',
+    theme: {
+      light: 'فاتح',
+      dark: 'داكن',
+      system: 'النظام',
+      switchToLight: 'التبديل إلى الوضع الفاتح',
+      switchToDark: 'التبديل إلى الوضع الداكن',
+    },
+    language: {
+      toggleAria: 'تبديل لغة الواجهة',
+      arCode: 'AR',
+      enCode: 'EN',
+      switchToArabic: 'التبديل إلى العربية (AR)',
+      switchToEnglish: 'التبديل إلى الإنجليزية (EN)',
+    },
+    header: {
+      openMenuAria: 'فتح قائمة التنقل',
+      accountSettingsAria: 'الخصوصية والحساب',
+      signOut: 'تسجيل الخروج',
+      exitGuest: 'الخروج من وضع الضيف',
+      guestBadge: 'وضع الضيف',
+      guestName: 'وضع الضيف',
+      accountFallback: 'الحساب',
+      googleAccountLabel: 'حساب Google',
+      guestExitConfirmTitle: 'الخروج من وضع الضيف؟',
+      guestExitConfirmBody:
+        'المهام في وضع الضيف محفوظة على هذا الجهاز فقط. الخروج قد يؤدي إلى فقدان مهامك المحلية ما لم تسجّل الدخول للمزامنة.',
+      guestExitConfirmAction: 'الخروج من وضع الضيف',
+      cancel: 'إلغاء',
+      dictateTask: 'إملاء مهمة بالصوت',
+      summaryCounts: (active, completed) => `${active} نشطة · ${completed} منجزة`,
+    },
+    views: {
+      today: 'اليوم',
+      upcoming: 'القادمة',
+      all: 'الكل',
+      completed: 'المنجزة',
+    },
+    priorities: {
+      high: 'أولوية عالية',
+      medium: 'أولوية متوسطة',
+      low: 'أولوية منخفضة',
+    },
+    priorityFilters: {
+      all: 'جميع الأولويات',
+      high: 'أولوية عالية',
+      medium: 'أولوية متوسطة',
+      low: 'أولوية منخفضة',
+    },
+    categories: {
+      work: 'عمل',
+      finance: 'مالية',
+      health: 'صحة',
+      personal: 'شخصي',
+    },
+    categoryFilters: {
+      all: 'جميع الفئات',
+      work: 'عمل',
+      finance: 'مالية',
+      health: 'صحة',
+      personal: 'شخصي',
+    },
+    sidebar: {
+      closeNavAria: 'إغلاق القائمة الجانبية',
+      categoryHeading: 'الفئات',
+      priorityHeading: 'تصفية الأولوية',
+      privacyAndAccount: 'الخصوصية والحساب',
+      settings: 'الإعدادات',
+    },
+    signIn: {
+      topTagline: 'دأب · مهامك اليومية',
+      headline: 'مهامك اليومية، واضحة ومرتبة وخاصة بك.',
+      subtitle:
+        'سجّل مهامك بالصوت أو بالكتابة، وتنقّل بين اليوم والقادمة، وتزامنت التغييرات على كل أجهزتك لحظيًا.',
+      bullets: [
+        'إملاء صوتي بالعربي والإنجليزي',
+        'أولويات وفئات ومواعيد استحقاق',
+        'سجلات خاصة مرتبطة بحسابك فقط',
+      ],
+      cardTitle: 'تسجيل الدخول',
+      cardSubtitle:
+        'اختر حسابك للوصول إلى قائمة مهامك وإدارتها عبر أجهزتك.',
+      dismiss: 'إغلاق',
+      connectingGoogle: 'جاري الاتصال بـ Google...',
+      continueGoogle: 'المتابعة عبر Google',
+      tryGuest: 'تجربة كضيف',
+      guestHelper: 'تبقى مهامك على هذا الجهاز فقط.',
+      consentPrefix: 'بالمتابعة، أنت توافق على',
+      termsOfUse: 'شروط الاستخدام',
+      consentAnd: 'و',
+      privacyPolicy: 'سياسة الخصوصية',
+    },
+    composer: {
+      newTaskBtn: 'مهمة جديدة',
+      closeComposerAria: 'إغلاق نافذة إضافة مهمة',
+      titleLabel: 'عنوان المهمة الجديدة',
+      placeholder: 'أضف مهمة، أو أملِ بصوتك، أو الصق ملاحظات...',
+      voiceLabel: 'صوت',
+      stopLabel: 'إيقاف',
+      voiceInput: 'إدخال صوتي',
+      stopVoiceInput: 'إيقاف الإدخال الصوتي',
+      voiceDisabledHint: 'الإدخال الصوتي والتحليل الذكي متوقفان. يمكنك تفعيلهما من الخصوصية والحساب.',
+      startVoiceAria: (langLabel) => `إدخال صوتي (${langLabel})`,
+      stopVoiceAria: 'إيقاف التسجيل الصوتي وتحليل المهام',
+      voiceUnavailableAria: 'الإدخال الصوتي غير متاح في هذا المتصفح',
+      dictateTooltip: (langLabel) => `إدخال صوتي (${langLabel})`,
+      addTask: 'إضافة مهمة',
+      addingTask: 'جاري الإضافة...',
+      dueDateAria: 'تاريخ الاستحقاق',
+      dueTimeAria: 'وقت الاستحقاق',
+      priorityAria: 'الأولوية',
+      categoryAria: 'الفئة',
+      listeningSpeech: (langLabel) => `جاري الاستماع (${langLabel})`,
+      recordingFallback: (langLabel) => `جاري التسجيل (${langLabel}) — اضغط إنهاء وتحليل عند الانتهاء`,
+      listeningHintEn:
+        'Speak naturally... e.g. "Tomorrow at 10 AM send report to Fahad and pay electricity bill"',
+      listeningHintAr:
+        'تحدث الآن... مثلاً: بكره الصباح لازم أرسل التقرير لفهد وأدفع فاتورة الكهرباء',
+      doneAndParse: 'إنهاء وتحليل',
+      transcribing: 'جاري تحويل الصوت إلى نص...',
+      parsing: 'جاري استخراج المهام والأولويات والمواعيد والفئات...',
+      parsedCount: (count) =>
+        count === 1 ? 'تم استخراج مهمة واحدة' : `تم استخراج ${count} مهام`,
+      discardAll: 'تجاهل الكل',
+      parsedTitleAria: (index) => `عنوان المهمة المستخرجة رقم ${index}`,
+      removeDraftAria: (title) => `إزالة المهمة ${title}`,
+      cycleCategoryTitle: 'اضغط لتغيير الفئة',
+      addBatchBtn: (count) =>
+        count === 1 ? 'إضافة مهمة واحدة' : `إضافة ${count} مهام`,
+      emptyParseError: 'تحدث أو الصق نصاً لتحليله إلى مهام.',
+      parseFallbackError: 'تعذّر تحليل النص إلى مهام.',
+    },
+    taskRow: {
+      editTitleAria: 'تعديل عنوان المهمة',
+      editPriorityAria: 'تعديل أولوية المهمة',
+      editCategoryAria: 'تعديل فئة المهمة',
+      editDueDateAria: 'تعديل تاريخ الاستحقاق',
+      editDueTimeAria: 'تعديل وقت الاستحقاق',
+      cancel: 'إلغاء',
+      saveChanges: 'حفظ التغييرات',
+      saving: 'جاري الحفظ...',
+      markActiveAria: (title) => `تعيين "${title}" كمهمة نشطة`,
+      markCompletedAria: (title) => `تعيين "${title}" كمنجزة`,
+      editAria: (title) => `تعديل "${title}"`,
+      deleteAria: (title) => `حذف "${title}"`,
+      overdueLabel: (date) => `متأخرة (${date})`,
+      completedLabel: 'منجزة',
+    },
+    workspace: {
+      dismiss: 'إغلاق',
+      deletedPrefix: 'تم حذف',
+      completedPrefix: 'تم إنجاز',
+      undo: 'تراجع',
+      restoring: 'جاري الاستعادة...',
+      dismissUndoAria: 'إغلاق إشعار الحذف',
+      dismissCompletedUndoAria: 'إغلاق إشعار الإنجاز',
+      searchPlaceholder: 'بحث في المهام',
+      searchAria: 'البحث في المهام',
+      clearSearchAria: 'مسح البحث',
+      clearFilters: 'مسح التصفية',
+      loadingTasksAria: 'جاري تحميل المهام',
+      noMatchingTitle: 'لا توجد مهام مطابقة',
+      noMatchingBody: 'جرّب تعديل عبارة البحث أو خيارات التصفية.',
+      resetFilters: 'إعادة ضبط التصفية',
+      createTask: 'مهمة جديدة',
+      highPrioritySection: 'الأولوية العالية',
+      laterTodaySection: 'لاحقًا اليوم',
+      otherTasksSection: 'مهام أخرى',
+      progressSummary: (done, total) => `${done} من ${total} مكتملة`,
+      allDoneToday: 'أنجزت مهام اليوم كلها',
+      nextTaskHeading: 'المهمة التالية',
+      noNextTask: 'لا توجد مهام معلّقة',
+      syncedDevices: 'متزامنة على كل أجهزتك',
+      guestNotice: 'وضع الضيف: تُحفظ المهام على هذا الجهاز فقط.',
+      signInToSync: 'سجّل الدخول للمزامنة',
+      clockHeading: 'الساعة الآن',
+      settingsAria: 'فتح الإعدادات',
+      calendarLabels: {
+        gregorian: 'ميلادي',
+        hijri: 'هجري',
+      },
+      emptyCopy: {
+        all: {
+          title: 'قائمة مهامك فارغة',
+          body: 'أضف مهمتك الأولى أو استخدم الإدخال الصوتي.',
+        },
+        today: {
+          title: 'لا توجد مهام مجدولة لليوم',
+          body: 'ستظهر هنا تلقائياً المهام المستحقة اليوم أو المتأخرة.',
+        },
+        upcoming: {
+          title: 'لا توجد مهام قادمة مجدولة',
+          body: 'حدّد تاريخ استحقاق مستقبلي لأي مهمة للتخطيط المسبق.',
+        },
+        completed: {
+          title: 'لا توجد مهام منجزة بعد',
+          body: 'أكمل إحدى المهام النشطة لتظهر هنا.',
+        },
+      },
+    },
+    settingsModal: {
+      title: 'الإعدادات',
+      closeAria: 'إغلاق الإعدادات',
+      calendarHeading: 'نوع التقويم',
+      calendarSubtitle: 'اختر كيفية عرض التواريخ في الصفحة الرئيسية والمهام.',
+      gregorian: 'ميلادي',
+      hijri: 'هجري',
+      clockHeading: 'الساعة',
+      clockSubtitle: 'تخصيص الساعة المباشرة في الصفحة الرئيسية.',
+      showClockLabel: 'إظهار الساعة في الصفحة الرئيسية',
+      showSecondsLabel: 'إظهار الثواني',
+      clockFormatLabel: 'تنسيق الوقت',
+      format12h: '12 ساعة',
+      format24h: '24 ساعة',
+      appearanceHeading: 'المظهر واللغة',
+      appearanceDescription: 'اختر وضع المظهر ولغة العرض.',
+      themeLabel: 'المظهر',
+      languageLabel: 'اللغة',
+      privacyAccountLink: 'الخصوصية والحساب',
+      privacyAccountSubtitle: 'سياسة الخصوصية، حذف الحساب',
+    },
+    privacyModal: {
+      policyTitle: 'سياسة الخصوصية',
+      accountTitle: 'الخصوصية والحساب',
+      closeAria: 'إغلاق النافذة',
+      viewPolicyBtn: 'سياسة الخصوصية',
+      policyIntro:
+        'يجمع دأب فقط ما يحتاجه لعرض مهامك، ويمكنك حذف كل ذلك من داخل التطبيق.',
+      policyMeta:
+        'آخر تحديث: 24 نوفمبر 2026. المشغّل: <DEVELOPER NAME>. للتواصل: <PRIVACY EMAIL>.',
+      collectTableHeaders: ['البيانات', 'السبب', 'مكان الحفظ'],
+      collectTableRows: [
+        {
+          data: 'معرّف حساب Google والبريد الإلكتروني واسم العرض وصورة الملف الشخصي (عند تسجيل الدخول عبر Google)',
+          why: 'فقط لتوثيق جلستك',
+          where: 'تسجيل الدخول عبر Google؛ معرّفك هو المفتاح الذي تُحفظ تحته مهامك',
+        },
+        {
+          data: 'المهام: العناوين والأولويات وتواريخ الاستحقاق والفئات وحالة الإنجاز',
+          why: 'لعرض قوائمك على كل جهاز تسجّل الدخول عليه',
+          where: 'Cloud Firestore، ضمن معرّفك الخاص',
+        },
+        {
+          data: 'تفضيلات العرض: اللغة والمظهر والتقويم وتنسيق الساعة',
+          why: 'لتذكّر إعداداتك',
+          where: 'جهازك فقط (تخزين المتصفح)',
+        },
+        {
+          data: 'صوت الإملاء الصوتي (فقط عند استخدامه)',
+          why: 'لتحويل الكلام إلى نص',
+          where: 'راجع قسم "الإملاء الصوتي" أدناه',
+        },
+        {
+          data: 'النص أو الصوت الذي تمليه أو تدخله لتحليل المهام الذكي',
+          why: 'لتحويله إلى مهام',
+          where: 'يُرسل إلى Google Gemini API؛ ولا يحتفظ به دأب بعد المعالجة',
+        },
+        {
+          data: 'مهام وضع الضيف (في وضع الضيف فقط)',
+          why: 'لإتاحة تجربة دأب دون حساب',
+          where: 'متصفحك فقط؛ لا تُرسل إلينا مطلقاً',
+        },
+      ],
+      policyBlocks: [
+        {
+          id: 'collects',
+          heading: 'ما يجمعه دأب',
+          hasCollectTable: true,
+        },
+        {
+          id: 'does-not-do',
+          heading: 'ما لا يفعله دأب',
+          paragraphs: [
+            'لا يبيع دأب بياناتك، ولا يشاركها مع مستخدمين آخرين، ولا يشغّل أدوات إعلانات أو تتبع. ولا يستخدم دأب أي أدوات تحليلات أو تقارير أعطال.',
+          ],
+        },
+        {
+          id: 'who-handles',
+          heading: 'الجهات الأخرى التي تعالج بياناتك',
+          paragraphs: [
+            'توفّر Google تسجيل الدخول وتخزين Cloud Firestore لتطبيق دأب. وتعالج Google بياناتك نيابةً عنا فقط لتشغيل التطبيق وبموجب شروط معالجة بيانات تمنحها حماية مساوية لهذه السياسة. تُحفظ بياناتك في مراكز بيانات Google، والتي قد تكون خارج بلدك.',
+            'عند استخدامك للإملاء الصوتي أو تحليل المهام الذكي، يُرسل الصوت أو النص الذي تدخله إلى Google Gemini API لتحويله إلى مهام.',
+          ],
+        },
+        {
+          id: 'protect',
+          heading: 'كيف نحميها',
+          paragraphs: [
+            'تسمح قواعد أمان Cloud Firestore بكل عملية قراءة أو استعلام أو تعديل أو حذف للمالك الموثّق للبيانات فقط.',
+          ],
+        },
+        {
+          id: 'retention',
+          heading: 'مدة الاحتفاظ بالبيانات',
+          paragraphs: [
+            'تبقى مهامك محفوظة حتى تحذفها أو تحذف حسابك. وعند حذف حسابك، نزيل مهامك وسجل تسجيل الدخول الخاص بك نهائياً.',
+          ],
+        },
+        {
+          id: 'choices',
+          heading: 'خياراتك',
+          bullets: [
+            'حذف أي مهمة، أو جميع المهام، في أي وقت.',
+            'حذف حسابك من الإعدادات ← الخصوصية والحساب ← حذف حسابي وبياناتي، دون الحاجة إلى بريد إلكتروني أو اتصال.',
+            'سحب الموافقة عبر إيقاف الإملاء الصوتي والتحليل الذكي في الخصوصية والحساب، أو تسجيل الخروج وإزالة دأب من الاتصالات التابعة لجهات خارجية في حساب Google، أو إيقاف إذن الميكروفون في إعدادات المتصفح أو الجهاز.',
+            'طلب نسخة من بياناتك أو تصحيحها عبر مراسلة <PRIVACY EMAIL>.',
+          ],
+        },
+        {
+          id: 'guest',
+          heading: 'وضع الضيف',
+          paragraphs: [
+            'في وضع الضيف، تُحفظ مهامك في هذا المتصفح على هذا الجهاز فقط. ولا تُرسل إلينا أو إلى Cloud Firestore مطلقاً، وتُفقد إذا مسحت بيانات الموقع أو اخترت "مسح مهام الضيف المحلية".',
+          ],
+        },
+        {
+          id: 'voice',
+          heading: 'الإملاء الصوتي',
+          paragraphs: [
+            'الإملاء الصوتي اختياري ويطلب إذن الميكروفون. وحسب متصفحك، يتم تحويل الكلام إلى نص عبر ميزة التعرّف على الكلام المدمجة في المتصفح، أو يرسل دأب تسجيلاً صوتياً قصيراً إلى خادمنا الذي يمرّره إلى Google Gemini API لتحويله إلى نص. ولا يُحتفظ بالصوت بعد انتهاء التحويل. ويمكنك استخدام دأب دون صوت عبر كتابة مهامك.',
+          ],
+        },
+        {
+          id: 'children',
+          heading: 'الأطفال',
+          paragraphs: [
+            'تطبيق دأب غير موجّه للأطفال دون سن 13 عاماً، ولا نجمع بياناتهم عن علم.',
+          ],
+        },
+        {
+          id: 'changes',
+          heading: 'التغييرات على هذه السياسة',
+          paragraphs: [
+            'عند تغيير هذه السياسة، نحدّث التاريخ في الأعلى ونبلغك داخل التطبيق إذا كان التغيير جوهرياً.',
+          ],
+        },
+        {
+          id: 'contact',
+          heading: 'التواصل',
+          paragraphs: ['<PRIVACY EMAIL>'],
+        },
+      ],
+      aiConsentHeading: 'الإملاء الصوتي وتحليل المهام الذكي (Gemini AI)',
+      aiConsentDescription:
+        'اسمح لدأب بإرسال الصوت المُملى أو النص الملصق/المُملى إلى Google Gemini API لتحويله إلى مهام. يمكنك الإيقاف في أي وقت ليتم حفظ المهام كما تكتبها فقط.',
+      aiConsentToggleAria: 'تفعيل أو إيقاف الإملاء الصوتي وتحليل المهام الذكي عبر Gemini AI',
+      aiConsentOnLabel: 'مسموح',
+      aiConsentOffLabel: 'متوقف (تُحفظ المهام كما تُكتب)',
+      dangerTitle: 'حذف نهائي للحساب',
+      dangerBody: (email) =>
+        `سيؤدي هذا الإجراء إلى حذف حسابك (${email}) وجميع مهامك الشخصية المخزنة في Firestore بشكل نهائي لا يمكن التراجع عنه.`,
+      signedInUserFallback: 'المستخدم المسجّل',
+      deleteBtn: 'حذف حسابي وبياناتي',
+      confirmDeleteBtn: 'تأكيد الحذف النهائي',
+      deletingBtn: 'جاري حذف الحساب...',
+      cancel: 'إلغاء',
+      guestNoteTitle: 'وضع الضيف نشط',
+      guestNoteBody:
+        'أنت تستخدم دأب في وضع الضيف. تُحفظ المهام محلياً في هذا المتصفح فقط ولا تتم مزامنتها مع Cloud Firestore.',
+      clearGuestDataBtn: 'مسح مهام الضيف المحلية',
+      clearGuestConfirmTitle: 'مسح مهام وضع الضيف المحلية؟',
+      clearGuestConfirmBody:
+        'سيؤدي هذا الإجراء إلى حذف جميع المهام المحفوظة على هذا الجهاز في وضع الضيف نهائيًا دون إمكانية التراجع.',
+      clearGuestConfirmAction: 'مسح المهام',
+      clearedGuestDataMsg: 'تم مسح مهام وضع الضيف المحلية.',
+    },
+    aiConsentModal: {
+      title: 'الإملاء الصوتي وتحليل المهام الذكي',
+      closeAria: 'إغلاق نافذة الموافقة',
+      body: 'عند استخدام الإملاء الصوتي أو تحليل المهام الذكي، يرسل دأب التسجيل الصوتي (عندما لا يتوفر التعرّف المدمج في المتصفح) أو النص إلى خادمنا وGoogle Gemini API لتحويل الكلام واستخراج المهام.',
+      details:
+        'لا يحتفظ دأب بالصوت أو نص التحليل بعد إتمام المعالجة. إذا اخترت "ليس الآن"، سيبقى الإدخال الصوتي والتحليل الذكي متوقفين وتُحفظ المهام كما تكتبها. يمكنك تغيير هذا الخيار في أي وقت من الخصوصية والحساب.',
+      allowBtn: 'سماح',
+      notNowBtn: 'ليس الآن',
+    },
+    termsModal: {
+      title: 'شروط الاستخدام',
+      closeAria: 'إغلاق شروط الاستخدام',
+      intro: 'باستخدامك لتطبيق دأب، فإنك توافق على الشروط التالية التي تنظم استخدام مساحة مهامك الشخصية.',
+      sections: [
+        {
+          heading: 'استخدام الخدمة',
+          body: 'يوفر دأب تخطيط المهام الشخصية والجدولة واستخراج المهام بالصوت. أنت مسؤول عن الحفاظ على أمان جهازك وبيانات تسجيل الدخول الخاصة بك.',
+        },
+        {
+          heading: 'محتواك',
+          body: 'تحتفظ بملكية كاملة لجميع المهام والملاحظات والتذكيرات التي تنشئها في دأب، ويجب عدم استخدام الخدمة لتخزين أو إرسال محتوى مخالف للقانون.',
+        },
+        {
+          heading: 'وضع الضيف والمزامنة السحابية',
+          body: 'في وضع الضيف تُحفظ المهام على جهازك ومتصفحك الحالي فقط، وقد يؤدي مسح بيانات المتصفح أو الخروج إلى فقدانها. أما الحسابات المسجّلة فتُزامن مهامها عبر Cloud Firestore.',
+        },
+        {
+          heading: 'التوفر وإنهاء الاستخدام',
+          body: 'يمكنك التوقف عن استخدام دأب أو حذف حسابك وبياناتك السحابية المرتبطة في أي وقت عبر قسم الخصوصية والحساب.',
+        },
+      ],
+    },
+    validation: {
+      titleRequired: 'يرجى إدخال عنوان المهمة.',
+      titleTooLong: (max) => `يجب ألا يتجاوز عنوان المهمة ${max} حرفاً.`,
+      invalidPriority: 'يرجى اختيار مستوى أولوية صالح.',
+      invalidCategory: 'يرجى اختيار فئة صالحة.',
+      invalidDate: 'يجب أن يكون التاريخ بصيغة YYYY-MM-DD.',
+      invalidTime: 'يجب أن يكون الوقت بصيغة HH:MM (24 ساعة).',
+    },
+    voiceErrors: {
+      permissionDenied:
+        'تم رفض إذن الميكروفون. اسمح بالوصول إلى الميكروفون في إعدادات المتصفح للإملاء الصوتي.',
+      noMicrophone: 'لم يتم العثور على ميكروفون. وصّل ميكروفوناً وحاول مرة أخرى.',
+      noSpeech: 'لم يتم التقاط أي حديث. تحدّث بالقرب من الميكروفون وحاول مجدداً.',
+      micInUse: 'الميكروفون مستخدم حالياً بواسطة تطبيق آخر. أغلقه وحاول مجدداً.',
+      unsupported: 'الإدخال الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو Edge أو Safari.',
+      startFailed: 'تعذّر بدء الإملاء الصوتي. يرجى المحاولة مرة أخرى.',
+      recorderStopped: 'توقف تسجيل الصوت بشكل غير متوقع. يرجى المحاولة مرة أخرى.',
+      generic: 'توقف الإملاء الصوتي بشكل غير متوقع. يرجى المحاولة مرة أخرى.',
+    },
+    agent: {
+      name: 'دؤوب',
+      subtitle: 'وكيلك لإدارة المهام',
+      closeAria: 'إغلاق لوحة دؤوب',
+      commandLabel: 'أمر المهمة',
+      commandPlaceholder: 'ماذا تريد أن أنجز؟',
+      micAria: 'أمر صوتي لدؤوب',
+      runBtn: 'تنفيذ',
+      writeRequestHint: 'اكتب طلباً أولاً',
+      examplesHeading: 'أمثلة',
+      examples: [
+        'رتّب مهام اليوم حسب الأولوية',
+        'انقل المهام المتأخرة إلى الغد',
+        'لخّص أسبوعي',
+      ],
+      commandTitleLabel: 'الطلب',
+      planHeading: 'الخطة',
+      stepStatusLabels: {
+        pending: 'بانتظار التنفيذ',
+        running: 'قيد التنفيذ',
+        done: 'تم',
+        needs_approval: 'يتطلب موافقة',
+        failed: 'تعذّر',
+      },
+      stopBtn: 'إيقاف',
+      reviewHeading: 'التغييرات المقترحة',
+      changeGroups: {
+        add: 'إضافة',
+        update: 'تحديث',
+        complete: 'إنجاز',
+        delete: 'حذف',
+      },
+      deleteFlagLabel: 'حذف',
+      selectChangeAria: (title) => `تحديد التغيير: ${title}`,
+      applySelected: (count) => `تطبيق المحدد (${count})`,
+      cancelBtn: 'إلغاء',
+      doneHeading: 'تم التنفيذ',
+      doneSummary: (count) =>
+        count === 1
+          ? 'تم تطبيق تغيير واحد'
+          : count === 2
+            ? 'تم تطبيق تغييرين'
+            : `تم تطبيق ${count} تغييرات`,
+      undoBtn: 'تراجع',
+      newRequestBtn: 'طلب جديد',
+      errorHeading: 'تعذّر إتمام الطلب',
+      defaultError: 'حدث خطأ أثناء تجهيز التغييرات.',
+      tryAgainBtn: 'حاول مرة أخرى',
+      closeBtn: 'إغلاق',
+      devPreviewLabel: 'معاينة الحالة',
+      stateNames: {
+        idle: 'جاهز',
+        working: 'يعمل',
+        review: 'مراجعة',
+        done: 'مكتمل',
+        error: 'خطأ',
+      },
+      liveAnnouncements: {
+        idle: 'دؤوب جاهز لاستقبال طلبك.',
+        working: 'دؤوب يعمل على تنفيذ الخطة.',
+        review: (count) =>
+          count === 1
+            ? 'اقترح دؤوب تغييراً واحداً للمراجعة.'
+            : `اقترح دؤوب ${count} تغييرات للمراجعة.`,
+        done: (count) =>
+          count === 1
+            ? 'تم تطبيق تغيير واحد.'
+            : count === 2
+              ? 'تم تطبيق تغييرين.'
+              : `تم تطبيق ${count} تغييرات.`,
+        error: 'واجه دؤوب خطأً.',
+      },
+    },
+  },
+};

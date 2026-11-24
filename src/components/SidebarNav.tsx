@@ -1,0 +1,404 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Calendar,
+  CheckSquare,
+  Layers,
+  ListTodo,
+  LogOut,
+  Moon,
+  Settings,
+  Sun,
+  UserCheck,
+  X,
+} from 'lucide-react';
+import { useFirebase } from '../context/FirebaseContext';
+import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
+import type { CategoryFilter, TaskCategory, TaskViewFilter } from '../types/task';
+import { BrandLogo } from './BrandLogo';
+import { ConfirmDialog } from './ConfirmDialog';
+import { LanguageSwitch } from './LanguageSwitch';
+
+interface SidebarNavProps {
+  activeView: TaskViewFilter;
+  onSelectView: (view: TaskViewFilter) => void;
+  categoryFilter: CategoryFilter;
+  onSelectCategory: (category: CategoryFilter) => void;
+  counts: {
+    all: number;
+    active: number;
+    today: number;
+    upcoming: number;
+    completed: number;
+    category: {
+      work: number;
+      finance: number;
+      health: number;
+      personal: number;
+    };
+  };
+  mobileOpen: boolean;
+  settingsOpen: boolean;
+  onCloseMobile: () => void;
+  onOpenSettings: () => void;
+  onOpenPrivacyAccount: () => void;
+}
+
+const VIEW_ITEMS: {
+  id: TaskViewFilter;
+  icon: typeof ListTodo;
+}[] = [
+  { id: 'today', icon: ListTodo },
+  { id: 'upcoming', icon: Calendar },
+  { id: 'all', icon: Layers },
+  { id: 'completed', icon: CheckSquare },
+];
+
+const CATEGORY_DOT_ITEMS: {
+  id: TaskCategory;
+  dotColorVar: string;
+}[] = [
+  { id: 'work', dotColorVar: 'var(--category-work)' },
+  { id: 'personal', dotColorVar: 'var(--category-personal)' },
+  { id: 'finance', dotColorVar: 'var(--category-finance)' },
+  { id: 'health', dotColorVar: 'var(--category-health)' },
+];
+
+export function SidebarNav({
+  activeView,
+  onSelectView,
+  categoryFilter,
+  onSelectCategory,
+  counts,
+  mobileOpen,
+  settingsOpen,
+  onCloseMobile,
+  onOpenSettings,
+  onOpenPrivacyAccount,
+}: SidebarNavProps) {
+  const { user, isGuest, signOutUser } = useFirebase();
+  const { t } = useLanguage();
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [confirmGuestExit, setConfirmGuestExit] = useState(false);
+
+  const guestActive = isGuest && !user;
+  const displayName = guestActive
+    ? t.header.guestName
+    : user?.displayName || user?.email || t.header.accountFallback;
+  const initialChar = displayName.trim().charAt(0).toUpperCase() || 'U';
+  const themeSwitchLabel =
+    resolvedTheme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark;
+
+  useEffect(() => {
+    if (!mobileOpen) {
+      return;
+    }
+
+    const focusTimer = window.setTimeout(() => {
+      drawerRef.current?.focus({ preventScroll: true });
+    }, 0);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseMobile();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileOpen, onCloseMobile]);
+
+  const getViewCount = (id: TaskViewFilter): number => {
+    if (id === 'today') return counts.today;
+    if (id === 'upcoming') return counts.upcoming;
+    if (id === 'completed') return counts.completed;
+    return counts.all;
+  };
+
+  const handleSignOutClick = () => {
+    if (guestActive) {
+      setConfirmGuestExit(true);
+      return;
+    }
+    void signOutUser();
+  };
+
+  const renderNavContent = (isMobileDrawer: boolean) => (
+    <div
+      className={`h-full flex flex-col justify-between bg-[var(--bg-sidebar)] border-e border-[var(--border-subtle)] w-64 px-3.5 transition-colors motion-reduce:transition-none ${
+        isMobileDrawer
+          ? 'py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] overflow-hidden'
+          : 'py-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto'
+      }`}
+    >
+      <div className={isMobileDrawer ? 'min-h-0 overflow-y-auto' : ''}>
+        <div className={`flex items-center justify-between px-2 ${isMobileDrawer ? 'pb-2.5' : 'pb-4'}`}>
+          <div className="flex-1 flex items-center justify-start lg:justify-center">
+            <BrandLogo size={isMobileDrawer ? 'sm' : 'lg'} />
+          </div>
+          {isMobileDrawer && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label={t.sidebar.closeNavAria}
+              className="daab-focus-ring lg:hidden text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <nav aria-label={t.views.all} className={isMobileDrawer ? 'space-y-1' : 'space-y-1'}>
+          {VIEW_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = !settingsOpen && activeView === item.id;
+            const count = getViewCount(item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onSelectView(item.id);
+                  onCloseMobile();
+                }}
+                className={`daab-focus-ring w-full flex items-center justify-between gap-3 px-3.5 py-2 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
+                  isActive
+                    ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)] font-medium'
+                }`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{t.views[item.id]}</span>
+                </span>
+                {count > 0 && (
+                  <span
+                    className={`font-mono text-xs tabular-nums ${
+                      isActive ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className={isMobileDrawer ? 'mt-3' : 'mt-5'}>
+          <div className={`flex items-center justify-between px-3.5 ${isMobileDrawer ? 'mb-1' : 'mb-1.5'}`}>
+            <h2 className="text-xs font-medium text-[var(--text-muted)]">
+              {t.sidebar.categoryHeading}
+            </h2>
+            {categoryFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectCategory('all');
+                  onCloseMobile();
+                }}
+                className="daab-focus-ring text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[44px] px-1 inline-flex items-center"
+              >
+                {t.workspace.clearFilters}
+              </button>
+            )}
+          </div>
+
+          <div
+            className={isMobileDrawer ? 'grid grid-cols-2 gap-2' : 'space-y-1'}
+            role="group"
+            aria-label={t.sidebar.categoryHeading}
+          >
+            {CATEGORY_DOT_ITEMS.map((item) => {
+              const isActive = categoryFilter === item.id;
+              const cCount = counts.category[item.id];
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectCategory(isActive ? 'all' : item.id);
+                    onCloseMobile();
+                  }}
+                  aria-pressed={isActive}
+                  className={`daab-focus-ring w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
+                    isActive
+                      ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      style={{ backgroundColor: item.dotColorVar }}
+                      className="w-2 h-2 rounded-full shrink-0"
+                    />
+                    <span className="truncate">{t.categories[item.id]}</span>
+                  </span>
+                  {cCount > 0 && (
+                    <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                      {cCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={`shrink-0 border-t border-[var(--border-subtle)] ${
+          isMobileDrawer ? 'pt-2.5 mt-2 space-y-2' : 'pt-3 mt-4 space-y-2'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            onCloseMobile();
+            onOpenSettings();
+          }}
+          className={`daab-focus-ring w-full flex items-center gap-3 px-3.5 py-2.5 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
+            settingsOpen
+              ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
+              : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)] font-medium'
+          }`}
+        >
+          <Settings
+            className={`w-4 h-4 shrink-0 ${
+              settingsOpen ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+            }`}
+            aria-hidden="true"
+          />
+          <span className="truncate">{t.sidebar.settings}</span>
+        </button>
+
+        <div className="flex items-center justify-between gap-2 px-1">
+          <LanguageSwitch />
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={themeSwitchLabel}
+            title={themeSwitchLabel}
+            className="daab-focus-ring min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors motion-reduce:transition-none"
+          >
+            {resolvedTheme === 'dark' ? (
+              <Sun className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+            ) : (
+              <Moon className="w-4 h-4 text-[var(--text-primary)]" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              onOpenPrivacyAccount();
+            }}
+            aria-label={t.header.accountSettingsAria}
+            className="daab-focus-ring w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-[var(--bg-surface-alt)] transition-colors motion-reduce:transition-none min-h-[44px]"
+          >
+            {guestActive ? (
+              <div
+                aria-hidden="true"
+                className="w-8 h-8 rounded-full bg-[var(--accent)]/15 border border-[var(--accent)]/35 flex items-center justify-center text-[var(--accent-text)] shrink-0"
+              >
+                <UserCheck className="w-4 h-4" />
+              </div>
+            ) : user?.photoURL && !avatarFailed ? (
+              <img
+                src={user.photoURL}
+                alt={displayName}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
+                className="w-8 h-8 rounded-full object-cover border border-[var(--border-strong)] shrink-0"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="w-8 h-8 rounded-full bg-[var(--bg-surface-hover)] flex items-center justify-center text-xs font-semibold text-[var(--text-primary)] shrink-0"
+              >
+                {initialChar}
+              </div>
+            )}
+            <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
+              {guestActive ? t.header.guestBadge : t.header.googleAccountLabel}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSignOutClick}
+            aria-label={guestActive ? t.header.exitGuest : t.header.signOut}
+            title={guestActive ? t.header.exitGuest : t.header.signOut}
+            className="daab-focus-ring w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)] transition-colors motion-reduce:transition-none min-h-[44px]"
+          >
+            <LogOut className="w-4 h-4 rtl:rotate-180 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {guestActive ? t.header.exitGuest : t.header.signOut}
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <aside className="hidden lg:block shrink-0">
+        <div className="sticky top-0 h-dvh">{renderNavContent(false)}</div>
+      </aside>
+
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.header.openMenuAria}
+        >
+          <div
+            className="fixed inset-0 bg-slate-950/60"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <aside
+            ref={drawerRef}
+            tabIndex={-1}
+            className="relative z-50 h-full focus:outline-none"
+          >
+            {renderNavContent(true)}
+          </aside>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={confirmGuestExit}
+        title={t.header.guestExitConfirmTitle}
+        body={t.header.guestExitConfirmBody}
+        confirmLabel={t.header.guestExitConfirmAction}
+        cancelLabel={t.header.cancel}
+        closeAriaLabel={t.privacyModal.closeAria}
+        destructive
+        onConfirm={() => {
+          setConfirmGuestExit(false);
+          onCloseMobile();
+          void signOutUser();
+        }}
+        onCancel={() => setConfirmGuestExit(false)}
+      />
+    </>
+  );
+}
