@@ -23,7 +23,7 @@ interface TaskRowProps {
   isNew?: boolean;
   completionPhase?: TaskCompletionPhase;
   rowRef?: (el: HTMLElement | null) => void;
-  onToggle: (task: Task) => Promise<void>;
+  onToggle: (task: Task) => Promise<void> | void;
   onUpdate: (task: Task, input: TaskInput) => Promise<boolean>;
   onDelete: (task: Task) => Promise<void>;
 }

@@ -10,6 +10,7 @@ function prefersReducedMotion(): boolean {
 export function useFlipList(orderKey: string, skipIds?: ReadonlySet<string>) {
   const nodeMapRef = useRef<Map<string, HTMLElement>>(new Map());
   const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
+  const cleanupFnsRef = useRef<Map<string, () => void>>(new Map());
 
   const setItemRef = useCallback(
     (id: string) => (el: HTMLElement | null) => {
@@ -17,6 +18,11 @@ export function useFlipList(orderKey: string, skipIds?: ReadonlySet<string>) {
         nodeMapRef.current.set(id, el);
       } else {
         nodeMapRef.current.delete(id);
+        const cleanup = cleanupFnsRef.current.get(id);
+        if (cleanup) {
+          cleanup();
+          cleanupFnsRef.current.delete(id);
+        }
       }
     },
     [],
@@ -39,6 +45,12 @@ export function useFlipList(orderKey: string, skipIds?: ReadonlySet<string>) {
         const dy = prev.top - next.top;
         if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
 
+        const prevCleanup = cleanupFnsRef.current.get(id);
+        if (prevCleanup) {
+          prevCleanup();
+          cleanupFnsRef.current.delete(id);
+        }
+
         el.style.transition = 'none';
         el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
 
@@ -53,9 +65,15 @@ export function useFlipList(orderKey: string, skipIds?: ReadonlySet<string>) {
             el.style.transition = '';
             el.style.transform = '';
             el.removeEventListener('transitionend', handleEnd);
+            cleanupFnsRef.current.delete(id);
           }
         };
         el.addEventListener('transitionend', handleEnd);
+        cleanupFnsRef.current.set(id, () => {
+          el.removeEventListener('transitionend', handleEnd);
+          el.style.transition = '';
+          el.style.transform = '';
+        });
       });
     }
 
