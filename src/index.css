@@ -145,6 +145,7 @@ html.dark {
   .daab-focus-ring:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+    transition: outline 0s, outline-offset 0s !important;
   }
 
   .daab-app-enter {
@@ -266,7 +267,11 @@ html.dark {
   }
 
   .daab-agent-done-in {
-    animation: daab-task-slide-in 250ms var(--ease-out) both;
+    animation: daab-agent-settle 250ms var(--ease-out) both;
+  }
+
+  .daab-agent-pulse {
+    animation: daab-success-pulse 600ms var(--ease-out) 1 both;
   }
 
   @keyframes daab-fade-in {
@@ -493,6 +498,32 @@ html.dark {
     }
   }
 
+  @keyframes daab-agent-settle {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes daab-success-pulse {
+    0% {
+      transform: scale(0.9);
+      opacity: 0.8;
+    }
+    50% {
+      transform: scale(1.15);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
   .mic-pulse-ring {
     animation: mic-ring-pulse 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
     will-change: transform, opacity;
@@ -586,6 +617,7 @@ html.dark {
     .daab-check-pop,
     .daab-check-stroke,
     .daab-celebration-ring,
+    .daab-agent-pulse,
     .daab-task-flash {
       animation: none !important;
     }
