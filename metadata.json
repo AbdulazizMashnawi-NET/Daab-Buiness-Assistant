@@ -1,6 +1,6 @@
 {
-  "name": "Cadence",
-  "description": "A personal task studio backed by Firebase Authentication and Cloud Firestore with strict per-user data isolation.",
+  "name": "Daab",
+  "description": "An AI-powered business management platform to manage business operations, contracts, invoices, deadlines, obligations, and operational workflows.",
   "requestFramePermissions": ["microphone"],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

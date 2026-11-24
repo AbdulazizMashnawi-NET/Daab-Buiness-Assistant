@@ -1,20 +1,76 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Daab (دأب) — Intelligent Task & Business Assistant
 
-# Run and deploy your AI Studio app
+A fast, modern task management web app powered by Gemini AI, featuring complete Arabic & English support (RTL/LTR), a purposeful motion system, guest mode, and optional Firebase integration.
 
-This contains everything you need to run your app locally.
+---
 
-View your app in AI Studio: https://ai.studio/apps/7587e53d-f299-4d61-8ea7-7520b0d69111
+## ⚡ Quick Start
 
-## Run Locally
+### 1. Install Dependencies
+```bash
+npm install --legacy-peer-deps
+```
+*(Or use `bun install` if you have Bun installed)*
 
-**Prerequisites:**  Node.js
+### 2. UI-Only Mode (Fastest for testing UI & motion)
+Run pure Vite directly to explore the interface, task interactions, and animations without setting up backend secrets:
+```bash
+npx vite --port 5173
+```
+Open [http://localhost:5173](http://localhost:5173) in your browser.
 
+---
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## 🛠️ Full Setup (With AI Agent & Express Server)
+
+To enable the Daoub AI assistant and backend endpoints:
+
+1. Create your environment configuration:
+   ```bash
+   cp .env.example .env
+   ```
+2. Add your Gemini API key in `.env`:
+   ```env
+   GEMINI_API_KEY="your_gemini_api_key_here"
+   ```
+3. Start the full dev server:
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000) (or the port indicated in terminal).
+
+---
+
+## ✨ Key Features
+
+- **Advanced Task Management:** Categories (Work, Personal, Finance, Health), smart filters (Today, Upcoming, All), and live progress tracking.
+- **Daoub AI Agent:** Breaks down complex goals, suggests structured task changes, and lets you review/approve actions before applying them.
+- **Purposeful Motion System:**
+  - Micro-animations for task completion (checkbox stroke draw, pop feedback, strikethrough growth, undo hold, and collapse).
+  - Animated progress bar with percentage counter and daily completion celebration.
+  - FLIP reordering and slide-in entrances.
+  - Interactive bottom sheets & drawers with 1:1 finger drag, spring snap, and velocity dismiss.
+  - Built-in accessibility: honors `prefers-reduced-motion` everywhere.
+- **Bilingual & Responsive:** Full native RTL/LTR support, light and dark themes, mobile-optimized detents and desktop views.
+- **Flexible Auth:** Sign in with Google or start instantly using Guest Mode.
+
+---
+
+## 📦 Available Scripts
+
+| Command | Description |
+|---|---|
+| `npx vite` | Runs client-only dev server (instant UI testing) |
+| `npm run dev` | Runs full full-stack dev server (`server.ts` via tsx) |
+| `npm run build` | Builds production bundle into `dist` |
+| `npm run lint` | Runs TypeScript type checking (`tsc --noEmit`) |
+| `npm run preview` | Previews the production build locally |
+
+---
+
+## 🏗️ Tech Stack
+
+- **Frontend:** React 19, TypeScript, Tailwind CSS, Lucide Icons
+- **Motion:** Custom CSS variables/keyframes, FLIP transitions, Motion
+- **AI:** Google Gen AI SDK (`@google/genai` / Gemini API)
+- **Backend & Data:** Express, Vite, Firebase (Auth & Firestore)

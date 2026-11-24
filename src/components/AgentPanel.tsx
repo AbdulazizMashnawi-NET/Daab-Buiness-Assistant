@@ -76,39 +76,39 @@ const CHANGE_GROUP_ORDER: AgentChangeOperation[] = [
 const DEV_STATES: AgentState[] = ['idle', 'working', 'review', 'done', 'error'];
 
 const defaultOnSubmit = (_command: string) => {
-  // TODO: Connect Daoub command submission to the agent runner.
+  // TODO: Connect Dauob command submission to the agent runner.
 };
 
 const defaultOnStop = () => {
-  // TODO: Connect Daoub stop action to abort the active run.
+  // TODO: Connect Dauob stop action to abort the active run.
 };
 
 const defaultOnApply = (_selectedIds: string[]) => {
-  // TODO: Connect Daoub apply action to commit approved task changes.
+  // TODO: Connect Dauob apply action to commit approved task changes.
 };
 
 const defaultOnCancel = () => {
-  // TODO: Connect Daoub cancel action to discard proposed changes.
+  // TODO: Connect Dauob cancel action to discard proposed changes.
 };
 
 const defaultOnUndo = () => {
-  // TODO: Connect Daoub undo action to revert applied changes.
+  // TODO: Connect Dauob undo action to revert applied changes.
 };
 
 const defaultOnClose = () => {
-  // TODO: Connect Daoub close handler.
+  // TODO: Connect Dauob close handler.
 };
 
 const defaultOnMicClick = () => {
-  // TODO: Connect Daoub command mic input.
+  // TODO: Connect Dauob command mic input.
 };
 
 const defaultOnRetry = () => {
-  // TODO: Connect Daoub retry handler.
+  // TODO: Connect Dauob retry handler.
 };
 
 const defaultOnNewRequest = () => {
-  // TODO: Connect Daoub new request handler.
+  // TODO: Connect Dauob new request handler.
 };
 
 function getFocusableElements(container: HTMLElement | null): HTMLElement[] {

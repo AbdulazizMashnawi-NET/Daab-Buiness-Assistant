@@ -39,31 +39,31 @@ export function getInitialDevAgentState(): AgentState | null {
 export function getAgentSampleFixtures(lang: AppLanguage): AgentSampleFixtures {
   if (lang === 'ar') {
     return {
-      command: 'نظّم مهام اليوم والأسبوع وانقل المتأخرة للغد',
+      command: 'تنظيم عمليات اليوم ومراجعة العقود والفواتير وجدولة الالتزامات المستحقة',
       steps: [
         {
           id: 'step-1',
-          label: 'مراجعة المهام النشطة وتواريخ الاستحقاق',
+          label: 'مراجعة العمليات النشطة والعقود ومواعيد الاستحقاق',
           status: 'done',
         },
         {
           id: 'step-2',
-          label: 'ترتيب المهام حسب الأولوية وموعد التسليم',
+          label: 'ترتيب الالتزامات التشغيلية والفواتير حسب الأولوية وموعد التسليم',
           status: 'running',
         },
         {
           id: 'step-3',
-          label: 'تحضير التغييرات المقترحة للمهام المتأخرة',
+          label: 'تحضير التغييرات المقترحة للالتزامات والفواتير المعلقة',
           status: 'needs_approval',
         },
         {
           id: 'step-4',
-          label: 'تحديث الملخص الأسبوعي',
+          label: 'تحديث ملخص سير العمليات الأسبوعي',
           status: 'pending',
         },
         {
           id: 'step-5',
-          label: 'مزامنة القواعد المجدولة (تجربة حالة التعذّر)',
+          label: 'مزامنة العمليات المجدولة (تجربة حالة التعذّر)',
           status: 'failed',
         },
       ],
@@ -71,7 +71,7 @@ export function getAgentSampleFixtures(lang: AppLanguage): AgentSampleFixtures {
         {
           id: 'chg-1',
           operation: 'add',
-          title: 'تجهيز قائمة مراجعة اجتماع الأحد',
+          title: 'تجهيز مسودة عقد التوريد السنوي للمراجعة',
           before: 'غير مضافة',
           after: 'اليوم · عمل · أولوية متوسطة',
           selected: true,
@@ -79,7 +79,7 @@ export function getAgentSampleFixtures(lang: AppLanguage): AgentSampleFixtures {
         {
           id: 'chg-2',
           operation: 'update',
-          title: 'تسليم التقرير الربعي لفهد',
+          title: 'تسليم التقرير المالي الربعي ومراجعة فواتير الموردين',
           before: 'متأخرة (أمس) · أولوية متوسطة',
           after: 'غداً 10:00 ص · أولوية عالية',
           selected: true,
@@ -87,7 +87,7 @@ export function getAgentSampleFixtures(lang: AppLanguage): AgentSampleFixtures {
         {
           id: 'chg-3',
           operation: 'update',
-          title: 'سداد فاتورة الكهرباء',
+          title: 'سداد فاتورة الخدمات السحابية ومراجعة بنود العقد',
           before: 'أولوية منخفضة · مالية',
           after: 'أولوية عالية · غداً',
           selected: true,
@@ -95,51 +95,51 @@ export function getAgentSampleFixtures(lang: AppLanguage): AgentSampleFixtures {
         {
           id: 'chg-4',
           operation: 'complete',
-          title: 'تأكيد حجز عيادة الأسنان',
-          before: 'نشطة · صحة',
+          title: 'تجديد ترخيص العمل وتوثيق الالتزام الضريبي',
+          before: 'نشطة · عمل',
           after: 'منجزة',
           selected: true,
         },
         {
           id: 'chg-5',
           operation: 'delete',
-          title: 'ملاحظة مكررة: مراجعة مسودة العرض',
-          before: 'اليوم · شخصي',
+          title: 'بند مكرر: مسودة اتفاقية سرية المعلومات (NDA)',
+          before: 'اليوم · عمل',
           after: 'حذف نهائي',
           selected: true,
         },
       ],
       appliedCount: 5,
-      errorMessage: 'تعذّر الوصول إلى خدمة تحليل المهام حالياً. يمكنك المحاولة مرة أخرى.',
+      errorMessage: 'تعذّر الوصول إلى خدمة تحليل العمليات والمهام حالياً. يمكنك المحاولة مرة أخرى.',
     };
   }
 
   return {
-    command: "Reorder today's tasks by priority and move overdue items to tomorrow",
+    command: "Organize today's operations, review contracts and invoices, and schedule pending obligations",
     steps: [
       {
         id: 'step-1',
-        label: 'Inspect active tasks and due dates',
+        label: 'Inspect active operations, contracts, and due dates',
         status: 'done',
       },
       {
         id: 'step-2',
-        label: 'Group tasks by urgency and category',
+        label: 'Group obligations and invoices by urgency and workflow',
         status: 'running',
       },
       {
         id: 'step-3',
-        label: 'Prepare rescheduled overdue tasks for approval',
+        label: 'Prepare rescheduled pending obligations for approval',
         status: 'needs_approval',
       },
       {
         id: 'step-4',
-        label: 'Draft weekly summary adjustments',
+        label: 'Draft weekly operations summary adjustments',
         status: 'pending',
       },
       {
         id: 'step-5',
-        label: 'Check external calendar conflicts (sample error state)',
+        label: 'Check calendar and workflow conflicts (sample error state)',
         status: 'failed',
       },
     ],
@@ -147,7 +147,7 @@ export function getAgentSampleFixtures(lang: AppLanguage): AgentSampleFixtures {
       {
         id: 'chg-1',
         operation: 'add',
-        title: 'Prepare Sunday standup checklist',
+        title: 'Prepare annual vendor supply contract draft for review',
         before: 'Not scheduled',
         after: 'Today · Work · Medium priority',
         selected: true,
@@ -155,7 +155,7 @@ export function getAgentSampleFixtures(lang: AppLanguage): AgentSampleFixtures {
       {
         id: 'chg-2',
         operation: 'update',
-        title: 'Send quarterly report to Fahad',
+        title: 'Send quarterly financial report and supplier invoice review',
         before: 'Overdue (Yesterday) · Medium',
         after: 'Tomorrow 10:00 · High priority',
         selected: true,
@@ -163,7 +163,7 @@ export function getAgentSampleFixtures(lang: AppLanguage): AgentSampleFixtures {
       {
         id: 'chg-3',
         operation: 'update',
-        title: 'Pay electricity bill',
+        title: 'Pay enterprise cloud invoice and audit SLA terms',
         before: 'Low priority · Finance',
         after: 'High priority · Tomorrow',
         selected: true,
@@ -171,21 +171,21 @@ export function getAgentSampleFixtures(lang: AppLanguage): AgentSampleFixtures {
       {
         id: 'chg-4',
         operation: 'complete',
-        title: 'Confirm dental clinic appointment',
-        before: 'Active · Health',
+        title: 'Renew commercial license and register compliance audit',
+        before: 'Active · Work',
         after: 'Completed',
         selected: true,
       },
       {
         id: 'chg-5',
         operation: 'delete',
-        title: 'Duplicate note: review slide deck draft',
-        before: 'Today · Personal',
+        title: 'Duplicate entry: NDA draft review with legal partner',
+        before: 'Today · Work',
         after: 'Permanent removal',
         selected: true,
       },
     ],
     appliedCount: 5,
-    errorMessage: 'Could not prepare the task plan right now. Please try again.',
+    errorMessage: 'Could not prepare the operations plan right now. Please try again.',
   };
 }

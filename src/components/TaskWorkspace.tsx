@@ -122,7 +122,7 @@ export function TaskWorkspace() {
   const pendingAiActionRef = useRef<PendingAiAction | null>(null);
 
   const guestActive = isGuest && !user;
-  const agentPanelId = 'daoub-agent-panel';
+  const agentPanelId = 'dauob-agent-panel';
   const agentFixtures = useMemo(() => getAgentSampleFixtures(lang), [lang]);
 
   const returnFocusToAgentButton = useCallback(() => {
