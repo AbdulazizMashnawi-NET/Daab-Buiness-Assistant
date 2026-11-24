@@ -43,7 +43,11 @@ import { PrivacyAndAccountModal } from './PrivacyAndAccountModal';
 import { SettingsModal } from './SettingsModal';
 import { SidebarNav } from './SidebarNav';
 import { TaskComposer } from './TaskComposer';
-import { TaskRow } from './TaskRow';
+import { TaskRow, type TaskCompletionPhase } from './TaskRow';
+import { useFlipList } from '../hooks/useFlipList';
+
+const VIEW_ORDER: TaskViewFilter[] = ['today', 'upcoming', 'all', 'completed'];
+const CELEBRATION_STORAGE_KEY = 'daab-celebration-date';
 
 type PendingAiAction =
   | { type: 'voice' }
@@ -87,6 +91,20 @@ export function TaskWorkspace() {
   const [lastDeletedTask, setLastDeletedTask] = useState<Task | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [now, setNow] = useState(() => new Date());
+
+  const [completingTaskId, setCompletingTaskId] = useState<string | null>(null);
+  const [completionPhase, setCompletionPhase] = useState<TaskCompletionPhase | null>(null);
+  const [newlyAddedIds, setNewlyAddedIds] = useState<Set<string>>(() => new Set());
+  const [showSkeleton, setShowSkeleton] = useState(false);
+  const [animatedPercent, setAnimatedPercent] = useState(0);
+  const [celebrationActive, setCelebrationActive] = useState(false);
+  const [viewDirection, setViewDirection] = useState<'forward' | 'back'>('forward');
+
+  const prevViewIndexRef = useRef(VIEW_ORDER.indexOf('today'));
+  const completionTimerRef = useRef<number | null>(null);
+  const collapseTimerRef = useRef<number | null>(null);
+  const prevPercentRef = useRef<number>(0);
+  const celebratedTodayRef = useRef<boolean>(false);
 
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -297,6 +315,189 @@ export function TaskWorkspace() {
     setSearchQuery('');
   };
 
+  const handleSelectView = useCallback((nextView: TaskViewFilter) => {
+    const prevIdx = prevViewIndexRef.current;
+    const nextIdx = VIEW_ORDER.indexOf(nextView);
+    setViewDirection(nextIdx >= prevIdx ? 'forward' : 'back');
+    prevViewIndexRef.current = nextIdx;
+    setActiveView(nextView);
+  }, []);
+
+  useEffect(() => {
+    if (!loading) {
+      setShowSkeleton(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setShowSkeleton(true);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
+  useEffect(() => {
+    return () => {
+      if (completionTimerRef.current) window.clearTimeout(completionTimerRef.current);
+      if (collapseTimerRef.current) window.clearTimeout(collapseTimerRef.current);
+    };
+  }, []);
+
+  const handleToggleTask = useCallback(
+    (task: Task) => {
+      if (task.completed) {
+        void toggleTask(task);
+        return;
+      }
+
+      if (completingTaskId === task.id) {
+        return;
+      }
+
+      if (completingTaskId) {
+        const prevTask = tasks.find((t) => t.id === completingTaskId);
+        if (prevTask) void toggleTask(prevTask);
+        if (completionTimerRef.current) window.clearTimeout(completionTimerRef.current);
+        if (collapseTimerRef.current) window.clearTimeout(collapseTimerRef.current);
+      }
+
+      const isReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (isReduced) {
+        void toggleTask(task);
+        return;
+      }
+
+      setCompletingTaskId(task.id);
+      setCompletionPhase('holding');
+
+      completionTimerRef.current = window.setTimeout(() => {
+        setCompletionPhase('collapsing');
+        collapseTimerRef.current = window.setTimeout(() => {
+          void toggleTask(task);
+          setCompletingTaskId(null);
+          setCompletionPhase(null);
+        }, 250);
+      }, 600);
+    },
+    [completingTaskId, tasks, toggleTask],
+  );
+
+  const handleUndoComplete = useCallback(() => {
+    if (completionTimerRef.current) window.clearTimeout(completionTimerRef.current);
+    if (collapseTimerRef.current) window.clearTimeout(collapseTimerRef.current);
+    setCompletingTaskId(null);
+    setCompletionPhase(null);
+  }, []);
+
+  const handleAddTask = useCallback(
+    async (input: TaskInput) => {
+      const id = await addTask(input);
+      if (id) {
+        setNewlyAddedIds((prev) => new Set(prev).add(id));
+        window.setTimeout(() => {
+          setNewlyAddedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+        }, 800);
+      }
+      return id;
+    },
+    [addTask],
+  );
+
+  const handleAddTasksBatch = useCallback(
+    async (inputs: TaskInput[]) => {
+      const ids = await addTasksBatch(inputs);
+      if (ids && ids.length > 0) {
+        setNewlyAddedIds((prev) => {
+          const next = new Set(prev);
+          ids.forEach((id) => next.add(id));
+          return next;
+        });
+        window.setTimeout(() => {
+          setNewlyAddedIds((prev) => {
+            const next = new Set(prev);
+            ids.forEach((id) => next.delete(id));
+            return next;
+          });
+        }, 800);
+      }
+      return ids;
+    },
+    [addTasksBatch],
+  );
+
+  useEffect(() => {
+    const start = prevPercentRef.current;
+    const target = summaryStats.percent;
+    prevPercentRef.current = target;
+    if (start === target) {
+      setAnimatedPercent(target);
+      return;
+    }
+
+    const isReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (isReduced) {
+      setAnimatedPercent(target);
+      return;
+    }
+
+    const startTime = performance.now();
+    const duration = 400;
+
+    let rafId: number;
+    const step = (currentTime: number) => {
+      const elapsed = Math.min(currentTime - startTime, duration);
+      const progress = elapsed / duration;
+      const easeOut = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(start + (target - start) * easeOut);
+      setAnimatedPercent(current);
+
+      if (elapsed < duration) {
+        rafId = window.requestAnimationFrame(step);
+      } else {
+        setAnimatedPercent(target);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [summaryStats.percent]);
+
+  const allTodayDone = summaryStats.total > 0 && summaryStats.done === summaryStats.total;
+
+  useEffect(() => {
+    if (allTodayDone) {
+      try {
+        const recorded = localStorage.getItem(CELEBRATION_STORAGE_KEY);
+        if (recorded !== summaryStats.todayIso && !celebratedTodayRef.current) {
+          celebratedTodayRef.current = true;
+          localStorage.setItem(CELEBRATION_STORAGE_KEY, summaryStats.todayIso);
+          setCelebrationActive(true);
+          const timer = window.setTimeout(() => {
+            setCelebrationActive(false);
+          }, 800);
+          return () => window.clearTimeout(timer);
+        }
+      } catch {
+        // ignore storage error
+      }
+    }
+  }, [allTodayDone, summaryStats.todayIso]);
+
+  const orderKey = useMemo(() => visibleTasks.map((t) => t.id).join(','), [visibleTasks]);
+  const skipFlipIds = useMemo(() => {
+    const set = new Set<string>(newlyAddedIds);
+    if (completingTaskId) set.add(completingTaskId);
+    return set;
+  }, [newlyAddedIds, completingTaskId]);
+  const { setItemRef } = useFlipList(orderKey, skipFlipIds);
+  const completingTask = completingTaskId ? tasks.find((t) => t.id === completingTaskId) ?? null : null;
+
   const handleDeleteWithUndo = async (task: Task) => {
     await deleteTask(task);
     setLastDeletedTask(task);
@@ -337,7 +538,7 @@ export function TaskWorkspace() {
     <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] flex transition-colors motion-reduce:transition-none">
       <SidebarNav
         activeView={activeView}
-        onSelectView={setActiveView}
+        onSelectView={handleSelectView}
         categoryFilter={categoryFilter}
         onSelectCategory={setCategoryFilter}
         counts={counts}
@@ -506,8 +707,8 @@ export function TaskWorkspace() {
                 <TaskComposer
                   open={composerOpen}
                   onClose={() => setComposerOpen(false)}
-                  onAddTask={addTask}
-                  onAddTasksBatch={addTasksBatch}
+                  onAddTask={handleAddTask}
+                  onAddTasksBatch={handleAddTasksBatch}
                   inputRef={composerInputRef}
                   defaultDueDate={activeView === 'today' ? getTodayIsoDate() : null}
                   voice={{
@@ -545,6 +746,28 @@ export function TaskWorkspace() {
                     >
                       {t.workspace.dismiss}
                     </button>
+                  </div>
+                )}
+
+                {completingTask && completionPhase && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="daab-snackbar-in px-4 py-2.5 text-[0.875rem] text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl flex items-center justify-between gap-4"
+                  >
+                    <span className="truncate">
+                      {t.taskRow.markCompletedAria(completingTask.title)}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleUndoComplete}
+                        className="daab-focus-ring inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.75rem] font-semibold text-[var(--accent-text)] hover:bg-[var(--accent)]/10 rounded-lg min-h-[44px] whitespace-nowrap"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                        <span>{t.workspace.undo}</span>
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -593,111 +816,138 @@ export function TaskWorkspace() {
                 )}
 
                 {loading ? (
-                  <div
-                    className="space-y-2.5"
-                    aria-busy="true"
-                    aria-label={t.workspace.loadingTasksAria}
-                  >
-                    {[0, 1, 2, 3].map((idx) => (
-                      <div
-                        key={idx}
-                        className="px-4 py-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-3.5 animate-pulse motion-reduce:animate-none"
-                      >
-                        <div className="w-5 h-5 rounded-full bg-[var(--bg-surface-alt)] shrink-0" />
-                        <div className="flex-1 h-4 bg-[var(--bg-surface-alt)] rounded w-2/3" />
-                        <div className="w-16 h-5 bg-[var(--bg-surface-alt)] rounded" />
-                      </div>
-                    ))}
-                  </div>
-                ) : visibleTasks.length === 0 ? (
-                  <div className="px-4 py-5 min-[600px]:px-6 min-[600px]:py-14 text-center rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                    <div className="w-9 h-9 min-[600px]:w-11 min-[600px]:h-11 mx-auto rounded-xl bg-[var(--bg-surface-alt)] flex items-center justify-center text-[var(--accent-text)]">
-                      <Inbox className="w-4 h-4 min-[600px]:w-5 min-[600px]:h-5" aria-hidden="true" />
-                    </div>
-                    <h2 className="mt-2.5 min-[600px]:mt-4 text-[1rem] font-semibold text-[var(--text-primary)]">
-                      {hasActiveFilters ? t.workspace.noMatchingTitle : emptyState.title}
-                    </h2>
-                    <p className="mt-1 min-[600px]:mt-1.5 text-[0.875rem] text-[var(--text-muted)] max-w-md mx-auto">
-                      {hasActiveFilters ? t.workspace.noMatchingBody : emptyState.body}
-                    </p>
+                  showSkeleton ? (
                     <div
-                      className={
-                        hasActiveFilters
-                          ? 'mt-4 min-[600px]:mt-5 flex justify-center'
-                          : 'hidden min-[600px]:flex mt-5 justify-center'
-                      }
+                      className="space-y-2.5 daab-app-enter"
+                      aria-busy="true"
+                      aria-label={t.workspace.loadingTasksAria}
                     >
-                      {hasActiveFilters ? (
-                        <button
-                          type="button"
-                          onClick={resetFilters}
-                          className="daab-focus-ring px-4 py-2 text-[0.875rem] font-medium text-[var(--text-primary)] bg-[var(--bg-surface-alt)] border border-[var(--border-strong)] rounded-xl whitespace-nowrap min-h-[44px]"
+                      {[0, 1, 2, 3].map((idx) => (
+                        <div
+                          key={idx}
+                          className="px-4 py-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-3.5 animate-pulse motion-reduce:animate-none"
                         >
-                          {t.workspace.resetFilters}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={handleOpenComposer}
-                          className="daab-focus-ring inline-flex items-center gap-2 px-4 py-2 text-[0.875rem] font-semibold text-[var(--accent-fg)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-xl whitespace-nowrap min-h-[44px] transition-colors motion-reduce:transition-none"
-                        >
-                          <Plus className="w-4 h-4" aria-hidden="true" />
-                          <span>{t.workspace.createTask}</span>
-                        </button>
-                      )}
+                          <div className="w-5 h-5 rounded-full bg-[var(--bg-surface-alt)] shrink-0" />
+                          <div className="flex-1 h-4 bg-[var(--bg-surface-alt)] rounded w-2/3" />
+                          <div className="w-16 h-5 bg-[var(--bg-surface-alt)] rounded" />
+                        </div>
+                      ))}
                     </div>
-                  </div>
+                  ) : null
                 ) : (
-                  <div className="space-y-6">
-                    {highPriorityTasks.length > 0 && (
-                      <section aria-label={t.workspace.highPrioritySection} className="space-y-2.5">
-                        <h2 className="text-[0.75rem] font-semibold text-[var(--text-muted)] px-1">
-                          {t.workspace.highPrioritySection}
+                  <div
+                    key={activeView}
+                    className={
+                      viewDirection === 'forward'
+                        ? 'daab-view-enter-forward'
+                        : 'daab-view-enter-back'
+                    }
+                  >
+                    {visibleTasks.length === 0 ? (
+                      <div className="px-4 py-5 min-[600px]:px-6 min-[600px]:py-14 text-center rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                        <div className="w-9 h-9 min-[600px]:w-11 min-[600px]:h-11 mx-auto rounded-xl bg-[var(--bg-surface-alt)] flex items-center justify-center text-[var(--accent-text)]">
+                          <Inbox className="w-4 h-4 min-[600px]:w-5 min-[600px]:h-5" aria-hidden="true" />
+                        </div>
+                        <h2 className="mt-2.5 min-[600px]:mt-4 text-[1rem] font-semibold text-[var(--text-primary)]">
+                          {hasActiveFilters ? t.workspace.noMatchingTitle : emptyState.title}
                         </h2>
-                        <ul className="space-y-2.5">
-                          {highPriorityTasks.map((task) => (
-                            <TaskRow
-                              key={task.id}
-                              task={task}
-                              pending={Boolean(pendingIds[task.id])}
-                              onToggle={toggleTask}
-                              onUpdate={updateTask}
-                              onDelete={handleDeleteWithUndo}
-                            />
-                          ))}
-                        </ul>
-                      </section>
-                    )}
-
-                    {secondaryTasks.length > 0 && (
-                      <section
-                        aria-label={
-                          activeView === 'today'
-                            ? t.workspace.laterTodaySection
-                            : t.workspace.otherTasksSection
-                        }
-                        className="space-y-2.5"
-                      >
-                        {activeView !== 'completed' && (
-                          <h2 className="text-[0.75rem] font-semibold text-[var(--text-muted)] px-1">
-                            {activeView === 'today'
-                              ? t.workspace.laterTodaySection
-                              : t.workspace.otherTasksSection}
-                          </h2>
+                        <p className="mt-1 min-[600px]:mt-1.5 text-[0.875rem] text-[var(--text-muted)] max-w-md mx-auto">
+                          {hasActiveFilters ? t.workspace.noMatchingBody : emptyState.body}
+                        </p>
+                        <div
+                          className={
+                            hasActiveFilters
+                              ? 'mt-4 min-[600px]:mt-5 flex justify-center'
+                              : 'hidden min-[600px]:flex mt-5 justify-center'
+                          }
+                        >
+                          {hasActiveFilters ? (
+                            <button
+                              type="button"
+                              onClick={resetFilters}
+                              className="daab-focus-ring px-4 py-2 text-[0.875rem] font-medium text-[var(--text-primary)] bg-[var(--bg-surface-alt)] border border-[var(--border-strong)] rounded-xl whitespace-nowrap min-h-[44px]"
+                            >
+                              {t.workspace.resetFilters}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={handleOpenComposer}
+                              className="daab-focus-ring inline-flex items-center gap-2 px-4 py-2 text-[0.875rem] font-semibold text-[var(--accent-fg)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-xl whitespace-nowrap min-h-[44px] transition-colors motion-reduce:transition-none"
+                            >
+                              <Plus className="w-4 h-4" aria-hidden="true" />
+                              <span>{t.workspace.createTask}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-6">
+                        {highPriorityTasks.length > 0 && (
+                          <section aria-label={t.workspace.highPrioritySection} className="space-y-2.5">
+                            <h2 className="text-[0.75rem] font-semibold text-[var(--text-muted)] px-1">
+                              {t.workspace.highPrioritySection}
+                            </h2>
+                            <ul className="space-y-2.5">
+                              {highPriorityTasks.map((task) => (
+                                <TaskRow
+                                  key={task.id}
+                                  task={task}
+                                  rowRef={setItemRef(task.id)}
+                                  isNew={newlyAddedIds.has(task.id)}
+                                  completionPhase={
+                                    task.id === completingTaskId
+                                      ? completionPhase ?? undefined
+                                      : undefined
+                                  }
+                                  pending={Boolean(pendingIds[task.id])}
+                                  onToggle={handleToggleTask}
+                                  onUpdate={updateTask}
+                                  onDelete={handleDeleteWithUndo}
+                                />
+                              ))}
+                            </ul>
+                          </section>
                         )}
-                        <ul className="space-y-2.5">
-                          {secondaryTasks.map((task) => (
-                            <TaskRow
-                              key={task.id}
-                              task={task}
-                              pending={Boolean(pendingIds[task.id])}
-                              onToggle={toggleTask}
-                              onUpdate={updateTask}
-                              onDelete={handleDeleteWithUndo}
-                            />
-                          ))}
-                        </ul>
-                      </section>
+
+                        {secondaryTasks.length > 0 && (
+                          <section
+                            aria-label={
+                              activeView === 'today'
+                                ? t.workspace.laterTodaySection
+                                : t.workspace.otherTasksSection
+                            }
+                            className="space-y-2.5"
+                          >
+                            {activeView !== 'completed' && (
+                              <h2 className="text-[0.75rem] font-semibold text-[var(--text-muted)] px-1">
+                                {activeView === 'today'
+                                  ? t.workspace.laterTodaySection
+                                  : t.workspace.otherTasksSection}
+                              </h2>
+                            )}
+                            <ul className="space-y-2.5">
+                              {secondaryTasks.map((task) => (
+                                <TaskRow
+                                  key={task.id}
+                                  task={task}
+                                  rowRef={setItemRef(task.id)}
+                                  isNew={newlyAddedIds.has(task.id)}
+                                  completionPhase={
+                                    task.id === completingTaskId
+                                      ? completionPhase ?? undefined
+                                      : undefined
+                                  }
+                                  pending={Boolean(pendingIds[task.id])}
+                                  onToggle={handleToggleTask}
+                                  onUpdate={updateTask}
+                                  onDelete={handleDeleteWithUndo}
+                                />
+                              ))}
+                            </ul>
+                          </section>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
@@ -736,7 +986,7 @@ export function TaskWorkspace() {
                           {t.workspace.progressSummary(summaryStats.done, summaryStats.total)}
                         </span>
                         <span className="font-mono text-[0.875rem] font-semibold tabular-nums text-[var(--accent-text)]">
-                          {summaryStats.percent}%
+                          {animatedPercent}%
                         </span>
                       </div>
                       <div
@@ -747,11 +997,35 @@ export function TaskWorkspace() {
                         className="h-2 w-full rounded-full bg-[var(--track-bg)] overflow-hidden"
                       >
                         <div
-                          className="h-full rounded-full bg-[var(--accent)] transition-all duration-300 motion-reduce:transition-none"
+                          className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-[400ms] ease-[var(--ease-out)] motion-reduce:transition-none"
                           style={{ width: `${summaryStats.percent}%` }}
                         />
                       </div>
                     </div>
+
+                    {allTodayDone && (
+                      <div className="relative flex items-center gap-3 p-3.5 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/30 daab-task-enter">
+                        <div className="relative flex items-center justify-center shrink-0">
+                          {celebrationActive && (
+                            <span
+                              aria-hidden="true"
+                              className="daab-celebration-ring absolute inset-0 rounded-full bg-[var(--accent)]/40 pointer-events-none"
+                            />
+                          )}
+                          <span className="w-8 h-8 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] flex items-center justify-center font-bold text-sm shrink-0">
+                            ✓
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[0.875rem] font-semibold text-[var(--text-primary)]">
+                            {lang === 'ar' ? 'أنجزت جميع مهام اليوم' : 'All done for today'}
+                          </p>
+                          <p className="text-[0.75rem] text-[var(--text-muted)]">
+                            {lang === 'ar' ? 'عمل رائع! استمتع ببقية يومك.' : 'Great job! Enjoy the rest of your day.'}
+                          </p>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-2">
                       <h2 className="text-[0.75rem] font-medium text-[var(--text-muted)]">
