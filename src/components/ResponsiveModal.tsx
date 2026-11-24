@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
 interface ResponsiveModalProps {
@@ -26,14 +26,50 @@ export function ResponsiveModal({
 }: ResponsiveModalProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const dragStartYRef = useRef<number | null>(null);
+  const lastYRef = useRef<number>(0);
+  const lastTimeRef = useRef<number>(0);
+  const velocityRef = useRef<number>(0);
+  const closingTimerRef = useRef<number | null>(null);
+
+  const [mounted, setMounted] = useState(open);
+  const [isClosing, setIsClosing] = useState(false);
   const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [isSnapping, setIsSnapping] = useState(false);
+
+  const handleRequestClose = useCallback(() => {
+    if (disabled || isClosing) return;
+    setIsClosing(true);
+    closingTimerRef.current = window.setTimeout(() => {
+      setMounted(false);
+      setIsClosing(false);
+      onClose();
+    }, 200);
+  }, [disabled, isClosing, onClose]);
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      if (closingTimerRef.current) window.clearTimeout(closingTimerRef.current);
+      setMounted(true);
+      setIsClosing(false);
       setDragOffsetY(0);
-      dragStartYRef.current = null;
-      return;
+      setIsSnapping(false);
+    } else if (mounted && !isClosing) {
+      setIsClosing(true);
+      closingTimerRef.current = window.setTimeout(() => {
+        setMounted(false);
+        setIsClosing(false);
+      }, 200);
     }
+  }, [open, mounted, isClosing]);
+
+  useEffect(() => {
+    return () => {
+      if (closingTimerRef.current) window.clearTimeout(closingTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mounted || isClosing) return;
 
     const focusTimer = window.setTimeout(() => {
       panelRef.current?.focus({ preventScroll: true });
@@ -41,7 +77,7 @@ export function ResponsiveModal({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !disabled) {
-        onClose();
+        handleRequestClose();
       }
     };
 
@@ -50,43 +86,64 @@ export function ResponsiveModal({
       window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, disabled, onClose]);
+  }, [mounted, isClosing, disabled, handleRequestClose]);
 
-  if (!open) {
+  if (!mounted && !open) {
     return null;
   }
 
   const handlePointerDown = (clientY: number) => {
-    if (disabled) return;
+    if (disabled || isClosing) return;
     if (typeof window !== 'undefined' && window.innerWidth >= 600) return;
     dragStartYRef.current = clientY;
+    lastYRef.current = clientY;
+    lastTimeRef.current = performance.now();
+    velocityRef.current = 0;
+    setIsSnapping(false);
   };
 
   const handlePointerMove = (clientY: number) => {
-    if (dragStartYRef.current === null || disabled) return;
+    if (dragStartYRef.current === null || disabled || isClosing) return;
     const delta = Math.max(0, clientY - dragStartYRef.current);
+    const now = performance.now();
+    const dt = now - lastTimeRef.current;
+    if (dt > 0) {
+      velocityRef.current = (clientY - lastYRef.current) / dt;
+      lastYRef.current = clientY;
+      lastTimeRef.current = now;
+    }
     setDragOffsetY(delta);
   };
 
   const handlePointerEnd = () => {
     if (dragStartYRef.current === null) return;
-    const shouldDismiss = dragOffsetY > 84 && !disabled;
+    const shouldDismiss = (dragOffsetY > 84 || velocityRef.current > 0.5) && !disabled;
     dragStartYRef.current = null;
-    setDragOffsetY(0);
     if (shouldDismiss) {
-      onClose();
+      setDragOffsetY(0);
+      setIsSnapping(false);
+      handleRequestClose();
+    } else {
+      setIsSnapping(true);
+      setDragOffsetY(0);
     }
   };
+
+  const panelStyle = dragOffsetY > 0
+    ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' }
+    : isSnapping
+      ? { transform: 'translateY(0)', transition: 'transform 300ms var(--ease-spring)' }
+      : undefined;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-end min-[600px]:items-center justify-center p-0 min-[600px]:p-4 min-[600px]:pt-[max(1rem,env(safe-area-inset-top))] min-[600px]:pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
       <div
-        className="fixed inset-0 bg-slate-950/75"
-        onClick={() => {
-          if (!disabled) onClose();
-        }}
+        className={`fixed inset-0 bg-slate-950/75 ${
+          isClosing ? 'daab-scrim-out' : 'daab-scrim-in'
+        }`}
+        onClick={handleRequestClose}
         aria-hidden="true"
       />
 
@@ -96,12 +153,15 @@ export function ResponsiveModal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        style={
-          dragOffsetY > 0
-            ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' }
-            : undefined
-        }
-        className={`daab-sheet-panel relative z-10 w-full ${maxWidthClass} bg-[var(--bg-surface)] border-t min-[600px]:border border-[var(--border-subtle)] rounded-t-2xl min-[600px]:rounded-2xl overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col pb-[env(safe-area-inset-bottom)] min-[600px]:pb-0 focus:outline-none`}
+        style={panelStyle}
+        onTransitionEnd={(e) => {
+          if (e.target === panelRef.current && isSnapping) {
+            setIsSnapping(false);
+          }
+        }}
+        className={`relative z-10 w-full ${maxWidthClass} bg-[var(--bg-surface)] border-t min-[600px]:border border-[var(--border-subtle)] rounded-t-2xl min-[600px]:rounded-2xl overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col pb-[env(safe-area-inset-bottom)] min-[600px]:pb-0 focus:outline-none ${
+          isClosing ? 'daab-sheet-panel-out' : 'daab-sheet-panel'
+        }`}
       >
         <div
           className="min-[600px]:hidden flex justify-center pt-2.5 pb-1 touch-none select-none cursor-grab active:cursor-grabbing"
@@ -135,7 +195,7 @@ export function ResponsiveModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleRequestClose}
             disabled={disabled}
             aria-label={closeAriaLabel}
             className="daab-focus-ring min-w-[44px] min-h-[44px] -me-2 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)] transition-colors motion-reduce:transition-none"

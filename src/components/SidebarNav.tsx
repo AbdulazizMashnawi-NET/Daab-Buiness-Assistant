@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   CheckSquare,
@@ -82,6 +82,39 @@ export function SidebarNav({
   const drawerRef = useRef<HTMLElement | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [confirmGuestExit, setConfirmGuestExit] = useState(false);
+  const [drawerMounted, setDrawerMounted] = useState(mobileOpen);
+  const [drawerClosing, setDrawerClosing] = useState(false);
+  const drawerCloseTimerRef = useRef<number | null>(null);
+
+  const handleCloseDrawer = useCallback(() => {
+    if (drawerClosing) return;
+    setDrawerClosing(true);
+    drawerCloseTimerRef.current = window.setTimeout(() => {
+      setDrawerMounted(false);
+      setDrawerClosing(false);
+      onCloseMobile();
+    }, 200);
+  }, [drawerClosing, onCloseMobile]);
+
+  useEffect(() => {
+    if (mobileOpen) {
+      if (drawerCloseTimerRef.current) window.clearTimeout(drawerCloseTimerRef.current);
+      setDrawerMounted(true);
+      setDrawerClosing(false);
+    } else if (drawerMounted && !drawerClosing) {
+      setDrawerClosing(true);
+      drawerCloseTimerRef.current = window.setTimeout(() => {
+        setDrawerMounted(false);
+        setDrawerClosing(false);
+      }, 200);
+    }
+  }, [mobileOpen, drawerMounted, drawerClosing]);
+
+  useEffect(() => {
+    return () => {
+      if (drawerCloseTimerRef.current) window.clearTimeout(drawerCloseTimerRef.current);
+    };
+  }, []);
 
   const guestActive = isGuest && !user;
   const displayName = guestActive
@@ -128,233 +161,243 @@ export function SidebarNav({
     void signOutUser();
   };
 
-  const renderNavContent = (isMobileDrawer: boolean) => (
-    <div
-      className={`h-full flex flex-col justify-between bg-[var(--bg-sidebar)] border-e border-[var(--border-subtle)] w-64 px-3.5 transition-colors motion-reduce:transition-none ${
-        isMobileDrawer
-          ? 'py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] overflow-hidden'
-          : 'py-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto'
-      }`}
-    >
-      <div className={isMobileDrawer ? 'min-h-0 overflow-y-auto' : ''}>
-        <div className={`flex items-center justify-between px-2 ${isMobileDrawer ? 'pb-2.5' : 'pb-4'}`}>
-          <div className="flex-1 flex items-center justify-start lg:justify-center">
-            <BrandLogo size={isMobileDrawer ? 'sm' : 'lg'} />
-          </div>
-          {isMobileDrawer && (
-            <button
-              type="button"
-              onClick={onCloseMobile}
-              aria-label={t.sidebar.closeNavAria}
-              className="daab-focus-ring lg:hidden text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center"
-            >
-              <X className="w-5 h-5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
+  const renderNavContent = (isMobileDrawer: boolean) => {
+    const handleClose = () => {
+      if (isMobileDrawer) {
+        handleCloseDrawer();
+      } else {
+        onCloseMobile();
+      }
+    };
 
-        <nav aria-label={t.views.all} className={isMobileDrawer ? 'space-y-1' : 'space-y-1'}>
-          {VIEW_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = !settingsOpen && activeView === item.id;
-            const count = getViewCount(item.id);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  onSelectView(item.id);
-                  onCloseMobile();
-                }}
-                className={`daab-focus-ring w-full flex items-center justify-between gap-3 px-3.5 py-2 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
-                  isActive
-                    ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
-                    : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)] font-medium'
-                }`}
-              >
-                <span className="flex items-center gap-3 min-w-0">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{t.views[item.id]}</span>
-                </span>
-                {count > 0 && (
-                  <span
-                    className={`font-mono text-xs tabular-nums ${
-                      isActive ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className={isMobileDrawer ? 'mt-3' : 'mt-5'}>
-          <div className={`flex items-center justify-between px-3.5 ${isMobileDrawer ? 'mb-1' : 'mb-1.5'}`}>
-            <h2 className="text-xs font-medium text-[var(--text-muted)]">
-              {t.sidebar.categoryHeading}
-            </h2>
-            {categoryFilter !== 'all' && (
+    return (
+      <div
+        className={`h-full flex flex-col justify-between bg-[var(--bg-sidebar)] border-e border-[var(--border-subtle)] w-64 px-3.5 transition-colors motion-reduce:transition-none ${
+          isMobileDrawer
+            ? 'py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] overflow-hidden'
+            : 'py-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto'
+        }`}
+      >
+        <div className={isMobileDrawer ? 'min-h-0 overflow-y-auto' : ''}>
+          <div className={`flex items-center justify-between px-2 ${isMobileDrawer ? 'pb-2.5' : 'pb-4'}`}>
+            <div className="flex-1 flex items-center justify-start lg:justify-center">
+              <BrandLogo size={isMobileDrawer ? 'sm' : 'lg'} />
+            </div>
+            {isMobileDrawer && (
               <button
                 type="button"
-                onClick={() => {
-                  onSelectCategory('all');
-                  onCloseMobile();
-                }}
-                className="daab-focus-ring text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[44px] px-1 inline-flex items-center"
+                onClick={handleClose}
+                aria-label={t.sidebar.closeNavAria}
+                className="daab-focus-ring lg:hidden text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center"
               >
-                {t.workspace.clearFilters}
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             )}
           </div>
 
-          <div
-            className={isMobileDrawer ? 'grid grid-cols-2 gap-2' : 'space-y-1'}
-            role="group"
-            aria-label={t.sidebar.categoryHeading}
-          >
-            {CATEGORY_DOT_ITEMS.map((item) => {
-              const isActive = categoryFilter === item.id;
-              const cCount = counts.category[item.id];
+          <nav aria-label={t.views.all} className={isMobileDrawer ? 'space-y-1' : 'space-y-1'}>
+            {VIEW_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = !settingsOpen && activeView === item.id;
+              const count = getViewCount(item.id);
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => {
-                    onSelectCategory(isActive ? 'all' : item.id);
-                    onCloseMobile();
+                    onSelectView(item.id);
+                    handleClose();
                   }}
-                  aria-pressed={isActive}
-                  className={`daab-focus-ring w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
+                  className={`daab-focus-ring w-full flex items-center justify-between gap-3 px-3.5 py-2 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
                     isActive
                       ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)]'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)] font-medium'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <span
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+                      }`}
                       aria-hidden="true"
-                      style={{ backgroundColor: item.dotColorVar }}
-                      className="w-2 h-2 rounded-full shrink-0"
                     />
-                    <span className="truncate">{t.categories[item.id]}</span>
+                    <span className="truncate">{t.views[item.id]}</span>
                   </span>
-                  {cCount > 0 && (
-                    <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                      {cCount}
+                  {count > 0 && (
+                    <span
+                      className={`font-mono text-xs tabular-nums ${
+                        isActive ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {count}
                     </span>
                   )}
                 </button>
               );
             })}
+          </nav>
+
+          <div className={isMobileDrawer ? 'mt-3' : 'mt-5'}>
+            <div className={`flex items-center justify-between px-3.5 ${isMobileDrawer ? 'mb-1' : 'mb-1.5'}`}>
+              <h2 className="text-xs font-medium text-[var(--text-muted)]">
+                {t.sidebar.categoryHeading}
+              </h2>
+              {categoryFilter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectCategory('all');
+                    handleClose();
+                  }}
+                  className="daab-focus-ring text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[44px] px-1 inline-flex items-center"
+                >
+                  {t.workspace.clearFilters}
+                </button>
+              )}
+            </div>
+
+            <div
+              className={isMobileDrawer ? 'grid grid-cols-2 gap-2' : 'space-y-1'}
+              role="group"
+              aria-label={t.sidebar.categoryHeading}
+            >
+              {CATEGORY_DOT_ITEMS.map((item) => {
+                const isActive = categoryFilter === item.id;
+                const cCount = counts.category[item.id];
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectCategory(isActive ? 'all' : item.id);
+                      handleClose();
+                    }}
+                    aria-pressed={isActive}
+                    className={`daab-focus-ring w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
+                      isActive
+                        ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        style={{ backgroundColor: item.dotColorVar }}
+                        className="w-2 h-2 rounded-full shrink-0"
+                      />
+                      <span className="truncate">{t.categories[item.id]}</span>
+                    </span>
+                    {cCount > 0 && (
+                      <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                        {cCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div
-        className={`shrink-0 border-t border-[var(--border-subtle)] ${
-          isMobileDrawer ? 'pt-2.5 mt-2 space-y-2' : 'pt-3 mt-4 space-y-2'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            onCloseMobile();
-            onOpenSettings();
-          }}
-          className={`daab-focus-ring w-full flex items-center gap-3 px-3.5 py-2.5 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
-            settingsOpen
-              ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
-              : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)] font-medium'
+        <div
+          className={`shrink-0 border-t border-[var(--border-subtle)] ${
+            isMobileDrawer ? 'pt-2.5 mt-2 space-y-2' : 'pt-3 mt-4 space-y-2'
           }`}
         >
-          <Settings
-            className={`w-4 h-4 shrink-0 ${
-              settingsOpen ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
-            }`}
-            aria-hidden="true"
-          />
-          <span className="truncate">{t.sidebar.settings}</span>
-        </button>
-
-        <div className="flex items-center justify-between gap-2 px-1">
-          <LanguageSwitch />
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={themeSwitchLabel}
-            title={themeSwitchLabel}
-            className="daab-focus-ring min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors motion-reduce:transition-none"
-          >
-            {resolvedTheme === 'dark' ? (
-              <Sun className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
-            ) : (
-              <Moon className="w-4 h-4 text-[var(--text-primary)]" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-
-        <div className="space-y-2">
           <button
             type="button"
             onClick={() => {
-              onCloseMobile();
-              onOpenPrivacyAccount();
+              handleClose();
+              onOpenSettings();
             }}
-            aria-label={t.header.accountSettingsAria}
-            className="daab-focus-ring w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-[var(--bg-surface-alt)] transition-colors motion-reduce:transition-none min-h-[44px]"
+            className={`daab-focus-ring w-full flex items-center gap-3 px-3.5 py-2.5 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
+              settingsOpen
+                ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
+                : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)] font-medium'
+            }`}
           >
-            {guestActive ? (
-              <div
-                aria-hidden="true"
-                className="w-8 h-8 rounded-full bg-[var(--accent)]/15 border border-[var(--accent)]/35 flex items-center justify-center text-[var(--accent-text)] shrink-0"
-              >
-                <UserCheck className="w-4 h-4" />
-              </div>
-            ) : user?.photoURL && !avatarFailed ? (
-              <img
-                src={user.photoURL}
-                alt={displayName}
-                referrerPolicy="no-referrer"
-                onError={() => setAvatarFailed(true)}
-                className="w-8 h-8 rounded-full object-cover border border-[var(--border-strong)] shrink-0"
-              />
-            ) : (
-              <div
-                aria-hidden="true"
-                className="w-8 h-8 rounded-full bg-[var(--bg-surface-hover)] flex items-center justify-center text-xs font-semibold text-[var(--text-primary)] shrink-0"
-              >
-                {initialChar}
-              </div>
-            )}
-            <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
-              {guestActive ? t.header.guestBadge : t.header.googleAccountLabel}
-            </span>
+            <Settings
+              className={`w-4 h-4 shrink-0 ${
+                settingsOpen ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+              }`}
+              aria-hidden="true"
+            />
+            <span className="truncate">{t.sidebar.settings}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleSignOutClick}
-            aria-label={guestActive ? t.header.exitGuest : t.header.signOut}
-            title={guestActive ? t.header.exitGuest : t.header.signOut}
-            className="daab-focus-ring w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)] transition-colors motion-reduce:transition-none min-h-[44px]"
-          >
-            <LogOut className="w-4 h-4 rtl:rotate-180 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {guestActive ? t.header.exitGuest : t.header.signOut}
-            </span>
-          </button>
+          <div className="flex items-center justify-between gap-2 px-1">
+            <LanguageSwitch />
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={themeSwitchLabel}
+              title={themeSwitchLabel}
+              className="daab-focus-ring min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors motion-reduce:transition-none"
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+              ) : (
+                <Moon className="w-4 h-4 text-[var(--text-primary)]" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                handleClose();
+                onOpenPrivacyAccount();
+              }}
+              aria-label={t.header.accountSettingsAria}
+              className="daab-focus-ring w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-[var(--bg-surface-alt)] transition-colors motion-reduce:transition-none min-h-[44px]"
+            >
+              {guestActive ? (
+                <div
+                  aria-hidden="true"
+                  className="w-8 h-8 rounded-full bg-[var(--accent)]/15 border border-[var(--accent)]/35 flex items-center justify-center text-[var(--accent-text)] shrink-0"
+                >
+                  <UserCheck className="w-4 h-4" />
+                </div>
+              ) : user?.photoURL && !avatarFailed ? (
+                <img
+                  src={user.photoURL}
+                  alt={displayName}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="w-8 h-8 rounded-full object-cover border border-[var(--border-strong)] shrink-0"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="w-8 h-8 rounded-full bg-[var(--bg-surface-hover)] flex items-center justify-center text-xs font-semibold text-[var(--text-primary)] shrink-0"
+                >
+                  {initialChar}
+                </div>
+              )}
+              <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
+                {guestActive ? t.header.guestBadge : t.header.googleAccountLabel}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSignOutClick}
+              aria-label={guestActive ? t.header.exitGuest : t.header.signOut}
+              title={guestActive ? t.header.exitGuest : t.header.signOut}
+              className="daab-focus-ring w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)] transition-colors motion-reduce:transition-none min-h-[44px]"
+            >
+              <LogOut className="w-4 h-4 rtl:rotate-180 shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                {guestActive ? t.header.exitGuest : t.header.signOut}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <>
@@ -362,7 +405,7 @@ export function SidebarNav({
         <div className="sticky top-0 h-dvh">{renderNavContent(false)}</div>
       </aside>
 
-      {mobileOpen && (
+      {(drawerMounted || mobileOpen) && (
         <div
           className="fixed inset-0 z-40 lg:hidden flex"
           role="dialog"
@@ -370,14 +413,18 @@ export function SidebarNav({
           aria-label={t.header.openMenuAria}
         >
           <div
-            className="fixed inset-0 bg-slate-950/60"
-            onClick={onCloseMobile}
+            className={`fixed inset-0 bg-slate-950/60 ${
+              drawerClosing ? 'daab-scrim-out' : 'daab-scrim-in'
+            }`}
+            onClick={handleCloseDrawer}
             aria-hidden="true"
           />
           <aside
             ref={drawerRef}
             tabIndex={-1}
-            className="relative z-50 h-full focus:outline-none"
+            className={`relative z-50 h-full focus:outline-none ${
+              drawerClosing ? 'daab-drawer-out' : 'daab-drawer-in'
+            }`}
           >
             {renderNavContent(true)}
           </aside>
