@@ -166,6 +166,10 @@ export function AgentPanel({
     changes.filter((change) => change.selected !== false).map((change) => change.id),
   );
 
+  // Refs to avoid stale-closure re-render loops in the open/close effect
+  const isClosingRef = useRef(false);
+  const mountedRef = useRef(open);
+
   useEffect(() => {
     setDraftCommand(command);
   }, [command, open]);
@@ -177,30 +181,39 @@ export function AgentPanel({
   }, [changes]);
 
   const handleCloseWithFocusReturn = useCallback(() => {
-    if (isClosing) return;
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
     setIsClosing(true);
     closingTimerRef.current = window.setTimeout(() => {
+      isClosingRef.current = false;
+      mountedRef.current = false;
       setMounted(false);
       setIsClosing(false);
       onClose();
     }, 200);
-  }, [isClosing, onClose]);
+  }, [onClose]);
 
   useEffect(() => {
     if (open) {
       if (closingTimerRef.current) window.clearTimeout(closingTimerRef.current);
+      isClosingRef.current = false;
+      mountedRef.current = true;
       setMounted(true);
       setIsClosing(false);
       setDragOffsetY(0);
       setIsSnapping(false);
-    } else if (mounted && !isClosing) {
+    } else {
+      if (!mountedRef.current || isClosingRef.current) return;
+      isClosingRef.current = true;
       setIsClosing(true);
       closingTimerRef.current = window.setTimeout(() => {
+        isClosingRef.current = false;
+        mountedRef.current = false;
         setMounted(false);
         setIsClosing(false);
       }, 200);
     }
-  }, [open, mounted, isClosing]);
+  }, [open]);
 
   useEffect(() => {
     return () => {

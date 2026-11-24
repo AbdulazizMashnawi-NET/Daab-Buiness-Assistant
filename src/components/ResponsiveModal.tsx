@@ -36,31 +36,44 @@ export function ResponsiveModal({
   const [dragOffsetY, setDragOffsetY] = useState(0);
   const [isSnapping, setIsSnapping] = useState(false);
 
+  // Use refs to avoid stale-closure loops in the close effect
+  const isClosingRef = useRef(false);
+  const mountedRef = useRef(open);
+
   const handleRequestClose = useCallback(() => {
-    if (disabled || isClosing) return;
+    if (disabled || isClosingRef.current) return;
+    isClosingRef.current = true;
     setIsClosing(true);
     closingTimerRef.current = window.setTimeout(() => {
+      isClosingRef.current = false;
+      mountedRef.current = false;
       setMounted(false);
       setIsClosing(false);
       onClose();
     }, 200);
-  }, [disabled, isClosing, onClose]);
+  }, [disabled, onClose]);
 
   useEffect(() => {
     if (open) {
       if (closingTimerRef.current) window.clearTimeout(closingTimerRef.current);
+      isClosingRef.current = false;
+      mountedRef.current = true;
       setMounted(true);
       setIsClosing(false);
       setDragOffsetY(0);
       setIsSnapping(false);
-    } else if (mounted && !isClosing) {
+    } else {
+      if (!mountedRef.current || isClosingRef.current) return;
+      isClosingRef.current = true;
       setIsClosing(true);
       closingTimerRef.current = window.setTimeout(() => {
+        isClosingRef.current = false;
+        mountedRef.current = false;
         setMounted(false);
         setIsClosing(false);
       }, 200);
     }
-  }, [open, mounted, isClosing]);
+  }, [open]);
 
   useEffect(() => {
     return () => {

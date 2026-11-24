@@ -86,29 +86,42 @@ export function SidebarNav({
   const [drawerClosing, setDrawerClosing] = useState(false);
   const drawerCloseTimerRef = useRef<number | null>(null);
 
+  // Refs to avoid stale-closure loops
+  const drawerClosingRef = useRef(false);
+  const drawerMountedRef = useRef(mobileOpen);
+
   const handleCloseDrawer = useCallback(() => {
-    if (drawerClosing) return;
+    if (drawerClosingRef.current) return;
+    drawerClosingRef.current = true;
     setDrawerClosing(true);
     drawerCloseTimerRef.current = window.setTimeout(() => {
+      drawerClosingRef.current = false;
+      drawerMountedRef.current = false;
       setDrawerMounted(false);
       setDrawerClosing(false);
       onCloseMobile();
     }, 200);
-  }, [drawerClosing, onCloseMobile]);
+  }, [onCloseMobile]);
 
   useEffect(() => {
     if (mobileOpen) {
       if (drawerCloseTimerRef.current) window.clearTimeout(drawerCloseTimerRef.current);
+      drawerClosingRef.current = false;
+      drawerMountedRef.current = true;
       setDrawerMounted(true);
       setDrawerClosing(false);
-    } else if (drawerMounted && !drawerClosing) {
+    } else {
+      if (!drawerMountedRef.current || drawerClosingRef.current) return;
+      drawerClosingRef.current = true;
       setDrawerClosing(true);
       drawerCloseTimerRef.current = window.setTimeout(() => {
+        drawerClosingRef.current = false;
+        drawerMountedRef.current = false;
         setDrawerMounted(false);
         setDrawerClosing(false);
       }, 200);
     }
-  }, [mobileOpen, drawerMounted, drawerClosing]);
+  }, [mobileOpen]);
 
   useEffect(() => {
     return () => {
