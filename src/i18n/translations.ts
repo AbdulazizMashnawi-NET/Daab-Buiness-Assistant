@@ -312,6 +312,49 @@ export interface Translations {
       error: string;
     };
   };
+  home: {
+    kpiTodayTitle: string;
+    todayTasksHeading: string;
+    welcomeTitle: string;
+    welcomeBody: string;
+    todayEmpty: string;
+    kpiTodaySub: (done: number, total: number) => string;
+    kpiTodayEmpty: string;
+    kpiOverdueTitle: string;
+    kpiOverdueSub: (tasks: number, invoices: number) => string;
+    kpiOverdueNone: string;
+    kpiOutstandingTitle: string;
+    kpiOutstandingSub: (count: number) => string;
+    kpiContractsTitle: string;
+    kpiContractsSub: (expiring: number) => string;
+    attentionTitle: string;
+    attentionEmptyTitle: string;
+    attentionEmptyBody: string;
+    showAll: (count: number) => string;
+    showLess: string;
+    typeTask: string;
+    typeInvoice: string;
+    typeContract: string;
+    highPriority: string;
+    overdueBy: (days: number) => string;
+    dueToday: string;
+    dueIn: (days: number) => string;
+    endsIn: (days: number) => string;
+    viewAll: string;
+    collectionTitle: string;
+    collectedOf: (pct: number, billed: string, currency: string) => string;
+    collectionEmpty: string;
+    segPaid: string;
+    segPending: string;
+    segOverdue: string;
+    workloadTitle: string;
+    workloadEmpty: string;
+    weekHeader: string;
+    weekLabels: string[];
+    seriesTasks: string;
+    seriesInvoices: string;
+    seriesContracts: string;
+  };
   business: {
     importDocument: string;
     quickAdd: string;
@@ -381,6 +424,14 @@ export interface Translations {
       dauobExplainTitle: string;
     };
   };
+}
+
+/** Arabic count of days with correct number agreement (يوم / يومين / أيام / يوماً). */
+function arDays(n: number): string {
+  if (n === 1) return 'يوم';
+  if (n === 2) return 'يومين';
+  if (n >= 3 && n <= 10) return `${n} أيام`;
+  return `${n} يوماً`;
 }
 
 export const TRANSLATIONS: Record<AppLanguage, Translations> = {
@@ -876,6 +927,49 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           `${count} ${count === 1 ? 'change applied' : 'changes applied'}.`,
         error: 'Dauob encountered an error.',
       },
+    },
+    home: {
+      kpiTodayTitle: "Left today",
+      todayTasksHeading: "Today's tasks",
+      welcomeTitle: 'Welcome to Daab',
+      todayEmpty: 'No tasks due today.',
+      welcomeBody: 'Start with one item. Your summary, deadlines and charts will appear here as you add work.',
+      kpiTodaySub: (done, total) => `${done} of ${total} done`,
+      kpiTodayEmpty: 'Nothing due today',
+      kpiOverdueTitle: 'Overdue',
+      kpiOverdueSub: (tasks, invoices) => `Tasks: ${tasks} · Invoices: ${invoices}`,
+      kpiOverdueNone: 'Nothing overdue',
+      kpiOutstandingTitle: 'Unpaid invoices',
+      kpiOutstandingSub: (count) => (count === 1 ? '1 open invoice' : `${count} open invoices`),
+      kpiContractsTitle: 'Active contracts',
+      kpiContractsSub: (n) => (n > 0 ? `${n} ending within 30 days` : 'None ending soon'),
+      attentionTitle: 'Needs your attention',
+      attentionEmptyTitle: 'All clear',
+      attentionEmptyBody: 'No overdue items or close deadlines.',
+      showAll: (count) => `Show all ${count}`,
+      showLess: 'Show less',
+      typeTask: 'Task',
+      typeInvoice: 'Invoice',
+      typeContract: 'Contract',
+      highPriority: 'High priority',
+      overdueBy: (d) => (d <= 0 ? 'Overdue' : d === 1 ? '1 day late' : `${d} days late`),
+      dueToday: 'Due today',
+      dueIn: (d) => (d === 1 ? 'Due tomorrow' : `Due in ${d} days`),
+      endsIn: (d) => (d === 0 ? 'Ends today' : d === 1 ? 'Ends tomorrow' : `Ends in ${d} days`),
+      viewAll: 'View all',
+      collectionTitle: 'Invoice collection',
+      collectedOf: (pct, billed, currency) => `${pct}% collected of ${billed} ${currency} billed`,
+      collectionEmpty: 'No issued invoices yet.',
+      segPaid: 'Collected',
+      segPending: 'Not yet due',
+      segOverdue: 'Overdue',
+      workloadTitle: 'Coming up · next 4 weeks',
+      workloadEmpty: 'Nothing scheduled in the next 4 weeks.',
+      weekHeader: 'Week',
+      weekLabels: ['This week', 'Next week', 'In 2 weeks', 'In 3 weeks'],
+      seriesTasks: 'Tasks',
+      seriesInvoices: 'Invoices due',
+      seriesContracts: 'Contracts ending',
     },
     business: {
       importDocument: 'Import Existing Document',
@@ -1456,6 +1550,49 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
               : `تم تطبيق ${count} تغييرات.`,
         error: 'واجه دؤوب خطأً.',
       },
+    },
+    home: {
+      kpiTodayTitle: 'متبقٍ اليوم',
+      todayTasksHeading: 'مهام اليوم',
+      welcomeTitle: 'أهلاً بك في دأب',
+      todayEmpty: 'لا توجد مهام مستحقة اليوم.',
+      welcomeBody: 'ابدأ بإضافة أول عنصر، وسيظهر هنا ملخّص أعمالك ومواعيدك والرسوم البيانية.',
+      kpiTodaySub: (done, total) => `أُنجز ${done} من ${total}`,
+      kpiTodayEmpty: 'لا شيء مستحق اليوم',
+      kpiOverdueTitle: 'متأخرات',
+      kpiOverdueSub: (tasks, invoices) => `المهام: ${tasks} · الفواتير: ${invoices}`,
+      kpiOverdueNone: 'لا توجد متأخرات',
+      kpiOutstandingTitle: 'مستحقات غير محصّلة',
+      kpiOutstandingSub: (count) => (count === 1 ? 'فاتورة مفتوحة واحدة' : `${count} فواتير مفتوحة`),
+      kpiContractsTitle: 'العقود السارية',
+      kpiContractsSub: (n) => (n > 0 ? `${n} تنتهي خلال 30 يوماً` : 'لا عقود تنتهي قريباً'),
+      attentionTitle: 'يحتاج انتباهك',
+      attentionEmptyTitle: 'لا شيء عاجل',
+      attentionEmptyBody: 'لا توجد متأخرات أو مواعيد قريبة.',
+      showAll: (count) => `عرض الكل (${count})`,
+      showLess: 'عرض أقل',
+      typeTask: 'مهمة',
+      typeInvoice: 'فاتورة',
+      typeContract: 'عقد',
+      highPriority: 'أولوية عالية',
+      overdueBy: (d) => (d <= 0 ? 'متأخرة' : `متأخرة ${arDays(d)}`),
+      dueToday: 'مستحقة اليوم',
+      dueIn: (d) => (d === 1 ? 'مستحقة غداً' : `مستحقة بعد ${arDays(d)}`),
+      endsIn: (d) => (d === 0 ? 'ينتهي اليوم' : d === 1 ? 'ينتهي غداً' : `ينتهي بعد ${arDays(d)}`),
+      viewAll: 'عرض الكل',
+      collectionTitle: 'تحصيل الفواتير',
+      collectedOf: (pct, billed, currency) => `تم تحصيل ${pct}% من ⁦${billed} ${currency}⁩ مفوترة`,
+      collectionEmpty: 'لا توجد فواتير صادرة بعد.',
+      segPaid: 'محصّل',
+      segPending: 'لم يحن موعده',
+      segOverdue: 'متأخر',
+      workloadTitle: 'المواعيد القادمة · 4 أسابيع',
+      workloadEmpty: 'لا مواعيد في الأسابيع الأربعة القادمة.',
+      weekHeader: 'الأسبوع',
+      weekLabels: ['هذا الأسبوع', 'الأسبوع القادم', 'بعد أسبوعين', 'بعد 3 أسابيع'],
+      seriesTasks: 'مهام',
+      seriesInvoices: 'فواتير مستحقة',
+      seriesContracts: 'عقود تنتهي',
     },
     business: {
       importDocument: 'استيراد مستند حالي',

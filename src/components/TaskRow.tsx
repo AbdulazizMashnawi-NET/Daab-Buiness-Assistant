@@ -243,7 +243,7 @@ export function TaskRow({
             />
           )}
 
-          <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1">
+          <div className="relative z-10 flex items-center gap-3 min-w-0 grow basis-full min-[460px]:basis-0">
             <button
               type="button"
               onClick={() => onToggle(task)}

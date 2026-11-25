@@ -1,8 +1,41 @@
+# Dependencies & build output
 node_modules/
 build/
 dist/
 coverage/
-.DS_Store
-*.log
+server.js
+*.tsbuildinfo
+
+# Environment & secrets (keep .env.example as the template)
 .env*
 !.env.example
+*.local
+*.pem
+*.key
+*.p12
+serviceAccount*.json
+*-service-account*.json
+*-firebase-adminsdk-*.json
+
+# Firebase CLI / emulator state
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+database-debug.log*
+pubsub-debug.log*
+
+# AI tool session data (screenshots, plans, local settings)
+.aistudio/
+CLAUDE.md
+.claude/settings.local.json
+.claude/worktrees/
+
+# Logs & OS / editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp

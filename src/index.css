@@ -29,6 +29,15 @@
   --category-personal: #64748b;
   --category-finance: #059669;
   --category-health: #7c3aed;
+  /* Data-viz roles (validated: categorical CVD ΔE ≥ 9 on #ffffff / #0e172a) */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-critical: #d03b3b;
+  --chart-grid: #e2e8f0;
+  --chart-axis: #cbd5e1;
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-slow: 300ms;
@@ -59,6 +68,11 @@ html.dark {
   --category-personal: #94a3b8;
   --category-finance: #34d399;
   --category-health: #a78bfa;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --chart-grid: #19243a;
+  --chart-axis: #263554;
 }
 
 @layer base {

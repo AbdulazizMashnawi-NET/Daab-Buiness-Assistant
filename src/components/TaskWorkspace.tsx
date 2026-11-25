@@ -49,6 +49,7 @@ import { ContractsView } from './ContractsView';
 import { InvoicesView } from './InvoicesView';
 import { DocumentUploadModal } from './DocumentUploadModal';
 import { QuickAddMenu, type QuickAddKind } from './QuickAddMenu';
+import { HomeDashboard } from './HomeDashboard';
 import { useBusinessRecords } from '../hooks/useBusinessRecords';
 import { useFlipList } from '../hooks/useFlipList';
 
@@ -372,6 +373,23 @@ export function TaskWorkspace() {
     setCategoryFilter('all');
     setSearchQuery('');
   }, []);
+
+  const hasAnyRecords = tasks.length + contracts.length + invoices.length > 0;
+
+  const handleOpenContractFromHome = useCallback(
+    (id: string) => {
+      setFocusedContractId(id);
+      handleSelectView('contracts');
+    },
+    [handleSelectView]
+  );
+  const handleOpenInvoiceFromHome = useCallback(
+    (id: string) => {
+      setFocusedInvoiceId(id);
+      handleSelectView('invoices');
+    },
+    [handleSelectView]
+  );
 
   useEffect(() => {
     if (!loading) {
@@ -747,6 +765,18 @@ export function TaskWorkspace() {
               </div>
             </header>
 
+            {activeView === 'today' && !loading && (
+              <HomeDashboard
+                tasks={tasks}
+                contracts={contracts}
+                invoices={invoices}
+                onOpenView={handleSelectView}
+                onOpenContract={handleOpenContractFromHome}
+                onOpenInvoice={handleOpenInvoiceFromHome}
+                onQuickAdd={handleQuickAdd}
+              />
+            )}
+
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 min-[600px]:gap-6 items-start">
               <div className="xl:col-span-8 space-y-4 min-[600px]:space-y-5">
                 <TaskComposer
@@ -898,6 +928,12 @@ export function TaskWorkspace() {
                   </div>
                 )}
 
+                {activeView === 'today' && !loading && hasAnyRecords && (
+                  <h2 className="text-[0.9375rem] font-semibold text-[var(--text-primary)] px-1">
+                    {t.home.todayTasksHeading}
+                  </h2>
+                )}
+
                 {activeView === 'contracts' ? (
                   <ContractsView
                     contracts={contracts}
@@ -968,7 +1004,25 @@ export function TaskWorkspace() {
                         : 'daab-view-enter-back'
                     }
                   >
-                    {visibleTasks.length === 0 ? (
+                    {activeView === 'today' && !hasAnyRecords ? null : visibleTasks.length === 0 &&
+                      activeView === 'today' &&
+                      !hasActiveFilters ? (
+                      // Home already shows the big picture; keep today's empty state to one quiet row.
+                      <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                        <span className="inline-flex items-center gap-2.5 text-[0.875rem] text-[var(--text-muted)]">
+                          <Inbox className="w-4 h-4 text-[var(--accent-text)]" aria-hidden="true" />
+                          {t.home.todayEmpty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleOpenComposer}
+                          className="daab-focus-ring inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg text-[0.8125rem] font-semibold text-[var(--accent-text)] hover:bg-[var(--bg-surface-alt)] whitespace-nowrap"
+                        >
+                          <Plus className="w-4 h-4" aria-hidden="true" />
+                          <span>{t.workspace.createTask}</span>
+                        </button>
+                      </div>
+                    ) : visibleTasks.length === 0 ? (
                       <div className="px-4 py-5 min-[600px]:px-6 min-[600px]:py-14 text-center rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                         <div className="w-9 h-9 min-[600px]:w-11 min-[600px]:h-11 mx-auto rounded-xl bg-[var(--bg-surface-alt)] flex items-center justify-center text-[var(--accent-text)]">
                           <Inbox className="w-4 h-4 min-[600px]:w-5 min-[600px]:h-5" aria-hidden="true" />
