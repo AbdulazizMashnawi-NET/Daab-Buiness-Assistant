@@ -1,18 +1,23 @@
 import { useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { SignInView } from './components/SignInView';
 import { TaskWorkspace } from './components/TaskWorkspace';
 import { FirebaseProvider, useFirebase } from './context/FirebaseContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { PreferencesProvider } from './context/PreferencesContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { useOnboardingProfile } from './hooks/useOnboardingProfile';
 import { LandingPage } from './screens/LandingPage';
+import { OnboardingScreen } from './screens/OnboardingScreen';
+import { SignInScreen, type AuthMode } from './screens/SignInScreen';
 
 function AppContent() {
   const { user, isGuest, authReady } = useFirebase();
   const { t } = useLanguage();
-  // Signed-out visitors land on the marketing page first; its buttons open sign-in.
-  const [authScreen, setAuthScreen] = useState<'landing' | 'signIn'>('landing');
+  // Signed-out visitors land on the marketing page first; its buttons open sign-in or sign-up.
+  const [authScreen, setAuthScreen] = useState<'landing' | AuthMode>('landing');
+  // Each owner (guest or uid) sees the first-run onboarding once.
+  const ownerId = user ? user.uid : isGuest ? 'guest' : null;
+  const { profile, save } = useOnboardingProfile(ownerId);
 
   if (!authReady && !isGuest) {
     return (
@@ -25,14 +30,28 @@ function AppContent() {
     );
   }
 
-  return user || isGuest ? (
-    <div className="daab-app-enter">
-      <TaskWorkspace />
-    </div>
-  ) : authScreen === 'landing' ? (
-    <LandingPage onSignIn={() => setAuthScreen('signIn')} onStart={() => setAuthScreen('signIn')} />
+  if (user || isGuest) {
+    if (!profile.completed) {
+      return (
+        <OnboardingScreen
+          key={ownerId ?? 'none'}
+          initialProfile={profile}
+          firstName={user?.displayName?.trim().split(/\s+/)[0]}
+          onComplete={save}
+        />
+      );
+    }
+    return (
+      <div className="daab-app-enter">
+        <TaskWorkspace />
+      </div>
+    );
+  }
+
+  return authScreen === 'landing' ? (
+    <LandingPage onSignIn={() => setAuthScreen('signIn')} onStart={() => setAuthScreen('signUp')} />
   ) : (
-    <SignInView />
+    <SignInScreen key={authScreen} initialMode={authScreen} onBack={() => setAuthScreen('landing')} />
   );
 }
 

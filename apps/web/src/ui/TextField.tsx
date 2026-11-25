@@ -6,6 +6,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   error?: ReactNode;
   /** Icon shown inside the field at the start side. */
   icon?: ReactNode;
+  /** Control shown inside the field at the end side, e.g. a show-password button. */
+  trailing?: ReactNode;
   /** Render left-to-right content (emails, numbers, URLs) inside an RTL page. */
   ltrValue?: boolean;
 }
@@ -14,7 +16,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  * Labelled input (Figma component "Input"): 48px field, 12px radius, 1px line border;
  * on focus the border becomes 2px brand (drawn with an inset shadow so the text doesn't shift).
  */
-export function TextField({ label, hint, error, icon, ltrValue = false, id, className = '', ...rest }: TextFieldProps) {
+export function TextField({ label, hint, error, icon, trailing, ltrValue = false, id, className = '', ...rest }: TextFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = hint ? `${inputId}-hint` : undefined;
@@ -41,6 +43,7 @@ export function TextField({ label, hint, error, icon, ltrValue = false, id, clas
           }`}
           {...rest}
         />
+        {trailing}
       </div>
       {hint && !error && (
         <p id={hintId} className="font-body text-[length:var(--text-size-caption)] text-ink-muted">

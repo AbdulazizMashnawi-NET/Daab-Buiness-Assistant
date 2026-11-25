@@ -6,7 +6,7 @@ import { TermsModal } from '../components/TermsModal';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { BrandMark, Button, IconCheck, IconDauob, Switch } from '../ui';
+import { BrandMark, Button, IconCheck, IconDauob, LanguageToggle, Switch } from '../ui';
 
 export interface LandingPageProps {
   onSignIn: () => void;
@@ -132,7 +132,8 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
                 ))}
               </nav>
             </div>
-            <div className="flex items-center gap-[var(--space-2)]">
+            <div className="flex items-center gap-[var(--space-1)] min-[600px]:gap-[var(--space-2)]">
+              <LanguageToggle className="max-[599px]:hidden" />
               <Button variant="primary" onClick={onStart}>
                 {L.nav.startFree}
               </Button>
@@ -333,7 +334,10 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
               {L.footer.privacy}
             </button>
           </nav>
-          <p className="font-body text-[14px] text-ink-muted">{L.footer.copyright(new Date().getFullYear())}</p>
+          <div className="flex items-center gap-[var(--space-3)]">
+            <LanguageToggle className="min-[600px]:hidden" />
+            <p className="font-body text-[14px] text-ink-muted">{L.footer.copyright(new Date().getFullYear())}</p>
+          </div>
         </footer>
       </div>
 

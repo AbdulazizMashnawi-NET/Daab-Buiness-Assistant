@@ -24,6 +24,100 @@ export interface PrivacyPolicyBlock {
 export interface Translations {
   loadingWorkspace: string;
   brandName: string;
+  /** Sign-in / sign-up screen (Figma screen 07). */
+  auth: {
+    pageTitleSignIn: string;
+    pageTitleSignUp: string;
+    brandLine1: string;
+    brandLine2: string;
+    brandBody: string;
+    signInTitle: string;
+    signInSubtitle: string;
+    signUpTitle: string;
+    signUpSubtitle: string;
+    nameLabel: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    passwordLabel: string;
+    passwordHint: string;
+    showPassword: string;
+    hidePassword: string;
+    rememberMe: string;
+    forgotPassword: string;
+    resetSent: (email: string) => string;
+    signInButton: string;
+    signUpButton: string;
+    working: string;
+    or: string;
+    google: string;
+    noAccount: string;
+    createAccount: string;
+    haveAccount: string;
+    signInInstead: string;
+    tryGuest: string;
+    backToSite: string;
+    dismiss: string;
+    errors: Record<
+      | 'invalid-credentials'
+      | 'email-in-use'
+      | 'weak-password'
+      | 'invalid-email'
+      | 'missing-email'
+      | 'provider-disabled'
+      | 'too-many-requests'
+      | 'network'
+      | 'popup-closed'
+      | 'popup-blocked'
+      | 'unauthorized-domain'
+      | 'unknown',
+      string
+    >;
+  };
+  /** First-run onboarding (Figma screens 08a–08d). */
+  onboarding: {
+    pageTitle: string;
+    skip: string;
+    step: (current: number, total: number) => string;
+    next: string;
+    back: string;
+    business: {
+      title: string;
+      body: string;
+      nameLabel: string;
+      namePlaceholder: string;
+      typeQuestion: string;
+      types: Record<'design' | 'consulting' | 'tech' | 'ecommerce' | 'services' | 'other', { title: string; hint: string }>;
+      teamQuestion: string;
+      teamSizes: Record<'solo' | 'small' | 'medium' | 'large', string>;
+    };
+    email: {
+      title: string;
+      body: string;
+      providers: Record<'gmail' | 'outlook' | 'other', { title: string; hint: string }>;
+      privacyTitle: string;
+      privacyBody: string;
+      connect: (provider: string) => string;
+    };
+    limits: {
+      title: string;
+      body: string;
+      rules: Record<'approveMessages' | 'remindInvoices' | 'contractRenewals' | 'organizeInbox', { title: string; hint: string }>;
+      discountTitle: string;
+      discountHint: string;
+      noDiscount: string;
+      start: string;
+    };
+    done: {
+      title: (name: string) => string;
+      titleNoName: string;
+      body: string;
+      business: (name: string, type: string) => string;
+      emailPending: (provider: string) => string;
+      emailSkipped: string;
+      limits: (approve: boolean, discount: number) => string;
+      goToDashboard: string;
+    };
+  };
   /** Public landing page (Figma screen 00). */
   landing: {
     pageTitle: string;
@@ -68,6 +162,9 @@ export interface Translations {
   ui: {
     /** Browser tab title, Figma «05 — Icons»: «دأب — اسم الصفحة» / «Daab — Page name». */
     pageTitle: (page?: string) => string;
+    /** Label of the language button: the other language, written in that language. */
+    otherLanguage: string;
+    switchLanguageAria: string;
     nav: {
       ariaLabel: string;
       home: string;
@@ -532,6 +629,114 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en: {
     loadingWorkspace: 'Loading workspace...',
     brandName: 'Daab',
+    auth: {
+      pageTitleSignIn: 'Sign in',
+      pageTitleSignUp: 'Create account',
+      brandLine1: 'Persistent in your work,',
+      brandLine2: 'diligent with your tasks',
+      brandBody: 'Contracts, invoices and tasks in one place, with an assistant that follows up for you.',
+      signInTitle: 'Welcome back',
+      signInSubtitle: "Sign in and pick up where you left off. Dauob has today's summary ready.",
+      signUpTitle: 'Create your account',
+      signUpSubtitle: 'Two minutes and Dauob starts organizing your contracts, invoices and tasks.',
+      nameLabel: 'Your name',
+      emailLabel: 'Email',
+      emailPlaceholder: 'name@company.com',
+      passwordLabel: 'Password',
+      passwordHint: 'At least 6 characters.',
+      showPassword: 'Show password',
+      hidePassword: 'Hide password',
+      rememberMe: 'Remember me',
+      forgotPassword: 'Forgot password?',
+      resetSent: (email) => `We sent a reset link to ${email}.`,
+      signInButton: 'Sign in',
+      signUpButton: 'Create account',
+      working: 'One moment…',
+      or: 'or',
+      google: 'Continue with Google',
+      noAccount: "Don't have an account?",
+      createAccount: 'Create one',
+      haveAccount: 'Already have an account?',
+      signInInstead: 'Sign in',
+      tryGuest: 'Try it as a guest',
+      backToSite: 'Back to the home page',
+      dismiss: 'Dismiss',
+      errors: {
+        'invalid-credentials': 'The email or password is incorrect.',
+        'email-in-use': 'This email already has an account. Sign in instead.',
+        'weak-password': 'Choose a password with at least 6 characters.',
+        'invalid-email': 'Check the email address.',
+        'missing-email': 'Enter your email first, then tap “Forgot password?”.',
+        'provider-disabled': 'Email sign-in isn’t enabled for this project yet. Use Google or try as a guest.',
+        'too-many-requests': 'Too many attempts. Wait a minute and try again.',
+        network: 'No connection. Check your internet and try again.',
+        'popup-closed': 'The Google window closed before sign-in finished. Try again.',
+        'popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site.',
+        'unauthorized-domain': 'This domain isn’t authorized for sign-in in Firebase.',
+        unknown: 'Something went wrong. Try again.',
+      },
+    },
+    onboarding: {
+      pageTitle: 'Getting started',
+      skip: 'Skip for now',
+      step: (current, total) => `Step ${current} of ${total}`,
+      next: 'Next',
+      back: 'Back',
+      business: {
+        title: 'Tell us about your business',
+        body: 'So Dauob understands your contracts and invoices, and suggests the right things from day one.',
+        nameLabel: 'Business name',
+        namePlaceholder: 'Abdulaziz Design Studio',
+        typeQuestion: "What's your field?",
+        types: {
+          design: { title: 'Design & creative', hint: 'Branding, content, photo' },
+          consulting: { title: 'Consulting', hint: 'Business, finance, legal' },
+          tech: { title: 'Tech & software', hint: 'Websites, apps, systems' },
+          ecommerce: { title: 'E-commerce', hint: 'Store, products, shipping' },
+          services: { title: 'Services & contracting', hint: 'Maintenance, ops, supply' },
+          other: { title: 'Something else', hint: "We'll tailor your setup" },
+        },
+        teamQuestion: 'How many people work with you?',
+        teamSizes: { solo: 'Just me', small: '2 – 5', medium: '6 – 20', large: '20+' },
+      },
+      email: {
+        title: 'Connect your work email',
+        body: 'Dauob follows client emails, links them to contracts and invoices, and drafts replies. Nothing is sent without your approval.',
+        providers: {
+          gmail: { title: 'Gmail', hint: 'Google mail or Google Workspace' },
+          outlook: { title: 'Outlook', hint: 'Microsoft 365 or Outlook.com' },
+          other: { title: 'Other email', hint: 'Any IMAP email' },
+        },
+        privacyTitle: 'Your privacy is protected',
+        privacyBody: 'Dauob only reads client emails related to your business, and you can disconnect anytime in Settings.',
+        connect: (provider) => `Connect ${provider}`,
+      },
+      limits: {
+        title: "Set Dauob's limits",
+        body: 'Dauob works for you by the rules you choose, and you can change them anytime in Settings.',
+        rules: {
+          approveMessages: { title: 'Ask me before sending any message', hint: 'Dauob drafts, you approve' },
+          remindInvoices: { title: 'Remind clients about overdue invoices', hint: '3 days after due, once a week' },
+          contractRenewals: { title: 'Alert me about contract renewals', hint: '30 days before they end' },
+          organizeInbox: { title: 'Organize my inbox', hint: 'Sorts client emails and links them to contracts' },
+        },
+        discountTitle: 'Maximum discount Dauob can offer',
+        discountHint: 'When negotiating price or late payment',
+        noDiscount: 'No discount',
+        start: 'Start with Dauob',
+      },
+      done: {
+        title: (name) => `You're all set, ${name}`,
+        titleNoName: "You're all set",
+        body: 'Dauob is ready to organize your contracts, invoices and tasks. You can finish connecting your email from Settings.',
+        business: (name, type) => `${name} · ${type}`,
+        emailPending: (provider) => `Email: ${provider} · finish connecting in Settings`,
+        emailSkipped: 'Email not connected yet',
+        limits: (approve, discount) =>
+          `Dauob's limits: ${approve ? 'your approval before any message' : 'sends without asking'}, ${discount ? `up to ${discount}% discount` : 'no discount'}`,
+        goToDashboard: 'Go to dashboard',
+      },
+    },
     landing: {
       pageTitle: 'AI business manager',
       nav: { ariaLabel: 'Site', features: 'Features', howItWorks: 'How it works', control: "You're in control", signIn: 'Sign in', startFree: 'Start free' },
@@ -603,6 +808,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     ui: {
       pageTitle: (page) => (page ? `Daab — ${page}` : 'Daab'),
+      otherLanguage: 'العربية',
+      switchLanguageAria: 'التبديل إلى العربية',
       nav: {
         ariaLabel: 'Main navigation',
         home: 'Home',
@@ -1264,6 +1471,114 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   ar: {
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
     brandName: 'دأب',
+    auth: {
+      pageTitleSignIn: 'تسجيل الدخول',
+      pageTitleSignUp: 'إنشاء حساب',
+      brandLine1: 'دأب في عملك،',
+      brandLine2: 'دؤوب لمهامك',
+      brandBody: 'عقودك وفواتيرك ومهامك في مكان واحد، ومساعد يتابعها عنك.',
+      signInTitle: 'أهلًا بعودتك',
+      signInSubtitle: 'سجّل دخولك وكمّل من حيث وقفت. دؤوب جهّز لك ملخص اليوم.',
+      signUpTitle: 'أنشئ حسابك',
+      signUpSubtitle: 'دقيقتين ودؤوب يبدأ يرتّب عقودك وفواتيرك ومهامك.',
+      nameLabel: 'اسمك',
+      emailLabel: 'البريد الإلكتروني',
+      emailPlaceholder: 'name@company.com',
+      passwordLabel: 'كلمة المرور',
+      passwordHint: '6 أحرف على الأقل.',
+      showPassword: 'أظهر كلمة المرور',
+      hidePassword: 'أخفِ كلمة المرور',
+      rememberMe: 'تذكّرني',
+      forgotPassword: 'نسيت كلمة المرور؟',
+      resetSent: (email) => `أرسلنا رابط إعادة التعيين إلى ${email}.`,
+      signInButton: 'تسجيل الدخول',
+      signUpButton: 'أنشئ الحساب',
+      working: 'لحظة…',
+      or: 'أو',
+      google: 'الدخول بحساب Google',
+      noAccount: 'ما عندك حساب؟',
+      createAccount: 'أنشئ حساب',
+      haveAccount: 'عندك حساب؟',
+      signInInstead: 'سجّل دخولك',
+      tryGuest: 'جرّب كضيف',
+      backToSite: 'الرجوع للصفحة الرئيسية',
+      dismiss: 'إغلاق',
+      errors: {
+        'invalid-credentials': 'البريد أو كلمة المرور غير صحيحة.',
+        'email-in-use': 'هذا البريد له حساب من قبل. سجّل دخولك بدلًا من ذلك.',
+        'weak-password': 'اختر كلمة مرور من 6 أحرف على الأقل.',
+        'invalid-email': 'تأكد من البريد الإلكتروني.',
+        'missing-email': 'اكتب بريدك أول، وبعدها اضغط «نسيت كلمة المرور؟».',
+        'provider-disabled': 'الدخول بالبريد غير مفعّل في هذا المشروع بعد. استخدم Google أو جرّب كضيف.',
+        'too-many-requests': 'محاولات كثيرة. انتظر دقيقة وجرّب مرة ثانية.',
+        network: 'ما فيه اتصال. تأكد من الإنترنت وجرّب مرة ثانية.',
+        'popup-closed': 'نافذة Google انقفلت قبل ما يكتمل الدخول. جرّب مرة ثانية.',
+        'popup-blocked': 'المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة لهذا الموقع.',
+        'unauthorized-domain': 'هذا النطاق غير مصرّح له بالدخول في إعدادات Firebase.',
+        unknown: 'صار خطأ. جرّب مرة ثانية.',
+      },
+    },
+    onboarding: {
+      pageTitle: 'البداية',
+      skip: 'تخطّي الآن',
+      step: (current, total) => `الخطوة ${current} من ${total}`,
+      next: 'التالي',
+      back: 'رجوع',
+      business: {
+        title: 'عرّفنا على نشاطك',
+        body: 'عشان يفهم دؤوب عقودك وفواتيرك، ويقترح عليك الصح من أول يوم.',
+        nameLabel: 'اسم النشاط',
+        namePlaceholder: 'استوديو عبدالعزيز للتصميم',
+        typeQuestion: 'وش مجال نشاطك؟',
+        types: {
+          design: { title: 'تصميم وإبداع', hint: 'هويات، محتوى، تصوير' },
+          consulting: { title: 'استشارات', hint: 'أعمال، مالية، قانونية' },
+          tech: { title: 'تقنية وبرمجة', hint: 'مواقع، تطبيقات، أنظمة' },
+          ecommerce: { title: 'تجارة إلكترونية', hint: 'متجر، منتجات، شحن' },
+          services: { title: 'خدمات ومقاولات', hint: 'صيانة، تشغيل، توريد' },
+          other: { title: 'مجال آخر', hint: 'نخصص لك الإعدادات' },
+        },
+        teamQuestion: 'كم شخص يشتغل معك؟',
+        teamSizes: { solo: 'أنا فقط', small: '2 – 5', medium: '6 – 20', large: 'أكثر من 20' },
+      },
+      email: {
+        title: 'اربط بريد العمل',
+        body: 'دؤوب يتابع رسائل العملاء، يربطها بالعقود والفواتير، ويجهّز الردود. ما يرسل شي بدون موافقتك.',
+        providers: {
+          gmail: { title: 'Gmail', hint: 'بريد Google أو Google Workspace' },
+          outlook: { title: 'Outlook', hint: 'Microsoft 365 أو Outlook.com' },
+          other: { title: 'بريد آخر', hint: 'أي بريد يدعم IMAP' },
+        },
+        privacyTitle: 'خصوصيتك محفوظة',
+        privacyBody: 'دؤوب يقرأ رسائل العملاء المرتبطة بنشاطك فقط، وتقدر تفصل الربط بأي وقت من الإعدادات.',
+        connect: (provider) => `ربط ${provider}`,
+      },
+      limits: {
+        title: 'حدّد حدود دؤوب',
+        body: 'دؤوب يشتغل عنك بالقواعد اللي تختارها، وتقدر تغيّرها بأي وقت من الإعدادات.',
+        rules: {
+          approveMessages: { title: 'اطلب موافقتي قبل أي رسالة', hint: 'دؤوب يجهّز المسودة وأنت تعتمدها' },
+          remindInvoices: { title: 'ذكّر العملاء بالفواتير المتأخرة', hint: 'بعد 3 أيام من الاستحقاق، مرة كل أسبوع' },
+          contractRenewals: { title: 'نبّهني على تجديد العقود', hint: 'قبل 30 يوم من الانتهاء' },
+          organizeInbox: { title: 'رتّب بريدي الوارد', hint: 'يصنّف رسائل العملاء ويربطها بالعقود' },
+        },
+        discountTitle: 'أقصى خصم يقدر دؤوب يعرضه',
+        discountHint: 'وقت التفاوض على السعر أو تأخر السداد',
+        noDiscount: 'بدون خصم',
+        start: 'ابدأ مع دؤوب',
+      },
+      done: {
+        title: (name) => `كل شي جاهز، ${name}`,
+        titleNoName: 'كل شي جاهز',
+        body: 'دؤوب جاهز يرتّب عقودك وفواتيرك ومهامك. تقدر تكمّل ربط بريدك من الإعدادات.',
+        business: (name, type) => `${name} · ${type}`,
+        emailPending: (provider) => `البريد: ${provider} · كمّل الربط من الإعدادات`,
+        emailSkipped: 'البريد لسا ما انربط',
+        limits: (approve, discount) =>
+          `حدود دؤوب: ${approve ? 'موافقتك قبل أي رسالة' : 'يرسل بدون ما يسألك'}، ${discount ? `وخصم حتى ${discount}%` : 'وبدون خصم'}`,
+        goToDashboard: 'ادخل لوحة التحكم',
+      },
+    },
     landing: {
       pageTitle: 'مدير أعمالك بالذكاء الاصطناعي',
       nav: { ariaLabel: 'الموقع', features: 'المزايا', howItWorks: 'كيف يشتغل', control: 'أنت المتحكم', signIn: 'تسجيل الدخول', startFree: 'ابدأ مجانًا' },
@@ -1335,6 +1650,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     ui: {
       pageTitle: (page) => (page ? `دأب — ${page}` : 'دأب'),
+      otherLanguage: 'English',
+      switchLanguageAria: 'Switch to English',
       nav: {
         ariaLabel: 'التنقل الرئيسي',
         home: 'الرئيسية',

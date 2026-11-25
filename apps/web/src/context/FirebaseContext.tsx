@@ -1,10 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  createUserWithEmailAndPassword,
   deleteUser,
   onAuthStateChanged,
   reauthenticateWithPopup,
+  sendPasswordResetEmail,
+  setPersistence,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updateProfile,
   type User,
 } from 'firebase/auth';
 import { collection, getDocs, query, where, writeBatch } from 'firebase/firestore';
@@ -18,13 +25,75 @@ import {
 
 const GUEST_MODE_STORAGE_KEY = 'daab-guest-mode';
 
+/**
+ * Auth failures are exposed as stable codes; screens translate them via t.auth.errors.
+ * Unknown Firebase codes collapse to 'unknown'.
+ */
+export type AuthErrorCode =
+  | 'invalid-credentials'
+  | 'email-in-use'
+  | 'weak-password'
+  | 'invalid-email'
+  | 'missing-email'
+  | 'provider-disabled'
+  | 'too-many-requests'
+  | 'network'
+  | 'popup-closed'
+  | 'popup-blocked'
+  | 'unauthorized-domain'
+  | 'unknown';
+
+export type AuthResult = { ok: true } | { ok: false; code: AuthErrorCode };
+
+function firebaseCode(error: unknown): string {
+  return typeof error === 'object' && error !== null && 'code' in error
+    ? String((error as { code?: string }).code)
+    : '';
+}
+
+function toAuthErrorCode(error: unknown): AuthErrorCode {
+  switch (firebaseCode(error)) {
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+      return 'invalid-credentials';
+    case 'auth/email-already-in-use':
+      return 'email-in-use';
+    case 'auth/weak-password':
+      return 'weak-password';
+    case 'auth/invalid-email':
+      return 'invalid-email';
+    case 'auth/missing-email':
+      return 'missing-email';
+    case 'auth/operation-not-allowed':
+      return 'provider-disabled';
+    case 'auth/too-many-requests':
+      return 'too-many-requests';
+    case 'auth/network-request-failed':
+      return 'network';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'popup-closed';
+    case 'auth/popup-blocked':
+      return 'popup-blocked';
+    case 'auth/unauthorized-domain':
+      return 'unauthorized-domain';
+    default:
+      return 'unknown';
+  }
+}
+
 interface FirebaseContextValue {
   user: User | null;
   isGuest: boolean;
   authReady: boolean;
   signingIn: boolean;
-  authError: string | null;
+  authError: AuthErrorCode | null;
   signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string, remember: boolean) => Promise<AuthResult>;
+  signUpWithEmail: (name: string, email: string, password: string) => Promise<AuthResult>;
+  sendPasswordReset: (email: string) => Promise<AuthResult>;
   enterGuestMode: () => void;
   exitGuestMode: () => void;
   signOutUser: () => Promise<void>;
@@ -48,7 +117,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [isGuest, setIsGuest] = useState<boolean>(getInitialGuestMode);
   const [authReady, setAuthReady] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<AuthErrorCode | null>(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(
@@ -66,7 +135,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         setAuthReady(true);
       },
       (error) => {
-        setAuthError(error.message || 'Unable to verify authentication session.');
+        setAuthError(toAuthErrorCode(error));
         setAuthReady(true);
       }
     );
@@ -100,29 +169,65 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       await signInWithPopup(auth, googleProvider);
       exitGuestMode();
     } catch (error) {
-      const code =
-        typeof error === 'object' && error !== null && 'code' in error
-          ? String((error as { code?: string }).code)
-          : '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setAuthError('Sign-in popup was closed before completing. Please try again.');
-      } else if (code === 'auth/popup-blocked') {
-        setAuthError('Browser blocked the sign-in popup. Please allow popups for this site.');
-      } else if (code === 'auth/network-request-failed') {
-        setAuthError(
-          'Unable to reach Google Sign-In servers (network request failed). Check your connection or open the app in a standalone tab and try again.'
-        );
-      } else if (code === 'auth/unauthorized-domain') {
-        setAuthError(
-          'This domain is not authorized for Google Sign-In in Firebase Authentication settings.'
-        );
-      } else {
-        setAuthError(
-          error instanceof Error ? error.message : 'Unable to sign in with Google right now.'
-        );
-      }
+      setAuthError(toAuthErrorCode(error));
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  const signInWithEmail = async (email: string, password: string, remember: boolean): Promise<AuthResult> => {
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      // "Remember me" keeps the session after the browser closes; otherwise it ends with the tab.
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+      exitGuestMode();
+      return { ok: true };
+    } catch (error) {
+      const code = toAuthErrorCode(error);
+      setAuthError(code);
+      return { ok: false, code };
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const signUpWithEmail = async (name: string, email: string, password: string): Promise<AuthResult> => {
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      if (name.trim()) {
+        await updateProfile(credential.user, { displayName: name.trim() });
+        // onAuthStateChanged fired before the name was set; refresh so the UI sees it.
+        setUser(Object.assign(Object.create(Object.getPrototypeOf(credential.user)), credential.user));
+      }
+      exitGuestMode();
+      return { ok: true };
+    } catch (error) {
+      const code = toAuthErrorCode(error);
+      setAuthError(code);
+      return { ok: false, code };
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const sendPasswordReset = async (email: string): Promise<AuthResult> => {
+    setAuthError(null);
+    if (!email.trim()) {
+      setAuthError('missing-email');
+      return { ok: false, code: 'missing-email' };
+    }
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      return { ok: true };
+    } catch (error) {
+      const code = toAuthErrorCode(error);
+      setAuthError(code);
+      return { ok: false, code };
     }
   };
 
@@ -136,7 +241,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       await signOut(auth);
       exitGuestMode();
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'Failed to sign out.');
+      setAuthError(toAuthErrorCode(error));
     }
   };
 
@@ -152,33 +257,32 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         : 0;
       const isStaleSession = !lastSignInMs || Date.now() - lastSignInMs > 4 * 60 * 1000;
 
-      if (isStaleSession) {
+      // Google accounts can re-verify with a popup; email accounts must sign in again first.
+      const usesGoogle = currentUser.providerData.some((p) => p.providerId === 'google.com');
+      if (isStaleSession && usesGoogle) {
         await reauthenticateWithPopup(currentUser, googleProvider);
       }
 
-      const tasksQuery = query(
-        collection(db, 'tasks'),
-        where('ownerId', '==', currentUser.uid)
-      );
-
-      let snapshot;
-      try {
-        snapshot = await getDocs(tasksQuery);
-      } catch (err) {
-        handleFirestoreError(err, OperationType.LIST, 'tasks');
-      }
-
-      const docs = snapshot.docs;
-      for (let i = 0; i < docs.length; i += 450) {
-        const batch = writeBatch(db);
-        const chunk = docs.slice(i, i + 450);
-        for (const docSnap of chunk) {
-          batch.delete(docSnap.ref);
-        }
+      // Delete every owner-scoped collection, not just tasks.
+      for (const collectionName of ['tasks', 'contracts', 'invoices', 'documentArchive'] as const) {
+        const ownedQuery = query(collection(db, collectionName), where('ownerId', '==', currentUser.uid));
+        let snapshot;
         try {
-          await batch.commit();
+          snapshot = await getDocs(ownedQuery);
         } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, 'tasks');
+          handleFirestoreError(err, OperationType.LIST, collectionName);
+        }
+        const docs = snapshot.docs;
+        for (let i = 0; i < docs.length; i += 450) {
+          const batch = writeBatch(db);
+          for (const docSnap of docs.slice(i, i + 450)) {
+            batch.delete(docSnap.ref);
+          }
+          try {
+            await batch.commit();
+          } catch (err) {
+            handleFirestoreError(err, OperationType.DELETE, collectionName);
+          }
         }
       }
 
@@ -189,7 +293,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           typeof err === 'object' && err !== null && 'code' in err
             ? String((err as { code?: string }).code)
             : '';
-        if (code === 'auth/requires-recent-login') {
+        if (code === 'auth/requires-recent-login' && usesGoogle) {
           await reauthenticateWithPopup(currentUser, googleProvider);
           await deleteUser(currentUser);
         } else {
@@ -233,6 +337,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         signingIn,
         authError,
         signInWithGoogle,
+        signInWithEmail,
+        signUpWithEmail,
+        sendPasswordReset,
         enterGuestMode,
         exitGuestMode,
         signOutUser,

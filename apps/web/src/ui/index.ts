@@ -11,3 +11,4 @@ export { AppSidebar, type AppSection, type AppSidebarProps, type SidebarUser } f
 export { TopBar, type TopBarProps } from './TopBar';
 export { BrandMark, type BrandMarkProps } from './BrandMark';
 export { Switch, type SwitchProps } from './Switch';
+export { LanguageToggle } from './LanguageToggle';

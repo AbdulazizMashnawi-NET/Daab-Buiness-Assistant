@@ -36,6 +36,13 @@ export function clearGuestBusinessStorage() {
       // Ignore storage access failures
     }
   }
+  // Onboarding answers (business name etc.) are guest data too. Keep "completed" so the
+  // walkthrough doesn't reappear, but drop everything the guest typed or chose.
+  try {
+    window.localStorage.setItem('daab-onboarding:guest', JSON.stringify({ completed: true }));
+  } catch {
+    // Ignore storage access failures
+  }
 }
 
 const INITIAL_SAMPLE_CONTRACTS: Contract[] = [
