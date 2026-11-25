@@ -7,7 +7,7 @@ struct TokensPreviewView: View {
     @Environment(AppSettings.self) private var settings
 
     private let swatches: [(String, Color)] = [
-        ("brand", DaabColor.brand), ("brand-text", DaabColor.brandText), ("on-brand", DaabColor.onBrand),
+        ("brand", DaabColor.brand), ("brand-deep", DaabColor.brandDeep), ("brand-text", DaabColor.brandText), ("on-brand", DaabColor.onBrand),
         ("ink", DaabColor.ink), ("ink-muted", DaabColor.inkMuted), ("surface", DaabColor.surface),
         ("surface-raised", DaabColor.surfaceRaised), ("line", DaabColor.line), ("tint", DaabColor.tint),
         ("on-tint", DaabColor.onTint), ("sidebar", DaabColor.sidebar), ("on-dark", DaabColor.onDark),

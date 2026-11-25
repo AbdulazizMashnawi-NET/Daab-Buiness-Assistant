@@ -1,5 +1,6 @@
 import { useLanguage } from '../context/LanguageContext';
 import { IconContracts, IconDauob, IconHome, IconInvoices, IconSettings, IconTasks } from './icons';
+import { BrandMark } from './BrandMark';
 import { NavItem } from './NavItem';
 
 export type AppSection = 'home' | 'tasks' | 'contracts' | 'invoices' | 'dauob' | 'settings';
@@ -43,7 +44,7 @@ export function AppSidebar({ active, onNavigate, user, onUserClick, className = 
     <aside
       className={`flex h-full w-[var(--size-sidebar)] shrink-0 flex-col gap-[var(--space-2)] bg-sidebar px-[var(--space-6)] py-[28px] ${className}`}
     >
-      <img src="/brand/daab-mark.svg" alt={t.brandName} width={84} height={72} className="h-[72px] w-[84px] self-start" />
+      <BrandMark width={84} className="self-start text-on-dark" />
       <div className="h-[var(--space-6)]" aria-hidden="true" />
 
       <nav aria-label={t.ui.nav.ariaLabel} className="flex flex-1 flex-col gap-[var(--space-2)]">

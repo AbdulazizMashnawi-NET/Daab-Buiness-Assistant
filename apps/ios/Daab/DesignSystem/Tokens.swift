@@ -7,6 +7,8 @@ import UIKit
 public enum DaabColor {
     /// brand — Primary actions, active nav, large numbers (≥24px). Not for small text — use brand-text.
     public static let brand = dynamic(light: UIColor(red: 0.9176, green: 0.3529, blue: 0.1176, alpha: 1), dark: UIColor(red: 0.9176, green: 0.3529, blue: 0.1176, alpha: 1))
+    /// brand-deep — Darker brand shade for illustration accents (logo shadow, diagonal bands). Same in both modes.
+    public static let brandDeep = dynamic(light: UIColor(red: 0.7216, green: 0.2510, blue: 0.0588, alpha: 1), dark: UIColor(red: 0.7216, green: 0.2510, blue: 0.0588, alpha: 1))
     /// brand-text — Brand-coloured text at body sizes.
     public static let brandText = dynamic(light: UIColor(red: 0.7216, green: 0.2510, blue: 0.0588, alpha: 1), dark: UIColor(red: 1.0000, green: 0.5412, blue: 0.3608, alpha: 1))
     /// on-brand — Text/icons on brand fills.

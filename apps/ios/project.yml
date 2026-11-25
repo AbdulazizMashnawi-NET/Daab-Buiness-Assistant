@@ -34,3 +34,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Ship the light alternative too, selectable at runtime via UIApplication.setAlternateIconName("AppIconLight").
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconLight
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES

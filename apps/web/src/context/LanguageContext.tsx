@@ -38,8 +38,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.lang = lang;
     root.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.title =
-      lang === 'ar' ? 'دأب — مساحة المهام الشخصية' : 'Daab — Personal Task Studio';
+    // Default tab title; screens refine it with useDocumentTitle(pageName).
+    document.title = TRANSLATIONS[lang].ui.pageTitle();
     try {
       window.localStorage.setItem(STORAGE_KEY, lang);
     } catch {

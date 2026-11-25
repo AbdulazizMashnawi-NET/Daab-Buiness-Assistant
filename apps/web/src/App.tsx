@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SignInView } from './components/SignInView';
 import { TaskWorkspace } from './components/TaskWorkspace';
@@ -5,10 +6,13 @@ import { FirebaseProvider, useFirebase } from './context/FirebaseContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { PreferencesProvider } from './context/PreferencesContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { LandingPage } from './screens/LandingPage';
 
 function AppContent() {
   const { user, isGuest, authReady } = useFirebase();
   const { t } = useLanguage();
+  // Signed-out visitors land on the marketing page first; its buttons open sign-in.
+  const [authScreen, setAuthScreen] = useState<'landing' | 'signIn'>('landing');
 
   if (!authReady && !isGuest) {
     return (
@@ -25,6 +29,8 @@ function AppContent() {
     <div className="daab-app-enter">
       <TaskWorkspace />
     </div>
+  ) : authScreen === 'landing' ? (
+    <LandingPage onSignIn={() => setAuthScreen('signIn')} onStart={() => setAuthScreen('signIn')} />
   ) : (
     <SignInView />
   );

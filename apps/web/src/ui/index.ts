@@ -9,3 +9,5 @@ export { MetricCard, type MetricCardProps } from './MetricCard';
 export { NavItem, type NavItemProps } from './NavItem';
 export { AppSidebar, type AppSection, type AppSidebarProps, type SidebarUser } from './AppSidebar';
 export { TopBar, type TopBarProps } from './TopBar';
+export { BrandMark, type BrandMarkProps } from './BrandMark';
+export { Switch, type SwitchProps } from './Switch';

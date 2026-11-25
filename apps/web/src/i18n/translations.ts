@@ -24,8 +24,50 @@ export interface PrivacyPolicyBlock {
 export interface Translations {
   loadingWorkspace: string;
   brandName: string;
+  /** Public landing page (Figma screen 00). */
+  landing: {
+    pageTitle: string;
+    nav: { ariaLabel: string; features: string; howItWorks: string; control: string; signIn: string; startFree: string };
+    hero: {
+      kicker: string;
+      titleLine1: string;
+      titleLine2: string;
+      body: string;
+      primaryCta: string;
+      secondaryCta: string;
+      reassurance: string;
+      dashboardAlt: string;
+      floatingSuggestion: string;
+    };
+    features: {
+      kicker: string;
+      title: string;
+      subtitle: string;
+      contracts: { tag: string; clause: string; title: string; body: string };
+      dauob: { title: string; body: string; edit: string; approve: string };
+      arabic: { glyphs: string; title: string; body: string };
+      tasks: { title: string; body: string };
+      invoices: { title: string; body: string };
+    };
+    how: {
+      kicker: string;
+      title: string;
+      steps: { title: string; body: string }[];
+    };
+    control: {
+      kicker: string;
+      title: string;
+      points: string[];
+      limitsTitle: string;
+      limits: { label: string; on: boolean }[];
+    };
+    cta: { title: string; body: string; button: string };
+    footer: { tagline: string; privacy: string; terms: string; contact: string; copyright: (year: number) => string };
+  };
   /** Copy for the design-system components in src/ui (Figma page "00 — Components"). */
   ui: {
+    /** Browser tab title, Figma «05 — Icons»: «دأب — اسم الصفحة» / «Daab — Page name». */
+    pageTitle: (page?: string) => string;
     nav: {
       ariaLabel: string;
       home: string;
@@ -490,7 +532,77 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en: {
     loadingWorkspace: 'Loading workspace...',
     brandName: 'Daab',
+    landing: {
+      pageTitle: 'AI business manager',
+      nav: { ariaLabel: 'Site', features: 'Features', howItWorks: 'How it works', control: "You're in control", signIn: 'Sign in', startFree: 'Start free' },
+      hero: {
+        kicker: 'An AI business manager, Arabic-first',
+        titleLine1: 'Persistent in your work,',
+        titleLine2: 'diligent with your tasks',
+        body: 'Contracts, invoices and tasks in one place. Dauob reads contracts, reminds clients and plans your day, and you approve with one tap.',
+        primaryCta: 'Start your 14-day free trial',
+        secondaryCta: 'See how it works',
+        reassurance: 'No credit card · Arabic from day one · Cancel anytime',
+        dashboardAlt: 'The Daab home screen: key numbers, Dauob suggestions, income for the last six months and items that need your attention.',
+        floatingSuggestion: 'Dauob drafted a reminder for invoice #1042 · awaiting approval',
+      },
+      features: {
+        kicker: 'Features',
+        title: 'All your admin work, in one place',
+        subtitle: 'Dauob works with you on contracts, invoices and tasks, and checks with you before any important step.',
+        contracts: {
+          tag: 'Flagged by Dauob',
+          clause: 'Clause 7: auto-renews unless notice is given 14 days before',
+          title: 'Reads and summarizes your contracts',
+          body: 'Upload a contract and get the parties, amounts and dates, plus alerts on sensitive clauses before you miss them.',
+        },
+        dauob: {
+          title: 'Dauob suggests, you approve',
+          body: 'Drafts messages, reminders and contracts, and never sends anything without your approval.',
+          edit: 'Edit',
+          approve: 'Approve & send',
+        },
+        arabic: { glyphs: 'A  ع', title: 'Arabic first', body: 'A right-to-left interface in clear Saudi Arabic, switchable to English in one tap.' },
+        tasks: { title: 'Plans your day', body: 'Pulls tasks from contracts, invoices and email, and tells you what matters most today.' },
+        invoices: { title: 'Follows up on invoices', body: 'Politely reminds clients about late payments and shows your collection rate as it moves.' },
+      },
+      how: {
+        kicker: 'How it works',
+        title: 'Three steps to get started',
+        steps: [
+          { title: 'Connect email and upload contracts', body: 'Ready in two minutes. Works with Gmail, Outlook and any other email.' },
+          { title: 'Dauob organizes and summarizes', body: "Files contracts, tallies what you're owed, and prepares your morning summary." },
+          { title: 'Approve in one tap', body: 'Review the suggestion, edit if you like, and approve. Dauob carries it out and logs everything.' },
+        ],
+      },
+      control: {
+        kicker: "You're in control",
+        title: 'Dauob works for you, by your rules',
+        points: [
+          'Never sends a message or offer without your approval',
+          'Never signs a contract or makes a payment',
+          'You set the discount limit and reminder schedule',
+          'A clear log of everything it did, when and why',
+        ],
+        limitsTitle: "Dauob's limits",
+        limits: [
+          { label: 'Never sends a message without your approval', on: true },
+          { label: 'Can negotiate up to 10% off', on: true },
+          { label: 'Reminds 3 days after due', on: true },
+          { label: 'Signs or pays', on: false },
+        ],
+      },
+      cta: { title: 'Let Dauob do the follow-up', body: "Focus on your work. We'll handle the follow-up.", button: 'Start your 14-day free trial' },
+      footer: {
+        tagline: 'Persistent in your work, diligent with your tasks',
+        privacy: 'Privacy',
+        terms: 'Terms',
+        contact: 'Contact',
+        copyright: (year) => `© ${year} Daab. All rights reserved.`,
+      },
+    },
     ui: {
+      pageTitle: (page) => (page ? `Daab — ${page}` : 'Daab'),
       nav: {
         ariaLabel: 'Main navigation',
         home: 'Home',
@@ -1152,7 +1264,77 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   ar: {
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
     brandName: 'دأب',
+    landing: {
+      pageTitle: 'مدير أعمالك بالذكاء الاصطناعي',
+      nav: { ariaLabel: 'الموقع', features: 'المزايا', howItWorks: 'كيف يشتغل', control: 'أنت المتحكم', signIn: 'تسجيل الدخول', startFree: 'ابدأ مجانًا' },
+      hero: {
+        kicker: 'مدير أعمال بالذكاء الاصطناعي، بالعربي',
+        titleLine1: 'دأب في عملك،',
+        titleLine2: 'دؤوب لمهامك',
+        body: 'عقودك وفواتيرك ومهامك في مكان واحد. دؤوب يقرأ العقود، يذكّر العملاء، ويرتّب يومك، وأنت تعتمد بضغطة.',
+        primaryCta: 'ابدأ مجانًا 14 يوم',
+        secondaryCta: 'شوف كيف يشتغل',
+        reassurance: 'بدون بطاقة ائتمان · بالعربي من أول يوم · تلغي متى ما تبي',
+        dashboardAlt: 'الشاشة الرئيسية في دأب: الأرقام المهمة، اقتراحات دؤوب، دخل آخر 6 أشهر، والأشياء اللي تحتاج انتباهك.',
+        floatingSuggestion: 'دؤوب صاغ تذكير الفاتورة #1042 · بانتظار موافقتك',
+      },
+      features: {
+        kicker: 'المزايا',
+        title: 'كل شغلك الإداري، في مكان واحد',
+        subtitle: 'دؤوب يشتغل معك على العقود والفواتير والمهام، ويرجع لك قبل أي خطوة مهمة.',
+        contracts: {
+          tag: 'دؤوب نبّه عليه',
+          clause: 'البند 7: يتجدد تلقائيًا ما لم تُخطر قبل 14 يوم',
+          title: 'يقرأ عقودك ويلخّصها',
+          body: 'ارفع العقد ويطلع لك الأطراف والمبالغ والتواريخ، وينبّهك على البنود الحساسة قبل ما تفوتك.',
+        },
+        dauob: {
+          title: 'دؤوب يقترح، وأنت تعتمد',
+          body: 'يجهّز الرسائل والتذكيرات ومسودات العقود، وما يرسل شي إلا بموافقتك.',
+          edit: 'عدّل',
+          approve: 'اعتمد وأرسل',
+        },
+        arabic: { glyphs: 'ع  A', title: 'بالعربي أولًا', body: 'واجهة من اليمين لليسار وكلام سعودي واضح، وتقدر تحوّلها للإنجليزي بضغطة.' },
+        tasks: { title: 'يرتّب يومك', body: 'يجمع المهام من العقود والفواتير والبريد، ويقول لك وش الأهم اليوم.' },
+        invoices: { title: 'يتابع فواتيرك', body: 'يذكّر العملاء بالمتأخر بلطف، ويوريك نسبة التحصيل أول بأول.' },
+      },
+      how: {
+        kicker: 'كيف يشتغل',
+        title: 'ثلاث خطوات وتبدأ',
+        steps: [
+          { title: 'اربط بريدك وارفع عقودك', body: 'دقيقتين وتكون جاهز. يدعم Gmail وOutlook وأي بريد ثاني.' },
+          { title: 'دؤوب يرتّب ويلخّص', body: 'يصنّف العقود، يحسب المستحق، ويجهّز لك ملخص الصباح.' },
+          { title: 'تعتمد بضغطة', body: 'تشوف الاقتراح، تعدّل إذا تبي، وتعتمد. دؤوب ينفّذ ويسجّل كل شي.' },
+        ],
+      },
+      control: {
+        kicker: 'أنت المتحكم',
+        title: 'دؤوب يشتغل عنك، بقواعدك',
+        points: [
+          'ما يرسل أي رسالة أو عرض بدون موافقتك',
+          'ما يوقّع عقد ولا يدفع مبلغ أبدًا',
+          'تحدد له نسبة الخصم ومواعيد التذكير',
+          'سجل واضح لكل شي سواه، متى وليش',
+        ],
+        limitsTitle: 'حدود دؤوب',
+        limits: [
+          { label: 'ما يرسل أي رسالة بدون موافقتك', on: true },
+          { label: 'يفاوض على خصم حتى 10%', on: true },
+          { label: 'يذكّر بالفواتير بعد 3 أيام', on: true },
+          { label: 'يوقّع أو يدفع', on: false },
+        ],
+      },
+      cta: { title: 'خلّ دؤوب يتابع عنك', body: 'ركّز على شغلك، والمتابعة علينا.', button: 'ابدأ مجانًا 14 يوم' },
+      footer: {
+        tagline: 'دأب في عملك، دؤوب لمهامك',
+        privacy: 'الخصوصية',
+        terms: 'الشروط',
+        contact: 'تواصل معنا',
+        copyright: (year) => `© ${year} دأب. كل الحقوق محفوظة.`,
+      },
+    },
     ui: {
+      pageTitle: (page) => (page ? `دأب — ${page}` : 'دأب'),
       nav: {
         ariaLabel: 'التنقل الرئيسي',
         home: 'الرئيسية',
