@@ -24,6 +24,58 @@ export interface PrivacyPolicyBlock {
 export interface Translations {
   loadingWorkspace: string;
   brandName: string;
+  /** Copy for the design-system components in src/ui (Figma page "00 — Components"). */
+  ui: {
+    nav: {
+      ariaLabel: string;
+      home: string;
+      tasks: string;
+      contracts: string;
+      invoices: string;
+      dauob: string;
+      settings: string;
+    };
+    topBar: {
+      searchPlaceholder: string;
+      searchLabel: string;
+      askDauob: string;
+      notifications: string;
+    };
+    status: {
+      overdue: string;
+      due: string;
+      paid: string;
+    };
+    gallery: {
+      title: string;
+      subtitle: string;
+      sections: {
+        icons: string;
+        buttons: string;
+        badges: string;
+        navItems: string;
+        metricCard: string;
+        inputs: string;
+        checkbox: string;
+        chips: string;
+        topBar: string;
+        sidebar: string;
+      };
+      sampleAction: string;
+      emailLabel: string;
+      emailPlaceholder: string;
+      emailHint: string;
+      chipAll: string;
+      chipOverdue: string;
+      checkboxLabel: string;
+      metricLabel: string;
+      metricNote: string;
+      sampleUserName: string;
+      sampleUserRole: string;
+      toggleTheme: string;
+      toggleLanguage: string;
+    };
+  };
   theme: {
     light: string;
     dark: string;
@@ -438,6 +490,57 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en: {
     loadingWorkspace: 'Loading workspace...',
     brandName: 'Daab',
+    ui: {
+      nav: {
+        ariaLabel: 'Main navigation',
+        home: 'Home',
+        tasks: 'Tasks',
+        contracts: 'Contracts',
+        invoices: 'Invoices',
+        dauob: 'Dauob',
+        settings: 'Settings',
+      },
+      topBar: {
+        searchPlaceholder: 'Search clients, contracts or invoices',
+        searchLabel: 'Search',
+        askDauob: 'Ask Dauob',
+        notifications: 'Notifications',
+      },
+      status: {
+        overdue: 'Overdue',
+        due: 'Due',
+        paid: 'Paid',
+      },
+      gallery: {
+        title: 'Components',
+        subtitle: 'Daab design system — compare with the Figma page "00 — Components".',
+        sections: {
+          icons: 'Icons',
+          buttons: 'Buttons',
+          badges: 'Status badges',
+          navItems: 'Navigation items',
+          metricCard: 'Metric card',
+          inputs: 'Inputs',
+          checkbox: 'Checkbox',
+          chips: 'Filter chips',
+          topBar: 'Top bar',
+          sidebar: 'Sidebar',
+        },
+        sampleAction: 'Approve',
+        emailLabel: 'Email',
+        emailPlaceholder: 'name@company.com',
+        emailHint: 'We only use it to send reminders.',
+        chipAll: 'All',
+        chipOverdue: 'Overdue',
+        checkboxLabel: 'Mark as done',
+        metricLabel: "Today's tasks",
+        metricNote: '2 are urgent',
+        sampleUserName: 'Abdulaziz Mashnawi',
+        sampleUserRole: 'Business owner',
+        toggleTheme: 'Toggle light / dark',
+        toggleLanguage: 'العربية',
+      },
+    },
     theme: {
       light: 'Light',
       dark: 'Dark',
@@ -1049,6 +1152,57 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   ar: {
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
     brandName: 'دأب',
+    ui: {
+      nav: {
+        ariaLabel: 'التنقل الرئيسي',
+        home: 'الرئيسية',
+        tasks: 'المهام',
+        contracts: 'العقود',
+        invoices: 'الفواتير',
+        dauob: 'دؤوب',
+        settings: 'الإعدادات',
+      },
+      topBar: {
+        searchPlaceholder: 'ابحث عن عميل أو عقد أو فاتورة',
+        searchLabel: 'بحث',
+        askDauob: 'اسأل دؤوب',
+        notifications: 'الإشعارات',
+      },
+      status: {
+        overdue: 'متأخرة',
+        due: 'مستحقة',
+        paid: 'مدفوعة',
+      },
+      gallery: {
+        title: 'المكونات',
+        subtitle: 'نظام تصميم دأب — قارنها بصفحة «00 — Components» في Figma.',
+        sections: {
+          icons: 'الأيقونات',
+          buttons: 'الأزرار',
+          badges: 'شارات الحالة',
+          navItems: 'عناصر القائمة',
+          metricCard: 'بطاقة الأرقام',
+          inputs: 'الحقول',
+          checkbox: 'مربع الاختيار',
+          chips: 'شرائح التصفية',
+          topBar: 'الشريط العلوي',
+          sidebar: 'الشريط الجانبي',
+        },
+        sampleAction: 'اعتمد',
+        emailLabel: 'البريد الإلكتروني',
+        emailPlaceholder: 'name@company.com',
+        emailHint: 'نستخدمه لإرسال التذكيرات فقط.',
+        chipAll: 'الكل',
+        chipOverdue: 'متأخرة',
+        checkboxLabel: 'تمّت',
+        metricLabel: 'مهام اليوم',
+        metricNote: '2 منها عاجلة',
+        sampleUserName: 'عبدالعزيز مشنوي',
+        sampleUserRole: 'مدير النشاط',
+        toggleTheme: 'تبديل الفاتح / الداكن',
+        toggleLanguage: 'English',
+      },
+    },
     theme: {
       light: 'فاتح',
       dark: 'داكن',
