@@ -44,9 +44,15 @@ import { SettingsModal } from './SettingsModal';
 import { SidebarNav } from './SidebarNav';
 import { TaskComposer } from './TaskComposer';
 import { TaskRow, type TaskCompletionPhase } from './TaskRow';
+import { CompletionAnalyticsCard } from './CompletionAnalyticsCard';
+import { ContractsView } from './ContractsView';
+import { InvoicesView } from './InvoicesView';
+import { DocumentUploadModal } from './DocumentUploadModal';
+import { QuickAddMenu, type QuickAddKind } from './QuickAddMenu';
+import { useBusinessRecords } from '../hooks/useBusinessRecords';
 import { useFlipList } from '../hooks/useFlipList';
 
-const VIEW_ORDER: TaskViewFilter[] = ['today', 'upcoming', 'all', 'completed'];
+const VIEW_ORDER: TaskViewFilter[] = ['today', 'upcoming', 'all', 'completed', 'contracts', 'invoices'];
 const CELEBRATION_STORAGE_KEY = 'daab-celebration-date';
 
 type PendingAiAction =
@@ -80,6 +86,25 @@ export function TaskWorkspace() {
     restoreTask,
   } = useTasks();
 
+  const {
+    contracts,
+    invoices,
+    loading: businessLoading,
+    error: businessError,
+    saveContract,
+    deleteContract,
+    saveInvoice,
+    deleteInvoice,
+    archiveDocuments,
+  } = useBusinessRecords();
+
+  const [documentUploadOpen, setDocumentUploadOpen] = useState(false);
+  const [focusedContractId, setFocusedContractId] = useState<string | null>(null);
+  const [focusedInvoiceId, setFocusedInvoiceId] = useState<string | null>(null);
+  const [contractCreateRequest, setContractCreateRequest] = useState(0);
+  const [invoiceCreateRequest, setInvoiceCreateRequest] = useState(0);
+  const clearContractCreateRequest = useCallback(() => setContractCreateRequest(0), []);
+  const clearInvoiceCreateRequest = useCallback(() => setInvoiceCreateRequest(0), []);
   const [activeView, setActiveView] = useState<TaskViewFilter>('today');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -113,6 +138,7 @@ export function TaskWorkspace() {
   const [agentState, setAgentState] = useState<AgentState>(
     () => getInitialDevAgentState() ?? 'idle',
   );
+  const [agentCommand, setAgentCommand] = useState<string>('');
 
   const composerInputRef = useRef<HTMLInputElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -250,6 +276,27 @@ export function TaskWorkspace() {
     }, 0);
   };
 
+  const handleQuickAdd = (kind: QuickAddKind) => {
+    if (kind === 'task') {
+      handleOpenComposer();
+      return;
+    }
+    setMobileMenuOpen(false);
+    if (kind === 'import') {
+      setDocumentUploadOpen(true);
+      return;
+    }
+    if (kind === 'contract') {
+      setFocusedContractId(null);
+      setContractCreateRequest((n) => n + 1);
+      setActiveView('contracts');
+    } else {
+      setFocusedInvoiceId(null);
+      setInvoiceCreateRequest((n) => n + 1);
+      setActiveView('invoices');
+    }
+  };
+
   const handleUpdateDraft = (index: number, patch: Partial<TaskInput>) => {
     setParsedDrafts((prev) =>
       prev.map((item, idx) => (idx === index ? { ...item, ...patch } : item))
@@ -321,6 +368,9 @@ export function TaskWorkspace() {
     setViewDirection(nextIdx >= prevIdx ? 'forward' : 'back');
     prevViewIndexRef.current = nextIdx;
     setActiveView(nextView);
+    // Reset category + search filters whenever the user switches views
+    setCategoryFilter('all');
+    setSearchQuery('');
   }, []);
 
   useEffect(() => {
@@ -542,6 +592,8 @@ export function TaskWorkspace() {
         categoryFilter={categoryFilter}
         onSelectCategory={setCategoryFilter}
         counts={counts}
+        contractsCount={contracts.length}
+        invoicesCount={invoices.length}
         mobileOpen={mobileMenuOpen}
         settingsOpen={settingsOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -594,14 +646,11 @@ export function TaskWorkspace() {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={handleOpenComposer}
-              className="daab-focus-ring hidden min-[600px]:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-[0.75rem] font-semibold min-h-[44px] whitespace-nowrap transition-colors motion-reduce:transition-none"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>{t.composer.newTaskBtn}</span>
-            </button>
+            <QuickAddMenu
+              variant="compact"
+              className="hidden min-[600px]:block"
+              onSelect={handleQuickAdd}
+            />
           </div>
         </div>
 
@@ -691,14 +740,10 @@ export function TaskWorkspace() {
                   onClick={() => setAgentOpen((prev) => !prev)}
                 />
 
-                <button
-                  type="button"
-                  onClick={handleOpenComposer}
-                  className="daab-focus-ring hidden lg:inline-flex items-center justify-center gap-2 px-4 py-2.5 text-[0.875rem] font-semibold text-[var(--accent-fg)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-xl transition-colors motion-reduce:transition-none whitespace-nowrap shrink-0 min-h-[44px]"
-                >
-                  <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
-                  <span>{t.composer.newTaskBtn}</span>
-                </button>
+                <QuickAddMenu
+                  className="hidden lg:block"
+                  onSelect={handleQuickAdd}
+                />
               </div>
             </header>
 
@@ -804,18 +849,98 @@ export function TaskWorkspace() {
                 )}
 
                 {hasActiveFilters && (
-                  <div className="flex items-center justify-end">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[0.8125rem]">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="text-[var(--text-muted)] text-[0.75rem] font-medium">
+                        {t.sidebar.categoryHeading}:
+                      </span>
+                      {categoryFilter !== 'all' && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-surface-alt)] border border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-[0.75rem]">
+                          <span
+                            aria-hidden="true"
+                            style={{ backgroundColor: `var(--category-${categoryFilter})` }}
+                            className="w-2 h-2 rounded-full shrink-0"
+                          />
+                          <span>{t.categories[categoryFilter]}</span>
+                          <button
+                            type="button"
+                            onClick={() => setCategoryFilter('all')}
+                            aria-label={t.workspace.clearFilters}
+                            className="daab-focus-ring -me-1 ms-1 p-0.5 hover:text-red-500 rounded"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      )}
+                      {searchQuery.trim().length > 0 && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-surface-alt)] border border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-[0.75rem]">
+                          <span className="truncate max-w-[150px]">
+                            &ldquo;{searchQuery.trim()}&rdquo;
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSearchQuery('')}
+                            aria-label={t.workspace.clearSearchAria}
+                            className="daab-focus-ring -me-1 ms-1 p-0.5 hover:text-red-500 rounded"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      )}
+                    </div>
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="daab-focus-ring px-3 py-1.5 text-[0.75rem] font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap shrink-0 min-h-[44px]"
+                      className="daab-focus-ring px-2.5 py-1 text-[0.75rem] font-semibold text-[var(--accent-text)] hover:underline whitespace-nowrap shrink-0"
                     >
                       {t.workspace.clearFilters}
                     </button>
                   </div>
                 )}
 
-                {loading ? (
+                {activeView === 'contracts' ? (
+                  <ContractsView
+                    contracts={contracts}
+                    invoices={invoices}
+                    loading={businessLoading}
+                    error={businessError}
+                    initialSelectedId={focusedContractId}
+                    onSaveContract={saveContract}
+                    onDeleteContract={deleteContract}
+                    createRequest={contractCreateRequest}
+                    onCreateRequestHandled={clearContractCreateRequest}
+                    onOpenUploadModal={() => setDocumentUploadOpen(true)}
+                    onOpenInvoice={(invoiceId) => {
+                      setFocusedInvoiceId(invoiceId);
+                      setActiveView('invoices');
+                    }}
+                    onAskDauob={(prompt) => {
+                      setAgentCommand(prompt);
+                      setAgentOpen(true);
+                    }}
+                  />
+                ) : activeView === 'invoices' ? (
+                  <InvoicesView
+                    invoices={invoices}
+                    contracts={contracts}
+                    loading={businessLoading}
+                    error={businessError}
+                    initialSelectedId={focusedInvoiceId}
+                    onSaveInvoice={saveInvoice}
+                    onDeleteInvoice={deleteInvoice}
+                    createRequest={invoiceCreateRequest}
+                    onCreateRequestHandled={clearInvoiceCreateRequest}
+                    onOpenUploadModal={() => setDocumentUploadOpen(true)}
+                    onOpenContract={(contractId) => {
+                      setFocusedContractId(contractId);
+                      setActiveView('contracts');
+                    }}
+                    onAskDauob={(prompt) => {
+                      setAgentCommand(prompt);
+                      setAgentOpen(true);
+                    }}
+                  />
+                ) : loading ? (
                   showSkeleton ? (
                     <div
                       className="space-y-2.5 daab-app-enter"
@@ -980,28 +1105,7 @@ export function TaskWorkspace() {
 
                 {hasAnyTasks && (
                   <>
-                    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-3.5">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-[0.875rem] font-semibold text-[var(--text-primary)]">
-                          {t.workspace.progressSummary(summaryStats.done, summaryStats.total)}
-                        </span>
-                        <span className="font-mono text-[0.875rem] font-semibold tabular-nums text-[var(--accent-text)]">
-                          {animatedPercent}%
-                        </span>
-                      </div>
-                      <div
-                        role="progressbar"
-                        aria-valuenow={summaryStats.percent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        className="h-2 w-full rounded-full bg-[var(--track-bg)] overflow-hidden"
-                      >
-                        <div
-                          className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-[400ms] ease-[var(--ease-out)] motion-reduce:transition-none"
-                          style={{ width: `${summaryStats.percent}%` }}
-                        />
-                      </div>
-                    </div>
+                    <CompletionAnalyticsCard tasks={tasks} animatedPercent={animatedPercent} />
 
                     {allTodayDone && (
                       <div className="relative flex items-center gap-3 p-3.5 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/30 daab-task-enter">
@@ -1095,16 +1199,32 @@ export function TaskWorkspace() {
       </div>
 
       {!composerOpen && !agentOpen && (
-        <button
-          type="button"
-          onClick={handleOpenComposer}
-          aria-label={t.composer.newTaskBtn}
-          className="daab-focus-ring min-[600px]:hidden fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] [inset-inline-end:max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] z-30 inline-flex items-center justify-center gap-2 h-14 px-5 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-[0.9375rem] font-semibold shadow-lg transition-colors motion-reduce:transition-none whitespace-nowrap"
-        >
-          <Plus className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
-          <span>{t.composer.newTaskBtn}</span>
-        </button>
+        <QuickAddMenu
+          variant="fab"
+          className="min-[600px]:hidden fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] [inset-inline-end:max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] z-30"
+          onSelect={handleQuickAdd}
+        />
       )}
+
+      <DocumentUploadModal
+        open={documentUploadOpen}
+        onClose={() => setDocumentUploadOpen(false)}
+        onArchiveDocuments={archiveDocuments}
+        onConfirmContract={(cnt) => {
+          const saved = saveContract(cnt);
+          setFocusedContractId(saved.id);
+          setActiveView('contracts');
+        }}
+        onConfirmInvoice={(inv) => {
+          const saved = saveInvoice(inv);
+          setFocusedInvoiceId(saved.id);
+          setActiveView('invoices');
+        }}
+        onAskDauob={(prompt) => {
+          setAgentCommand(prompt);
+          setAgentOpen(true);
+        }}
+      />
 
       <SettingsModal
         open={settingsOpen}
@@ -1129,7 +1249,7 @@ export function TaskWorkspace() {
           id={agentPanelId}
           open={agentOpen}
           state={agentState}
-          command={agentState === 'idle' ? '' : agentFixtures.command}
+          command={agentCommand || (agentState === 'idle' ? '' : agentFixtures.command)}
           steps={agentFixtures.steps}
           changes={agentFixtures.changes}
           appliedCount={agentFixtures.appliedCount}

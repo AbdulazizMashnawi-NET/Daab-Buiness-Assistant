@@ -61,6 +61,9 @@ export interface Translations {
   categoryFilters: Record<CategoryFilter, string>;
   sidebar: {
     closeNavAria: string;
+    mainNavAria: string;
+    tasksHeading: string;
+    businessHeading: string;
     categoryHeading: string;
     priorityHeading: string;
     privacyAndAccount: string;
@@ -309,6 +312,75 @@ export interface Translations {
       error: string;
     };
   };
+  business: {
+    importDocument: string;
+    quickAdd: string;
+    quickAddAria: string;
+    quickAddTitle: string;
+    quickAddItems: Record<'task' | 'contract' | 'invoice' | 'import', { title: string; desc: string }>;
+    importedBadge: string;
+    demoDataBadge: string;
+    contracts: {
+      title: string;
+      subtitle: string;
+      newManual: string;
+      createWithDauob: string;
+      total: string;
+      active: string;
+      drafts: string;
+      pendingApproval: string;
+      expiringSoon: string;
+      searchPlaceholder: string;
+      all: string;
+      emptyTitle: string;
+      emptySubtitle: string;
+      discardConfirm: string;
+      deleteConfirmTitle: string;
+      deleteConfirmBody: string;
+    };
+    invoices: {
+      title: string;
+      subtitle: string;
+      newInvoice: string;
+      total: string;
+      paid: string;
+      unpaid: string;
+      partiallyPaid: string;
+      overdue: string;
+      outstanding: string;
+      searchPlaceholder: string;
+      emptyTitle: string;
+      emptySubtitle: string;
+      duplicate: string;
+      deleteConfirmTitle: string;
+      deleteConfirmBody: string;
+      paymentConfirmTitle: string;
+    };
+    importer: {
+      title: string;
+      subtitle: string;
+      tabFile: string;
+      tabCamera: string;
+      dropzoneTitle: string;
+      dropzoneHint: string;
+      startCamera: string;
+      deviceCapture: string;
+      capturePage: string;
+      alignGuide: string;
+      processBtn: string;
+      confirmBtn: string;
+      rejectBtn: string;
+      rejectConfirm: string;
+      cancelProcessing: string;
+      retry: string;
+      stages: {
+        uploading: string;
+        analyzing: string;
+        structuring: string;
+      };
+      dauobExplainTitle: string;
+    };
+  };
 }
 
 export const TRANSLATIONS: Record<AppLanguage, Translations> = {
@@ -347,10 +419,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       summaryCounts: (active, completed) => `${active} active · ${completed} completed`,
     },
     views: {
-      today: 'Today',
+      today: 'Home',
       upcoming: 'Upcoming',
       all: 'All',
       completed: 'Completed',
+      contracts: 'Contracts',
+      invoices: 'Invoices',
     },
     priorities: {
       high: 'High priority',
@@ -378,6 +452,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     sidebar: {
       closeNavAria: 'Close navigation',
+      mainNavAria: 'Main navigation',
+      tasksHeading: 'Tasks',
+      businessHeading: 'Business',
       categoryHeading: 'Categories',
       priorityHeading: 'Priority Filter',
       privacyAndAccount: 'Privacy & Account',
@@ -509,6 +586,14 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         completed: {
           title: 'No completed operations yet',
           body: 'Complete an active operation or obligation to see it listed here.',
+        },
+        contracts: {
+          title: 'No contracts found',
+          body: 'Create a contract or upload an existing PDF/image for automated OCR extraction.',
+        },
+        invoices: {
+          title: 'No invoices found',
+          body: 'Create an invoice or upload a tax invoice for automated OCR extraction.',
         },
       },
     },
@@ -674,7 +759,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       clearGuestDataBtn: 'Clear local guest data',
       clearGuestConfirmTitle: 'Clear local guest data?',
       clearGuestConfirmBody:
-        'This permanently deletes all business data saved on this device in guest mode. This action cannot be undone.',
+        'This permanently deletes all operations, contracts, invoices, and documents saved on this device in guest mode. This action cannot be undone.',
       clearGuestConfirmAction: 'Clear data',
       clearedGuestDataMsg: 'Local guest data cleared.',
     },
@@ -792,6 +877,80 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         error: 'Dauob encountered an error.',
       },
     },
+    business: {
+      importDocument: 'Import Existing Document',
+      quickAdd: 'Add',
+      quickAddAria: 'Add an operation, contract, or invoice',
+      quickAddTitle: 'What do you want to add?',
+      quickAddItems: {
+        task: { title: 'Operation', desc: 'A task or deadline you want to follow up' },
+        contract: { title: 'Contract', desc: 'An agreement with a client or vendor, and its obligations' },
+        invoice: { title: 'Invoice', desc: 'Bill a client with line items and VAT' },
+        import: { title: 'Import a document', desc: 'Upload a contract or invoice and Daab reads it for you' },
+      },
+      importedBadge: 'Imported',
+      demoDataBadge: 'Demo data',
+      contracts: {
+        title: 'Contracts & Agreements',
+        subtitle: 'Create, review, and track contracts, obligations, and imported agreements',
+        newManual: 'New Contract',
+        createWithDauob: 'Create with Dauob',
+        total: 'Total Contracts',
+        active: 'Active',
+        drafts: 'Drafts',
+        pendingApproval: 'Pending Approval',
+        expiringSoon: 'Expiring Soon',
+        searchPlaceholder: 'Search contracts or parties...',
+        all: 'All',
+        emptyTitle: 'No contracts found',
+        emptySubtitle: 'Create a contract manually, draft with Dauob, or import an existing document.',
+        discardConfirm: 'Discard unsaved contract wizard changes?',
+        deleteConfirmTitle: 'Confirm Contract Deletion',
+        deleteConfirmBody: 'Are you sure you want to permanently delete this contract? This cannot be undone.',
+      },
+      invoices: {
+        title: 'Invoices & Payments',
+        subtitle: 'Create VAT-compliant invoices, track partial/full payments, and manage balances',
+        newInvoice: 'New Invoice',
+        total: 'Total Invoices',
+        paid: 'Paid',
+        unpaid: 'Unpaid',
+        partiallyPaid: 'Partially Paid',
+        overdue: 'Overdue',
+        outstanding: 'Outstanding Balance',
+        searchPlaceholder: 'Search invoice number or customer...',
+        emptyTitle: 'No invoices found',
+        emptySubtitle: 'Create a new invoice or import an existing document.',
+        duplicate: 'Duplicate',
+        deleteConfirmTitle: 'Confirm Invoice Deletion',
+        deleteConfirmBody: 'Are you sure you want to permanently delete this invoice?',
+        paymentConfirmTitle: 'Confirm Payment',
+      },
+      importer: {
+        title: 'Import Existing Document',
+        subtitle: 'Upload PDF/Images or Scan Multi-Page Documents with Camera',
+        tabFile: 'Upload Existing File',
+        tabCamera: 'Scan with Camera',
+        dropzoneTitle: 'Drag & drop one or multiple files here, or click to browse',
+        dropzoneHint: 'Supported: PDF, JPG, JPEG, PNG (Max: 15MB per file)',
+        startCamera: 'Start Camera',
+        deviceCapture: 'Device Camera / Photo',
+        capturePage: 'Capture Page',
+        alignGuide: 'Align document inside frame',
+        processBtn: 'Process & Extract Fields',
+        confirmBtn: 'Confirm & Save Record',
+        rejectBtn: 'Reject Extraction',
+        rejectConfirm: 'Discard extracted fields? The original document will still be kept in your document archive.',
+        cancelProcessing: 'Cancel',
+        retry: 'Retry',
+        stages: {
+          uploading: 'Uploading document...',
+          analyzing: 'Analyzing with OCR / AI...',
+          structuring: 'Structuring extracted fields...',
+        },
+        dauobExplainTitle: 'Dauob Review Assistant',
+      },
+    },
   },
   ar: {
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
@@ -828,10 +987,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       summaryCounts: (active, completed) => `${active} نشطة · ${completed} منجزة`,
     },
     views: {
-      today: 'اليوم',
+      today: 'الرئيسية',
       upcoming: 'القادمة',
       all: 'الكل',
       completed: 'المنجزة',
+      contracts: 'العقود',
+      invoices: 'الفواتير',
     },
     priorities: {
       high: 'أولوية عالية',
@@ -859,6 +1020,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     sidebar: {
       closeNavAria: 'إغلاق القائمة الجانبية',
+      mainNavAria: 'التنقل الرئيسي',
+      tasksHeading: 'المهام',
+      businessHeading: 'الأعمال',
       categoryHeading: 'الفئات',
       priorityHeading: 'تصفية الأولوية',
       privacyAndAccount: 'الخصوصية والحساب',
@@ -992,6 +1156,14 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         completed: {
           title: 'لا توجد عمليات منجزة بعد',
           body: 'أكمل إحدى العمليات أو الالتزامات النشطة لتظهر هنا.',
+        },
+        contracts: {
+          title: 'لا توجد عقود بعد',
+          body: 'أنشئ عقداً جديداً أو ارفع ملف PDF/صورة للتحليل والتعرف السحابي الآلي.',
+        },
+        invoices: {
+          title: 'لا توجد فواتير بعد',
+          body: 'أنشئ فاتورة جديدة أو ارفع فاتورة ضريبية لاستخراج البنود والمبالغ آلياً.',
         },
       },
     },
@@ -1157,7 +1329,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       clearGuestDataBtn: 'مسح بيانات الضيف المحلية',
       clearGuestConfirmTitle: 'مسح بيانات وضع الضيف المحلية؟',
       clearGuestConfirmBody:
-        'سيؤدي هذا الإجراء إلى حذف جميع بيانات العمليات المحفوظة على هذا الجهاز في وضع الضيف نهائيًا دون إمكانية التراجع.',
+        'سيؤدي هذا الإجراء إلى حذف جميع العمليات والعقود والفواتير والمستندات المحفوظة على هذا الجهاز في وضع الضيف نهائيًا دون إمكانية التراجع.',
       clearGuestConfirmAction: 'مسح البيانات',
       clearedGuestDataMsg: 'تم مسح بيانات وضع الضيف المحلية.',
     },
@@ -1283,6 +1455,80 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
               ? 'تم تطبيق تغييرين.'
               : `تم تطبيق ${count} تغييرات.`,
         error: 'واجه دؤوب خطأً.',
+      },
+    },
+    business: {
+      importDocument: 'استيراد مستند حالي',
+      quickAdd: 'إضافة',
+      quickAddAria: 'إضافة عملية أو عقد أو فاتورة',
+      quickAddTitle: 'ماذا تريد أن تضيف؟',
+      quickAddItems: {
+        task: { title: 'عملية', desc: 'مهمة أو موعد استحقاق تريد متابعته' },
+        contract: { title: 'عقد', desc: 'اتفاقية مع عميل أو مورد والتزاماتها' },
+        invoice: { title: 'فاتورة', desc: 'فاتورة لعميل بالبنود وضريبة القيمة المضافة' },
+        import: { title: 'استيراد مستند', desc: 'ارفع عقداً أو فاتورة ويستخرج دأب بياناتها' },
+      },
+      importedBadge: 'مستورد',
+      demoDataBadge: 'بيانات تجريبية',
+      contracts: {
+        title: 'إدارة العقود والاتفاقيات',
+        subtitle: 'إنشاء ومتابعة العقود، الالتزامات التعاقدية، والمستندات المستوردة',
+        newManual: 'إنشاء عقد يدوياً',
+        createWithDauob: 'إنشاء مع دؤوب',
+        total: 'إجمالي العقود',
+        active: 'العقود النشطة',
+        drafts: 'المسودات',
+        pendingApproval: 'بانتظار الاعتماد',
+        expiringSoon: 'تنتهي قريباً',
+        searchPlaceholder: 'بحث في العقود أو الأطراف...',
+        all: 'الكل',
+        emptyTitle: 'لا توجد عقود مطابقة',
+        emptySubtitle: 'أنشئ عقداً يدوياً أو مع دؤوب أو استورد مستنداً حالياً.',
+        discardConfirm: 'هل تريد تجاهل التغييرات غير المحفوظة في معالج العقد؟',
+        deleteConfirmTitle: 'تأكيد حذف العقد',
+        deleteConfirmBody: 'هل أنت متأكد من حذف هذا العقد نهائياً؟ لا يمكن التراجع عن هذا الإجراء.',
+      },
+      invoices: {
+        title: 'إدارة الفواتير والمدفوعات',
+        subtitle: 'إنشاء ومتابعة الفواتير، حساب ضريبة القيمة المضافة (VAT)، والرصيد المتبقي',
+        newInvoice: 'فاتورة جديدة',
+        total: 'إجمالي الفواتير',
+        paid: 'المدفوعة',
+        unpaid: 'غير المدفوعة',
+        partiallyPaid: 'مدفوعة جزئياً',
+        overdue: 'المتأخرة',
+        outstanding: 'الرصيد المستحق',
+        searchPlaceholder: 'بحث برقم الفاتورة أو العميل...',
+        emptyTitle: 'لا توجد فواتير مطابقة',
+        emptySubtitle: 'أنشئ فاتورة جديدة أو استورد فاتورة حالية.',
+        duplicate: 'نسخ الفاتورة',
+        deleteConfirmTitle: 'تأكيد حذف الفاتورة',
+        deleteConfirmBody: 'هل أنت متأكد من حذف هذه الفاتورة نهائياً؟',
+        paymentConfirmTitle: 'تأكيد تسجيل الدفعة',
+      },
+      importer: {
+        title: 'استيراد مستند حالي',
+        subtitle: 'رفع ملفات PDF/صور أو المسح بالكاميرا متعددة الصفحات',
+        tabFile: 'رفع ملف حالي',
+        tabCamera: 'مسح بالكاميرا',
+        dropzoneTitle: 'اسحب وأفلت ملفاً أو عدة ملفات هنا، أو انقر للاختيار',
+        dropzoneHint: 'الصيغ المدعومة: PDF, JPG, JPEG, PNG (الحد الأقصى 15MB)',
+        startCamera: 'تشغيل الكاميرا',
+        deviceCapture: 'التقاط صورة من الجهاز',
+        capturePage: 'التقاط صفحة',
+        alignGuide: 'ضع المستند داخل الإطار',
+        processBtn: 'بدء المعالجة واستخراج البيانات',
+        confirmBtn: 'تأكيد وحفظ في السجلات',
+        rejectBtn: 'رفض الاستخراج',
+        rejectConfirm: 'هل تريد تجاهل الحقول المستخرجة؟ سيتم الاحتفاظ بالمستند الأصلي في أرشيف المستندات.',
+        cancelProcessing: 'إلغاء',
+        retry: 'إعادة المحاولة',
+        stages: {
+          uploading: 'جاري رفع المستند...',
+          analyzing: 'جاري التحليل واستخراج النصوص...',
+          structuring: 'جاري هيكلة الحقول المستخرجة...',
+        },
+        dauobExplainTitle: 'مساعد المراجعة دؤوب',
       },
     },
   },

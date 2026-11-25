@@ -2,7 +2,7 @@ export type TaskPriority = 'low' | 'medium' | 'high';
 
 export type TaskCategory = 'work' | 'finance' | 'health' | 'personal';
 
-export type TaskViewFilter = 'all' | 'today' | 'upcoming' | 'completed';
+export type TaskViewFilter = 'all' | 'today' | 'upcoming' | 'completed' | 'contracts' | 'invoices';
 
 export type PriorityFilter = 'all' | TaskPriority;
 

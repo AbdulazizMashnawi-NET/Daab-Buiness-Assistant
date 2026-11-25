@@ -536,10 +536,18 @@ export function useTasks() {
     let finance = 0;
     let health = 0;
     let personal = 0;
+    let completedWork = 0;
+    let completedFinance = 0;
+    let completedHealth = 0;
+    let completedPersonal = 0;
 
     for (const task of tasks) {
       if (task.completed) {
         completed += 1;
+        if (task.category === 'work') completedWork += 1;
+        if (task.category === 'finance') completedFinance += 1;
+        if (task.category === 'health') completedHealth += 1;
+        if (task.category === 'personal') completedPersonal += 1;
       } else {
         active += 1;
         if (isDueToday(task.dueDate, todayIso) || (task.dueDate !== null && task.dueDate < todayIso)) {
@@ -574,6 +582,12 @@ export function useTasks() {
         finance,
         health,
         personal,
+      },
+      completedCategory: {
+        work: completedWork,
+        finance: completedFinance,
+        health: completedHealth,
+        personal: completedPersonal,
       },
     };
   }, [tasks]);

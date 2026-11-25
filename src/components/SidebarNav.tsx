@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Calendar,
   CheckSquare,
+  FileSpreadsheet,
+  FileText,
+  Home,
   Layers,
-  ListTodo,
   LogOut,
   Moon,
   Settings,
@@ -36,22 +38,34 @@ interface SidebarNavProps {
       health: number;
       personal: number;
     };
+    completedCategory?: {
+      work: number;
+      finance: number;
+      health: number;
+      personal: number;
+    };
   };
   mobileOpen: boolean;
   settingsOpen: boolean;
+  contractsCount?: number;
+  invoicesCount?: number;
   onCloseMobile: () => void;
   onOpenSettings: () => void;
   onOpenPrivacyAccount: () => void;
 }
 
-const VIEW_ITEMS: {
-  id: TaskViewFilter;
-  icon: typeof ListTodo;
-}[] = [
-  { id: 'today', icon: ListTodo },
+type ViewItem = { id: TaskViewFilter; icon: typeof Home };
+
+// Sidebar groups: Home (landing overview) → Tasks → Business (contracts & invoices).
+const HOME_ITEM: ViewItem = { id: 'today', icon: Home };
+const TASK_ITEMS: ViewItem[] = [
   { id: 'upcoming', icon: Calendar },
   { id: 'all', icon: Layers },
   { id: 'completed', icon: CheckSquare },
+];
+const BUSINESS_ITEMS: ViewItem[] = [
+  { id: 'contracts', icon: FileText },
+  { id: 'invoices', icon: FileSpreadsheet },
 ];
 
 const CATEGORY_DOT_ITEMS: {
@@ -72,12 +86,15 @@ export function SidebarNav({
   counts,
   mobileOpen,
   settingsOpen,
+  contractsCount = 0,
+  invoicesCount = 0,
   onCloseMobile,
   onOpenSettings,
   onOpenPrivacyAccount,
 }: SidebarNavProps) {
   const { user, isGuest, signOutUser } = useFirebase();
   const { t } = useLanguage();
+  const sidebarId = useId();
   const { resolvedTheme, toggleTheme } = useTheme();
   const drawerRef = useRef<HTMLElement | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -163,6 +180,8 @@ export function SidebarNav({
     if (id === 'today') return counts.today;
     if (id === 'upcoming') return counts.upcoming;
     if (id === 'completed') return counts.completed;
+    if (id === 'contracts') return contractsCount;
+    if (id === 'invoices') return invoicesCount;
     return counts.all;
   };
 
@@ -174,7 +193,119 @@ export function SidebarNav({
     void signOutUser();
   };
 
+
+  const renderViewItem = (item: ViewItem, handleClose: () => void) => {
+    const Icon = item.icon;
+    const isActive = !settingsOpen && activeView === item.id;
+    const count = getViewCount(item.id);
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => {
+          onSelectView(item.id);
+          handleClose();
+        }}
+        className={`daab-focus-ring w-full flex items-center justify-between gap-3 px-3.5 py-2 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
+          isActive
+            ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
+            : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)] font-medium'
+        }`}
+      >
+        <span className="flex items-center gap-3 min-w-0">
+          <Icon
+            className={`w-4 h-4 shrink-0 ${
+              isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+            }`}
+            aria-hidden="true"
+          />
+          <span className="truncate">{t.views[item.id]}</span>
+        </span>
+        {count > 0 && (
+          <span
+            className={`font-mono text-xs tabular-nums ${
+              isActive ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)]'
+            }`}
+          >
+            {count}
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  const renderCategories = (handleClose: () => void, isMobileDrawer: boolean) => (
+    <div className={isMobileDrawer ? 'mt-2' : 'mt-3'}>
+      <div className={`flex items-center justify-between px-3.5 ${isMobileDrawer ? 'mb-1' : 'mb-1.5'}`}>
+        <h3 className="text-[0.6875rem] font-medium text-[var(--text-muted)]">
+          {t.sidebar.categoryHeading}
+        </h3>
+        {categoryFilter !== 'all' && (
+          <button
+            type="button"
+            onClick={() => {
+              onSelectCategory('all');
+              handleClose();
+            }}
+            className="daab-focus-ring text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[44px] px-1 inline-flex items-center"
+          >
+            {t.workspace.clearFilters}
+          </button>
+        )}
+      </div>
+
+      <div
+        className={isMobileDrawer ? 'grid grid-cols-2 gap-2' : 'space-y-1'}
+        role="group"
+        aria-label={t.sidebar.categoryHeading}
+      >
+        {CATEGORY_DOT_ITEMS.map((item) => {
+          const isActive = categoryFilter === item.id;
+          const cCount =
+            activeView === 'completed'
+              ? (counts.completedCategory?.[item.id] ?? 0)
+              : counts.category[item.id];
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                onSelectCategory(isActive ? 'all' : item.id);
+                handleClose();
+              }}
+              aria-pressed={isActive}
+              className={`daab-focus-ring w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
+                isActive
+                  ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span
+                  aria-hidden="true"
+                  style={{ backgroundColor: item.dotColorVar }}
+                  className="w-2 h-2 rounded-full shrink-0"
+                />
+                <span className="truncate">{t.categories[item.id]}</span>
+              </span>
+              <span
+                className={`font-mono text-xs tabular-nums ${
+                  cCount > 0 ? 'text-[var(--text-muted)]' : 'text-[var(--text-muted)]/50'
+                }`}
+              >
+                {cCount}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   const renderNavContent = (isMobileDrawer: boolean) => {
+    const navIdPrefix = `${sidebarId}-${isMobileDrawer ? 'drawer' : 'side'}`;
+    // Categories only filter tasks, so they are hidden on the contracts/invoices pages.
+    const showCategories = activeView !== 'contracts' && activeView !== 'invoices';
     const handleClose = () => {
       if (isMobileDrawer) {
         handleCloseDrawer();
@@ -208,108 +339,25 @@ export function SidebarNav({
             )}
           </div>
 
-          <nav aria-label={t.views.all} className={isMobileDrawer ? 'space-y-1' : 'space-y-1'}>
-            {VIEW_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = !settingsOpen && activeView === item.id;
-              const count = getViewCount(item.id);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectView(item.id);
-                    handleClose();
-                  }}
-                  className={`daab-focus-ring w-full flex items-center justify-between gap-3 px-3.5 py-2 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
-                    isActive
-                      ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
-                      : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)] font-medium'
-                  }`}
-                >
-                  <span className="flex items-center gap-3 min-w-0">
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${
-                        isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{t.views[item.id]}</span>
-                  </span>
-                  {count > 0 && (
-                    <span
-                      className={`font-mono text-xs tabular-nums ${
-                        isActive ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)]'
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+          <nav aria-label={t.sidebar.mainNavAria} className="space-y-1">
+            {renderViewItem(HOME_ITEM, handleClose)}
           </nav>
 
-          <div className={isMobileDrawer ? 'mt-3' : 'mt-5'}>
-            <div className={`flex items-center justify-between px-3.5 ${isMobileDrawer ? 'mb-1' : 'mb-1.5'}`}>
-              <h2 className="text-xs font-medium text-[var(--text-muted)]">
-                {t.sidebar.categoryHeading}
-              </h2>
-              {categoryFilter !== 'all' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSelectCategory('all');
-                    handleClose();
-                  }}
-                  className="daab-focus-ring text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[44px] px-1 inline-flex items-center"
-                >
-                  {t.workspace.clearFilters}
-                </button>
-              )}
-            </div>
-
-            <div
-              className={isMobileDrawer ? 'grid grid-cols-2 gap-2' : 'space-y-1'}
-              role="group"
-              aria-label={t.sidebar.categoryHeading}
-            >
-              {CATEGORY_DOT_ITEMS.map((item) => {
-                const isActive = categoryFilter === item.id;
-                const cCount = counts.category[item.id];
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectCategory(isActive ? 'all' : item.id);
-                      handleClose();
-                    }}
-                    aria-pressed={isActive}
-                    className={`daab-focus-ring w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-xl transition-colors motion-reduce:transition-none min-h-[44px] whitespace-nowrap ${
-                      isActive
-                        ? 'bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-alt)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        aria-hidden="true"
-                        style={{ backgroundColor: item.dotColorVar }}
-                        className="w-2 h-2 rounded-full shrink-0"
-                      />
-                      <span className="truncate">{t.categories[item.id]}</span>
-                    </span>
-                    {cCount > 0 && (
-                      <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                        {cCount}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+          <div className={isMobileDrawer ? 'mt-3' : 'mt-5'} role="group" aria-labelledby={`${navIdPrefix}-tasks`}>
+            <h2 id={`${navIdPrefix}-tasks`} className="px-3.5 mb-1.5 text-xs font-medium text-[var(--text-muted)]">
+              {t.sidebar.tasksHeading}
+            </h2>
+            <div className="space-y-1">{TASK_ITEMS.map((item) => renderViewItem(item, handleClose))}</div>
+            {showCategories && renderCategories(handleClose, isMobileDrawer)}
           </div>
+
+          <div className={isMobileDrawer ? 'mt-3' : 'mt-5'} role="group" aria-labelledby={`${navIdPrefix}-business`}>
+            <h2 id={`${navIdPrefix}-business`} className="px-3.5 mb-1.5 text-xs font-medium text-[var(--text-muted)]">
+              {t.sidebar.businessHeading}
+            </h2>
+            <div className="space-y-1">{BUSINESS_ITEMS.map((item) => renderViewItem(item, handleClose))}</div>
+          </div>
+
         </div>
 
         <div

@@ -11,6 +11,7 @@ import { useFirebase } from '../context/FirebaseContext';
 import { useLanguage } from '../context/LanguageContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { GUEST_TASKS_CLEARED_EVENT, GUEST_TASKS_STORAGE_KEY } from '../hooks/useTasks';
+import { clearGuestBusinessStorage } from '../hooks/useBusinessRecords';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ResponsiveModal } from './ResponsiveModal';
 
@@ -66,6 +67,7 @@ export function PrivacyAndAccountModal({
     } catch {
       // Ignore storage access failures
     }
+    clearGuestBusinessStorage();
     window.dispatchEvent(new Event(GUEST_TASKS_CLEARED_EVENT));
     setConfirmClearGuest(false);
     setGuestClearedMsg(true);

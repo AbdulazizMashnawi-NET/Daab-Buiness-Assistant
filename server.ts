@@ -393,6 +393,196 @@ async function startServer() {
     }
   });
 
+  // Asynchronous Cloud Document Processing Job Store
+  interface DocumentJob {
+    id: string;
+    status: 'queued' | 'processing' | 'completed' | 'failed';
+    kind: 'contract' | 'invoice' | 'unknown';
+    classificationConfidence: number;
+    fileName: string;
+    fileSize: number;
+    mimeType: string;
+    fileDataUrl?: string;
+    contractData?: any;
+    invoiceData?: any;
+    rawTextPreview?: string;
+    error?: string;
+    submittedAt: string;
+    completedAt?: string;
+  }
+
+  const documentJobs = new Map<string, DocumentJob>();
+
+  // 1. Submit Document for Processing (returns job id)
+  app.post('/api/documents/process', async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      res.status(503).json({
+        error: 'Gemini API key is not configured. Add GEMINI_API_KEY in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const body = req.body as {
+      fileBase64?: string;
+      fileName?: string;
+      fileSize?: number;
+      mimeType?: string;
+    };
+
+    if (!body.fileBase64 || !body.mimeType) {
+      res.status(400).json({ error: 'fileBase64 and mimeType are required.' });
+      return;
+    }
+
+    const allowedMimes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedMimes.includes(body.mimeType.toLowerCase())) {
+      res.status(400).json({
+        error: `Unsupported file type: ${body.mimeType}. Supported formats: PDF, JPG, JPEG, PNG.`,
+      });
+      return;
+    }
+
+    // Size limit: 15MB
+    if (body.fileSize && body.fileSize > 15 * 1024 * 1024) {
+      res.status(400).json({ error: 'File size exceeds maximum 15MB limit.' });
+      return;
+    }
+
+    const jobId = `job_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const job: DocumentJob = {
+      id: jobId,
+      status: 'queued',
+      kind: 'unknown',
+      classificationConfidence: 0,
+      fileName: body.fileName || 'document',
+      fileSize: body.fileSize || 0,
+      mimeType: body.mimeType,
+      submittedAt: new Date().toISOString(),
+    };
+
+    documentJobs.set(jobId, job);
+
+    // Run processing asynchronously
+    (async () => {
+      try {
+        job.status = 'processing';
+
+        const ai = new GoogleGenAI({
+          apiKey,
+          httpOptions: {
+            headers: { 'User-Agent': 'aistudio-build' },
+          },
+        });
+
+        const prompt = `You are an expert bilingual (Arabic and English) document analysis and OCR engine for business management.
+Analyze the attached document (contract or invoice, including multi-page PDFs).
+
+Return valid JSON matching this exact TypeScript structure:
+{
+  "kind": "contract" | "invoice" | "unknown",
+  "classificationConfidence": number (0.0 to 1.0),
+  "rawTextPreview": string (brief summary of extracted text),
+  "contractData": {
+    "title": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "firstPartyName": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "secondPartyName": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "totalValue": { "value": number, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "currency": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "startDate": { "value": "YYYY-MM-DD", "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "endDate": { "value": "YYYY-MM-DD or null", "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "obligations": [
+      {
+        "description": { "value": string, "confidence": number },
+        "responsibleParty": { "value": string, "confidence": number },
+        "dueDate": { "value": "YYYY-MM-DD or null", "confidence": number }
+      }
+    ],
+    "summary": { "value": string, "confidence": number }
+  },
+  "invoiceData": {
+    "invoiceNumber": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "clientName": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "vendorName": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "issueDate": { "value": "YYYY-MM-DD", "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "dueDate": { "value": "YYYY-MM-DD", "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "subtotal": { "value": number, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "taxRate": { "value": number, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "taxAmount": { "value": number, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "total": { "value": number, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "currency": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "lineItems": [
+      {
+        "description": { "value": string, "confidence": number },
+        "quantity": { "value": number, "confidence": number },
+        "unitPrice": { "value": number, "confidence": number },
+        "amount": { "value": number, "confidence": number }
+      }
+    ]
+  }
+}
+
+Include "contractData" when kind is "contract", and "invoiceData" when kind is "invoice".
+Mark "isLowConfidence": true if confidence < 0.75, and "isMissing": true if a required field cannot be found in the document (use "" or 0 as fallback value).`;
+
+        const response = await callWithRetry(
+          () =>
+            ai.models.generateContent({
+              model: 'gemini-3.1-flash-lite',
+              contents: {
+                parts: [
+                  {
+                    inlineData: {
+                      mimeType: body.mimeType!,
+                      data: body.fileBase64!,
+                    },
+                  },
+                  { text: prompt },
+                ],
+              },
+              config: {
+                responseMimeType: 'application/json',
+              },
+            }),
+          'Document OCR & Extraction',
+          45_000
+        );
+
+        const rawJsonText = (response.text ?? '{}').trim();
+        const extracted = JSON.parse(rawJsonText);
+
+        job.kind = extracted.kind || (extracted.invoiceData ? 'invoice' : 'contract');
+        job.classificationConfidence = extracted.classificationConfidence ?? 0.95;
+        job.contractData = extracted.contractData;
+        job.invoiceData = extracted.invoiceData;
+        job.rawTextPreview = extracted.rawTextPreview || extracted.summary?.value;
+        job.status = 'completed';
+        job.completedAt = new Date().toISOString();
+      } catch (err: any) {
+        console.error(`Document processing failed for job ${jobId}:`, err);
+        job.status = 'failed';
+        job.error = err.message || 'Cloud processing failed';
+        job.completedAt = new Date().toISOString();
+      }
+    })();
+
+    res.status(202).json({
+      jobId,
+      status: 'queued',
+      message: 'Document submitted for cloud processing.',
+    });
+  });
+
+  // 2. Poll Document Job Status
+  app.get('/api/documents/jobs/:jobId', (req, res) => {
+    const job = documentJobs.get(req.params.jobId);
+    if (!job) {
+      res.status(404).json({ error: 'Job not found.' });
+      return;
+    }
+    res.json(job);
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

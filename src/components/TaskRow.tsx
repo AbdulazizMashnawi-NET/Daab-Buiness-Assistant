@@ -17,6 +17,27 @@ import {
 
 export type TaskCompletionPhase = 'holding' | 'collapsing';
 
+const PRIORITY_BADGE_STYLE: Record<
+  TaskPriority,
+  { labelClass: string; dotClass: string; borderClass: string }
+> = {
+  high: {
+    labelClass: 'text-red-700 dark:text-red-300 bg-red-500/10 border-red-500/30',
+    dotClass: 'bg-red-500',
+    borderClass: 'border-s-4 border-s-red-500',
+  },
+  medium: {
+    labelClass: 'text-amber-800 dark:text-amber-300 bg-amber-500/10 border-amber-500/30',
+    dotClass: 'bg-amber-500',
+    borderClass: 'border-s-4 border-s-amber-500',
+  },
+  low: {
+    labelClass: 'text-slate-600 dark:text-slate-400 bg-slate-500/10 border-slate-500/30',
+    dotClass: 'bg-slate-400',
+    borderClass: 'border-s-4 border-s-slate-400/50',
+  },
+};
+
 interface TaskRowProps {
   task: Task;
   pending: boolean;
@@ -198,6 +219,8 @@ export function TaskRow({
   const timeOrDateLabel =
     dueTimeLabel || (dueLabel ? (overdue ? t.taskRow.overdueLabel(dueLabel) : dueLabel) : null);
 
+  const priorityStyle = PRIORITY_BADGE_STYLE[task.priority];
+
   return (
     <li
       ref={rowRef}
@@ -209,7 +232,7 @@ export function TaskRow({
     >
       <div className="min-h-0 overflow-hidden">
         <div
-          className={`group relative overflow-hidden px-4 py-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex flex-wrap min-[460px]:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 transition-[border-color,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] motion-reduce:transition-none ${
+          className={`group relative overflow-hidden px-4 py-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] ${priorityStyle.borderClass} flex flex-wrap min-[460px]:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 transition-[border-color,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] motion-reduce:transition-none ${
             isNew ? 'daab-task-enter' : ''
           } ${pending ? 'opacity-60' : displayCompleted ? 'opacity-85' : 'opacity-100'}`}
         >
@@ -284,6 +307,17 @@ export function TaskRow({
           </div>
 
           <div className="relative z-10 flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[0.75rem] font-medium border ${priorityStyle.labelClass} whitespace-nowrap`}
+              title={t.priorities[task.priority]}
+            >
+              <span
+                aria-hidden="true"
+                className={`w-1.5 h-1.5 rounded-full ${priorityStyle.dotClass}`}
+              />
+              <span>{t.priorities[task.priority]}</span>
+            </span>
+
             <span className="px-2.5 py-1 rounded-md text-[0.75rem] font-medium bg-[var(--bg-surface-alt)] text-[var(--text-secondary)] whitespace-nowrap">
               {t.categories[task.category]}
             </span>

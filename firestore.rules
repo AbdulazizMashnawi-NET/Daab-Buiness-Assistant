@@ -110,5 +110,59 @@ service cloud.firestore {
         && isValidId(taskId)
         && existing().ownerId == request.auth.uid;
     }
+
+    match /contracts/{contractId} {
+      allow get: if isSignedIn()
+        && isValidId(contractId)
+        && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(contractId)
+        && incoming().ownerId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(contractId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId;
+      allow delete: if isSignedIn()
+        && isValidId(contractId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /invoices/{invoiceId} {
+      allow get: if isSignedIn()
+        && isValidId(invoiceId)
+        && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(invoiceId)
+        && incoming().ownerId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(invoiceId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId;
+      allow delete: if isSignedIn()
+        && isValidId(invoiceId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /documentArchive/{docId} {
+      allow get: if isSignedIn()
+        && isValidId(docId)
+        && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(docId)
+        && incoming().ownerId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(docId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId;
+      allow delete: if isSignedIn()
+        && isValidId(docId)
+        && existing().ownerId == request.auth.uid;
+    }
   }
 }
