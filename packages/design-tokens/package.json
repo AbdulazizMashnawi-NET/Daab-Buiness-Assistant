@@ -1,0 +1,11 @@
+{
+  "name": "@daab/design-tokens",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Daab colours, fonts, spacing and radii for web and iOS. Source: tokens.json.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tokens.test.mjs"
+  }
+}

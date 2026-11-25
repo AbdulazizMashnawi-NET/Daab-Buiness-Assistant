@@ -25,8 +25,7 @@ ui-debug.log*
 database-debug.log*
 pubsub-debug.log*
 
-# AI tool session data (screenshots, plans, local settings)
-.aistudio/
+# AI tool session data
 CLAUDE.md
 .claude/settings.local.json
 .claude/worktrees/
@@ -39,3 +38,10 @@ Thumbs.db
 desktop.ini
 .idea/
 *.swp
+
+# iOS / Xcode (the .xcodeproj is generated from apps/ios/project.yml by XcodeGen)
+apps/ios/*.xcodeproj/
+xcuserdata/
+DerivedData/
+*.xcuserstate
+apps/ios/Daab/Info.plist

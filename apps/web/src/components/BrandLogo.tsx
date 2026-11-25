@@ -18,12 +18,12 @@ export function BrandLogo({ size = 'md' }: BrandLogoProps) {
   return (
     <span className="inline-flex items-center shrink-0 select-none">
       <img
-        src="/assets/aistudio/daab-logo-light_a6229009.svg"
+        src="/brand/daab-logo-light.svg"
         alt={t.brandName}
         className={`${sizeClass} block dark:hidden shrink-0 object-contain`}
       />
       <img
-        src="/assets/aistudio/daab-logo-dark_6a46e5f3.svg"
+        src="/brand/daab-logo-dark.svg"
         alt={t.brandName}
         className={`${sizeClass} hidden dark:block shrink-0 object-contain`}
       />

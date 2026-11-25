@@ -1,43 +1,46 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Plus Jakarta Sans", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "IBM Plex Sans Arabic", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, monospace;
 }
 
+/*
+ * Legacy aliases — the existing screens still use these names. Each one points at a design
+ * token from styles/tokens.css (no colour values here). They are removed screen by screen as
+ * the Figma redesign lands; new code uses the token names directly (bg-surface, text-ink …).
+ */
 :root {
-  --bg-canvas: #f8fafc;
-  --bg-sidebar: #ffffff;
-  --bg-surface: #ffffff;
-  --bg-surface-alt: #f1f5f9;
-  --bg-surface-hover: #e2e8f0;
-  --bg-input: #f8fafc;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #475569;
-  --track-bg: #7d8ea6;
-  --accent: #f2a65a;
-  --accent-hover: #e59648;
-  --accent-text: #a1550b;
-  --accent-fg: #070d1b;
-  --focus-ring: #f2a65a;
-  --category-work: #0284c7;
-  --category-personal: #64748b;
-  --category-finance: #059669;
-  --category-health: #7c3aed;
-  /* Data-viz roles (validated: categorical CVD ΔE ≥ 9 on #ffffff / #0e172a) */
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-critical: #d03b3b;
-  --chart-grid: #e2e8f0;
-  --chart-axis: #cbd5e1;
+  --bg-canvas: var(--surface);
+  --bg-sidebar: var(--surface-raised);
+  --bg-surface: var(--surface-raised);
+  --bg-surface-alt: var(--surface);
+  --bg-surface-hover: color-mix(in srgb, var(--ink) 6%, var(--surface-raised));
+  --bg-input: var(--surface-raised);
+  --border-subtle: var(--line);
+  --border-strong: color-mix(in srgb, var(--ink) 18%, var(--line));
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink);
+  --text-muted: var(--ink-muted);
+  --track-bg: var(--ink-muted);
+  --accent: var(--brand);
+  --accent-hover: color-mix(in srgb, var(--brand) 88%, var(--ink));
+  --accent-text: var(--brand-text);
+  --accent-fg: var(--on-brand);
+  --focus-ring: var(--brand);
+  --category-work: var(--brand-text);
+  --category-personal: var(--ink-muted);
+  --category-finance: var(--success);
+  --category-health: var(--on-tint);
+  --series-1: var(--brand);
+  --series-2: var(--ink-muted);
+  --series-3: var(--success);
+  --status-good: var(--success);
+  --status-warning: var(--brand);
+  --status-critical: var(--danger);
+  --chart-grid: var(--line);
+  --chart-axis: var(--border-strong);
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-slow: 300ms;
@@ -46,45 +49,15 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-html.dark {
-  --bg-canvas: #070d1b;
-  --bg-sidebar: #0b1222;
-  --bg-surface: #0e172a;
-  --bg-surface-alt: #17233c;
-  --bg-surface-hover: #19243a;
-  --bg-input: #070d1b;
-  --border-subtle: #19243a;
-  --border-strong: #263554;
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #90a1b9;
-  --track-bg: #556987;
-  --accent: #f2a65a;
-  --accent-hover: #e59648;
-  --accent-text: #f2a65a;
-  --accent-fg: #070d1b;
-  --focus-ring: #f2a65a;
-  --category-work: #38bdf8;
-  --category-personal: #94a3b8;
-  --category-finance: #34d399;
-  --category-health: #a78bfa;
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --chart-grid: #19243a;
-  --chart-axis: #263554;
-}
 
 @layer base {
   html {
-    color-scheme: light;
     font-size: 16px;
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;
   }
 
   html.dark {
-    color-scheme: dark;
     scrollbar-color: var(--border-strong) var(--bg-canvas);
   }
 
@@ -112,7 +85,7 @@ html.dark {
   }
 
   body {
-    font-family: var(--font-sans);
+    font-family: var(--font-body);
     font-size: 1rem;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
