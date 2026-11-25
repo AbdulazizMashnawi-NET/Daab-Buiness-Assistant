@@ -24,6 +24,72 @@ export interface PrivacyPolicyBlock {
 export interface Translations {
   loadingWorkspace: string;
   brandName: string;
+  /** Home dashboard (Figma screen 01). */
+  dashboard: {
+    pageTitle: string;
+    greeting: (period: 'morning' | 'afternoon' | 'evening', name?: string) => string;
+    summary: (tasks: number, overdueInvoices: number, endingContracts: number) => string;
+    currency: Record<string, string>;
+    unpaid: { label: string; note: (count: number, overdue: number) => string; none: string };
+    income: { label: string; vsLastMonth: (pct: number) => string; noComparison: string };
+    contracts: { label: string; nearest: (days: number) => string; none: string };
+    tasks: { label: string; urgent: (count: number) => string; noneUrgent: string };
+    chart: {
+      title: string;
+      period: string;
+      monthChange: (month: string, pct: number | null) => string;
+      tableCaption: string;
+      monthHeader: string;
+      amountHeader: string;
+      empty: string;
+    };
+    suggestions: {
+      title: string;
+      counter: (current: number, total: number) => string;
+      reminder: (invoice: string, client: string, days: number) => string;
+      draftLabel: string;
+      draft: (invoice: string, amount: string, since: string) => string;
+      dismiss: string;
+      edit: string;
+      approveSend: string;
+      copy: string;
+      copied: string;
+      emailSubject: (invoice: string) => string;
+      empty: string;
+    };
+    paid: {
+      title: string;
+      paidLegend: (count: number) => string;
+      remainingLegend: (count: number) => string;
+      remaining: (count: number) => string;
+      worth: (amount: string) => string;
+      viewInvoices: string;
+      empty: string;
+    };
+    attention: {
+      title: string;
+      viewAll: string;
+      overdueBy: (days: number) => string;
+      dueToday: string;
+      dueIn: (days: number) => string;
+      endsOn: (date: string) => string;
+      paidAgo: (days: number) => string;
+      empty: string;
+    };
+    search: { title: (query: string) => string; empty: string; task: string; contract: string; invoice: string };
+  };
+  /** App shell: account menu, mobile navigation, notifications. */
+  shell: {
+    openMenu: string;
+    closeMenu: string;
+    accountMenu: string;
+    privacyAccount: string;
+    guestRole: string;
+    ownerRole: string;
+    notificationsTitle: string;
+    notificationsEmpty: string;
+    taskViews: Record<'all' | 'upcoming' | 'completed', string>;
+  };
   /** Sign-in / sign-up screen (Figma screen 07). */
   auth: {
     pageTitleSignIn: string;
@@ -629,6 +695,85 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en: {
     loadingWorkspace: 'Loading workspace...',
     brandName: 'Daab',
+    dashboard: {
+      pageTitle: 'Home',
+      greeting: (period, name) => {
+        const word = period === 'morning' ? 'Good morning' : period === 'afternoon' ? 'Good afternoon' : 'Good evening';
+        return name ? `${word}, ${name}` : word;
+      },
+      summary: (tasks, overdue, ending) => {
+        const parts: string[] = [];
+        if (tasks) parts.push(tasks === 1 ? '1 task' : `${tasks} tasks`);
+        if (overdue) parts.push(overdue === 1 ? '1 overdue invoice' : `${overdue} overdue invoices`);
+        if (ending) parts.push(ending === 1 ? '1 contract ending soon' : `${ending} contracts ending soon`);
+        if (!parts.length) return 'A quiet day: nothing overdue and nothing due today.';
+        const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+        return `Dauob planned your day: ${list}.`;
+      },
+      currency: { SAR: 'SAR', USD: 'USD', EUR: 'EUR', AED: 'AED' },
+      unpaid: {
+        label: 'Unpaid invoices',
+        note: (count, overdue) => `${count === 1 ? '1 invoice' : `${count} invoices`}${overdue ? `, ${overdue} overdue` : ''}`,
+        none: 'Nothing outstanding',
+      },
+      income: { label: 'Income this month', vsLastMonth: (pct) => `${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct)}% vs last month`, noComparison: 'No income last month to compare' },
+      contracts: { label: 'Contracts ending soon', nearest: (days) => (days === 0 ? 'The nearest ends today' : `The nearest in ${days} ${days === 1 ? 'day' : 'days'}`), none: 'None in the next 30 days' },
+      tasks: { label: "Today's tasks", urgent: (count) => `${count} urgent`, noneUrgent: 'Nothing urgent' },
+      chart: {
+        title: 'Income',
+        period: 'Last 6 months',
+        monthChange: (month, pct) => (pct === null ? month : `${month} · ${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct)}%`),
+        tableCaption: 'Income for the last six months',
+        monthHeader: 'Month',
+        amountHeader: 'Income',
+        empty: 'No payments recorded in the last six months yet.',
+      },
+      suggestions: {
+        title: 'Dauob suggests',
+        counter: (current, total) => `${current} of ${total}`,
+        reminder: (invoice, client, days) => `Invoice ${invoice} for ${client} is ${days} ${days === 1 ? 'day' : 'days'} overdue. I drafted a reminder. Send it?`,
+        draftLabel: 'Draft message',
+        draft: (invoice, amount, since) => `Hello, a friendly reminder that invoice ${invoice} for ${amount} has been due since ${since}. Thank you.`,
+        dismiss: 'Dismiss',
+        edit: 'Edit',
+        approveSend: 'Approve & send',
+        copy: 'Copy message',
+        copied: 'Message copied',
+        emailSubject: (invoice) => `Payment reminder: invoice ${invoice}`,
+        empty: 'No suggestions right now. Dauob will let you know when something needs a follow-up.',
+      },
+      paid: {
+        title: "This month's paid invoices",
+        paidLegend: (count) => `Paid ${count}`,
+        remainingLegend: (count) => `Remaining ${count}`,
+        remaining: (count) => (count === 1 ? '1 invoice left' : `${count} invoices left`),
+        worth: (amount) => `Worth ${amount}`,
+        viewInvoices: 'View invoices',
+        empty: 'No invoices issued this month yet.',
+      },
+      attention: {
+        title: 'Needs your attention',
+        viewAll: 'View all',
+        overdueBy: (days) => `${days} ${days === 1 ? 'day' : 'days'} overdue`,
+        dueToday: 'Due today',
+        dueIn: (days) => `Due in ${days} ${days === 1 ? 'day' : 'days'}`,
+        endsOn: (date) => `Ends ${date}`,
+        paidAgo: (days) => (days === 0 ? 'Paid today' : days === 1 ? 'Paid yesterday' : `Paid ${days} days ago`),
+        empty: 'All clear. Nothing needs you right now.',
+      },
+      search: { title: (query) => `Results for “${query}”`, empty: 'No clients, contracts or invoices match.', task: 'Task', contract: 'Contract', invoice: 'Invoice' },
+    },
+    shell: {
+      openMenu: 'Open menu',
+      closeMenu: 'Close menu',
+      accountMenu: 'Account menu',
+      privacyAccount: 'Privacy & account',
+      guestRole: 'Guest mode',
+      ownerRole: 'Business owner',
+      notificationsTitle: 'Notifications',
+      notificationsEmpty: 'You’re all caught up.',
+      taskViews: { all: 'All', upcoming: 'Upcoming', completed: 'Completed' },
+    },
     auth: {
       pageTitleSignIn: 'Sign in',
       pageTitleSignUp: 'Create account',
@@ -1471,6 +1616,88 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   ar: {
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
     brandName: 'دأب',
+    dashboard: {
+      pageTitle: 'الرئيسية',
+      greeting: (period, name) => {
+        const word = period === 'morning' ? 'صباح الخير' : 'مساء الخير';
+        return name ? `${word}، ${name}` : word;
+      },
+      summary: (tasks, overdue, ending) => {
+        const parts: string[] = [];
+        if (tasks) parts.push(tasks === 1 ? 'مهمة واحدة' : tasks === 2 ? 'مهمتين' : tasks <= 10 ? `${tasks} مهام` : `${tasks} مهمة`);
+        if (overdue) parts.push(overdue === 1 ? 'فاتورة متأخرة' : overdue === 2 ? 'فاتورتين متأخرة' : overdue <= 10 ? `${overdue} فواتير متأخرة` : `${overdue} فاتورة متأخرة`);
+        if (ending) parts.push(ending === 1 ? 'عقد ينتهي قريبًا' : ending === 2 ? 'عقدين ينتهون قريبًا' : ending <= 10 ? `${ending} عقود تنتهي قريبًا` : `${ending} عقدًا تنتهي قريبًا`);
+        if (!parts.length) return 'يومك هادي: ما فيه شي متأخر ولا شي مستحق اليوم.';
+        const list = parts.length > 1 ? `${parts.slice(0, -1).join('، ')}، و${parts[parts.length - 1]}` : parts[0];
+        return `دؤوب رتّب يومك: ${list}.`;
+      },
+      currency: { SAR: 'ر.س', USD: 'دولار', EUR: 'يورو', AED: 'د.إ' },
+      unpaid: {
+        label: 'فواتير غير مدفوعة',
+        note: (count, overdue) => {
+          const n = count === 1 ? 'فاتورة واحدة' : count === 2 ? 'فاتورتين' : count <= 10 ? `${count} فواتير` : `${count} فاتورة`;
+          return overdue ? `${n}، منها ${overdue} متأخرة` : n;
+        },
+        none: 'ما فيه مبالغ مستحقة',
+      },
+      income: { label: 'دخل الشهر', vsLastMonth: (pct) => `${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct)}% عن الشهر الماضي`, noComparison: 'ما فيه دخل الشهر الماضي للمقارنة' },
+      contracts: { label: 'عقود تنتهي قريبًا', nearest: (days) => (days === 0 ? 'أقربها ينتهي اليوم' : `أقربها بعد ${arDays(days)}`), none: 'ما فيه شي خلال 30 يوم' },
+      tasks: { label: 'مهام اليوم', urgent: (count) => `${count} منها عاجلة`, noneUrgent: 'ما فيه شي عاجل' },
+      chart: {
+        title: 'الدخل',
+        period: 'آخر 6 أشهر',
+        monthChange: (month, pct) => (pct === null ? month : `${month} · ${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct)}%`),
+        tableCaption: 'الدخل في آخر ستة أشهر',
+        monthHeader: 'الشهر',
+        amountHeader: 'الدخل',
+        empty: 'ما فيه دفعات مسجّلة في آخر ستة أشهر.',
+      },
+      suggestions: {
+        title: 'اقتراحات دؤوب',
+        counter: (current, total) => `${current} من ${total}`,
+        reminder: (invoice, client, days) => `الفاتورة ${invoice} لـ${client} متأخرة ${arDays(days)}. صغت لهم تذكير، تبي أرسله؟`,
+        draftLabel: 'مسودة الرسالة',
+        draft: (invoice, amount, since) => `السلام عليكم، نذكّركم بسداد الفاتورة ${invoice} بقيمة ${amount} المستحقة منذ ${since}. شاكرين تعاونكم.`,
+        dismiss: 'تجاهل',
+        edit: 'عدّل',
+        approveSend: 'اعتمد وأرسل',
+        copy: 'انسخ الرسالة',
+        copied: 'نسخنا الرسالة',
+        emailSubject: (invoice) => `تذكير بسداد الفاتورة ${invoice}`,
+        empty: 'ما عندي اقتراحات الحين. بأنبهك أول ما يحتاج شي متابعة.',
+      },
+      paid: {
+        title: 'فواتير الشهر المدفوعة',
+        paidLegend: (count) => `مدفوعة ${count}`,
+        remainingLegend: (count) => `باقية ${count}`,
+        remaining: (count) => (count === 1 ? 'باقي فاتورة واحدة' : count === 2 ? 'باقي فاتورتين' : count <= 10 ? `باقي ${count} فواتير` : `باقي ${count} فاتورة`),
+        worth: (amount) => `بقيمة ${amount}`,
+        viewInvoices: 'عرض الفواتير',
+        empty: 'ما فيه فواتير صادرة هالشهر.',
+      },
+      attention: {
+        title: 'يحتاج انتباهك',
+        viewAll: 'عرض الكل',
+        overdueBy: (days) => `متأخرة ${arDays(days)}`,
+        dueToday: 'تستحق اليوم',
+        dueIn: (days) => `تستحق بعد ${arDays(days)}`,
+        endsOn: (date) => `ينتهي ${date}`,
+        paidAgo: (days) => (days === 0 ? 'دُفعت اليوم' : days === 1 ? 'دُفعت أمس' : `دُفعت قبل ${arDays(days)}`),
+        empty: 'كل شي تمام. ما فيه شي يحتاجك الحين.',
+      },
+      search: { title: (query) => `نتائج «${query}»`, empty: 'ما فيه عميل أو عقد أو فاتورة بهالاسم.', task: 'مهمة', contract: 'عقد', invoice: 'فاتورة' },
+    },
+    shell: {
+      openMenu: 'افتح القائمة',
+      closeMenu: 'أغلق القائمة',
+      accountMenu: 'قائمة الحساب',
+      privacyAccount: 'الخصوصية والحساب',
+      guestRole: 'وضع الضيف',
+      ownerRole: 'مدير النشاط',
+      notificationsTitle: 'الإشعارات',
+      notificationsEmpty: 'ما فيه شي جديد.',
+      taskViews: { all: 'الكل', upcoming: 'القادمة', completed: 'المنجزة' },
+    },
     auth: {
       pageTitleSignIn: 'تسجيل الدخول',
       pageTitleSignUp: 'إنشاء حساب',

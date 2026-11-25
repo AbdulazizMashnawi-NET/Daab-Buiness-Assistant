@@ -129,6 +129,15 @@
 }
 
 @layer components {
+  /* Diagonal hatch for past-period bars (Figma "hatch-45"), drawn from tokens. */
+  .daab-hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--brand) 55%, transparent) 0 2px,
+      transparent 2px 8px
+    );
+  }
+
   .daab-focus-ring:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;

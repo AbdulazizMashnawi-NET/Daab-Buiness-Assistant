@@ -38,10 +38,8 @@ import {
 import { AgentButton, isAgentButtonEnabled } from './AgentButton';
 import { AgentPanel, type AgentState } from './AgentPanel';
 import { AiConsentModal } from './AiConsentModal';
-import { BrandLogo } from './BrandLogo';
 import { PrivacyAndAccountModal } from './PrivacyAndAccountModal';
 import { SettingsModal } from './SettingsModal';
-import { SidebarNav } from './SidebarNav';
 import { TaskComposer } from './TaskComposer';
 import { TaskRow, type TaskCompletionPhase } from './TaskRow';
 import { CompletionAnalyticsCard } from './CompletionAnalyticsCard';
@@ -49,7 +47,11 @@ import { ContractsView } from './ContractsView';
 import { InvoicesView } from './InvoicesView';
 import { DocumentUploadModal } from './DocumentUploadModal';
 import { QuickAddMenu, type QuickAddKind } from './QuickAddMenu';
-import { HomeDashboard } from './HomeDashboard';
+import { HomeScreen } from '../screens/home/HomeScreen';
+import { buildHomeModel } from '../screens/home/homeModel';
+import { AppNavigation } from '../shell/AppNavigation';
+import { NotificationsList } from '../shell/NotificationsList';
+import { BrandMark, Chip, TopBar, type AppSection } from '../ui';
 import { useBusinessRecords } from '../hooks/useBusinessRecords';
 import { useFlipList } from '../hooks/useFlipList';
 
@@ -151,6 +153,19 @@ export function TaskWorkspace() {
   const guestActive = isGuest && !user;
   const agentPanelId = 'dauob-agent-panel';
   const agentFixtures = useMemo(() => getAgentSampleFixtures(lang), [lang]);
+
+  // Figma navigation: Home / Tasks / Contracts / Invoices / Dauob / Settings mapped onto the existing views.
+  const TASK_VIEWS: TaskViewFilter[] = ['all', 'upcoming', 'completed'];
+  const lastTaskViewRef = useRef<TaskViewFilter>('all');
+  const activeSection: AppSection = settingsOpen
+    ? 'settings'
+    : activeView === 'today'
+      ? 'home'
+      : activeView === 'contracts' || activeView === 'invoices'
+        ? activeView
+        : 'tasks';
+  const firstName = user?.displayName?.trim().split(/\s+/)[0];
+  const notificationModel = useMemo(() => buildHomeModel(tasks, contracts, invoices, new Date()), [tasks, contracts, invoices]);
 
   const returnFocusToAgentButton = useCallback(() => {
     const mobileBtn = mobileAgentButtonRef.current;
@@ -603,46 +618,39 @@ export function TaskWorkspace() {
       : t.header.dictateTask;
 
   return (
-    <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] flex transition-colors motion-reduce:transition-none">
-      <SidebarNav
-        activeView={activeView}
-        onSelectView={handleSelectView}
-        categoryFilter={categoryFilter}
-        onSelectCategory={setCategoryFilter}
-        counts={counts}
-        contractsCount={contracts.length}
-        invoicesCount={invoices.length}
+    <div className="min-h-dvh bg-surface text-ink flex transition-colors motion-reduce:transition-none">
+      <AppNavigation
+        active={activeSection}
+        hiddenSections={isAgentButtonEnabled ? [] : ['dauob']}
+        onNavigate={(section) => {
+          if (section === 'settings') setSettingsOpen(true);
+          else if (section === 'dauob') setAgentOpen(true);
+          else if (section === 'home') handleSelectView('today');
+          else if (section === 'tasks') handleSelectView(lastTaskViewRef.current);
+          else handleSelectView(section);
+        }}
         mobileOpen={mobileMenuOpen}
-        settingsOpen={settingsOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
-        onOpenSettings={() => setSettingsOpen(true)}
         onOpenPrivacyAccount={() => setPrivacyAccountOpen(true)}
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className="lg:hidden flex items-center justify-between gap-2 px-4 py-2.5 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] border-b border-[var(--border-subtle)] bg-[var(--bg-sidebar)]">
+        <div className="lg:hidden flex items-center justify-between gap-2 px-4 py-2.5 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] border-b border-line bg-surface">
           <div className="flex items-center gap-2 min-w-0">
             <button
               ref={menuButtonRef}
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label={t.header.openMenuAria}
+              aria-label={t.shell.openMenu}
+              aria-expanded={mobileMenuOpen}
               className="daab-focus-ring w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface-alt)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors motion-reduce:transition-none shrink-0"
             >
               <Menu className="w-4 h-4" aria-hidden="true" />
             </button>
-            <BrandLogo size="sm" />
+            <BrandMark width={40} className="text-ink" />
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <AgentButton
-              variant="mobile"
-              buttonRef={mobileAgentButtonRef}
-              expanded={agentOpen}
-              controlsId={agentPanelId}
-              onClick={() => setAgentOpen((prev) => !prev)}
-            />
-
             <button
               type="button"
               onClick={handleToggleVoice}
@@ -673,55 +681,25 @@ export function TaskWorkspace() {
         </div>
 
         <main
-          className={`flex-1 px-4 sm:px-8 lg:px-10 py-4 sm:py-8 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] min-[600px]:pb-[max(2rem,env(safe-area-inset-bottom))] transition-[margin] duration-200 motion-reduce:transition-none ${
+          className={`flex-1 px-4 sm:px-8 py-4 sm:py-7 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] min-[600px]:pb-[max(2rem,env(safe-area-inset-bottom))] transition-[margin] duration-200 motion-reduce:transition-none ${
             isAgentButtonEnabled && agentOpen ? 'min-[600px]:me-[400px]' : ''
           }`}
         >
-          <div className="max-w-6xl mx-auto space-y-4 min-[600px]:space-y-6">
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h1 className="text-[1.5rem] sm:text-[1.875rem] font-bold text-[var(--text-primary)] tracking-tight">
-                  {t.views[activeView]}
-                </h1>
-                <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.875rem] text-[var(--text-muted)]">
-                  <span>{dateHeader}</span>
-                  {showClock && (
-                    <span className="xl:hidden inline-flex items-center gap-1.5 font-mono tabular-nums text-[var(--accent-text)]">
-                      <span aria-hidden="true">·</span>
-                      <span dir="ltr">{compactClock.timeText}</span>
-                      {compactClock.period && <span>{compactClock.period}</span>}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="relative flex-1 sm:flex-initial sm:w-64 min-w-[180px]">
-                  <Search
-                    className="w-4 h-4 text-[var(--text-muted)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t.workspace.searchPlaceholder}
-                    aria-label={t.workspace.searchAria}
-                    className="daab-focus-ring w-full ps-10 pe-11 py-2 text-[1rem] sm:text-[0.875rem] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--accent)] focus:outline-none min-h-[44px]"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label={t.workspace.clearSearchAria}
-                      className="daab-focus-ring absolute end-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    >
-                      <X className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-
-                <div className="hidden lg:block relative shrink-0">
+          <div className="max-w-[1400px] mx-auto space-y-4 min-[600px]:space-y-6">
+            <TopBar
+              searchValue={searchQuery}
+              onSearchChange={setSearchQuery}
+              onAskDauob={isAgentButtonEnabled ? () => setAgentOpen((prev) => !prev) : undefined}
+              hasUnread={notificationModel.attention.some((item) => item.status !== 'paid')}
+              notifications={
+                <NotificationsList
+                  items={notificationModel.attention}
+                  onOpen={(item) => (item.type === 'invoice' ? handleOpenInvoiceFromHome(item.id) : handleOpenContractFromHome(item.id))}
+                />
+              }
+              actions={
+                <>
+                <div className="relative shrink-0">
                   {voice.listening && (
                     <span
                       aria-hidden="true"
@@ -750,34 +728,53 @@ export function TaskWorkspace() {
                   </button>
                 </div>
 
-                <AgentButton
-                  variant="desktop"
-                  buttonRef={desktopAgentButtonRef}
-                  expanded={agentOpen}
-                  controlsId={agentPanelId}
-                  onClick={() => setAgentOpen((prev) => !prev)}
-                />
+                  <QuickAddMenu variant="compact" onSelect={handleQuickAdd} />
+                </>
+              }
+            />
 
-                <QuickAddMenu
-                  className="hidden lg:block"
-                  onSelect={handleQuickAdd}
-                />
-              </div>
-            </header>
+            {activeView !== 'today' && (
+              <header className="flex flex-col gap-[var(--space-3)]">
+                <div>
+                  <h1 className="font-display text-[28px] font-bold leading-tight text-ink min-[600px]:text-[32px]">
+                    {TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView]}
+                  </h1>
+                  <p className="mt-1 font-body text-[14px] text-ink-muted">{dateHeader}</p>
+                </div>
+                {TASK_VIEWS.includes(activeView) && (
+                  <div className="flex flex-wrap gap-[var(--space-2)]">
+                    {TASK_VIEWS.map((view) => (
+                      <Chip
+                        key={view}
+                        selected={activeView === view}
+                        onClick={() => {
+                          lastTaskViewRef.current = view;
+                          handleSelectView(view);
+                        }}
+                      >
+                        {t.shell.taskViews[view as 'all' | 'upcoming' | 'completed']}
+                      </Chip>
+                    ))}
+                  </div>
+                )}
+              </header>
+            )}
 
-            {activeView === 'today' && !loading && (
-              <HomeDashboard
+            {activeView === 'today' && (
+              <HomeScreen
                 tasks={tasks}
                 contracts={contracts}
                 invoices={invoices}
-                onOpenView={handleSelectView}
-                onOpenContract={handleOpenContractFromHome}
+                firstName={firstName}
+                searchQuery={searchQuery}
                 onOpenInvoice={handleOpenInvoiceFromHome}
-                onQuickAdd={handleQuickAdd}
+                onOpenContract={handleOpenContractFromHome}
+                onOpenInvoices={() => handleSelectView('invoices')}
+                onOpenTasks={() => handleSelectView('all')}
               />
             )}
 
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 min-[600px]:gap-6 items-start">
+            <div className={`grid grid-cols-1 xl:grid-cols-12 gap-4 min-[600px]:gap-6 items-start ${activeView === 'today' ? 'hidden' : ''}`}>
               <div className="xl:col-span-8 space-y-4 min-[600px]:space-y-5">
                 <TaskComposer
                   open={composerOpen}

@@ -17,6 +17,10 @@ export interface AppSidebarProps {
   user: SidebarUser;
   /** Opens the account menu when the user block is pressed. */
   onUserClick?: () => void;
+  /** Whether that account menu is open (for aria-expanded). */
+  userMenuOpen?: boolean;
+  /** Sections to leave out, e.g. Dauob when the agent is disabled. */
+  hiddenSections?: AppSection[];
   className?: string;
 }
 
@@ -37,7 +41,7 @@ function initial(name: string): string {
  * App sidebar (Figma component "AppSidebar", 264px). Always dark in both themes:
  * logo, main sections, then Settings and the signed-in user pinned to the bottom.
  */
-export function AppSidebar({ active, onNavigate, user, onUserClick, className = '' }: AppSidebarProps) {
+export function AppSidebar({ active, onNavigate, user, onUserClick, userMenuOpen, hiddenSections = [], className = '' }: AppSidebarProps) {
   const { t } = useLanguage();
 
   return (
@@ -48,7 +52,7 @@ export function AppSidebar({ active, onNavigate, user, onUserClick, className = 
       <div className="h-[var(--space-6)]" aria-hidden="true" />
 
       <nav aria-label={t.ui.nav.ariaLabel} className="flex flex-1 flex-col gap-[var(--space-2)]">
-        {MAIN_SECTIONS.map(({ id, Icon }) => (
+        {MAIN_SECTIONS.filter(({ id }) => !hiddenSections.includes(id)).map(({ id, Icon }) => (
           <NavItem key={id} icon={<Icon />} active={active === id} onClick={() => onNavigate(id)}>
             {t.ui.nav[id]}
           </NavItem>
@@ -63,6 +67,8 @@ export function AppSidebar({ active, onNavigate, user, onUserClick, className = 
         type="button"
         onClick={onUserClick}
         disabled={!onUserClick}
+        aria-haspopup={onUserClick ? 'menu' : undefined}
+        aria-expanded={onUserClick ? Boolean(userMenuOpen) : undefined}
         className="daab-focus-ring flex min-h-[var(--size-control)] items-center gap-[var(--space-3)] rounded-field pt-[var(--space-4)] text-start disabled:cursor-default"
       >
         {user.photoUrl ? (

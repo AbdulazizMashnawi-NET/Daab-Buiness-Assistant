@@ -140,7 +140,7 @@ export default function ComponentGallery() {
         </div>
 
         <Section title={g.sections.topBar}>
-          <TopBar searchValue={search} onSearchChange={setSearch} onAskDauob={() => undefined} onNotifications={() => undefined} hasUnread />
+          <TopBar searchValue={search} onSearchChange={setSearch} onAskDauob={() => undefined} notifications={<p className="font-body text-[14px] text-ink-muted">{t.shell.notificationsEmpty}</p>} hasUnread />
         </Section>
 
         <Section title={g.sections.sidebar}>

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { Button, IconButton } from './Button';
 import { IconBell, IconDauob, IconSearch } from './icons';
@@ -6,10 +6,14 @@ import { IconBell, IconDauob, IconSearch } from './icons';
 export interface TopBarProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
-  onAskDauob: () => void;
-  onNotifications: () => void;
+  /** Hidden when the Dauob agent isn't available. */
+  onAskDauob?: () => void;
+  /** Content of the notifications popover opened by the bell. */
+  notifications?: ReactNode;
   /** Shows a dot on the bell when there are unread notifications. */
   hasUnread?: boolean;
+  /** Extra actions shown before the bell on large screens (e.g. dictation, quick add). */
+  actions?: ReactNode;
   className?: string;
 }
 
@@ -17,9 +21,26 @@ export interface TopBarProps {
  * Top bar (Figma component "TopBar"): search pill at the start, notifications and «اسأل دؤوب» at the end.
  * The search keeps its 360px width on wide screens and shrinks to fit on narrow ones.
  */
-export function TopBar({ searchValue, onSearchChange, onAskDauob, onNotifications, hasUnread = false, className = '' }: TopBarProps) {
+export function TopBar({ searchValue, onSearchChange, onAskDauob, notifications, hasUnread = false, actions, className = '' }: TopBarProps) {
   const { t } = useLanguage();
   const searchId = useId();
+  const panelId = useId();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onClick = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClick);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onClick);
+    };
+  }, [open]);
 
   return (
     <div className={`flex items-center justify-between gap-[var(--space-3)] ${className}`}>
@@ -42,21 +63,40 @@ export function TopBar({ searchValue, onSearchChange, onAskDauob, onNotification
       </div>
 
       <div className="flex shrink-0 items-center gap-[var(--space-3)]">
-        <IconButton label={t.ui.topBar.notifications} onClick={onNotifications} className="relative">
-          <IconBell />
-          {hasUnread && (
-            <span aria-hidden="true" className="absolute top-2.5 end-2.5 size-2 rounded-pill bg-brand ring-2 ring-surface-raised" />
+        {actions && <div className="hidden items-center gap-[var(--space-2)] lg:flex">{actions}</div>}
+        <div ref={wrapRef} className="relative">
+          <IconButton
+            label={t.ui.topBar.notifications}
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={notifications ? open : undefined}
+            aria-controls={notifications ? panelId : undefined}
+            className="relative"
+          >
+            <IconBell />
+            {hasUnread && <span aria-hidden="true" className="absolute top-2.5 end-2.5 size-2 rounded-pill bg-brand ring-2 ring-surface-raised" />}
+          </IconButton>
+          {open && notifications && (
+            <div
+              id={panelId}
+              role="region"
+              aria-label={t.ui.topBar.notifications}
+              className="absolute top-full end-0 z-30 mt-[var(--space-2)] w-[min(360px,calc(100vw-32px))] rounded-[20px] bg-surface-raised p-[var(--space-4)] shadow-xl ring-1 ring-line"
+            >
+              {notifications}
+            </div>
           )}
-        </IconButton>
-        {/* Below 600px the label collapses to the Dauob icon so the search placeholder fits. */}
-        <Button
-          variant="dark"
-          onClick={onAskDauob}
-          icon={<IconDauob className="min-[600px]:hidden" />}
-          className="max-[599px]:w-[var(--size-control)] max-[599px]:px-0"
-        >
-          <span className="max-[599px]:sr-only">{t.ui.topBar.askDauob}</span>
-        </Button>
+        </div>
+        {onAskDauob && (
+          /* Below 600px the label collapses to the Dauob icon so the search placeholder fits. */
+          <Button
+            variant="dark"
+            onClick={onAskDauob}
+            icon={<IconDauob className="min-[600px]:hidden" />}
+            className="max-[599px]:w-[var(--size-control)] max-[599px]:px-0"
+          >
+            <span className="max-[599px]:sr-only">{t.ui.topBar.askDauob}</span>
+          </Button>
+        )}
       </div>
     </div>
   );
