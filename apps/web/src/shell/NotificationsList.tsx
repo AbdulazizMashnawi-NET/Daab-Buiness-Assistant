@@ -23,7 +23,7 @@ export function NotificationsList({ items, onOpen }: { items: AttentionItem[]; o
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate font-body text-[14px] font-medium text-ink">
-                    {item.title} · {item.party}
+                    {item.type === 'invoice' ? `${t.dashboard.search.invoice} ${item.title}` : item.title} · {item.party}
                   </span>
                   <span className="font-body text-[12px] text-ink-muted">{describeAttention(item, t.dashboard.attention, lang)}</span>
                 </span>

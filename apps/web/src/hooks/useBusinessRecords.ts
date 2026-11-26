@@ -11,6 +11,7 @@ import {
 import { db } from '../firebase';
 import { useFirebase } from '../context/FirebaseContext';
 import type { ArchivedDocument, Contract, Invoice } from '../types/business';
+import { buildDemoContracts, buildDemoInvoices } from '../fixtures/demo/businessDemo';
 import { GUEST_TASKS_CLEARED_EVENT } from './useTasks';
 
 const CONTRACTS_STORAGE_KEY = 'daab-contracts-data';
@@ -45,155 +46,9 @@ export function clearGuestBusinessStorage() {
   }
 }
 
-const INITIAL_SAMPLE_CONTRACTS: Contract[] = [
-  {
-    id: 'cnt_001',
-    ownerId: 'default',
-    title: 'Consulting & Software Architecture Agreement',
-    contractType: 'consulting',
-    description: 'Annual enterprise consulting and cloud architecture agreement.',
-    scopeOfWork: 'Design, build, and maintain cloud-native architecture and AI agent integration for Apex Strategic Holdings.',
-    status: 'active',
-    firstParty: {
-      name: 'Daab Technologies Ltd.',
-      role: 'vendor',
-      taxId: '300123456700003',
-      email: 'legal@daab.ai',
-      address: 'Digital City, Riyadh, KSA',
-    },
-    secondParty: {
-      name: 'Apex Strategic Holdings',
-      role: 'client',
-      taxId: '300987654300003',
-      email: 'procurement@apexholdings.sa',
-      address: 'King Fahd Road, Riyadh, KSA',
-    },
-    financialTerms: {
-      totalValue: 120000,
-      currency: 'SAR',
-      paymentSchedule: 'Quarterly milestone-based',
-      vatRate: 15,
-    },
-    startDate: '2026-01-01',
-    endDate: '2026-12-31',
-    obligations: [
-      {
-        id: 'ob_1',
-        description: 'Deliver Phase 1 System Architecture Document',
-        responsibleParty: 'Daab Technologies Ltd.',
-        dueDate: '2026-03-31',
-        completed: true,
-      },
-      {
-        id: 'ob_2',
-        description: 'Provide 99.9% Cloud Service Level Guarantee',
-        responsibleParty: 'Daab Technologies Ltd.',
-        dueDate: '2026-12-31',
-        completed: false,
-      },
-      {
-        id: 'ob_3',
-        description: 'Approve sprint deliverables within 5 business days',
-        responsibleParty: 'Apex Strategic Holdings',
-        completed: false,
-      },
-    ],
-    clauses: [
-      {
-        id: 'cl_1',
-        title: 'Payment Terms & Milestone Release',
-        content: 'All invoices issued upon verified milestone completion shall be settled within 30 days.',
-        clauseType: 'payment',
-      },
-      {
-        id: 'cl_2',
-        title: 'Confidentiality & Non-Disclosure',
-        content: 'Both parties agree to hold all proprietary source code, operational trade secrets and business algorithms strictly confidential for 3 years.',
-        clauseType: 'confidentiality',
-      },
-    ],
-    attachments: [],
-    relatedInvoiceIds: ['inv_001'],
-    activityHistory: [
-      {
-        id: 'act_1',
-        action: 'Contract created & activated',
-        actor: 'Daab Technologies Ltd.',
-        timestamp: '2026-01-01T09:00:00Z',
-      },
-      {
-        id: 'act_2',
-        action: 'Milestone 1 deliverable completed',
-        actor: 'Daab Technologies Ltd.',
-        timestamp: '2026-01-15T14:30:00Z',
-      },
-    ],
-    createdAt: '2026-01-01T00:00:00Z',
-    updatedAt: '2026-01-15T00:00:00Z',
-    notes: 'Key annual enterprise client. Milestone 1 successfully delivered.',
-  },
-];
-
-const INITIAL_SAMPLE_INVOICES: Invoice[] = [
-  {
-    id: 'inv_001',
-    ownerId: 'default',
-    invoiceNumber: 'INV-2026-0042',
-    status: 'pending',
-    client: {
-      name: 'Apex Strategic Holdings',
-      role: 'client',
-      taxId: '300987654300003',
-      address: 'King Fahd Road, Riyadh, KSA',
-    },
-    vendor: {
-      name: 'Daab Technologies Ltd.',
-      role: 'vendor',
-      taxId: '300123456700003',
-      address: 'Digital City, Riyadh, KSA',
-    },
-    issueDate: '2026-03-01',
-    dueDate: '2026-03-31',
-    items: [
-      {
-        id: 'item_1',
-        description: 'Phase 1: Architecture Blueprint & Cloud Infra Specification',
-        quantity: 1,
-        unitPrice: 30000,
-        amount: 30000,
-      },
-      {
-        id: 'item_2',
-        description: 'AI Agent Dauob Custom Model Integration & Tuning',
-        quantity: 1,
-        unitPrice: 15000,
-        amount: 15000,
-      },
-    ],
-    subtotal: 45000,
-    discount: 0,
-    taxRate: 15,
-    taxAmount: 6750,
-    total: 51750,
-    amountPaid: 0,
-    remainingBalance: 51750,
-    currency: 'SAR',
-    paymentHistory: [],
-    relatedContractId: 'cnt_001',
-    attachments: [],
-    activityHistory: [
-      {
-        id: 'iact_1',
-        action: 'Invoice issued',
-        actor: 'Daab Technologies Ltd.',
-        timestamp: '2026-03-01T10:00:00Z',
-      },
-    ],
-    notes: 'Payment via bank transfer to designated corporate account.',
-    createdAt: '2026-03-01T00:00:00Z',
-    updatedAt: '2026-03-01T00:00:00Z',
-  },
-];
+// Guest demo data lives in fixtures/demo; it's built with dates relative to today.
+const INITIAL_SAMPLE_CONTRACTS: Contract[] = buildDemoContracts(new Date());
+const INITIAL_SAMPLE_INVOICES: Invoice[] = buildDemoInvoices(new Date());
 
 function stripUndefined<T>(obj: T): T {
   return JSON.parse(JSON.stringify(obj)) as T;

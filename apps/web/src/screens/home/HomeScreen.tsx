@@ -3,7 +3,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { AppLanguage, Translations } from '../../i18n/translations';
-import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
 import { Badge, IconDauob, MetricCard } from '../../ui';
@@ -303,15 +302,16 @@ function AttentionCard({ items, onOpen, onViewAll }: { items: AttentionItem[]; o
               <button
                 type="button"
                 onClick={() => onOpen(item)}
-                className="daab-focus-ring flex w-full items-center gap-[var(--space-4)] rounded-field py-[var(--space-3)] text-start hover:bg-[color-mix(in_srgb,var(--ink)_3%,transparent)]"
+                className="daab-focus-ring flex w-full flex-wrap items-center gap-x-[var(--space-4)] gap-y-[var(--space-2)] rounded-field py-[var(--space-3)] text-start hover:bg-[color-mix(in_srgb,var(--ink)_3%,transparent)]"
               >
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate font-body text-[14px] font-medium text-ink">
-                    {item.title} · {item.party}
+                {/* Phones: name on its own line, amount and status below. Wider: one row like Figma. */}
+                <span className="flex min-w-0 basis-full flex-col gap-0.5 min-[600px]:basis-0 min-[600px]:flex-1">
+                  <span className="font-body text-[14px] font-medium text-ink min-[600px]:truncate">
+                    {item.type === 'invoice' ? `${t.dashboard.search.invoice} ${item.title}` : item.title} · {item.party}
                   </span>
                   <span className="font-body text-[12px] text-ink-muted">{detail(item)}</span>
                 </span>
-                <span className="shrink-0 font-display text-[15px] font-semibold text-ink" dir="ltr">
+                <span className="shrink-0 font-display text-[15px] font-semibold text-ink max-[599px]:me-auto" dir="ltr">
                   {formatMoney(item.amount, item.currency, lang, t.dashboard.currency)}
                 </span>
                 <Badge status={item.status} className="shrink-0" />
@@ -373,7 +373,6 @@ export function HomeScreen(props: HomeScreenProps) {
   const { tasks, contracts, invoices, firstName, searchQuery, onOpenInvoice, onOpenContract, onOpenInvoices, onOpenTasks } = props;
   const { t, lang } = useLanguage();
   const D = t.dashboard;
-  useDocumentTitle(D.pageTitle);
 
   const now = useMemo(() => new Date(), []);
   const model = useMemo(() => buildHomeModel(tasks, contracts, invoices, now), [tasks, contracts, invoices, now]);

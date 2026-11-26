@@ -54,6 +54,7 @@ import { NotificationsList } from '../shell/NotificationsList';
 import { BrandMark, Chip, TopBar, type AppSection } from '../ui';
 import { useBusinessRecords } from '../hooks/useBusinessRecords';
 import { useFlipList } from '../hooks/useFlipList';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const VIEW_ORDER: TaskViewFilter[] = ['today', 'upcoming', 'all', 'completed', 'contracts', 'invoices'];
 const CELEBRATION_STORAGE_KEY = 'daab-celebration-date';
@@ -165,6 +166,9 @@ export function TaskWorkspace() {
         ? activeView
         : 'tasks';
   const firstName = user?.displayName?.trim().split(/\s+/)[0];
+  useDocumentTitle(
+    activeView === 'today' ? t.dashboard.pageTitle : TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView],
+  );
   const notificationModel = useMemo(() => buildHomeModel(tasks, contracts, invoices, new Date()), [tasks, contracts, invoices]);
 
   const returnFocusToAgentButton = useCallback(() => {

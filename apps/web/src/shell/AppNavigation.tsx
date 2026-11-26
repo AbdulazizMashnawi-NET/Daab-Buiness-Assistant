@@ -65,7 +65,7 @@ export function AppNavigation({ active, onNavigate, hiddenSections, mobileOpen, 
 
   const sidebarUser = {
     name: guest ? t.header.guestName : user?.displayName || user?.email || t.header.accountFallback,
-    role: guest ? t.shell.guestRole : t.shell.ownerRole,
+    role: guest ? undefined : t.shell.ownerRole,
     photoUrl: user?.photoURL ?? null,
   };
 

@@ -10,7 +10,7 @@
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
     // Screen-reader-only text (1×1px, clipped) is intentionally invisible, so skip it.
-    return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.opacity !== '0';
+    return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.opacity !== '0' && !el.closest('.sr-only');
   };
   const textEls = [...document.body.querySelectorAll('*')].filter(
     (el) => visible(el) && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()),

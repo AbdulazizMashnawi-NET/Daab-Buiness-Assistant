@@ -1,3 +1,4 @@
+import { buildDemoTasks } from '../fixtures/demo/businessDemo';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   addDoc,
@@ -100,6 +101,8 @@ function readGuestTasks(): Task[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(GUEST_TASKS_STORAGE_KEY);
+    // First visit on this device: show the demo tasks. Cleared data is stored as '[]' and stays empty.
+    if (raw === null) return sortTasks(buildDemoTasks(new Date()));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
