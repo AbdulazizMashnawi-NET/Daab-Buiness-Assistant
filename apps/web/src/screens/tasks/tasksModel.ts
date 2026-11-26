@@ -1,10 +1,11 @@
 // Pure grouping logic for the Tasks screen (Figma «02 — المهام»). Range = day / week / month;
 // weeks run Sunday → Saturday like the design («ح ن ث ر خ ج س»).
-import type { Task } from '../../types/task';
+import type { Task, TaskLink } from '../../types/task';
 import { daysBetween, isoDay } from '../home/homeModel';
 
 export type TaskRange = 'day' | 'week' | 'month';
-export type TaskGroupId = 'overdue' | 'today' | 'day' | 'upcoming' | 'earlier' | 'noDate';
+export type TaskGroupId = 'overdue' | 'today' | 'day' | 'upcoming' | 'earlier' | 'noDate' | 'linked';
+export type LinkFilter = 'all' | 'contract' | 'invoice';
 
 export interface TaskGroup {
   id: TaskGroupId;
@@ -95,4 +96,28 @@ export function busiestDay(week: WeekDay[], todayIso: string): WeekDay | null {
 /** Days from today to a task's due date (negative = overdue). */
 export function dueOffset(task: Task, todayIso: string): number | null {
   return daysBetween(todayIso, task.dueDate);
+}
+
+/** Open tasks linked to one record, in date order (the «اجمعها» plan). */
+export function linkedPlan(tasks: Task[], link: TaskLink): TaskGroup[] {
+  const linked = tasks.filter((t) => t.link?.type === link.type && t.link.id === link.id).sort(byDue);
+  return linked.length ? [{ id: 'linked', tasks: linked }] : [];
+}
+
+/** The contract or invoice with the most open linked tasks (3 or more), for the Dauob tip. */
+export function mostLinked(tasks: Task[]): { link: TaskLink; count: number } | null {
+  const counts = new Map<string, { link: TaskLink; count: number }>();
+  for (const t of tasks) {
+    if (t.completed || !t.link) continue;
+    const key = `${t.link.type}:${t.link.id}`;
+    const entry = counts.get(key) ?? { link: t.link, count: 0 };
+    entry.count += 1;
+    counts.set(key, entry);
+  }
+  const best = [...counts.values()].sort((a, b) => b.count - a.count)[0];
+  return best && best.count >= 3 ? best : null;
+}
+
+export function applyLinkFilter(tasks: Task[], filter: LinkFilter): Task[] {
+  return filter === 'all' ? tasks : tasks.filter((t) => t.link?.type === filter);
 }

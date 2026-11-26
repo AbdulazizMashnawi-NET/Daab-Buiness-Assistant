@@ -41,6 +41,22 @@ service cloud.firestore {
       return val is string && val in ['work', 'finance', 'health', 'personal'];
     }
 
+    // Optional link from a task to one of the owner's contracts or invoices (shown as «عقد · رواد»).
+    // null clears it. Only the shape is checked here; the id is the client's own record id.
+    function isValidTaskLink(link) {
+      return link == null
+        || (link is map
+          && link.keys().hasAll(['type', 'id', 'label'])
+          && link.keys().hasOnly(['type', 'id', 'label'])
+          && link.type in ['contract', 'invoice']
+          && link.id is string
+          && link.id.size() >= 1
+          && link.id.size() <= 128
+          && link.label is string
+          && link.label.size() >= 1
+          && link.label.size() <= 120);
+    }
+
     function isValidTask(data) {
       return data.keys().hasAll([
           'ownerId',
@@ -59,6 +75,7 @@ service cloud.firestore {
           'dueDate',
           'dueTime',
           'category',
+          'link',
           'createdAt',
           'updatedAt'
         ])
@@ -75,6 +92,7 @@ service cloud.firestore {
         && isValidDueDate(data.dueDate)
         && (!('dueTime' in data) || isValidDueTime(data.dueTime))
         && (!('category' in data) || isValidCategory(data.category))
+        && (!('link' in data) || isValidTaskLink(data.link))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -102,8 +120,8 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt'])
-          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priority', 'dueDate', 'dueTime', 'category', 'updatedAt'])
-          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'completed', 'priority', 'dueDate', 'dueTime', 'category', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priority', 'dueDate', 'dueTime', 'category', 'link', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'completed', 'priority', 'dueDate', 'dueTime', 'category', 'link', 'updatedAt'])
         );
 
       allow delete: if isSignedIn()

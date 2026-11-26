@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Task } from '../../types/task';
-import { buildWeek, busiestDay, groupTasks, weekBounds, weekProgress } from './tasksModel';
+import { applyLinkFilter, buildWeek, busiestDay, groupTasks, linkedPlan, mostLinked, weekBounds, weekProgress } from './tasksModel';
 
 const TODAY = '2026-11-26'; // Thursday
 
@@ -55,4 +55,19 @@ test('week progress and busiest day', () => {
   assert.equal(busiestDay(buildWeek(TASKS, TODAY), TODAY), null);
   const busy = [...TASKS, task('a', '2026-11-27'), task('b', '2026-11-27')];
   assert.equal(busiestDay(buildWeek(busy, TODAY), TODAY)?.iso, '2026-11-27');
+});
+
+test('linked tasks: filter, most-linked record and the date-ordered plan', () => {
+  const madar = { type: 'contract' as const, id: 'c1', label: 'استوديو مدار' };
+  const linked = [
+    { ...task('m3', '2026-12-03'), link: madar },
+    { ...task('m1', '2026-11-27'), link: madar },
+    { ...task('m2', TODAY), link: madar },
+    { ...task('inv', TODAY), link: { type: 'invoice' as const, id: 'i1', label: 'النخبة' } },
+    task('plain', TODAY),
+  ];
+  assert.deepEqual(applyLinkFilter(linked, 'invoice').map((t) => t.id), ['inv']);
+  assert.deepEqual(mostLinked(linked), { link: madar, count: 3 });
+  assert.deepEqual(linkedPlan(linked, madar)[0].tasks.map((t) => t.id), ['m2', 'm1', 'm3']);
+  assert.equal(mostLinked(linked.slice(1)), null);
 });

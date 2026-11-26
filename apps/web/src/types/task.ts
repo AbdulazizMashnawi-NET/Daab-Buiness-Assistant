@@ -21,8 +21,17 @@ export interface Task {
   dueDate: string | null;
   dueTime: string | null;
   category: TaskCategory;
+  /** Optional link to a contract or invoice (Figma «عقد · رواد»). Kept in sync with firestore.rules. */
+  link?: TaskLink | null;
   createdAtMs: number;
   updatedAtMs: number;
+}
+
+export interface TaskLink {
+  type: 'contract' | 'invoice';
+  id: string;
+  /** Short label shown on the chip, usually the client or counterparty name. */
+  label: string;
 }
 
 export interface TaskInput {
@@ -31,6 +40,7 @@ export interface TaskInput {
   dueDate: string | null;
   dueTime: string | null;
   category: TaskCategory;
+  link?: TaskLink | null;
 }
 
 /**
@@ -45,7 +55,18 @@ export const TASK_CONSTRAINTS = {
   DUE_TIME_PATTERN: /^([01][0-9]|2[0-3]):[0-5][0-9]$/,
   PRIORITIES: ['low', 'medium', 'high'] as const,
   CATEGORIES: ['work', 'finance', 'health', 'personal'] as const,
+  LINK_TYPES: ['contract', 'invoice'] as const,
+  LINK_ID_MAX_LENGTH: 128,
+  LINK_LABEL_MAX_LENGTH: 120,
 } as const;
+
+/** Normalises a link for storage: trims the label to the rules' limit, or null when unusable. */
+export function sanitizeTaskLink(link: TaskLink | null | undefined): TaskLink | null {
+  if (!link || !TASK_CONSTRAINTS.LINK_TYPES.includes(link.type)) return null;
+  const id = String(link.id ?? '').slice(0, TASK_CONSTRAINTS.LINK_ID_MAX_LENGTH);
+  const label = String(link.label ?? '').trim().slice(0, TASK_CONSTRAINTS.LINK_LABEL_MAX_LENGTH);
+  return id && label ? { type: link.type, id, label } : null;
+}
 
 export const CATEGORY_META: Record<
   TaskCategory,

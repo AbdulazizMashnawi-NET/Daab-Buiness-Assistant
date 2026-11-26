@@ -12,8 +12,10 @@ import {
   type Task,
   type TaskCategory,
   type TaskInput,
+  type TaskLink,
   type TaskPriority,
 } from '../types/task';
+import { TaskLinkSelect, type TaskLinkOption } from './TaskLinkSelect';
 
 export type TaskCompletionPhase = 'holding' | 'collapsing';
 
@@ -27,6 +29,10 @@ interface TaskRowProps {
   onToggle: (task: Task) => Promise<void> | void;
   onUpdate: (task: Task, input: TaskInput) => Promise<boolean>;
   onDelete: (task: Task) => Promise<void>;
+  /** Contracts and invoices offered in the edit form's link picker. */
+  linkOptions?: TaskLinkOption[];
+  /** Opens the linked contract or invoice when its chip is pressed. */
+  onOpenLink?: (link: TaskLink) => void;
 }
 
 export function TaskRow({
@@ -38,6 +44,8 @@ export function TaskRow({
   onToggle,
   onUpdate,
   onDelete,
+  linkOptions = [],
+  onOpenLink,
 }: TaskRowProps) {
   const { lang, t } = useLanguage();
   const { calendarType, clockFormat } = usePreferences();
@@ -47,6 +55,7 @@ export function TaskRow({
   const [draftCategory, setDraftCategory] = useState<TaskCategory>(task.category);
   const [draftDueDate, setDraftDueDate] = useState(task.dueDate ?? '');
   const [draftDueTime, setDraftDueTime] = useState(task.dueTime ?? '');
+  const [draftLink, setDraftLink] = useState<TaskLink | null>(task.link ?? null);
   const [editError, setEditError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [strikeActive, setStrikeActive] = useState(false);
@@ -77,6 +86,7 @@ export function TaskRow({
     setDraftCategory(task.category);
     setDraftDueDate(task.dueDate ?? '');
     setDraftDueTime(task.dueTime ?? '');
+    setDraftLink(task.link ?? null);
     setEditError(null);
     setEditing(true);
   };
@@ -92,6 +102,7 @@ export function TaskRow({
       title: draftTitle,
       priority: draftPriority,
       category: draftCategory,
+      link: draftLink,
       dueDate: draftDueDate.trim() ? draftDueDate.trim() : null,
       dueTime: draftDueTime.trim() ? draftDueTime.trim() : null,
     };
@@ -166,6 +177,8 @@ export function TaskRow({
                 aria-label={t.taskRow.editDueTimeAria}
                 className="daab-focus-ring rounded-field border border-line bg-surface-raised px-[var(--space-3)] py-[var(--space-2)] font-body text-[14px] tabular-nums text-ink focus:border-brand focus:outline-none min-h-[44px]"
               />
+
+              <TaskLinkSelect value={draftLink} options={linkOptions} onChange={setDraftLink} />
             </div>
 
             <div className="flex items-center justify-between gap-3">
@@ -272,7 +285,20 @@ export function TaskRow({
             {task.priority === 'high' && !displayCompleted && (
               <span className="rounded-pill bg-danger-bg px-[var(--space-2)] py-0.5 font-body text-[12px] font-medium text-danger">{t.tasks.urgent}</span>
             )}
-            <span className="rounded-pill bg-tint px-[10px] py-[3px] font-body text-[12px] font-medium text-on-tint">{t.categories[task.category]}</span>
+            {task.link ? (
+              <button
+                type="button"
+                onClick={() => task.link && onOpenLink?.(task.link)}
+                aria-label={t.tasks.openLinkAria(t.tasks.linkChip(task.link.type, task.link.label))}
+                className="daab-focus-ring -my-2 inline-flex min-h-[44px] items-center rounded-pill"
+              >
+                <span dir="auto" className="rounded-pill bg-tint px-[10px] py-[3px] font-body text-[12px] font-medium text-on-tint hover:underline">
+                  {t.tasks.linkChip(task.link.type, task.link.label)}
+                </span>
+              </button>
+            ) : (
+              <span className="rounded-pill bg-line px-[10px] py-[3px] font-body text-[12px] font-medium text-ink">{t.categories[task.category]}</span>
+            )}
             {/* Phones: the date sits with the chips so the title keeps the width. */}
             {endLabel && (
               <span className={`font-body text-[12px] font-medium min-[600px]:hidden ${overdue && !displayCompleted ? 'text-danger' : 'text-ink-muted'}`}>{endLabel}</span>

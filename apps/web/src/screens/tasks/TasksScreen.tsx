@@ -2,10 +2,10 @@
 // completion animation); these components only lay it out the way the design does.
 import type { ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
-import type { CategoryFilter, Task, TaskCategory } from '../../types/task';
+import type { CategoryFilter, Task, TaskCategory, TaskLink } from '../../types/task';
 import { Button, Chip, IconDauob } from '../../ui';
 import { formatDayMonth } from '../../utils/format';
-import { buildWeek, busiestDay, weekBounds, weekProgress, type TaskGroup, type TaskRange } from './tasksModel';
+import { buildWeek, busiestDay, mostLinked, weekBounds, weekProgress, type LinkFilter, type TaskGroup, type TaskRange } from './tasksModel';
 
 const CATEGORIES: TaskCategory[] = ['work', 'finance', 'personal', 'health'];
 
@@ -30,21 +30,32 @@ export function TasksControls({
   onRange,
   category,
   onCategory,
+  linkFilter,
+  onLinkFilter,
 }: {
   range: TaskRange;
   onRange: (range: TaskRange) => void;
   category: CategoryFilter;
   onCategory: (category: CategoryFilter) => void;
+  linkFilter: LinkFilter;
+  onLinkFilter: (filter: LinkFilter) => void;
 }) {
   const { t } = useLanguage();
   return (
     <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
       <div role="group" aria-label={t.tasks.filtersAria} className="flex flex-wrap gap-[var(--space-2)]">
-        <Chip selected={category === 'all'} onClick={() => onCategory('all')}>
+        {/* One filter at a time, like the design: all / linked to contracts / linked to invoices / a category. */}
+        <Chip selected={category === 'all' && linkFilter === 'all'} onClick={() => { onCategory('all'); onLinkFilter('all'); }}>
           {t.tasks.filterAll}
         </Chip>
+        <Chip selected={linkFilter === 'contract'} onClick={() => { onCategory('all'); onLinkFilter('contract'); }}>
+          {t.tasks.filterLinkedContracts}
+        </Chip>
+        <Chip selected={linkFilter === 'invoice'} onClick={() => { onCategory('all'); onLinkFilter('invoice'); }}>
+          {t.tasks.filterLinkedInvoices}
+        </Chip>
         {CATEGORIES.map((c) => (
-          <Chip key={c} selected={category === c} onClick={() => onCategory(c)}>
+          <Chip key={c} selected={category === c && linkFilter === 'all'} onClick={() => { onLinkFilter('all'); onCategory(c); }}>
             {t.categories[c]}
           </Chip>
         ))}
@@ -73,7 +84,15 @@ export function TasksControls({
 export function TaskGroupsCard({ groups, renderTask, emptyAction }: { groups: TaskGroup[]; renderTask: (task: Task) => ReactNode; emptyAction: ReactNode }) {
   const { t, lang } = useLanguage();
   const heading = (group: TaskGroup) =>
-    group.id === 'day' ? (group.tasks[0]?.dueDate ? formatDayMonth(group.tasks[0].dueDate, lang) : '') : t.tasks.groups[group.id];
+    group.id === 'day'
+      ? group.tasks[0]?.dueDate
+        ? formatDayMonth(group.tasks[0].dueDate, lang)
+        : ''
+      : group.id === 'linked'
+        ? group.tasks[0]?.link
+          ? t.tasks.linkChip(group.tasks[0].link.type, group.tasks[0].link.label)
+          : ''
+        : t.tasks.groups[group.id];
 
   return (
     <section aria-label={t.ui.nav.tasks} className="flex min-w-0 flex-1 flex-col rounded-card bg-surface-raised p-[var(--space-6)]">
@@ -110,6 +129,7 @@ export function TasksSidePanel({
   range,
   onSelectDay,
   onShowOverdue,
+  onShowLinked,
 }: {
   tasks: Task[];
   todayIso: string;
@@ -117,6 +137,7 @@ export function TasksSidePanel({
   range: TaskRange;
   onSelectDay: (iso: string) => void;
   onShowOverdue: () => void;
+  onShowLinked: (link: TaskLink) => void;
 }) {
   const { t, lang } = useLanguage();
   const T = t.tasks;
@@ -125,6 +146,15 @@ export function TasksSidePanel({
   const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
   const busy = busiestDay(week, todayIso);
   const overdue = tasks.filter((task) => !task.completed && task.dueDate !== null && task.dueDate < todayIso).length;
+  const linked = mostLinked(tasks);
+  // Tip priority: linked tasks to group (the Figma example), then overdue, then the busiest day.
+  const tip = linked
+    ? { text: T.tipLinked(linked.count, linked.link.type, linked.link.label), action: T.tipShowLinked, run: () => onShowLinked(linked.link) }
+    : overdue > 0
+      ? { text: T.tipOverdue(overdue), action: T.tipShowOverdue, run: onShowOverdue }
+      : busy
+        ? { text: '', action: T.tipShowDay, run: () => onSelectDay(busy.iso) }
+        : null;
   const weekday = (d: Date) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-US', { weekday: 'long' }).format(d);
 
   return (
@@ -192,21 +222,21 @@ export function TasksSidePanel({
         )}
       </section>
 
-      {(busy || overdue > 0) && (
+      {tip && (
         <section aria-labelledby="tasks-tip-title" className="flex flex-col items-start gap-[var(--space-3)] rounded-card bg-sidebar p-[var(--space-6)]">
           <h2 id="tasks-tip-title" className="flex items-center gap-[var(--space-2)] font-display text-[16px] font-semibold text-on-dark">
             <IconDauob className="text-brand" />
             {T.tipTitle}
           </h2>
           <p className="font-body text-[14px] leading-[1.7] text-on-dark">
-            {overdue > 0 ? T.tipOverdue(overdue) : busy ? T.tipBusiest(weekday(busy.date), busy.open) : ''}
+            {tip.text || (busy ? T.tipBusiest(weekday(busy.date), busy.open) : '')}
           </p>
           <button
             type="button"
-            onClick={() => (overdue > 0 ? onShowOverdue() : busy && onSelectDay(busy.iso))}
+            onClick={tip.run}
             className="daab-focus-ring inline-flex min-h-[var(--size-control)] items-center rounded-pill border border-on-dark-muted px-[var(--space-5)] font-body text-[15px] font-medium text-on-dark hover:bg-[color-mix(in_srgb,var(--on-dark)_8%,transparent)]"
           >
-            {overdue > 0 ? T.tipShowOverdue : T.tipShowDay}
+            {tip.action}
           </button>
         </section>
       )}

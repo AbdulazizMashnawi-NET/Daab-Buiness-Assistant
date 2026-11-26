@@ -51,6 +51,18 @@ export interface Translations {
     daysAgo: (days: number) => string;
     urgent: string;
     empty: string;
+    linkAria: string;
+    linkNone: string;
+    linkContracts: string;
+    linkInvoices: string;
+    linkChip: (type: 'contract' | 'invoice', label: string) => string;
+    openLinkAria: (text: string) => string;
+    filterLinkedContracts: string;
+    filterLinkedInvoices: string;
+    tipLinked: (count: number, type: 'contract' | 'invoice', label: string) => string;
+    tipShowLinked: string;
+    showingLinked: (type: 'contract' | 'invoice', label: string) => string;
+    clearLinked: string;
   };
   /** Home dashboard (Figma screen 01). */
   dashboard: {
@@ -749,6 +761,18 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       daysAgo: (days) => `${days} days ago`,
       urgent: 'Urgent',
       empty: 'No tasks in this period.',
+      linkAria: 'Link to a contract or invoice',
+      linkNone: 'Not linked',
+      linkContracts: 'Contracts',
+      linkInvoices: 'Invoices',
+      linkChip: (type, label) => `${type === 'contract' ? 'Contract' : 'Invoice'} · ${label}`,
+      openLinkAria: (text) => `Open ${text}`,
+      filterLinkedContracts: 'Linked to contracts',
+      filterLinkedInvoices: 'Linked to invoices',
+      tipLinked: (count, type, label) => `You have ${count} tasks linked to the ${type === 'contract' ? 'contract with' : 'invoice for'} ${label}. Group them in one plan, ordered by date?`,
+      tipShowLinked: 'Group them',
+      showingLinked: (type, label) => `Showing tasks linked to the ${type === 'contract' ? 'contract with' : 'invoice for'} ${label}`,
+      clearLinked: 'Show all',
     },
     dashboard: {
       pageTitle: 'Home',
@@ -1700,6 +1724,18 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       daysAgo: (days) => (days === 2 ? 'قبل يومين' : `قبل ${arDays(days)}`),
       urgent: 'عاجلة',
       empty: 'ما فيه مهام في هالفترة.',
+      linkAria: 'اربطها بعقد أو فاتورة',
+      linkNone: 'بدون ربط',
+      linkContracts: 'العقود',
+      linkInvoices: 'الفواتير',
+      linkChip: (type, label) => `${type === 'contract' ? 'عقد' : 'فاتورة'} · ${label}`,
+      openLinkAria: (text) => `افتح ${text}`,
+      filterLinkedContracts: 'مرتبطة بعقود',
+      filterLinkedInvoices: 'مرتبطة بفواتير',
+      tipLinked: (count, type, label) => `عندك ${count} مهام مرتبطة ب${type === 'contract' ? 'عقد' : 'فاتورة'} ${label}. أجمعها في خطة وحدة وأرتّبها حسب الموعد؟`,
+      tipShowLinked: 'اجمعها',
+      showingLinked: (type, label) => `تعرض المهام المرتبطة ب${type === 'contract' ? 'عقد' : 'فاتورة'} ${label}`,
+      clearLinked: 'اعرض الكل',
     },
     dashboard: {
       pageTitle: 'الرئيسية',

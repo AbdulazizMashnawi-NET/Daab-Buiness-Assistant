@@ -52,7 +52,9 @@ import { buildHomeModel } from '../screens/home/homeModel';
 import { AppNavigation } from '../shell/AppNavigation';
 import { NotificationsList } from '../shell/NotificationsList';
 import { TaskGroupsCard, TasksControls, TasksHeader, TasksSidePanel } from '../screens/tasks/TasksScreen';
-import { groupTasks, type TaskRange } from '../screens/tasks/tasksModel';
+import { applyLinkFilter, groupTasks, linkedPlan, type LinkFilter, type TaskRange } from '../screens/tasks/tasksModel';
+import type { TaskLinkOption } from './TaskLinkSelect';
+import type { TaskLink } from '../types/task';
 import { BrandMark, Chip, TopBar, type AppSection } from '../ui';
 import { useBusinessRecords } from '../hooks/useBusinessRecords';
 import { useFlipList } from '../hooks/useFlipList';
@@ -117,6 +119,9 @@ export function TaskWorkspace() {
   // Tasks screen (Figma 02): day / week / month range and the day picked in the week strip.
   const [taskRange, setTaskRange] = useState<TaskRange>('week');
   const [selectedDay, setSelectedDay] = useState(() => getTodayIsoDate());
+  const [linkFilter, setLinkFilter] = useState<LinkFilter>('all');
+  // «اجمعها»: show one record's linked tasks as a single date-ordered plan.
+  const [linkFocus, setLinkFocus] = useState<TaskLink | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -173,6 +178,15 @@ export function TaskWorkspace() {
   useDocumentTitle(
     activeView === 'today' ? t.dashboard.pageTitle : TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView],
   );
+  // Contracts and invoices a task can be linked to (composer + row editor).
+  const linkOptions = useMemo<TaskLinkOption[]>(
+    () => [
+      ...contracts.map((c) => ({ link: { type: 'contract' as const, id: c.id, label: c.secondParty.name || c.title }, text: `${c.title} · ${c.secondParty.name}` })),
+      ...invoices.map((i) => ({ link: { type: 'invoice' as const, id: i.id, label: i.client.name || i.invoiceNumber }, text: `${i.invoiceNumber} · ${i.client.name}` })),
+    ],
+    [contracts, invoices],
+  );
+  const openTaskLink = (link: TaskLink) => (link.type === 'contract' ? handleOpenContractFromHome(link.id) : handleOpenInvoiceFromHome(link.id));
   const notificationModel = useMemo(() => buildHomeModel(tasks, contracts, invoices, new Date()), [tasks, contracts, invoices]);
 
   const returnFocusToAgentButton = useCallback(() => {
@@ -760,8 +774,24 @@ export function TaskWorkspace() {
                     setSelectedDay(getTodayIsoDate());
                   }}
                   category={categoryFilter}
-                  onCategory={setCategoryFilter}
+                  onCategory={(c) => {
+                    setLinkFocus(null);
+                    setCategoryFilter(c);
+                  }}
+                  linkFilter={linkFilter}
+                  onLinkFilter={(f) => {
+                    setLinkFocus(null);
+                    setLinkFilter(f);
+                  }}
                 />
+                {linkFocus && (
+                  <div role="status" className="flex flex-wrap items-center justify-between gap-[var(--space-3)] rounded-field bg-tint px-[var(--space-4)] py-[var(--space-2)]">
+                    <p className="font-body text-[14px] font-medium text-on-tint">{t.tasks.showingLinked(linkFocus.type, linkFocus.label)}</p>
+                    <button type="button" onClick={() => setLinkFocus(null)} className="daab-focus-ring min-h-[44px] rounded-field px-[var(--space-2)] font-body text-[14px] font-medium text-on-tint underline">
+                      {t.tasks.clearLinked}
+                    </button>
+                  </div>
+                )}
               </>
             )}
 
@@ -808,6 +838,7 @@ export function TaskWorkspace() {
                   onRemoveDraft={handleRemoveDraft}
                   onDiscardAllDrafts={() => setParsedDrafts([])}
                   onClearParseError={() => setParseError(null)}
+                  linkOptions={linkOptions}
                 />
 
                 {actionError && (
@@ -938,7 +969,11 @@ export function TaskWorkspace() {
 
                 {TASK_VIEWS.includes(activeView) && !loading ? (
                   <TaskGroupsCard
-                    groups={groupTasks(filterTasks('all', 'all', categoryFilter, searchQuery), taskRange, getTodayIsoDate(), selectedDay)}
+                    groups={
+                      linkFocus
+                        ? linkedPlan(filterTasks('all', 'all', 'all', searchQuery), linkFocus)
+                        : groupTasks(applyLinkFilter(filterTasks('all', 'all', categoryFilter, searchQuery), linkFilter), taskRange, getTodayIsoDate(), selectedDay)
+                    }
                     emptyAction={
                       <button type="button" onClick={handleOpenComposer} className="daab-focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-pill bg-brand px-[var(--space-5)] font-body text-[14px] font-medium text-on-brand">
                         <Plus className="size-4" aria-hidden="true" />
@@ -956,6 +991,8 @@ export function TaskWorkspace() {
                         onToggle={handleToggleTask}
                         onUpdate={updateTask}
                         onDelete={handleDeleteWithUndo}
+                        linkOptions={linkOptions}
+                        onOpenLink={openTaskLink}
                       />
                     )}
                   />
@@ -1169,8 +1206,14 @@ export function TaskWorkspace() {
                       setSelectedDay(day);
                     }}
                     onShowOverdue={() => {
+                      setLinkFocus(null);
                       setTaskRange('day');
                       setSelectedDay(getTodayIsoDate());
+                    }}
+                    onShowLinked={(link) => {
+                      setLinkFilter('all');
+                      setCategoryFilter('all');
+                      setLinkFocus(link);
                     }}
                   />
                 </div>

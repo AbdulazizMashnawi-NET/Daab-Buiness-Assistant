@@ -47,6 +47,29 @@
           "enum": ["work", "finance", "health", "personal"],
           "description": "Task category classification."
         },
+        "link": {
+          "type": ["object", "null"],
+          "description": "Optional link to one of the owner's contracts or invoices, or null.",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["contract", "invoice"]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "description": "Short display label, e.g. the client name."
+            }
+          },
+          "required": ["type", "id", "label"],
+          "additionalProperties": false
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -58,15 +81,7 @@
           "description": "Server timestamp recorded on task creation and updates."
         }
       },
-      "required": [
-        "ownerId",
-        "title",
-        "completed",
-        "priority",
-        "dueDate",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["ownerId", "title", "completed", "priority", "dueDate", "createdAt", "updatedAt"]
     }
   },
   "firestore": {

@@ -26,7 +26,9 @@ import {
   type TaskCategory,
   type TaskInput,
   type TaskPriority,
+  type TaskLink,
 } from '../types/task';
+import { TaskLinkSelect, type TaskLinkOption } from './TaskLinkSelect';
 
 export interface VoiceStateView {
   supported: boolean;
@@ -57,6 +59,8 @@ interface TaskComposerProps {
   onRemoveDraft: (index: number) => void;
   onDiscardAllDrafts: () => void;
   onClearParseError: () => void;
+  /** Contracts and invoices the new task can be linked to. */
+  linkOptions?: TaskLinkOption[];
 }
 
 const PRIORITY_CLASS: Record<TaskPriority, string> = {
@@ -84,12 +88,14 @@ export function TaskComposer({
   onRemoveDraft,
   onDiscardAllDrafts,
   onClearParseError,
+  linkOptions = [],
 }: TaskComposerProps) {
   const { lang, t } = useLanguage();
   const { calendarType, clockFormat, aiConsent } = usePreferences();
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [category, setCategory] = useState<TaskCategory>('work');
+  const [link, setLink] = useState<TaskLink | null>(null);
   const [dueDate, setDueDate] = useState<string>(defaultDueDate ?? '');
   const [dueTime, setDueTime] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
@@ -138,6 +144,7 @@ export function TaskComposer({
       title,
       priority,
       category,
+      link,
       dueDate: dueDate.trim() ? dueDate.trim() : null,
       dueTime: dueTime.trim() ? dueTime.trim() : null,
     };
@@ -157,6 +164,7 @@ export function TaskComposer({
       setTitle('');
       setPriority('medium');
       setCategory('work');
+      setLink(null);
       setDueDate(defaultDueDate ?? '');
       setDueTime('');
       onClose();
@@ -295,6 +303,8 @@ export function TaskComposer({
                 <option value="finance">{t.categories.finance}</option>
                 <option value="health">{t.categories.health}</option>
               </select>
+
+              <TaskLinkSelect id="new-task-link" value={link} options={linkOptions} onChange={setLink} />
 
               <input
                 id="new-task-due"

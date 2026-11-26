@@ -19,7 +19,9 @@ import {
   getTodayIsoDate,
   isDueToday,
   isUpcoming,
+  sanitizeTaskLink,
   sanitizeTaskTitle,
+  type TaskLink,
   TASK_CONSTRAINTS,
   validateTaskInput,
   type CategoryFilter,
@@ -117,6 +119,7 @@ function readGuestTasks(): Task[] {
         dueDate: typeof item.dueDate === 'string' ? item.dueDate : null,
         dueTime: normalizeDueTime(item.dueTime),
         category: normalizeCategory(item.category),
+        link: sanitizeTaskLink(item.link as TaskLink | null | undefined),
         createdAtMs: typeof item.createdAtMs === 'number' ? item.createdAtMs : Date.now(),
         updatedAtMs: typeof item.updatedAtMs === 'number' ? item.updatedAtMs : Date.now(),
       }))
@@ -209,6 +212,7 @@ export function useTasks() {
             dueDate: typeof data.dueDate === 'string' ? data.dueDate : null,
             dueTime: normalizeDueTime(data.dueTime),
             category: normalizeCategory(data.category),
+            link: sanitizeTaskLink(data.link as TaskLink | null | undefined),
             createdAtMs: toMillis(data.createdAt),
             updatedAtMs: toMillis(data.updatedAt),
           };
@@ -262,6 +266,7 @@ export function useTasks() {
           dueDate: input.dueDate ? input.dueDate : null,
           dueTime: input.dueTime ? input.dueTime : null,
           category: input.category,
+          link: sanitizeTaskLink(input.link),
           createdAtMs: now,
           updatedAtMs: now,
         };
@@ -292,6 +297,7 @@ export function useTasks() {
           dueDate: input.dueDate ? input.dueDate : null,
           dueTime: input.dueTime ? input.dueTime : null,
           category: input.category,
+          ...(sanitizeTaskLink(input.link) ? { link: sanitizeTaskLink(input.link) } : {}),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -334,6 +340,7 @@ export function useTasks() {
           dueDate: item.dueDate ? item.dueDate : null,
           dueTime: item.dueTime ? item.dueTime : null,
           category: item.category,
+          link: sanitizeTaskLink(item.link),
           createdAtMs: now + idx,
           updatedAtMs: now + idx,
         }));
@@ -370,6 +377,7 @@ export function useTasks() {
             dueDate: item.dueDate ? item.dueDate : null,
             dueTime: item.dueTime ? item.dueTime : null,
             category: item.category,
+            ...(sanitizeTaskLink(item.link) ? { link: sanitizeTaskLink(item.link) } : {}),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
@@ -451,6 +459,7 @@ export function useTasks() {
                     dueDate: input.dueDate ? input.dueDate : null,
                     dueTime: input.dueTime ? input.dueTime : null,
                     category: input.category,
+                    link: sanitizeTaskLink(input.link),
                     updatedAtMs: Date.now(),
                   }
                 : item
@@ -476,6 +485,7 @@ export function useTasks() {
           dueDate: input.dueDate ? input.dueDate : null,
           dueTime: input.dueTime ? input.dueTime : null,
           category: input.category,
+          ...(sanitizeTaskLink(input.link) || task.link ? { link: sanitizeTaskLink(input.link) } : {}),
           updatedAt: serverTimestamp(),
         });
         return true;
@@ -668,6 +678,7 @@ export function useTasks() {
           dueDate: task.dueDate ?? null,
           dueTime: task.dueTime ?? null,
           category: task.category ?? 'personal',
+          ...(task.link ? { link: task.link } : {}),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });

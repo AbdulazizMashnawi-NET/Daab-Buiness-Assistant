@@ -4,7 +4,7 @@
 // dashboard always shows something current: overdue invoices, a contract ending soon, today's tasks.
 // ownerId 'default' marks them as built-in demo data (see useBusinessRecords).
 import type { Contract, DocumentParty, Invoice } from '../../types/business';
-import type { Task } from '../../types/task';
+import type { Task, TaskLink } from '../../types/task';
 
 const ME: DocumentParty = { name: 'استوديو عبدالعزيز للتصميم', role: 'vendor', email: 'hello@example.com' };
 
@@ -109,16 +109,29 @@ export function buildDemoContracts(now: Date): Contract[] {
 export function buildDemoTasks(now: Date): Task[] {
   const today = day(now, 0);
   const at = now.getTime();
-  const task = (id: string, title: string, priority: Task['priority'], dueDate: string | null, dueTime: string | null, category: Task['category'], completed = false): Task => ({
-    id, ownerId: 'guest', title, completed, priority, dueDate, dueTime, category, createdAtMs: at, updatedAtMs: at,
-  });
+  const madar: TaskLink = { type: 'contract', id: 'demo-cnt-madar', label: 'استوديو مدار' };
+  const rowad: TaskLink = { type: 'contract', id: 'demo-cnt-rowad', label: 'شركة رواد' };
+  const nokhba: TaskLink = { type: 'invoice', id: 'demo-inv-1042', label: 'مؤسسة النخبة' };
+  const ward: TaskLink = { type: 'invoice', id: 'demo-inv-1039', label: 'متجر ورد' };
+  const task = (
+    id: string,
+    title: string,
+    priority: Task['priority'],
+    dueDate: string | null,
+    dueTime: string | null,
+    category: Task['category'],
+    link: TaskLink | null = null,
+    completed = false,
+  ): Task => ({ id, ownerId: 'guest', title, completed, priority, dueDate, dueTime, category, link, createdAtMs: at, updatedAtMs: at });
   return [
-    task('demo-task-1', 'مراجعة مسودة عقد شركة رواد', 'high', today, '10:00', 'work'),
-    task('demo-task-2', 'متابعة دفعة مؤسسة النخبة', 'high', today, '12:30', 'finance'),
-    task('demo-task-3', 'تسليم ملفات الهوية لاستوديو مدار', 'medium', today, '15:00', 'work'),
-    task('demo-task-4', 'تجهيز عرض سعر لعيادات بسمة', 'medium', today, null, 'work'),
-    task('demo-task-5', 'تحديث ملف الأعمال', 'low', today, null, 'personal'),
-    task('demo-task-6', 'دفع اشتراك أدوات التصميم', 'medium', day(now, 2), null, 'finance'),
-    task('demo-task-7', 'إرسال فاتورة متجر ورد', 'low', day(now, -1), null, 'finance', true),
+    task('demo-task-0', 'إرسال عرض السعر لشركة رواد', 'high', day(now, -1), null, 'work', rowad),
+    task('demo-task-1', 'مراجعة الفاتورة #1042 قبل التذكير', 'high', day(now, -2), null, 'finance', nokhba),
+    task('demo-task-2', 'اجتماع مراجعة الهوية', 'medium', today, '11:00', 'work', madar),
+    task('demo-task-3', 'تجهيز تقرير دخل الشهر', 'medium', today, '14:00', 'finance'),
+    task('demo-task-4', 'الرد على بريد متجر ورد', 'medium', today, '16:30', 'work', ward),
+    task('demo-task-5', 'تحديث بيانات العميل الجديد', 'low', today, null, 'personal', null, true),
+    task('demo-task-6', 'تسليم ملفات الهوية لاستوديو مدار', 'medium', day(now, 3), null, 'work', madar),
+    task('demo-task-7', 'تجديد عقد استوديو مدار', 'high', day(now, 7), null, 'work', madar),
+    task('demo-task-8', 'إصدار فاتورة الشهر الجاي لشركة رواد', 'low', day(now, 9), null, 'finance', rowad),
   ];
 }
