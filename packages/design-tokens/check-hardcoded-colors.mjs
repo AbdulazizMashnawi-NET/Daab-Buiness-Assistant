@@ -6,7 +6,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 
 const [dir = '.', flag] = process.argv.slice(2);
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'Generated']);
+// fixtures hold demo records (invoice numbers like «#1042» look like hex colours); tests likewise.
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'Generated', 'fixtures']);
 const SKIP_FILES = new Set(['tokens.css', 'Tokens.swift']);
 const EXTS = new Set(['.ts', '.tsx', '.css', '.html', '.swift']);
 
@@ -25,7 +26,7 @@ function* walk(d) {
     const p = join(d, name);
     if (statSync(p).isDirectory()) {
       if (!SKIP_DIRS.has(name)) yield* walk(p);
-    } else if (EXTS.has(extname(name)) && !SKIP_FILES.has(name)) {
+    } else if (EXTS.has(extname(name)) && !SKIP_FILES.has(name) && !/\.test\.[jt]sx?$/.test(name)) {
       yield p;
     }
   }
