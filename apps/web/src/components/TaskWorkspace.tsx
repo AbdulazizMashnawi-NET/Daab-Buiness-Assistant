@@ -51,6 +51,8 @@ import { HomeScreen } from '../screens/home/HomeScreen';
 import { buildHomeModel } from '../screens/home/homeModel';
 import { AppNavigation } from '../shell/AppNavigation';
 import { NotificationsList } from '../shell/NotificationsList';
+import { TaskGroupsCard, TasksControls, TasksHeader, TasksSidePanel } from '../screens/tasks/TasksScreen';
+import { groupTasks, type TaskRange } from '../screens/tasks/tasksModel';
 import { BrandMark, Chip, TopBar, type AppSection } from '../ui';
 import { useBusinessRecords } from '../hooks/useBusinessRecords';
 import { useFlipList } from '../hooks/useFlipList';
@@ -112,6 +114,9 @@ export function TaskWorkspace() {
   const [activeView, setActiveView] = useState<TaskViewFilter>('today');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  // Tasks screen (Figma 02): day / week / month range and the day picked in the week strip.
+  const [taskRange, setTaskRange] = useState<TaskRange>('week');
+  const [selectedDay, setSelectedDay] = useState(() => getTodayIsoDate());
   const [composerOpen, setComposerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -157,7 +162,6 @@ export function TaskWorkspace() {
 
   // Figma navigation: Home / Tasks / Contracts / Invoices / Dauob / Settings mapped onto the existing views.
   const TASK_VIEWS: TaskViewFilter[] = ['all', 'upcoming', 'completed'];
-  const lastTaskViewRef = useRef<TaskViewFilter>('all');
   const activeSection: AppSection = settingsOpen
     ? 'settings'
     : activeView === 'today'
@@ -630,7 +634,7 @@ export function TaskWorkspace() {
           if (section === 'settings') setSettingsOpen(true);
           else if (section === 'dauob') setAgentOpen(true);
           else if (section === 'home') handleSelectView('today');
-          else if (section === 'tasks') handleSelectView(lastTaskViewRef.current);
+          else if (section === 'tasks') handleSelectView('all');
           else handleSelectView(section);
         }}
         mobileOpen={mobileMenuOpen}
@@ -737,31 +741,28 @@ export function TaskWorkspace() {
               }
             />
 
-            {activeView !== 'today' && (
+            {activeView !== 'today' && !TASK_VIEWS.includes(activeView) && (
               <header className="flex flex-col gap-[var(--space-3)]">
                 <div>
-                  <h1 className="font-display text-[28px] font-bold leading-tight text-ink min-[600px]:text-[32px]">
-                    {TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView]}
-                  </h1>
+                  <h1 className="font-display text-[28px] font-bold leading-tight text-ink min-[600px]:text-[32px]">{t.views[activeView]}</h1>
                   <p className="mt-1 font-body text-[14px] text-ink-muted">{dateHeader}</p>
                 </div>
-                {TASK_VIEWS.includes(activeView) && (
-                  <div className="flex flex-wrap gap-[var(--space-2)]">
-                    {TASK_VIEWS.map((view) => (
-                      <Chip
-                        key={view}
-                        selected={activeView === view}
-                        onClick={() => {
-                          lastTaskViewRef.current = view;
-                          handleSelectView(view);
-                        }}
-                      >
-                        {t.shell.taskViews[view as 'all' | 'upcoming' | 'completed']}
-                      </Chip>
-                    ))}
-                  </div>
-                )}
               </header>
+            )}
+
+            {TASK_VIEWS.includes(activeView) && (
+              <>
+                <TasksHeader tasks={tasks} todayIso={getTodayIsoDate()} onNewTask={handleOpenComposer} />
+                <TasksControls
+                  range={taskRange}
+                  onRange={(range) => {
+                    setTaskRange(range);
+                    setSelectedDay(getTodayIsoDate());
+                  }}
+                  category={categoryFilter}
+                  onCategory={setCategoryFilter}
+                />
+              </>
             )}
 
             {activeView === 'today' && (
@@ -786,7 +787,7 @@ export function TaskWorkspace() {
                   onAddTask={handleAddTask}
                   onAddTasksBatch={handleAddTasksBatch}
                   inputRef={composerInputRef}
-                  defaultDueDate={activeView === 'today' ? getTodayIsoDate() : null}
+                  defaultDueDate={TASK_VIEWS.includes(activeView) && taskRange === 'day' ? selectedDay : null}
                   voice={{
                     supported: voice.supported,
                     language: voice.language,
@@ -879,7 +880,7 @@ export function TaskWorkspace() {
                   </div>
                 )}
 
-                {hasActiveFilters && (
+                {hasActiveFilters && !TASK_VIEWS.includes(activeView) && (
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[0.8125rem]">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <span className="text-[var(--text-muted)] text-[0.75rem] font-medium">
@@ -935,7 +936,30 @@ export function TaskWorkspace() {
                   </h2>
                 )}
 
-                {activeView === 'contracts' ? (
+                {TASK_VIEWS.includes(activeView) && !loading ? (
+                  <TaskGroupsCard
+                    groups={groupTasks(filterTasks('all', 'all', categoryFilter, searchQuery), taskRange, getTodayIsoDate(), selectedDay)}
+                    emptyAction={
+                      <button type="button" onClick={handleOpenComposer} className="daab-focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-pill bg-brand px-[var(--space-5)] font-body text-[14px] font-medium text-on-brand">
+                        <Plus className="size-4" aria-hidden="true" />
+                        {t.tasks.newTask}
+                      </button>
+                    }
+                    renderTask={(task) => (
+                      <TaskRow
+                        key={task.id}
+                        task={task}
+                        rowRef={setItemRef(task.id)}
+                        isNew={newlyAddedIds.has(task.id)}
+                        completionPhase={task.id === completingTaskId ? completionPhase ?? undefined : undefined}
+                        pending={Boolean(pendingIds[task.id])}
+                        onToggle={handleToggleTask}
+                        onUpdate={updateTask}
+                        onDelete={handleDeleteWithUndo}
+                      />
+                    )}
+                  />
+                ) : activeView === 'contracts' ? (
                   <ContractsView
                     contracts={contracts}
                     invoices={invoices}
@@ -1133,7 +1157,25 @@ export function TaskWorkspace() {
                 )}
               </div>
 
-              <aside className="xl:col-span-4 space-y-4">
+              {TASK_VIEWS.includes(activeView) ? (
+                <div className="xl:col-span-4">
+                  <TasksSidePanel
+                    tasks={tasks}
+                    todayIso={getTodayIsoDate()}
+                    selectedDay={selectedDay}
+                    range={taskRange}
+                    onSelectDay={(day) => {
+                      setTaskRange('day');
+                      setSelectedDay(day);
+                    }}
+                    onShowOverdue={() => {
+                      setTaskRange('day');
+                      setSelectedDay(getTodayIsoDate());
+                    }}
+                  />
+                </div>
+              ) : (
+                <aside className="xl:col-span-4 space-y-4">
                 {showClock && (
                   <div className="hidden min-[600px]:block bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-2">
                     <span className="inline-flex items-center gap-2 text-[0.75rem] font-medium text-[var(--text-muted)]">
@@ -1247,7 +1289,8 @@ export function TaskWorkspace() {
                     </span>
                   </div>
                 )}
-              </aside>
+                </aside>
+              )}
             </div>
           </div>
         </main>

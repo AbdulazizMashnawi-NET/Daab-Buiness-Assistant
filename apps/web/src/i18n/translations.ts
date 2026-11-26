@@ -24,6 +24,34 @@ export interface PrivacyPolicyBlock {
 export interface Translations {
   loadingWorkspace: string;
   brandName: string;
+  /** Tasks screen (Figma screen 02). */
+  tasks: {
+    summary: (week: number, overdue: number) => string;
+    newTask: string;
+    ranges: Record<'day' | 'week' | 'month', string>;
+    rangeAria: string;
+    filtersAria: string;
+    filterAll: string;
+    groups: Record<'overdue' | 'today' | 'upcoming' | 'earlier' | 'noDate', string>;
+    weekTitle: string;
+    weekRange: (from: string, to: string) => string;
+    weekdayLetters: string[];
+    dayAria: (date: string, open: number) => string;
+    progressTitle: string;
+    progressCount: (done: number, total: number) => string;
+    progressNote: (pct: number, left: number) => string;
+    progressEmpty: string;
+    tipTitle: string;
+    tipBusiest: (day: string, count: number) => string;
+    tipShowDay: string;
+    tipOverdue: (count: number) => string;
+    tipShowOverdue: string;
+    done: string;
+    yesterday: string;
+    daysAgo: (days: number) => string;
+    urgent: string;
+    empty: string;
+  };
   /** Home dashboard (Figma screen 01). */
   dashboard: {
     pageTitle: string;
@@ -695,6 +723,33 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en: {
     loadingWorkspace: 'Loading workspace...',
     brandName: 'Daab',
+    tasks: {
+      summary: (week, overdue) => `${week === 1 ? '1 task' : `${week} tasks`} this week${overdue ? ` · ${overdue} overdue` : ''}`,
+      newTask: 'New task',
+      ranges: { day: 'Day', week: 'Week', month: 'Month' },
+      rangeAria: 'Time range',
+      filtersAria: 'Filter by category',
+      filterAll: 'All',
+      groups: { overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming', earlier: 'Done earlier', noDate: 'No due date' },
+      weekTitle: 'This week',
+      weekRange: (from, to) => `${from} – ${to}`,
+      weekdayLetters: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
+      dayAria: (date, open) => `${date}, ${open === 1 ? '1 open task' : `${open} open tasks`}`,
+      progressTitle: 'Week progress',
+      progressCount: (done, total) => `${done} of ${total}`,
+      progressNote: (pct, left) => `You finished ${pct}% of this week's tasks. ${left === 1 ? '1 task' : `${left} tasks`} left.`,
+      progressEmpty: 'No tasks due this week yet.',
+      tipTitle: 'Dauob suggests',
+      tipBusiest: (day, count) => `${day} is your busiest day this week with ${count} open tasks. Want to see it and move some?`,
+      tipShowDay: 'Show that day',
+      tipOverdue: (count) => `You have ${count === 1 ? '1 overdue task' : `${count} overdue tasks`}. Start with them today?`,
+      tipShowOverdue: 'Show them',
+      done: 'Done',
+      yesterday: 'Yesterday',
+      daysAgo: (days) => `${days} days ago`,
+      urgent: 'Urgent',
+      empty: 'No tasks in this period.',
+    },
     dashboard: {
       pageTitle: 'Home',
       greeting: (period, name) => {
@@ -1616,6 +1671,36 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   ar: {
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
     brandName: 'دأب',
+    tasks: {
+      summary: (week, overdue) => {
+        const n = week === 1 ? 'مهمة واحدة' : week === 2 ? 'مهمتين' : week <= 10 ? `${week} مهام` : `${week} مهمة`;
+        return `${n} هذا الأسبوع${overdue ? ` · ${overdue} متأخرة` : ''}`;
+      },
+      newTask: 'مهمة جديدة',
+      ranges: { day: 'يوم', week: 'أسبوع', month: 'شهر' },
+      rangeAria: 'الفترة',
+      filtersAria: 'تصفية حسب الفئة',
+      filterAll: 'الكل',
+      groups: { overdue: 'متأخرة', today: 'اليوم', upcoming: 'قادمة', earlier: 'أنجزتها هالفترة', noDate: 'بدون موعد' },
+      weekTitle: 'هذا الأسبوع',
+      weekRange: (from, to) => `${from} – ${to}`,
+      weekdayLetters: ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'],
+      dayAria: (date, open) => `${date}، ${open === 0 ? 'ما فيه مهام مفتوحة' : open === 1 ? 'مهمة مفتوحة' : open === 2 ? 'مهمتين مفتوحة' : `${open} مهام مفتوحة`}`,
+      progressTitle: 'تقدّم الأسبوع',
+      progressCount: (done, total) => `${done} من ${total}`,
+      progressNote: (pct, left) => `أنجزت ${pct}% من مهام الأسبوع. ${left === 0 ? 'ما باقي شي.' : left === 1 ? 'باقي مهمة واحدة.' : left === 2 ? 'باقي مهمتين.' : `باقي ${left} مهام.`}`,
+      progressEmpty: 'ما فيه مهام مستحقة هالأسبوع.',
+      tipTitle: 'دؤوب يقترح',
+      tipBusiest: (day, count) => `يوم ${day} أزحم يوم عندك هالأسبوع بـ${count} مهام. تبي تشوفه وتنقل بعضها؟`,
+      tipShowDay: 'اعرض اليوم',
+      tipOverdue: (count) => `عندك ${count === 1 ? 'مهمة متأخرة' : count === 2 ? 'مهمتين متأخرة' : `${count} مهام متأخرة`}. تبدأ فيها اليوم؟`,
+      tipShowOverdue: 'اعرضها',
+      done: 'تمّت',
+      yesterday: 'أمس',
+      daysAgo: (days) => (days === 2 ? 'قبل يومين' : `قبل ${arDays(days)}`),
+      urgent: 'عاجلة',
+      empty: 'ما فيه مهام في هالفترة.',
+    },
     dashboard: {
       pageTitle: 'الرئيسية',
       greeting: (period, name) => {
