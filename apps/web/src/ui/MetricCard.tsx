@@ -27,13 +27,14 @@ export function MetricCard({
   const noteColor = dark ? 'text-on-dark' : noteTone === 'brand' ? 'text-brand-text' : 'text-ink-muted';
   return (
     <div
-      className={`flex min-h-[160px] min-w-0 flex-col gap-[var(--space-2)] rounded-card p-[var(--space-6)] ${
+      className={`@container flex min-h-[160px] min-w-0 flex-col gap-[var(--space-2)] rounded-card p-[var(--space-6)] ${
         dark ? 'bg-sidebar' : 'bg-surface-raised'
       } ${className}`}
     >
       <p className={`font-body text-[length:var(--text-size-label)] ${dark ? 'text-on-dark-muted' : 'text-ink-muted'}`}>{label}</p>
       <p
-        className={`font-display text-[length:var(--text-size-metric)] font-bold leading-tight tabular-nums ${
+        // Figma size (34px) on roomy cards; scales down with the card so amounts never wrap.
+        className={`whitespace-nowrap font-display text-[min(var(--text-size-metric),15cqi)] font-bold leading-tight tabular-nums ${
           dark ? 'text-brand' : 'text-ink'
         }`}
       >

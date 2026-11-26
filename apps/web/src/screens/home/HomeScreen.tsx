@@ -66,20 +66,20 @@ function IncomeChart({ model }: { model: ReturnType<typeof buildHomeModel> }) {
 
       {hasData ? (
         <>
-          <div aria-hidden="true" className="flex h-[210px] items-end justify-between gap-[var(--space-2)]">
+          <div aria-hidden="true" className="grid h-[210px] grid-cols-6 items-end gap-[var(--space-2)]">
             {model.income.map((m, i) => {
               const isCurrent = i === model.income.length - 1;
               const h = Math.max(8, Math.round((m.amount / max) * 150));
               return (
-                <div key={m.key} className="group relative flex flex-col items-center gap-[var(--space-2)]">
+                <div key={m.key} className="group relative flex min-w-0 flex-col items-center gap-[var(--space-2)]">
                   <span className={`font-display text-[12px] font-medium ${isCurrent ? 'text-ink' : 'text-ink-muted'}`} dir="ltr">
                     {formatCompact(m.amount)}
                   </span>
                   <span
                     style={{ height: h }}
-                    className={`block w-[clamp(28px,4vw,44px)] rounded-[22px] ${isCurrent ? 'bg-brand' : 'daab-hatch bg-tint'}`}
+                    className={`block w-full max-w-[44px] rounded-[22px] ${isCurrent ? 'bg-brand' : 'daab-hatch bg-tint'}`}
                   />
-                  <span className={`font-body text-[12px] ${isCurrent ? 'text-ink' : 'text-ink-muted'}`}>{formatMonth(m.date, lang)}</span>
+                  <span className={`max-w-full text-center font-body text-[12px] leading-tight ${isCurrent ? 'text-ink' : 'text-ink-muted'}`}>{formatMonth(m.date, lang)}</span>
                   {/* Hover tooltip with the exact amount */}
                   <span className="pointer-events-none absolute bottom-full mb-1 hidden whitespace-nowrap rounded-field bg-ink px-[var(--space-2)] py-[var(--space-1)] font-body text-[12px] text-surface-raised group-hover:block" dir="ltr">
                     {money(m.amount)}
@@ -144,7 +144,7 @@ function SuggestionsCard({ suggestions, currency, onEdit }: { suggestions: Remin
   };
 
   return (
-    <section aria-labelledby="home-suggestions-title" className="flex min-w-0 flex-col gap-[var(--space-4)] rounded-card bg-brand p-[var(--space-6)] text-on-brand lg:w-[400px] lg:shrink-0">
+    <section aria-labelledby="home-suggestions-title" className="flex min-w-0 flex-col gap-[var(--space-4)] rounded-card bg-brand p-[var(--space-6)] text-on-brand xl:w-[400px] xl:shrink-0">
       <div className="flex items-center justify-between gap-[var(--space-3)]">
         <h2 id="home-suggestions-title" className="flex items-center gap-[10px] font-display text-[20px] font-semibold">
           <IconDauob />
@@ -209,7 +209,7 @@ function PaidDotsCard({ model, onOpenInvoices }: { model: ReturnType<typeof buil
   const paidShown = total ? Math.round((paid / total) * shown) : 0;
 
   return (
-    <Card labelledBy="home-paid-title" className="gap-[var(--space-4)] lg:w-[400px] lg:shrink-0">
+    <Card labelledBy="home-paid-title" className="gap-[var(--space-4)] xl:w-[400px] xl:shrink-0">
       <div className="flex items-center justify-between gap-[var(--space-3)]">
         <h2 id="home-paid-title" className="font-display text-[16px] font-semibold text-ink">
           {P.title}
@@ -389,7 +389,7 @@ export function HomeScreen(props: HomeScreenProps) {
 
       {searchQuery.trim() && <SearchResults query={searchQuery} {...props} />}
 
-      <div className="grid grid-cols-1 gap-[var(--space-4)] min-[600px]:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-[var(--space-4)] min-[600px]:grid-cols-2 min-[1400px]:grid-cols-4">
         <MetricCard label={D.tasks.label} value={formatNumber(model.tasksToday)} note={model.urgentToday ? D.tasks.urgent(model.urgentToday) : D.tasks.noneUrgent} noteTone={model.urgentToday ? 'brand' : 'muted'} />
         <MetricCard
           label={D.contracts.label}
@@ -411,12 +411,12 @@ export function HomeScreen(props: HomeScreenProps) {
         />
       </div>
 
-      <div className="flex flex-col gap-[var(--space-4)] lg:flex-row">
+      <div className="flex flex-col gap-[var(--space-4)] xl:flex-row">
         <IncomeChart model={model} />
         <SuggestionsCard suggestions={model.suggestions} currency={model.currency} onEdit={onOpenInvoice} />
       </div>
 
-      <div className="flex flex-col gap-[var(--space-4)] lg:flex-row">
+      <div className="flex flex-col gap-[var(--space-4)] xl:flex-row">
         <AttentionCard items={model.attention} onOpen={openAttention} onViewAll={onOpenInvoices} />
         <PaidDotsCard model={model} onOpenInvoices={onOpenInvoices} />
       </div>

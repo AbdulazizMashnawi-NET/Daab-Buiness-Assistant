@@ -80,5 +80,19 @@
     const box = input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     if (ctx2.measureText(input.placeholder).width > box + 1) clipped.push(`placeholder «${input.placeholder}»`);
   }
-  return { clipped, overlaps, lowContrast, textCount: textEls.length };
+  // Content spilling outside its card: any visible descendant of a <section> whose box leaves the section.
+  const spills = [];
+  for (const section of document.querySelectorAll('section')) {
+    if (!visible(section)) continue;
+    const sr = section.getBoundingClientRect();
+    for (const el of section.querySelectorAll('*')) {
+      if (!visible(el) || getComputedStyle(el).position === 'absolute') continue;
+      const r = el.getBoundingClientRect();
+      if (r.left < sr.left - 1 || r.right > sr.right + 1) {
+        spills.push(`${label(el)} leaves ${label(section).slice(0, 40)}`);
+        break;
+      }
+    }
+  }
+  return { clipped, overlaps, lowContrast, spills, textCount: textEls.length };
 })();
