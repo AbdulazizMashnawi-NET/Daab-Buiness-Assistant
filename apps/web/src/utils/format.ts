@@ -10,12 +10,20 @@ export function formatNumber(value: number): string {
 }
 
 /**
- * «12,400 ر.س» in Arabic, «SAR 12,400» in English. Wrap the result in an LTR isolate when it sits
- * inside running Arabic text (the helpers return plain strings; components add dir="ltr" where needed).
+ * «12,400 ر.س» in Arabic, «SAR 12,400» in English. Render it in an element with dir={moneyDir(lang)}
+ * so the number and currency keep their reading order next to text in the other direction.
  */
 export function formatMoney(amount: number, currency: string, lang: AppLanguage, labels: Record<string, string>): string {
   const unit = labels[currency] ?? currency;
   return lang === 'ar' ? `${formatNumber(amount)} ${unit}` : `${unit} ${formatNumber(amount)}`;
+}
+
+/**
+ * Direction for an amount: Arabic reads «12,400 ر.س» right-to-left (number, then currency), as in Figma;
+ * English stays left-to-right («SAR 12,400») even inside Arabic text.
+ */
+export function moneyDir(lang: AppLanguage): 'rtl' | 'ltr' {
+  return lang === 'ar' ? 'rtl' : 'ltr';
 }
 
 /** 48,200 → «48.2k», 43,000 → «43k». */

@@ -755,7 +755,7 @@ export function TaskWorkspace() {
               }
             />
 
-            {activeView !== 'today' && !TASK_VIEWS.includes(activeView) && (
+            {activeView === 'invoices' && (
               <header className="flex flex-col gap-[var(--space-3)]">
                 <div>
                   <h1 className="font-display text-[28px] font-bold leading-tight text-ink min-[600px]:text-[32px]">{t.views[activeView]}</h1>
@@ -810,7 +810,8 @@ export function TaskWorkspace() {
             )}
 
             <div className={`grid grid-cols-1 xl:grid-cols-12 gap-4 min-[600px]:gap-6 items-start ${activeView === 'today' ? 'hidden' : ''}`}>
-              <div className="xl:col-span-8 space-y-4 min-[600px]:space-y-5">
+              {/* Contracts (Figma 03/04) use the full width; other views keep the 8 + 4 grid. */}
+              <div className={`${activeView === 'contracts' ? 'xl:col-span-12' : 'xl:col-span-8'} space-y-4 min-[600px]:space-y-5`}>
                 <TaskComposer
                   open={composerOpen}
                   onClose={() => setComposerOpen(false)}
@@ -1194,7 +1195,7 @@ export function TaskWorkspace() {
                 )}
               </div>
 
-              {TASK_VIEWS.includes(activeView) ? (
+              {activeView === 'contracts' ? null : TASK_VIEWS.includes(activeView) ? (
                 <div className="xl:col-span-4">
                   <TasksSidePanel
                     tasks={tasks}

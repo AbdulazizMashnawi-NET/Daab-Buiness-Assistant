@@ -6,7 +6,7 @@ import type { AppLanguage, Translations } from '../../i18n/translations';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
 import { Badge, IconDauob, MetricCard } from '../../ui';
-import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber } from '../../utils/format';
+import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, moneyDir } from '../../utils/format';
 import { buildHomeModel, type AttentionItem, type ReminderSuggestion } from './homeModel';
 
 export interface HomeScreenProps {
@@ -57,7 +57,7 @@ function IncomeChart({ model }: { model: ReturnType<typeof buildHomeModel> }) {
           <p className="font-body text-[13px] text-ink-muted">{D.chart.period}</p>
         </div>
         <div className="flex flex-col items-end gap-0.5 text-end">
-          <p className="font-display text-[28px] font-bold leading-tight text-ink" dir="ltr">
+          <p className="font-display text-[28px] font-bold leading-tight text-ink" dir={moneyDir(lang)}>
             {money(model.monthIncome)}
           </p>
           <p className="font-body text-[13px] text-brand-text">{D.chart.monthChange(formatMonth(current.date, lang), model.incomeChangePct)}</p>
@@ -81,7 +81,7 @@ function IncomeChart({ model }: { model: ReturnType<typeof buildHomeModel> }) {
                   />
                   <span className={`max-w-full text-center font-body text-[12px] leading-tight ${isCurrent ? 'text-ink' : 'text-ink-muted'}`}>{formatMonth(m.date, lang)}</span>
                   {/* Hover tooltip with the exact amount */}
-                  <span className="pointer-events-none absolute bottom-full mb-1 hidden whitespace-nowrap rounded-field bg-ink px-[var(--space-2)] py-[var(--space-1)] font-body text-[12px] text-surface-raised group-hover:block" dir="ltr">
+                  <span className="pointer-events-none absolute bottom-full mb-1 hidden whitespace-nowrap rounded-field bg-ink px-[var(--space-2)] py-[var(--space-1)] font-body text-[12px] text-surface-raised group-hover:block" dir={moneyDir(lang)}>
                     {money(m.amount)}
                   </span>
                 </div>
@@ -311,7 +311,7 @@ function AttentionCard({ items, onOpen, onViewAll }: { items: AttentionItem[]; o
                   </span>
                   <span className="font-body text-[12px] text-ink-muted">{detail(item)}</span>
                 </span>
-                <span className="shrink-0 font-display text-[15px] font-semibold text-ink max-[599px]:me-auto" dir="ltr">
+                <span className="shrink-0 font-display text-[15px] font-semibold text-ink max-[599px]:me-auto" dir={moneyDir(lang)}>
                   {formatMoney(item.amount, item.currency, lang, t.dashboard.currency)}
                 </span>
                 <Badge status={item.status} className="shrink-0" />
@@ -399,14 +399,14 @@ export function HomeScreen(props: HomeScreenProps) {
         />
         <MetricCard
           label={D.income.label}
-          value={<span dir="ltr">{money(model.monthIncome)}</span>}
+          value={<span dir={moneyDir(lang)}>{money(model.monthIncome)}</span>}
           note={model.incomeChangePct === null ? D.income.noComparison : D.income.vsLastMonth(model.incomeChangePct)}
           noteTone={model.incomeChangePct === null ? 'muted' : 'brand'}
         />
         <MetricCard
           tone="dark"
           label={D.unpaid.label}
-          value={<span dir="ltr">{money(model.unpaidTotal)}</span>}
+          value={<span dir={moneyDir(lang)}>{money(model.unpaidTotal)}</span>}
           note={model.unpaidCount ? D.unpaid.note(model.unpaidCount, model.overdueCount) : D.unpaid.none}
         />
       </div>

@@ -1,24 +1,18 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  FileText,
-  Plus,
-  Search,
-  Upload,
-  Calendar,
   Sparkles,
   CheckCircle2,
   X,
-  Trash2,
   Mic,
   ArrowRight,
   ArrowLeft,
   AlertTriangle,
-  History,
-  Paperclip,
   Loader2,
 } from 'lucide-react';
-import { contractStatusLabel, contractTypeLabel, invoiceStatusLabel } from '../utils/businessLabels';
+import { contractStatusLabel } from '../utils/businessLabels';
 import { useLanguage } from '../context/LanguageContext';
+import { ContractDetail, ContractsList } from '../screens/contracts/ContractsScreens';
+import { getTodayIsoDate } from '../types/task';
 import { organizeContractWithDauob } from '../services/dauob';
 import type {
   Contract,
@@ -58,13 +52,6 @@ const CONTRACT_TYPES: { id: ContractType; en: string; ar: string }[] = [
   { id: 'other', en: 'Other Agreement', ar: 'اتفاقية أخرى' },
 ];
 
-function isExpiringSoon(endDate?: string | null): boolean {
-  if (!endDate) return false;
-  const diffMs = new Date(endDate).getTime() - Date.now();
-  const days = diffMs / (1000 * 60 * 60 * 24);
-  return days >= 0 && days <= 30;
-}
-
 export function ContractsView({
   contracts,
   invoices = [],
@@ -82,8 +69,6 @@ export function ContractsView({
   const { lang, t } = useLanguage();
   const isAr = lang === 'ar';
 
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'expiring_soon' | ContractStatus>('all');
   const [selectedContractId, setSelectedContractId] = useState<string | null>(initialSelectedId);
   const selectedContract = useMemo(
     () => contracts.find((c) => c.id === selectedContractId) ?? null,
@@ -149,39 +134,6 @@ export function ContractsView({
   const [isListening, setIsListening] = useState(false);
   const [dauobDraft, setDauobDraft] = useState<Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> | null>(null);
 
-  // Detail Drawer quick-add states
-  const [newObligation, setNewObligation] = useState('');
-  const [newClauseTitle, setNewClauseTitle] = useState('');
-  const [newClauseContent, setNewClauseContent] = useState('');
-
-  const overviewStats = useMemo(() => {
-    return {
-      total: contracts.length,
-      active: contracts.filter((c) => c.status === 'active').length,
-      draft: contracts.filter((c) => c.status === 'draft').length,
-      pendingApproval: contracts.filter((c) => c.status === 'under_review').length,
-      expiringSoon: contracts.filter((c) => c.status === 'active' && isExpiringSoon(c.endDate)).length,
-    };
-  }, [contracts]);
-
-  const filteredContracts = useMemo(() => {
-    return contracts.filter((c) => {
-      if (statusFilter === 'expiring_soon') {
-        if (!(c.status === 'active' && isExpiringSoon(c.endDate))) return false;
-      } else if (statusFilter !== 'all' && c.status !== statusFilter) {
-        return false;
-      }
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const matchesTitle = c.title.toLowerCase().includes(q);
-        const matchesParty =
-          c.firstParty.name.toLowerCase().includes(q) ||
-          c.secondParty.name.toLowerCase().includes(q);
-        if (!matchesTitle && !matchesParty) return false;
-      }
-      return true;
-    });
-  }, [contracts, statusFilter, search]);
 
   const showToast = (msg: string) => {
     setFeedbackBanner(msg);
@@ -264,6 +216,23 @@ export function ContractsView({
     setWizardClauses(c.clauses);
     setNotes(c.notes || '');
     setWizardOpen(true);
+  };
+
+  const openRenewWizard = (c: Contract) => {
+    openEditWizard(c);
+    setEditingContractId(null);
+    const shift = (iso: string, days: number) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + days);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    };
+    if (c.endDate) {
+      const lengthDays = Math.round((Date.parse(c.endDate) - Date.parse(c.startDate)) / 86_400_000);
+      const nextStart = shift(c.endDate, 1);
+      setStartDate(nextStart);
+      setEndDate(shift(nextStart, lengthDays));
+    }
+    setWizardObligations(c.obligations.map((ob) => ({ ...ob, id: `ob_${Date.now()}_${ob.id}`, completed: false, dueDate: undefined })));
   };
 
   const validateWizardStep = (step: number): boolean => {
@@ -419,7 +388,7 @@ export function ContractsView({
   const handleStatusChange = (c: Contract, nextStatus: ContractStatus) => {
     const updated = onSaveContract({ ...c, status: nextStatus });
     setSelectedContract(updated);
-    showToast(isAr ? `تم تحديث حالة العقد إلى ${nextStatus}` : `Contract status updated to ${nextStatus}.`);
+    showToast(isAr ? `تم تحديث حالة العقد إلى «${contractStatusLabel(nextStatus, true)}»` : `Contract status updated to ${contractStatusLabel(nextStatus, false)}.`);
   };
 
   const handleToggleObligation = (obId: string) => {
@@ -433,41 +402,27 @@ export function ContractsView({
     setSelectedContract(updated);
   };
 
-  const handleAddObligation = () => {
-    if (!selectedContract || !newObligation.trim()) return;
-    const updated = onSaveContract({
-      ...selectedContract,
-      obligations: [
-        ...selectedContract.obligations,
-        {
-          id: `ob_${Date.now()}`,
-          description: newObligation.trim(),
-          responsibleParty: selectedContract.secondParty.name,
-          completed: false,
-        },
-      ],
-    });
-    setSelectedContract(updated);
-    setNewObligation('');
+  const handleAddObligationText = (text: string) => {
+    if (!selectedContract || !text.trim()) return;
+    setSelectedContract(
+      onSaveContract({
+        ...selectedContract,
+        obligations: [
+          ...selectedContract.obligations,
+          { id: `ob_${Date.now()}`, description: text.trim(), responsibleParty: selectedContract.secondParty.name, completed: false },
+        ],
+      })
+    );
   };
 
-  const handleAddClause = () => {
-    if (!selectedContract || !newClauseTitle.trim() || !newClauseContent.trim()) return;
-    const updated = onSaveContract({
-      ...selectedContract,
-      clauses: [
-        ...selectedContract.clauses,
-        {
-          id: `cl_${Date.now()}`,
-          title: newClauseTitle.trim(),
-          content: newClauseContent.trim(),
-          clauseType: 'general',
-        },
-      ],
-    });
-    setSelectedContract(updated);
-    setNewClauseTitle('');
-    setNewClauseContent('');
+  const handleAddClauseText = (clauseTitle: string, clauseContent: string) => {
+    if (!selectedContract || !clauseTitle.trim() || !clauseContent.trim()) return;
+    setSelectedContract(
+      onSaveContract({
+        ...selectedContract,
+        clauses: [...selectedContract.clauses, { id: `cl_${Date.now()}`, title: clauseTitle.trim(), content: clauseContent.trim(), clauseType: 'general' }],
+      })
+    );
   };
 
   const handleAttachFileToContract = (file: File) => {
@@ -492,21 +447,6 @@ export function ContractsView({
     reader.readAsDataURL(file);
   };
 
-  const getStatusBadge = (st: ContractStatus) => {
-    switch (st) {
-      case 'active':
-        return 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/30';
-      case 'draft':
-        return 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/30';
-      case 'under_review':
-        return 'text-amber-700 dark:text-amber-300 bg-amber-500/10 border-amber-500/30';
-      case 'completed':
-        return 'text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/30';
-      case 'terminated':
-        return 'text-rose-700 dark:text-rose-300 bg-rose-500/10 border-rose-500/30';
-    }
-  };
-
   const WIZARD_STEPS = isAr
     ? ['نوع العقد', 'الطرف الأول', 'الطرف الثاني', 'العنوان والوصف', 'النطاق والالتزامات', 'المالية والدفع', 'التواريخ', 'البنود والشروط', 'المراجعة', 'الحفظ / الاعتماد']
     : ['Type', 'First Party', 'Second Party', 'Title & Info', 'Scope & Obligations', 'Financials', 'Dates', 'Clauses', 'Review', 'Save / Submit'];
@@ -514,600 +454,53 @@ export function ContractsView({
   return (
     <div className="space-y-6">
       {feedbackBanner && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4" />
+        <div role="status" className="flex items-center justify-between gap-[var(--space-3)] rounded-field bg-success-bg px-[var(--space-4)] py-[var(--space-2)] font-body text-[14px] font-medium text-success">
+          <span className="flex items-center gap-[var(--space-2)]">
+            <CheckCircle2 className="size-4" aria-hidden="true" />
             <span>{feedbackBanner}</span>
           </span>
-          <button type="button" onClick={() => setFeedbackBanner(null)}>
-            <X className="w-4 h-4" />
+          <button type="button" onClick={() => setFeedbackBanner(null)} aria-label={t.workspace.dismiss} className="daab-focus-ring flex size-[44px] items-center justify-center rounded-field">
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {/* Top Header & Action Row */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-[var(--text-primary)]">{t.business.contracts.title}</h1>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">{t.business.contracts.subtitle}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenUploadModal}
-            className="daab-focus-ring px-3.5 py-2 rounded-xl bg-[var(--bg-surface-alt)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2 transition-colors min-h-[40px]"
-          >
-            <Upload className="w-4 h-4 text-[var(--accent-text)]" />
-            <span>{t.business.importDocument}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setDauobDraft(null);
-              setDauobError(null);
-              setDauobNotice(null);
-              setDauobOpen(true);
-            }}
-            className="daab-focus-ring px-3.5 py-2 rounded-xl bg-[var(--accent)]/10 hover:bg-[var(--accent)]/20 border border-[var(--accent)]/30 text-xs font-semibold text-[var(--accent-text)] flex items-center gap-2 transition-colors min-h-[40px]"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>{t.business.contracts.createWithDauob}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={openNewWizard}
-            className="daab-focus-ring px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-semibold flex items-center gap-2 transition-colors min-h-[40px]"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>{t.business.contracts.newManual}</span>
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </div>
-      )}
-
-      {loading && (
-        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span>{t.loadingWorkspace}</span>
-        </div>
-      )}
-
-      {/* Contracts Overview Dashboard */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <button
-          type="button"
-          onClick={() => setStatusFilter('all')}
-          className="text-start p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors"
-        >
-          <p className="text-[0.6875rem] font-medium text-[var(--text-muted)]">
-            {isAr ? 'إجمالي العقود' : 'Total Contracts'}
-          </p>
-          <p className="text-lg font-bold font-mono text-[var(--text-primary)] mt-1">{overviewStats.total}</p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('active')}
-          className="text-start p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-emerald-500/40 transition-colors"
-        >
-          <p className="text-[0.6875rem] font-medium text-[var(--text-muted)]">
-            {isAr ? 'العقود النشطة' : 'Active'}
-          </p>
-          <p className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">{overviewStats.active}</p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('draft')}
-          className="text-start p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-slate-500/40 transition-colors"
-        >
-          <p className="text-[0.6875rem] font-medium text-[var(--text-muted)]">
-            {isAr ? 'المسودات' : 'Drafts'}
-          </p>
-          <p className="text-lg font-bold font-mono text-[var(--text-secondary)] mt-1">{overviewStats.draft}</p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('under_review')}
-          className="text-start p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-amber-500/40 transition-colors"
-        >
-          <p className="text-[0.6875rem] font-medium text-[var(--text-muted)]">
-            {isAr ? 'بانتظار الاعتماد' : 'Pending Approval'}
-          </p>
-          <p className="text-lg font-bold font-mono text-amber-600 dark:text-amber-400 mt-1">{overviewStats.pendingApproval}</p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('expiring_soon')}
-          className="text-start p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-rose-500/40 transition-colors"
-        >
-          <p className="text-[0.6875rem] font-medium text-[var(--text-muted)]">
-            {isAr ? 'تنتهي قريباً (30 يوم)' : 'Expiring Soon'}
-          </p>
-          <p className="text-lg font-bold font-mono text-rose-600 dark:text-rose-400 mt-1">{overviewStats.expiringSoon}</p>
-        </button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={isAr ? 'بحث في العقود أو الأطراف...' : 'Search contracts or parties...'}
-            className="w-full ps-9 pe-3 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl outline-none focus:border-[var(--accent)]"
-          />
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-          {(['all', 'active', 'draft', 'under_review', 'expiring_soon', 'completed'] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap ${
-                statusFilter === st
-                  ? 'bg-[var(--accent)] text-[var(--accent-fg)] font-semibold'
-                  : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-alt)]'
-              }`}
-            >
-              {st === 'all'
-                ? isAr ? 'الكل' : 'All'
-                : st === 'expiring_soon'
-                ? isAr ? 'تنتهي قريباً' : 'Expiring Soon'
-                : contractStatusLabel(st, isAr)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Recent Contracts List / Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredContracts.map((c) => (
-          <div
-            key={c.id}
-            onClick={() => setSelectedContract(c)}
-            className={`p-4 rounded-2xl bg-[var(--bg-surface)] border transition-all cursor-pointer hover:shadow-md flex flex-col justify-between ${
-              selectedContract?.id === c.id
-                ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/20'
-                : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-            }`}
-          >
-            <div className="space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className={`px-2 py-0.5 rounded-md text-[0.6875rem] font-bold border ${getStatusBadge(c.status)} uppercase`}>
-                    {contractStatusLabel(c.status, isAr)}
-                  </span>
-                  {c.isImported && (
-                    <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30">
-                      {t.business.importedBadge}
-                    </span>
-                  )}
-                </div>
-                <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
-                  {c.financialTerms.totalValue.toLocaleString()} {c.financialTerms.currency}
-                </span>
-              </div>
-
-              <h3 className="text-sm font-semibold text-[var(--text-primary)] line-clamp-1">
-                {c.title}
-              </h3>
-
-              <div className="text-xs text-[var(--text-muted)] space-y-1">
-                <p className="truncate">
-                  <span className="font-medium text-[var(--text-secondary)]">{isAr ? 'الطرف الأول:' : 'First Party:'}</span> {c.firstParty.name}
-                </p>
-                <p className="truncate">
-                  <span className="font-medium text-[var(--text-secondary)]">{isAr ? 'الطرف الثاني:' : 'Second Party:'}</span> {c.secondParty.name}
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-3 mt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[0.6875rem] text-[var(--text-muted)]">
-              <span className="flex items-center gap-1 font-mono">
-                <Calendar className="w-3 h-3" />
-                <span>{c.startDate}</span>
-              </span>
-              <span>{c.obligations.filter((o) => o.completed).length}/{c.obligations.length} {isAr ? 'التزامات' : 'obligations'}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {filteredContracts.length === 0 && (
-        <div className="py-12 text-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl space-y-3">
-          <FileText className="w-10 h-10 mx-auto text-[var(--text-muted)]" />
-          <div>
-            <p className="text-sm font-semibold text-[var(--text-primary)]">{t.business.contracts.emptyTitle}</p>
-            <p className="text-xs text-[var(--text-muted)] mt-1">{t.business.contracts.emptySubtitle}</p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={openNewWizard}
-              className="px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-semibold"
-            >
-              {t.business.contracts.newManual}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenUploadModal}
-              className="px-4 py-2 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-strong)] text-xs font-semibold"
-            >
-              {t.business.importDocument}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Contract Detail Panel Drawer */}
-      {selectedContract && !wizardOpen && (
-        <div className="fixed inset-y-0 end-0 z-40 w-full max-w-xl bg-[var(--bg-surface)] border-s border-[var(--border-subtle)] shadow-2xl p-6 overflow-y-auto space-y-6">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
-            <div className="flex items-center gap-2">
-              <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${getStatusBadge(selectedContract.status)} uppercase`}>
-                {contractStatusLabel(selectedContract.status, isAr)}
-              </span>
-              {selectedContract.contractType && (
-                <span className="px-2 py-0.5 rounded-md text-[0.6875rem] bg-[var(--bg-surface-alt)] text-[var(--text-secondary)]">
-                  {contractTypeLabel(selectedContract.contractType, isAr)}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => openEditWizard(selectedContract)}
-                className="px-3 py-1 text-xs font-medium rounded-lg bg-[var(--bg-surface-alt)] hover:bg-[var(--bg-surface-hover)]"
-              >
-                {isAr ? 'تعديل' : 'Edit'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteId(selectedContract.id)}
-                title={isAr ? 'حذف العقد' : 'Delete Contract'}
-                className="p-1.5 text-[var(--text-muted)] hover:text-rose-500 rounded-lg hover:bg-rose-500/10"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedContract(null)}
-                className="p-1 hover:text-red-500 rounded"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">{selectedContract.title}</h2>
-            {selectedContract.description && (
-              <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">{selectedContract.description}</p>
-            )}
-            <p className="text-base font-mono font-bold text-[var(--accent-text)] mt-2">
-              {selectedContract.financialTerms.totalValue.toLocaleString()} {selectedContract.financialTerms.currency}
-              {selectedContract.financialTerms.vatRate !== undefined && (
-                <span className="text-xs font-normal text-[var(--text-muted)] ms-2">
-                  (+{selectedContract.financialTerms.vatRate}% VAT)
-                </span>
-              )}
-            </p>
-          </div>
-
-          {/* Workflow Status Actions (with confirmation) */}
-          <div className="flex flex-wrap gap-2">
-            {selectedContract.status === 'draft' && (
-              <button
-                type="button"
-                onClick={() => setConfirmStatusChange({ contract: selectedContract, nextStatus: 'under_review' })}
-                className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold"
-              >
-                {isAr ? 'إرسال للاعتماد' : 'Submit for Approval'}
-              </button>
-            )}
-            {(selectedContract.status === 'draft' || selectedContract.status === 'under_review') && (
-              <button
-                type="button"
-                onClick={() => setConfirmStatusChange({ contract: selectedContract, nextStatus: 'active' })}
-                className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
-              >
-                {isAr ? 'اعتماد وتفعيل العقد' : 'Approve & Activate'}
-              </button>
-            )}
-            {selectedContract.status === 'active' && (
-              <button
-                type="button"
-                onClick={() => setConfirmStatusChange({ contract: selectedContract, nextStatus: 'completed' })}
-                className="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-semibold"
-              >
-                {isAr ? 'إكمال العقد' : 'Mark Completed'}
-              </button>
-            )}
-            {selectedContract.status !== 'terminated' && (
-              <button
-                type="button"
-                onClick={() => setConfirmStatusChange({ contract: selectedContract, nextStatus: 'terminated' })}
-                className="px-3 py-1.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-semibold"
-              >
-                {isAr ? 'إنهاء العقد' : 'Terminate'}
-              </button>
-            )}
-          </div>
-
-          {/* Contextual Dauob Assistant trigger */}
-          {onAskDauob && (
-            <button
-              type="button"
-              onClick={() =>
-                onAskDauob(
-                  isAr
-                    ? `لخص لي بنود والتزامات العقد "${selectedContract.title}" ومواعيدها النهائية`
-                    : `Summarize obligations and critical milestones for contract "${selectedContract.title}"`
-                )
-              }
-              className="w-full py-2.5 px-3.5 rounded-xl bg-[var(--accent)]/10 hover:bg-[var(--accent)]/15 border border-[var(--accent)]/30 flex items-center justify-center gap-2 text-xs font-semibold text-[var(--accent-text)]"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>{isAr ? 'اطلب من "دؤوب" تلخيص وشرح التزامات هذا العقد' : 'Ask Dauob to explain & check obligations'}</span>
-            </button>
-          )}
-
-          {/* Scope of Work */}
-          {selectedContract.scopeOfWork && (
-            <div className="p-3.5 rounded-xl bg-[var(--bg-surface-alt)] text-xs space-y-1">
-              <span className="font-bold text-[var(--text-primary)] block">
-                {isAr ? 'نطاق العمل والمسؤوليات' : 'Scope of Work & Responsibilities'}
-              </span>
-              <p className="text-[var(--text-secondary)] leading-relaxed">{selectedContract.scopeOfWork}</p>
-            </div>
-          )}
-
-          {/* Parties */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[var(--bg-surface-alt)] text-xs">
-            <div>
-              <span className="font-semibold text-[var(--text-secondary)] block">{isAr ? 'الطرف الأول' : 'First Party'}:</span>
-              <p className="font-bold text-[var(--text-primary)] mt-0.5">{selectedContract.firstParty.name}</p>
-              {selectedContract.firstParty.taxId && <p className="text-[0.6875rem] font-mono text-[var(--text-muted)]">VAT: {selectedContract.firstParty.taxId}</p>}
-              {selectedContract.firstParty.email && <p className="text-[0.6875rem] text-[var(--text-muted)]">{selectedContract.firstParty.email}</p>}
-              {selectedContract.firstParty.address && <p className="text-[0.6875rem] text-[var(--text-muted)]">{selectedContract.firstParty.address}</p>}
-            </div>
-            <div>
-              <span className="font-semibold text-[var(--text-secondary)] block">{isAr ? 'الطرف الثاني' : 'Second Party'}:</span>
-              <p className="font-bold text-[var(--text-primary)] mt-0.5">{selectedContract.secondParty.name}</p>
-              {selectedContract.secondParty.taxId && <p className="text-[0.6875rem] font-mono text-[var(--text-muted)]">VAT: {selectedContract.secondParty.taxId}</p>}
-              {selectedContract.secondParty.email && <p className="text-[0.6875rem] text-[var(--text-muted)]">{selectedContract.secondParty.email}</p>}
-              {selectedContract.secondParty.address && <p className="text-[0.6875rem] text-[var(--text-muted)]">{selectedContract.secondParty.address}</p>}
-            </div>
-          </div>
-
-          {/* Important Dates & Financial Schedule */}
-          <div className="p-3.5 rounded-xl bg-[var(--bg-surface-alt)] text-xs space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">{isAr ? 'تاريخ البدء:' : 'Start Date:'}</span>
-              <span className="font-mono font-medium">{selectedContract.startDate}</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-[var(--text-muted)]">{isAr ? 'تاريخ الانتهاء:' : 'End Date:'}</span>
-              <div className="flex items-center gap-2">
-                {selectedContract.status === 'active' && isExpiringSoon(selectedContract.endDate) && (
-                  <span className="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-[0.625rem] font-bold">
-                    {t.business.contracts.expiringSoon}
-                  </span>
-                )}
-                <span className="font-mono font-medium">{selectedContract.endDate || (isAr ? 'غير محدد' : 'Open-ended')}</span>
-              </div>
-            </div>
-            {selectedContract.financialTerms.paymentSchedule && (
-              <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">{isAr ? 'جدول الدفعات:' : 'Payment Schedule:'}</span>
-                <span className="font-medium">{selectedContract.financialTerms.paymentSchedule}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Obligations Checklist */}
-          <div className="space-y-3">
-            <span className="text-xs font-bold text-[var(--text-primary)] block">
-              {isAr ? 'الالتزامات والمهام التعاقدية' : 'Contractual Obligations'}
-            </span>
-            <div className="space-y-2 text-xs">
-              {selectedContract.obligations.map((ob) => (
-                <div
-                  key={ob.id}
-                  onClick={() => handleToggleObligation(ob.id)}
-                  className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] cursor-pointer hover:border-[var(--accent)]"
-                >
-                  <input
-                    type="checkbox"
-                    checked={Boolean(ob.completed)}
-                    onChange={() => {}}
-                    className="mt-0.5 rounded text-[var(--accent)]"
-                  />
-                  <div className="flex-1">
-                    <p className={`font-medium ${ob.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
-                      {ob.description}
-                    </p>
-                    <span className="text-[0.6875rem] text-[var(--text-muted)]">
-                      {ob.responsibleParty} {ob.dueDate ? `· ${isAr ? 'الاستحقاق' : 'Due'}: ${ob.dueDate}` : ''}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newObligation}
-                onChange={(e) => setNewObligation(e.target.value)}
-                placeholder={isAr ? 'إضافة التزام تعاقدي جديد...' : 'Add new obligation...'}
-                className="flex-1 px-3 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleAddObligation}
-                className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-[var(--accent)] text-[var(--accent-fg)]"
-              >
-                {isAr ? 'إضافة' : 'Add'}
-              </button>
-            </div>
-          </div>
-
-          {/* Related Invoices */}
-          {(() => {
-            const linkedInvoices = invoices.filter(
-              (inv) =>
-                inv.relatedContractId === selectedContract.id ||
-                selectedContract.relatedInvoiceIds.includes(inv.id)
-            );
-            return (
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-[var(--text-primary)] block">
-                  {isAr ? `الفواتير المرتبطة (${linkedInvoices.length})` : `Related Invoices (${linkedInvoices.length})`}
-                </span>
-                {linkedInvoices.length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {isAr ? 'لا توجد فواتير مرتبطة بهذا العقد' : 'No invoices linked to this contract yet.'}
-                  </p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {linkedInvoices.map((inv) => (
-                      <button
-                        key={inv.id}
-                        type="button"
-                        onClick={() => onOpenInvoice?.(inv.id)}
-                        className="w-full text-start p-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] hover:border-[var(--accent)] flex items-center justify-between text-xs transition-colors"
-                      >
-                        <div>
-                          <p className="font-mono font-semibold text-[var(--accent-text)]">{inv.invoiceNumber}</p>
-                          <p className="text-[0.6875rem] text-[var(--text-muted)]">{isAr ? 'الاستحقاق' : 'Due'}: {inv.dueDate}</p>
-                        </div>
-                        <div className="text-end">
-                          <p className="font-mono font-bold">{inv.total.toLocaleString()} {inv.currency}</p>
-                          <span className="text-[0.625rem] uppercase font-bold text-[var(--text-secondary)]">{invoiceStatusLabel(inv.status, isAr)}</span>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-          {/* Clauses */}
-          <div className="space-y-2.5">
-            <span className="text-xs font-bold text-[var(--text-primary)] block">
-              {isAr ? `البنود التعاقدية (${selectedContract.clauses.length})` : `Contract Clauses (${selectedContract.clauses.length})`}
-            </span>
-            {selectedContract.clauses.map((cl) => (
-              <div key={cl.id} className="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs space-y-1">
-                <p className="font-semibold text-[var(--text-primary)]">{cl.title}</p>
-                <p className="text-[var(--text-muted)] leading-relaxed">{cl.content}</p>
-              </div>
-            ))}
-            <div className="space-y-1.5 pt-1">
-              <input
-                type="text"
-                value={newClauseTitle}
-                onChange={(e) => setNewClauseTitle(e.target.value)}
-                placeholder={isAr ? 'عنوان البند الجديد...' : 'New clause title...'}
-                className="w-full px-3 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl outline-none"
-              />
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newClauseContent}
-                  onChange={(e) => setNewClauseContent(e.target.value)}
-                  placeholder={isAr ? 'نص البند...' : 'Clause terms...'}
-                  className="flex-1 px-3 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddClause}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-[var(--bg-surface-alt)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)]"
-                >
-                  {isAr ? 'إضافة بند' : 'Add Clause'}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Attachments */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                <Paperclip className="w-3.5 h-3.5" />
-                <span>{isAr ? `المرفقات (${selectedContract.attachments.length})` : `Attachments (${selectedContract.attachments.length})`}</span>
-              </span>
-              <label className="text-[0.6875rem] font-semibold text-[var(--accent-text)] cursor-pointer hover:underline">
-                + {isAr ? 'إرفاق ملف' : 'Attach File'}
-                <input
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  className="hidden"
-                  onChange={(e) => e.target.files?.[0] && handleAttachFileToContract(e.target.files[0])}
-                />
-              </label>
-            </div>
-            {selectedContract.attachments.map((att) => (
-              <div
-                key={att.id}
-                className="p-2.5 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] flex items-center justify-between text-xs"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <FileText className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
-                  <span className="truncate font-medium">{att.name}</span>
-                </div>
-                {att.dataUrl && (
-                  <a
-                    href={att.dataUrl}
-                    download={att.name}
-                    className="text-[0.6875rem] font-semibold text-[var(--accent-text)] hover:underline shrink-0"
-                  >
-                    {isAr ? 'تحميل' : 'Download'}
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Activity History */}
-          {selectedContract.activityHistory && selectedContract.activityHistory.length > 0 && (
-            <div className="space-y-2">
-              <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5" />
-                <span>{isAr ? 'سجل النشاط' : 'Activity History'}</span>
-              </span>
-              <div className="space-y-1.5">
-                {selectedContract.activityHistory.map((act) => (
-                  <div key={act.id} className="p-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs flex items-center justify-between gap-2">
-                    <div>
-                      <p className="font-medium text-[var(--text-primary)]">{act.action}</p>
-                      <p className="text-[0.6875rem] text-[var(--text-muted)]">{act.actor}</p>
-                    </div>
-                    <span className="font-mono text-[0.625rem] text-[var(--text-muted)] shrink-0">
-                      {new Date(act.timestamp).toLocaleDateString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+      {selectedContract && !wizardOpen ? (
+        <ContractDetail
+          contract={selectedContract}
+          invoices={invoices}
+          todayIso={getTodayIsoDate()}
+          onBack={() => setSelectedContract(null)}
+          onEdit={() => openEditWizard(selectedContract)}
+          onRenew={() => openRenewWizard(selectedContract)}
+          onDelete={() => setConfirmDeleteId(selectedContract.id)}
+          onStatus={(next) => setConfirmStatusChange({ contract: selectedContract, nextStatus: next })}
+          onToggleObligation={handleToggleObligation}
+          onAddObligation={(text) => handleAddObligationText(text)}
+          onAddClause={(clauseTitle, clauseContent) => handleAddClauseText(clauseTitle, clauseContent)}
+          onAttach={handleAttachFileToContract}
+          onOpenInvoice={onOpenInvoice}
+          onAskDauob={onAskDauob}
+        />
+      ) : (
+        <ContractsList
+          contracts={contracts}
+          todayIso={getTodayIsoDate()}
+          loading={loading}
+          error={error}
+          onOpen={(id) => {
+            setSelectedContractId(id);
+            window.scrollTo({ top: 0 });
+          }}
+          onNew={openNewWizard}
+          onDauob={() => {
+            setDauobDraft(null);
+            setDauobError(null);
+            setDauobNotice(null);
+            setDauobOpen(true);
+          }}
+          onUpload={onOpenUploadModal}
+        />
       )}
 
       {/* Confirmation Dialog for Deleting Contract */}

@@ -99,8 +99,27 @@ export function buildDemoContracts(now: Date): Contract[] {
     createdAt: `${day(now, start)}T09:00:00Z`,
     updatedAt: `${day(now, start)}T09:00:00Z`,
   });
+  // The Figma «تفاصيل العقد» example: six-month branding contract with an auto-renewal clause.
+  const madar: Contract = {
+    ...base('demo-cnt-madar', 'عقد تصميم هوية بصرية', 'استوديو مدار', 18000, -176, 7),
+    contractType: 'service',
+    scopeOfWork: 'تصميم الهوية البصرية الكاملة لاستوديو مدار: الشعار، الألوان، الخطوط، ودليل الاستخدام.',
+    financialTerms: { totalValue: 18000, currency: 'SAR', paymentSchedule: 'على دفعتين', vatRate: 15 },
+    obligations: [
+      { id: 'demo-ob-1', description: 'الدفعة الأولى', responsibleParty: 'استوديو مدار', dueDate: day(now, -176), completed: true },
+      { id: 'demo-ob-2', description: 'الدفعة الثانية', responsibleParty: 'استوديو مدار', dueDate: day(now, -84), completed: true },
+      { id: 'demo-ob-3', description: 'آخر موعد للإشعار بعدم التجديد', responsibleParty: 'استوديو عبدالعزيز للتصميم', dueDate: day(now, 3) },
+    ],
+    clauses: [
+      { id: 'demo-cl-5', title: 'البند الخامس: المقابل المالي', content: 'يلتزم الطرف الأول بدفع مبلغ إجمالي قدره 18,000 ريال سعودي، يُسدد على دفعتين متساويتين: الأولى عند توقيع العقد، والثانية بعد ثلاثة أشهر من تاريخه.', clauseType: 'payment' },
+      { id: 'demo-cl-6', title: 'البند السادس: الملكية الفكرية', content: 'تنتقل جميع حقوق الملكية الفكرية للتصاميم النهائية إلى الطرف الأول بعد سداد كامل المستحقات، ويحق للطرف الثاني عرض الأعمال في ملفه التعريفي.', clauseType: 'general' },
+      { id: 'demo-cl-7', title: 'البند السابع: المدة والتجديد', content: 'مدة هذا العقد ستة أشهر تبدأ من تاريخ توقيعه، ويتجدد تلقائيًا لمدة مماثلة ما لم يُخطر أحد الطرفين الآخر كتابيًا برغبته في عدم التجديد قبل أربعة عشر يومًا على الأقل من تاريخ انتهائه.', clauseType: 'termination' },
+      { id: 'demo-cl-8', title: 'البند الثامن: الإنهاء', content: 'يحق لأي من الطرفين إنهاء العقد في حال إخلال الطرف الآخر بالتزاماته، بعد إشعاره كتابيًا ومنحه مهلة خمسة عشر يومًا لتصحيح الإخلال.', clauseType: 'termination' },
+    ],
+    relatedInvoiceIds: ['demo-inv-1036'],
+  };
   return [
-    base('demo-cnt-madar', 'عقد تصميم هوية بصرية', 'استوديو مدار', 18000, -176, 7),
+    madar,
     base('demo-cnt-nokhba', 'عقد إدارة حسابات التواصل', 'مؤسسة النخبة', 24000, -340, 25),
     base('demo-cnt-rowad', 'عقد تصميم موقع', 'شركة رواد', 32000, -40, 140),
   ];

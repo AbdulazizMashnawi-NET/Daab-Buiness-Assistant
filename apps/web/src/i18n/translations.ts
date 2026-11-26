@@ -24,6 +24,71 @@ export interface PrivacyPolicyBlock {
 export interface Translations {
   loadingWorkspace: string;
   brandName: string;
+  /** Contracts list and details (Figma screens 03 and 04). */
+  contractsUi: {
+    summary: (total: number, ending: number) => string;
+    newContract: string;
+    createWithDauob: string;
+    dropTitle: string;
+    dropHint: string;
+    chooseFile: string;
+    filters: Record<'all' | 'active' | 'expiring' | 'draft' | 'under_review' | 'completed' | 'terminated', string>;
+    columns: { client: string; type: string; value: string; ends: string; status: string; actions: string };
+    statusExpiring: string;
+    openContract: (title: string) => string;
+    showing: (shown: number, total: number) => string;
+    showMore: string;
+    noEnd: string;
+    empty: string;
+    emptyFiltered: string;
+    breadcrumb: string;
+    endsIn: (days: number) => string;
+    endsToday: string;
+    valueLine: (party: string, value: string) => string;
+    renew: string;
+    downloadPdf: string;
+    print: string;
+    textTitle: string;
+    flagged: string;
+    noClauses: string;
+    scope: string;
+    summaryTitle: string;
+    alertEnding: (days: number) => string;
+    alertAutoRenew: string;
+    alertBody: (date: string) => string;
+    secondParty: string;
+    value: string;
+    valueWithSchedule: (value: string, schedule: string) => string;
+    duration: string;
+    months: (n: number) => string;
+    fromTo: string;
+    datesTitle: string;
+    contractStart: string;
+    contractEnd: string;
+    obligationsTitle: string;
+    addObligation: string;
+    addObligationPlaceholder: string;
+    add: string;
+    addClauseTitle: string;
+    addClauseContent: string;
+    addClause: string;
+    draftMessage: string;
+    draftMessagePrompt: (title: string, party: string) => string;
+    invoicesTitle: (n: number) => string;
+    noInvoices: string;
+    attachmentsTitle: (n: number) => string;
+    attach: string;
+    download: string;
+    activityTitle: string;
+    manageTitle: string;
+    edit: string;
+    delete: string;
+    submitForApproval: string;
+    approve: string;
+    complete: string;
+    terminate: string;
+    back: string;
+  };
   /** Tasks screen (Figma screen 02). */
   tasks: {
     summary: (week: number, overdue: number) => string;
@@ -735,6 +800,70 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en: {
     loadingWorkspace: 'Loading workspace...',
     brandName: 'Daab',
+    contractsUi: {
+      summary: (total, ending) => `${total === 1 ? '1 contract' : `${total} contracts`}${ending ? ` · ${ending} ending within 30 days` : ''}`,
+      newContract: 'New contract',
+      createWithDauob: 'Draft with Dauob',
+      dropTitle: 'Drop a contract here and Dauob will read and file it',
+      dropHint: 'PDF or a clear photo up to 20 MB. You get a summary of the parties, amounts and dates.',
+      chooseFile: 'Choose file',
+      filters: { all: 'All', active: 'Active', expiring: 'Ending soon', draft: 'Draft', under_review: 'In review', completed: 'Completed', terminated: 'Terminated' },
+      columns: { client: 'Client', type: 'Contract', value: 'Value', ends: 'Ends', status: 'Status', actions: 'Actions' },
+      statusExpiring: 'Ending soon',
+      openContract: (title) => `Open ${title}`,
+      showing: (shown, total) => `Showing ${shown} of ${total} contracts`,
+      showMore: 'Show more',
+      noEnd: '—',
+      empty: 'No contracts yet. Add one or drop a file above.',
+      emptyFiltered: 'No contracts match this filter.',
+      breadcrumb: 'Contracts',
+      endsIn: (days) => `Ends in ${days} ${days === 1 ? 'day' : 'days'}`,
+      endsToday: 'Ends today',
+      valueLine: (party, value) => `${party} · Contract value ${value}`,
+      renew: 'Renew contract',
+      downloadPdf: 'Download PDF',
+      print: 'Print / save PDF',
+      textTitle: 'Contract text',
+      flagged: 'Flagged by Dauob',
+      noClauses: 'No clauses added yet.',
+      scope: 'Scope of work',
+      summaryTitle: 'Dauob summary',
+      alertEnding: (days) => (days === 0 ? 'Heads up: the contract ends today' : `Heads up: the contract ends in ${days} ${days === 1 ? 'day' : 'days'}`),
+      alertAutoRenew: 'Heads up: the contract renews automatically',
+      alertBody: (date) => `It ends on ${date}. If you don't want to renew, contact the other party now.`,
+      secondParty: 'Second party',
+      value: 'Value',
+      valueWithSchedule: (value, schedule) => `${value} · ${schedule}`,
+      duration: 'Duration',
+      months: (n) => (n === 1 ? '1 month' : `${n} months`),
+      fromTo: 'From – to',
+      datesTitle: 'Key dates',
+      contractStart: 'Contract start',
+      contractEnd: 'Contract end',
+      obligationsTitle: 'Obligations',
+      addObligation: 'Add obligation',
+      addObligationPlaceholder: 'New obligation…',
+      add: 'Add',
+      addClauseTitle: 'New clause title…',
+      addClauseContent: 'Clause text…',
+      addClause: 'Add clause',
+      draftMessage: 'Draft a message to the client',
+      draftMessagePrompt: (title, party) => `Draft a short message to ${party} about the contract "${title}" (renewal, dates, next steps).`,
+      invoicesTitle: (n) => `Linked invoices (${n})`,
+      noInvoices: 'No invoices linked to this contract yet.',
+      attachmentsTitle: (n) => `Attachments (${n})`,
+      attach: 'Attach file',
+      download: 'Download',
+      activityTitle: 'Activity',
+      manageTitle: 'Manage contract',
+      edit: 'Edit',
+      delete: 'Delete',
+      submitForApproval: 'Send for approval',
+      approve: 'Approve & activate',
+      complete: 'Mark completed',
+      terminate: 'Terminate',
+      back: 'Back to contracts',
+    },
     tasks: {
       summary: (week, overdue) => `${week === 1 ? '1 task' : `${week} tasks`} this week${overdue ? ` · ${overdue} overdue` : ''}`,
       newTask: 'New task',
@@ -1695,6 +1824,73 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   ar: {
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
     brandName: 'دأب',
+    contractsUi: {
+      summary: (total, ending) => {
+        const n = total === 1 ? 'عقد واحد' : total === 2 ? 'عقدين' : total <= 10 ? `${total} عقود` : `${total} عقد`;
+        return `${n}${ending ? ` · ${ending} تنتهي خلال 30 يوم` : ''}`;
+      },
+      newContract: 'عقد جديد',
+      createWithDauob: 'صياغة مع دؤوب',
+      dropTitle: 'اسحب العقد هنا ودؤوب يقرأه ويصنّفه لك',
+      dropHint: 'ملف PDF أو صورة واضحة حتى 20 ميجا، ويطلع لك ملخص بالأطراف والمبالغ والتواريخ',
+      chooseFile: 'اختر ملف',
+      filters: { all: 'الكل', active: 'سارية', expiring: 'تنتهي قريبًا', draft: 'مسودة', under_review: 'قيد المراجعة', completed: 'مكتملة', terminated: 'منتهية' },
+      columns: { client: 'العميل', type: 'العقد', value: 'القيمة', ends: 'ينتهي في', status: 'الحالة', actions: 'الإجراءات' },
+      statusExpiring: 'تنتهي قريبًا',
+      openContract: (title) => `افتح ${title}`,
+      showing: (shown, total) => `يعرض ${shown} من ${total} عقد`,
+      showMore: 'عرض المزيد',
+      noEnd: '—',
+      empty: 'ما فيه عقود للحين. أضف عقد أو اسحب ملف فوق.',
+      emptyFiltered: 'ما فيه عقود بهالتصفية.',
+      breadcrumb: 'العقود',
+      endsIn: (days) => `ينتهي بعد ${arDays(days)}`,
+      endsToday: 'ينتهي اليوم',
+      valueLine: (party, value) => `${party} · قيمة العقد ${value}`,
+      renew: 'جدّد العقد',
+      downloadPdf: 'تنزيل PDF',
+      print: 'طباعة / حفظ PDF',
+      textTitle: 'نص العقد',
+      flagged: 'دؤوب نبّه عليه',
+      noClauses: 'ما فيه بنود مضافة للحين.',
+      scope: 'نطاق العمل',
+      summaryTitle: 'ملخص دؤوب',
+      alertEnding: (days) => (days === 0 ? 'انتبه: العقد ينتهي اليوم' : `انتبه: العقد ينتهي بعد ${arDays(days)}`),
+      alertAutoRenew: 'انتبه: العقد يتجدد تلقائيًا',
+      alertBody: (date) => `ينتهي في ${date}. إذا ما تبي التجديد، تواصل مع الطرف الثاني اليوم.`,
+      secondParty: 'الطرف الثاني',
+      value: 'القيمة',
+      valueWithSchedule: (value, schedule) => `${value} · ${schedule}`,
+      duration: 'المدة',
+      months: (n) => (n === 1 ? 'شهر واحد' : n === 2 ? 'شهرين' : n <= 10 ? `${n} أشهر` : `${n} شهرًا`),
+      fromTo: 'من – إلى',
+      datesTitle: 'تواريخ مهمة',
+      contractStart: 'بداية العقد',
+      contractEnd: 'نهاية العقد',
+      obligationsTitle: 'الالتزامات',
+      addObligation: 'أضف التزام',
+      addObligationPlaceholder: 'التزام جديد…',
+      add: 'أضف',
+      addClauseTitle: 'عنوان البند…',
+      addClauseContent: 'نص البند…',
+      addClause: 'أضف بند',
+      draftMessage: 'صغ لي رسالة للعميل',
+      draftMessagePrompt: (title, party) => `صغ لي رسالة قصيرة لـ${party} بخصوص عقد «${title}» (التجديد، التواريخ، الخطوة الجاية).`,
+      invoicesTitle: (n) => `الفواتير المرتبطة (${n})`,
+      noInvoices: 'ما فيه فواتير مرتبطة بهالعقد.',
+      attachmentsTitle: (n) => `المرفقات (${n})`,
+      attach: 'أرفق ملف',
+      download: 'تنزيل',
+      activityTitle: 'سجل النشاط',
+      manageTitle: 'إدارة العقد',
+      edit: 'تعديل',
+      delete: 'حذف',
+      submitForApproval: 'أرسل للاعتماد',
+      approve: 'اعتمد وفعّل',
+      complete: 'أكمل العقد',
+      terminate: 'أنهِ العقد',
+      back: 'رجوع للعقود',
+    },
     tasks: {
       summary: (week, overdue) => {
         const n = week === 1 ? 'مهمة واحدة' : week === 2 ? 'مهمتين' : week <= 10 ? `${week} مهام` : `${week} مهمة`;
