@@ -4,22 +4,20 @@ import {
   CheckCircle2,
   X,
   Mic,
-  ArrowRight,
-  ArrowLeft,
   AlertTriangle,
   Loader2,
 } from 'lucide-react';
 import { contractStatusLabel } from '../utils/businessLabels';
 import { useLanguage } from '../context/LanguageContext';
 import { ContractDetail, ContractsList } from '../screens/contracts/ContractsScreens';
+import { ContractForm, type ContractFormMode } from '../screens/contracts/ContractForm';
+import { contractFromForm, emptyForm, followUpTasks, formFromContract, type ContractFormState, type PartyForm } from '../screens/contracts/contractFormModel';
+import type { TaskInput } from '../types/task';
 import { getTodayIsoDate } from '../types/task';
 import { organizeContractWithDauob } from '../services/dauob';
 import type {
   Contract,
-  ContractClause,
-  ContractObligation,
   ContractStatus,
-  ContractType,
   DocumentAttachment,
   Invoice,
 } from '../types/business';
@@ -37,20 +35,16 @@ interface ContractsViewProps {
   onOpenUploadModal: () => void;
   onOpenInvoice?: (invoiceId: string) => void;
   onAskDauob?: (prompt: string) => void;
-  /** Incrementing counter; each change opens the new-contract wizard. */
+  /** Incrementing counter; each change opens the new-contract form. */
   createRequest?: number;
   onCreateRequestHandled?: () => void;
+  /** Your side of new contracts (from the account / onboarding / your latest contract). */
+  ownerParty?: Partial<PartyForm>;
+  /** Owner key for the on-device autosave of an unfinished new contract. */
+  ownerKey?: string | null;
+  /** Adds the follow-up tasks offered when a contract is activated. */
+  onCreateTasks?: (tasks: TaskInput[]) => unknown;
 }
-
-const CONTRACT_TYPES: { id: ContractType; en: string; ar: string }[] = [
-  { id: 'service', en: 'Service Agreement', ar: 'اتفاقية خدمات' },
-  { id: 'consulting', en: 'Consulting Agreement', ar: 'عقد استشارات' },
-  { id: 'supply', en: 'Supply & Procurement', ar: 'عقد توريد ومشتريات' },
-  { id: 'nda', en: 'Non-Disclosure Agreement (NDA)', ar: 'اتفاقية عدم إفصاح (NDA)' },
-  { id: 'employment', en: 'Employment / Contractor', ar: 'عقد عمل / متعاقد' },
-  { id: 'partnership', en: 'Strategic Partnership', ar: 'اتفاقية شراكة استراتيجية' },
-  { id: 'other', en: 'Other Agreement', ar: 'اتفاقية أخرى' },
-];
 
 export function ContractsView({
   contracts,
@@ -65,6 +59,9 @@ export function ContractsView({
   onAskDauob,
   createRequest = 0,
   onCreateRequestHandled,
+  ownerParty = {},
+  ownerKey = null,
+  onCreateTasks,
 }: ContractsViewProps) {
   const { lang, t } = useLanguage();
   const isAr = lang === 'ar';
@@ -78,51 +75,12 @@ export function ContractsView({
 
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [confirmDiscardWizard, setConfirmDiscardWizard] = useState(false);
   const [confirmStatusChange, setConfirmStatusChange] = useState<{
     contract: Contract;
     nextStatus: ContractStatus;
   } | null>(null);
 
-  // Method A: 10-Step Manual Wizard State
-  const [wizardOpen, setWizardOpen] = useState(false);
-  const [wizardStep, setWizardStep] = useState(1);
-  const [editingContractId, setEditingContractId] = useState<string | null>(null);
-
-  const [contractType, setContractType] = useState<ContractType>('service');
-  const [partyAName, setPartyAName] = useState('Daab Technologies Ltd.');
-  const [partyATaxId, setPartyATaxId] = useState('300123456700003');
-  const [partyAEmail, setPartyAEmail] = useState('legal@daab.ai');
-  const [partyAPhone, setPartyAPhone] = useState('');
-  const [partyAAddress, setPartyAAddress] = useState('Digital City, Riyadh, KSA');
-
-  const [partyBName, setPartyBName] = useState('');
-  const [partyBTaxId, setPartyBTaxId] = useState('');
-  const [partyBEmail, setPartyBEmail] = useState('');
-  const [partyBPhone, setPartyBPhone] = useState('');
-  const [partyBAddress, setPartyBAddress] = useState('');
-
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [scopeOfWork, setScopeOfWork] = useState('');
-  const [wizardObligations, setWizardObligations] = useState<ContractObligation[]>([]);
-  const [draftOblDesc, setDraftOblDesc] = useState('');
-  const [draftOblParty, setDraftOblParty] = useState('');
-  const [draftOblDate, setDraftOblDate] = useState('');
-
-  const [totalValue, setTotalValue] = useState(0);
-  const [currency, setCurrency] = useState('SAR');
-  const [vatRate, setVatRate] = useState(15);
-  const [paymentSchedule, setPaymentSchedule] = useState('Milestone-based (Net 30)');
-
-  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [endDate, setEndDate] = useState('');
-
-  const [wizardClauses, setWizardClauses] = useState<ContractClause[]>([]);
-  const [draftClauseTitle, setDraftClauseTitle] = useState('');
-  const [draftClauseContent, setDraftClauseContent] = useState('');
-  const [notes, setNotes] = useState('');
-  const [wizardError, setWizardError] = useState<string | null>(null);
+  const [form, setForm] = useState<{ mode: ContractFormMode; initial: ContractFormState; startStep: 1 | 2 | 3; key: number } | null>(null);
 
   // Method B: Create with Dauob (NL + Voice Draft Builder)
   const [dauobOpen, setDauobOpen] = useState(false);
@@ -140,43 +98,22 @@ export function ContractsView({
     window.setTimeout(() => setFeedbackBanner(null), 4000);
   };
 
+  const todayIso = getTodayIsoDate();
+  const blankOwner: PartyForm = { name: '', taxId: '', email: '', phone: '', address: '' };
+  const owner: PartyForm = { ...blankOwner, ...ownerParty };
+
+  // Clients you already have contracts with, for the «عميل موجود» picker.
+  const existingClients = useMemo(() => {
+    const seen = new Map<string, PartyForm>();
+    for (const c of contracts) {
+      const name = c.secondParty.name.trim();
+      if (name && !seen.has(name)) seen.set(name, formFromContract(c).second);
+    }
+    return [...seen.values()];
+  }, [contracts]);
+
   const openNewWizard = () => {
-    setEditingContractId(null);
-    setWizardStep(1);
-    setWizardError(null);
-    setContractType('service');
-    setPartyAName('Daab Technologies Ltd.');
-    setPartyATaxId('300123456700003');
-    setPartyAEmail('legal@daab.ai');
-    setPartyAPhone('');
-    setPartyAAddress('Digital City, Riyadh, KSA');
-    setPartyBName('');
-    setPartyBTaxId('');
-    setPartyBEmail('');
-    setPartyBPhone('');
-    setPartyBAddress('');
-    setTitle('');
-    setDescription('');
-    setScopeOfWork('');
-    setWizardObligations([]);
-    setTotalValue(0);
-    setCurrency('SAR');
-    setVatRate(15);
-    setPaymentSchedule(isAr ? 'حسب المراحل (خلال 30 يوماً)' : 'Milestone-based (Net 30)');
-    setStartDate(new Date().toISOString().slice(0, 10));
-    setEndDate('');
-    setWizardClauses([
-      {
-        id: `cl_init_1`,
-        title: isAr ? 'السرية وعدم الإفصاح' : 'Confidentiality',
-        content: isAr
-          ? 'يلتزم الطرفان بالحفاظ على سرية كافة البيانات والمستندات المتبادلة.'
-          : 'Both parties agree to maintain strict confidentiality of all proprietary information.',
-        clauseType: 'confidentiality',
-      },
-    ]);
-    setNotes('');
-    setWizardOpen(true);
+    setForm({ mode: 'new', initial: emptyForm(owner, todayIso), startStep: 1, key: Date.now() });
   };
 
   // Open the create form when the workspace header / quick-add menu asks for it.
@@ -189,131 +126,62 @@ export function ContractsView({
   }, [createRequest, onCreateRequestHandled]);
 
   const openEditWizard = (c: Contract) => {
-    setEditingContractId(c.id);
-    setWizardStep(1);
-    setWizardError(null);
-    setContractType(c.contractType || 'service');
-    setPartyAName(c.firstParty.name);
-    setPartyATaxId(c.firstParty.taxId || '');
-    setPartyAEmail(c.firstParty.email || '');
-    setPartyAPhone(c.firstParty.phone || '');
-    setPartyAAddress(c.firstParty.address || '');
-    setPartyBName(c.secondParty.name);
-    setPartyBTaxId(c.secondParty.taxId || '');
-    setPartyBEmail(c.secondParty.email || '');
-    setPartyBPhone(c.secondParty.phone || '');
-    setPartyBAddress(c.secondParty.address || '');
-    setTitle(c.title);
-    setDescription(c.description || '');
-    setScopeOfWork(c.scopeOfWork || '');
-    setWizardObligations(c.obligations);
-    setTotalValue(c.financialTerms.totalValue);
-    setCurrency(c.financialTerms.currency);
-    setVatRate(c.financialTerms.vatRate ?? 15);
-    setPaymentSchedule(c.financialTerms.paymentSchedule || '');
-    setStartDate(c.startDate);
-    setEndDate(c.endDate || '');
-    setWizardClauses(c.clauses);
-    setNotes(c.notes || '');
-    setWizardOpen(true);
+    setForm({ mode: 'edit', initial: formFromContract(c), startStep: 1, key: Date.now() });
   };
 
   const openRenewWizard = (c: Contract) => {
-    openEditWizard(c);
-    setEditingContractId(null);
+    const base = formFromContract(c);
     const shift = (iso: string, days: number) => {
       const [y, m, d] = iso.split('-').map(Number);
       const dt = new Date(y, m - 1, d + days);
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     };
+    const stamp = Date.now().toString(36);
+    let startDate = todayIso;
+    let endDate = '';
+    let offset = 0;
     if (c.endDate) {
-      const lengthDays = Math.round((Date.parse(c.endDate) - Date.parse(c.startDate)) / 86_400_000);
-      const nextStart = shift(c.endDate, 1);
-      setStartDate(nextStart);
-      setEndDate(shift(nextStart, lengthDays));
+      offset = Math.round((Date.parse(c.endDate) - Date.parse(c.startDate)) / 86_400_000) + 1;
+      startDate = shift(c.endDate, 1);
+      endDate = shift(startDate, offset - 1);
     }
-    setWizardObligations(c.obligations.map((ob) => ({ ...ob, id: `ob_${Date.now()}_${ob.id}`, completed: false, dueDate: undefined })));
+    setForm({
+      mode: 'renew',
+      startStep: 1,
+      key: Date.now(),
+      initial: {
+        ...base,
+        id: undefined,
+        status: undefined,
+        startDate,
+        endDate,
+        firstObligations: base.firstObligations.map((o) => ({ id: `ob_${stamp}_${o.id}`, description: o.description })),
+        secondObligations: base.secondObligations.map((o) => ({ id: `ob_${stamp}_${o.id}`, description: o.description })),
+        payments: base.payments.map((p, i) => ({ ...p, id: `pay_${p.percent}_${stamp}${i}`, dueDate: offset ? shift(p.dueDate, offset) : p.dueDate })),
+      },
+    });
   };
 
-  const validateWizardStep = (step: number): boolean => {
-    setWizardError(null);
-    if (step === 2 && !partyAName.trim()) {
-      setWizardError(isAr ? 'يرجى إدخال اسم الطرف الأول' : 'First party name is required.');
-      return false;
-    }
-    if (step === 3 && !partyBName.trim()) {
-      setWizardError(isAr ? 'يرجى إدخال اسم الطرف الثاني' : 'Second party name is required.');
-      return false;
-    }
-    if (step === 4 && !title.trim()) {
-      setWizardError(isAr ? 'يرجى إدخال عنوان العقد' : 'Contract title is required.');
-      return false;
-    }
-    if (step === 7) {
-      if (!startDate) {
-        setWizardError(isAr ? 'يرجى تحديد تاريخ البدء' : 'Start date is required.');
-        return false;
-      }
-      if (endDate && endDate < startDate) {
-        setWizardError(isAr ? 'يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء' : 'End date must be after start date.');
-        return false;
-      }
-    }
-    return true;
-  };
+  const ACTION_OF: Partial<Record<ContractStatus, 'activate' | 'approval' | 'draft'>> = { active: 'activate', under_review: 'approval', draft: 'draft' };
 
-  const handleWizardSave = (targetStatus: ContractStatus) => {
-    if (!title.trim() || !partyAName.trim() || !partyBName.trim()) {
-      setWizardError(isAr ? 'يرجى استكمال الحقول المطلوبة' : 'Please complete required contract fields.');
-      return;
-    }
-
-    const existing = editingContractId ? contracts.find((c) => c.id === editingContractId) : undefined;
+  const handleFormSave = (f: ContractFormState, status: ContractStatus, addFollowUps: boolean) => {
+    const existing = f.id ? contracts.find((c) => c.id === f.id) : undefined;
     const saved = onSaveContract({
-      ...(editingContractId ? { id: editingContractId } : {}),
-      title: title.trim(),
-      contractType,
-      description: description.trim() || undefined,
-      scopeOfWork: scopeOfWork.trim() || undefined,
-      status: targetStatus,
-      firstParty: {
-        name: partyAName.trim(),
-        role: 'vendor',
-        taxId: partyATaxId.trim() || undefined,
-        email: partyAEmail.trim() || undefined,
-        phone: partyAPhone.trim() || undefined,
-        address: partyAAddress.trim() || undefined,
-      },
-      secondParty: {
-        name: partyBName.trim(),
-        role: 'client',
-        taxId: partyBTaxId.trim() || undefined,
-        email: partyBEmail.trim() || undefined,
-        phone: partyBPhone.trim() || undefined,
-        address: partyBAddress.trim() || undefined,
-      },
-      financialTerms: {
-        totalValue: Number(totalValue),
-        currency: currency.trim() || 'SAR',
-        vatRate: Number(vatRate),
-        paymentSchedule: paymentSchedule.trim() || undefined,
-      },
-      startDate,
-      endDate: endDate.trim() ? endDate.trim() : null,
-      obligations: wizardObligations,
-      clauses: wizardClauses,
+      ...contractFromForm(f, status, t.contractForm.scheduleSummary),
       attachments: existing ? existing.attachments : [],
       relatedInvoiceIds: existing ? existing.relatedInvoiceIds : [],
-      notes: notes.trim() || undefined,
+      ...(existing?.notes ? { notes: existing.notes } : {}),
     });
-
-    setWizardOpen(false);
+    if (addFollowUps && onCreateTasks) {
+      const F = t.contractForm;
+      const link = { type: 'contract' as const, id: saved.id, label: saved.title.slice(0, 120) };
+      const tasks = followUpTasks(f, todayIso, { first: F.followFirst, payment: F.followPayment, renewal: F.followRenewal });
+      if (tasks.length) void onCreateTasks(tasks.map((task) => ({ ...task, link })));
+    }
+    setForm(null);
     setSelectedContract(saved);
-    showToast(
-      targetStatus === 'draft'
-        ? isAr ? 'تم حفظ العقد كمسودة' : 'Contract saved as draft.'
-        : isAr ? 'تم إرسال العقد للاعتماد' : 'Contract submitted for approval.'
-    );
+    window.scrollTo({ top: 0 });
+    showToast(t.contractForm.saved[ACTION_OF[status] ?? 'draft']);
   };
 
   // Method B: Dauob Draft Generator (uses isolated services/dauob.ts)
@@ -355,24 +223,10 @@ export function ContractsView({
 
   const handleOpenDauobDraftInWizard = () => {
     if (!dauobDraft) return;
-    setEditingContractId(null);
-    setContractType(dauobDraft.contractType || 'service');
-    setTitle(dauobDraft.title);
-    setDescription(dauobDraft.description || '');
-    setScopeOfWork(dauobDraft.scopeOfWork || '');
-    setPartyAName(dauobDraft.firstParty.name);
-    setPartyBName(dauobDraft.secondParty.name);
-    setTotalValue(dauobDraft.financialTerms.totalValue);
-    setCurrency(dauobDraft.financialTerms.currency);
-    setVatRate(dauobDraft.financialTerms.vatRate ?? 15);
-    setPaymentSchedule(dauobDraft.financialTerms.paymentSchedule || '');
-    setStartDate(dauobDraft.startDate);
-    setEndDate(dauobDraft.endDate || '');
-    setWizardObligations(dauobDraft.obligations);
-    setWizardClauses(dauobDraft.clauses);
+    const draft = formFromContract(dauobDraft);
     setDauobOpen(false);
-    setWizardStep(9); // Open directly on Review step so user can inspect & adjust
-    setWizardOpen(true);
+    // Open on the review step so the user can check Dauob's draft and adjust it.
+    setForm({ mode: 'new', startStep: 3, key: Date.now(), initial: { ...draft, id: undefined, status: undefined, first: draft.first.name ? draft.first : owner } });
   };
 
   const handleSaveDauobDraft = () => {
@@ -447,10 +301,6 @@ export function ContractsView({
     reader.readAsDataURL(file);
   };
 
-  const WIZARD_STEPS = isAr
-    ? ['نوع العقد', 'الطرف الأول', 'الطرف الثاني', 'العنوان والوصف', 'النطاق والالتزامات', 'المالية والدفع', 'التواريخ', 'البنود والشروط', 'المراجعة', 'الحفظ / الاعتماد']
-    : ['Type', 'First Party', 'Second Party', 'Title & Info', 'Scope & Obligations', 'Financials', 'Dates', 'Clauses', 'Review', 'Save / Submit'];
-
   return (
     <div className="space-y-6">
       {feedbackBanner && (
@@ -465,11 +315,24 @@ export function ContractsView({
         </div>
       )}
 
-      {selectedContract && !wizardOpen ? (
+      {form ? (
+        <ContractForm
+          key={form.key}
+          mode={form.mode}
+          initial={form.initial}
+          startStep={form.startStep}
+          existingClients={existingClients}
+          autosaveKey={ownerKey}
+          todayIso={todayIso}
+          onSave={handleFormSave}
+          onCancel={() => setForm(null)}
+          onUpload={onOpenUploadModal}
+        />
+      ) : selectedContract ? (
         <ContractDetail
           contract={selectedContract}
           invoices={invoices}
-          todayIso={getTodayIsoDate()}
+          todayIso={todayIso}
           onBack={() => setSelectedContract(null)}
           onEdit={() => openEditWizard(selectedContract)}
           onRenew={() => openRenewWizard(selectedContract)}
@@ -485,7 +348,7 @@ export function ContractsView({
       ) : (
         <ContractsList
           contracts={contracts}
-          todayIso={getTodayIsoDate()}
+          todayIso={todayIso}
           loading={loading}
           error={error}
           onOpen={(id) => {
@@ -572,357 +435,6 @@ export function ContractsView({
         </div>
       )}
 
-      {/* Confirmation Dialog for Discarding Wizard Changes */}
-      {confirmDiscardWizard && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setConfirmDiscardWizard(false)} />
-          <div className="relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4 shadow-2xl">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">{t.business.contracts.discardConfirm}</h3>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmDiscardWizard(false)} className="px-3.5 py-1.5 text-xs rounded-xl bg-[var(--bg-surface-alt)]">
-                {t.header.cancel}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmDiscardWizard(false);
-                  setWizardOpen(false);
-                }}
-                className="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-rose-600 text-white"
-              >
-                {isAr ? 'تجاهل' : 'Discard'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* METHOD A: 10-Step Manual Contract Creation / Edit Wizard */}
-      {wizardOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setConfirmDiscardWizard(true)} />
-          <div className="relative z-10 w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden">
-            {/* Wizard Header */}
-            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-bold text-[var(--text-primary)]">
-                  {editingContractId ? (isAr ? 'تعديل العقد' : 'Edit Contract') : (isAr ? 'معالج إنشاء عقد جديد' : 'New Contract Wizard')}
-                </h2>
-                <p className="text-xs text-[var(--text-muted)]">
-                  {isAr ? `الخطوة ${wizardStep} من 10: ${WIZARD_STEPS[wizardStep - 1]}` : `Step ${wizardStep} of 10: ${WIZARD_STEPS[wizardStep - 1]}`}
-                </p>
-              </div>
-              <button type="button" onClick={() => setConfirmDiscardWizard(true)} className="p-1.5 rounded-lg hover:bg-[var(--bg-surface-alt)]">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Progress Bar */}
-            <div className="px-6 pt-3">
-              <div className="flex gap-1">
-                {WIZARD_STEPS.map((label, idx) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => idx + 1 <= wizardStep && setWizardStep(idx + 1)}
-                    title={label}
-                    className={`h-1.5 flex-1 rounded-full transition-colors ${
-                      idx + 1 <= wizardStep ? 'bg-[var(--accent)]' : 'bg-[var(--bg-surface-alt)]'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Wizard Body */}
-            <div className="p-6 overflow-y-auto space-y-4 text-xs flex-1">
-              {wizardError && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 font-medium">
-                  {wizardError}
-                </div>
-              )}
-
-              {wizardStep === 1 && (
-                <div className="space-y-3">
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">
-                    {isAr ? '1. اختر نوع العقد' : '1. Select Contract Type'}
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {CONTRACT_TYPES.map((ct) => (
-                      <button
-                        key={ct.id}
-                        type="button"
-                        onClick={() => setContractType(ct.id)}
-                        className={`p-3 rounded-xl border text-start transition-colors ${
-                          contractType === ct.id
-                            ? 'border-[var(--accent)] bg-[var(--accent)]/10 font-bold text-[var(--text-primary)]'
-                            : 'border-[var(--border-subtle)] hover:bg-[var(--bg-surface-alt)] text-[var(--text-secondary)]'
-                        }`}
-                      >
-                        {isAr ? ct.ar : ct.en}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {wizardStep === 2 && (
-                <div className="space-y-3">
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">
-                    {isAr ? '2. معلومات الطرف الأول (المورّد / مقدم الخدمة)' : '2. First Party Information (Vendor / Provider)'}
-                  </p>
-                  <input type="text" placeholder={isAr ? 'الاسم القانوني *' : 'Legal Name *'} value={partyAName} onChange={(e) => setPartyAName(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                  <div className="grid grid-cols-2 gap-3">
-                    <input type="text" placeholder={isAr ? 'الرقم الضريبي' : 'Tax / VAT ID'} value={partyATaxId} onChange={(e) => setPartyATaxId(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl font-mono" />
-                    <input type="email" placeholder={isAr ? 'البريد الإلكتروني' : 'Email'} value={partyAEmail} onChange={(e) => setPartyAEmail(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <input type="text" placeholder={isAr ? 'رقم الهاتف' : 'Phone'} value={partyAPhone} onChange={(e) => setPartyAPhone(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                    <input type="text" placeholder={isAr ? 'العنوان' : 'Address'} value={partyAAddress} onChange={(e) => setPartyAAddress(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                  </div>
-                </div>
-              )}
-
-              {wizardStep === 3 && (
-                <div className="space-y-3">
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">
-                    {isAr ? '3. معلومات الطرف الثاني (العميل / المستفيد)' : '3. Second Party Information (Client / Counterparty)'}
-                  </p>
-                  <input type="text" placeholder={isAr ? 'الاسم القانوني *' : 'Legal Name *'} value={partyBName} onChange={(e) => setPartyBName(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                  <div className="grid grid-cols-2 gap-3">
-                    <input type="text" placeholder={isAr ? 'الرقم الضريبي' : 'Tax / VAT ID'} value={partyBTaxId} onChange={(e) => setPartyBTaxId(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl font-mono" />
-                    <input type="email" placeholder={isAr ? 'البريد الإلكتروني' : 'Email'} value={partyBEmail} onChange={(e) => setPartyBEmail(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <input type="text" placeholder={isAr ? 'رقم الهاتف' : 'Phone'} value={partyBPhone} onChange={(e) => setPartyBPhone(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                    <input type="text" placeholder={isAr ? 'العنوان' : 'Address'} value={partyBAddress} onChange={(e) => setPartyBAddress(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                  </div>
-                </div>
-              )}
-
-              {wizardStep === 4 && (
-                <div className="space-y-3">
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">
-                    {isAr ? '4. عنوان العقد والوصف العام' : '4. Contract Title & Description'}
-                  </p>
-                  <input type="text" placeholder={isAr ? 'عنوان العقد *' : 'Contract Title *'} value={title} onChange={(e) => setTitle(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl text-sm" />
-                  <textarea rows={4} placeholder={isAr ? 'وصف موجز للغرض من العقد...' : 'Brief summary of the agreement purpose...'} value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                </div>
-              )}
-
-              {wizardStep === 5 && (
-                <div className="space-y-3">
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">
-                    {isAr ? '5. نطاق العمل والمسؤوليات' : '5. Scope of Work & Obligations'}
-                  </p>
-                  <textarea rows={3} placeholder={isAr ? 'تفاصيل نطاق العمل والمخرجات...' : 'Describe scope of work and deliverables...'} value={scopeOfWork} onChange={(e) => setScopeOfWork(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                  <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-                    <span className="font-semibold block">{isAr ? 'الالتزامات التعاقدية:' : 'Obligations:'}</span>
-                    {wizardObligations.map((ob, idx) => (
-                      <div key={ob.id} className="flex items-center justify-between p-2 rounded-lg bg-[var(--bg-surface-alt)]">
-                        <span>{ob.description} ({ob.responsibleParty})</span>
-                        <button type="button" onClick={() => setWizardObligations((prev) => prev.filter((_, i) => i !== idx))} className="text-rose-500">
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                    <div className="grid grid-cols-3 gap-2">
-                      <input type="text" placeholder={isAr ? 'الالتزام' : 'Obligation'} value={draftOblDesc} onChange={(e) => setDraftOblDesc(e.target.value)} className="col-span-2 px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                      <input type="text" placeholder={isAr ? 'الطرف المسؤول' : 'Responsible party'} value={draftOblParty} onChange={(e) => setDraftOblParty(e.target.value)} className="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                    </div>
-                    <div className="flex gap-2">
-                      <input type="date" value={draftOblDate} onChange={(e) => setDraftOblDate(e.target.value)} className="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg font-mono" />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!draftOblDesc.trim()) return;
-                          setWizardObligations((prev) => [
-                            ...prev,
-                            {
-                              id: `ob_${Date.now()}`,
-                              description: draftOblDesc.trim(),
-                              responsibleParty: draftOblParty.trim() || partyAName,
-                              dueDate: draftOblDate || undefined,
-                              completed: false,
-                            },
-                          ]);
-                          setDraftOblDesc('');
-                          setDraftOblParty('');
-                          setDraftOblDate('');
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] font-semibold"
-                      >
-                        + {isAr ? 'إضافة التزام' : 'Add Obligation'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {wizardStep === 6 && (
-                <div className="space-y-3">
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">
-                    {isAr ? '6. القيمة المالية وشروط الدفع' : '6. Financial Value & Payment Terms'}
-                  </p>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <label className="block mb-1 font-medium">{isAr ? 'القيمة الإجمالية' : 'Total Value'}</label>
-                      <input type="number" min={0} value={totalValue} onChange={(e) => setTotalValue(Number(e.target.value))} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl font-mono" />
-                    </div>
-                    <div>
-                      <label className="block mb-1 font-medium">{isAr ? 'العملة' : 'Currency'}</label>
-                      <input type="text" value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl font-mono" />
-                    </div>
-                    <div>
-                      <label className="block mb-1 font-medium">{isAr ? 'الضريبة (%)' : 'VAT (%)'}</label>
-                      <input type="number" min={0} max={100} value={vatRate} onChange={(e) => setVatRate(Number(e.target.value))} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl font-mono" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block mb-1 font-medium">{isAr ? 'جدول وشروط الدفع' : 'Payment Schedule & Terms'}</label>
-                    <input type="text" value={paymentSchedule} onChange={(e) => setPaymentSchedule(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                  </div>
-                </div>
-              )}
-
-              {wizardStep === 7 && (
-                <div className="space-y-3">
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">
-                    {isAr ? '7. تاريخ البدء والانتهاء' : '7. Start Date & End Date'}
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block mb-1 font-medium">{isAr ? 'تاريخ البدء *' : 'Start Date *'}</label>
-                      <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl font-mono" />
-                    </div>
-                    <div>
-                      <label className="block mb-1 font-medium">{isAr ? 'تاريخ الانتهاء' : 'End Date'}</label>
-                      <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl font-mono" />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {wizardStep === 8 && (
-                <div className="space-y-3">
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">
-                    {isAr ? '8. البنود والشروط الإضافية' : '8. Clauses & Additional Conditions'}
-                  </p>
-                  {wizardClauses.map((cl, idx) => (
-                    <div key={cl.id} className="p-2.5 rounded-xl bg-[var(--bg-surface-alt)] flex justify-between gap-2">
-                      <div>
-                        <p className="font-semibold">{cl.title}</p>
-                        <p className="text-[var(--text-muted)]">{cl.content}</p>
-                      </div>
-                      <button type="button" onClick={() => setWizardClauses((prev) => prev.filter((_, i) => i !== idx))} className="text-rose-500 self-start">
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                  <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-                    <input type="text" placeholder={isAr ? 'عنوان البند' : 'Clause title'} value={draftClauseTitle} onChange={(e) => setDraftClauseTitle(e.target.value)} className="w-full px-3 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                    <textarea rows={2} placeholder={isAr ? 'نص البند' : 'Clause text'} value={draftClauseContent} onChange={(e) => setDraftClauseContent(e.target.value)} className="w-full px-3 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!draftClauseTitle.trim() || !draftClauseContent.trim()) return;
-                        setWizardClauses((prev) => [
-                          ...prev,
-                          { id: `cl_${Date.now()}`, title: draftClauseTitle.trim(), content: draftClauseContent.trim(), clauseType: 'general' },
-                        ]);
-                        setDraftClauseTitle('');
-                        setDraftClauseContent('');
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] font-semibold"
-                    >
-                      + {isAr ? 'إضافة بند' : 'Add Clause'}
-                    </button>
-                  </div>
-                  <div>
-                    <label className="block mb-1 font-medium">{isAr ? 'ملاحظات إضافية' : 'Additional Notes'}</label>
-                    <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl" />
-                  </div>
-                </div>
-              )}
-
-              {wizardStep === 9 && (
-                <div className="space-y-3">
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">
-                    {isAr ? '9. مراجعة العقد بالكامل' : '9. Review Complete Contract'}
-                  </p>
-                  <div className="p-4 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] space-y-2">
-                    <div className="flex justify-between"><span className="text-[var(--text-muted)]">{isAr ? 'العنوان:' : 'Title:'}</span><span className="font-bold">{title || '—'}</span></div>
-                    <div className="flex justify-between"><span className="text-[var(--text-muted)]">{isAr ? 'النوع:' : 'Type:'}</span><span className="uppercase font-mono">{contractType}</span></div>
-                    <div className="flex justify-between"><span className="text-[var(--text-muted)]">{isAr ? 'الطرف الأول:' : 'First Party:'}</span><span>{partyAName}</span></div>
-                    <div className="flex justify-between"><span className="text-[var(--text-muted)]">{isAr ? 'الطرف الثاني:' : 'Second Party:'}</span><span>{partyBName || '—'}</span></div>
-                    <div className="flex justify-between"><span className="text-[var(--text-muted)]">{isAr ? 'القيمة:' : 'Value:'}</span><span className="font-mono font-bold">{totalValue.toLocaleString()} {currency} (+{vatRate}% VAT)</span></div>
-                    <div className="flex justify-between"><span className="text-[var(--text-muted)]">{isAr ? 'المدة:' : 'Dates:'}</span><span className="font-mono">{startDate} → {endDate || 'Open'}</span></div>
-                    <div className="flex justify-between"><span className="text-[var(--text-muted)]">{isAr ? 'الالتزامات / البنود:' : 'Obligations / Clauses:'}</span><span>{wizardObligations.length} / {wizardClauses.length}</span></div>
-                  </div>
-                </div>
-              )}
-
-              {wizardStep === 10 && (
-                <div className="py-6 text-center space-y-4">
-                  <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-500" />
-                  <h3 className="text-base font-bold text-[var(--text-primary)]">
-                    {isAr ? '10. العقد جاهز للحفظ أو الإرسال للاعتماد' : '10. Ready to Save Draft or Submit for Approval'}
-                  </h3>
-                  <p className="text-[var(--text-muted)] max-w-md mx-auto">
-                    {isAr
-                      ? 'يمكنك حفظ العقد كمسودة لمراجعته لاحقاً أو إرساله مباشرة للاعتماد.'
-                      : 'Choose whether to save this contract as a draft for further editing or submit it for approval.'}
-                  </p>
-                  <div className="flex flex-wrap justify-center gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => handleWizardSave('draft')}
-                      className="px-5 py-2.5 rounded-xl bg-[var(--bg-surface-alt)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] font-semibold"
-                    >
-                      {isAr ? 'حفظ كمسودة' : 'Save as Draft'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleWizardSave('under_review')}
-                      className="px-5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-semibold"
-                    >
-                      {isAr ? 'إرسال للاعتماد' : 'Submit for Approval'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Wizard Footer */}
-            <div className="px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-alt)]/50 flex items-center justify-between text-xs">
-              <button
-                type="button"
-                disabled={wizardStep === 1}
-                onClick={() => setWizardStep((s) => Math.max(1, s - 1))}
-                className="px-4 py-2 rounded-xl hover:bg-[var(--bg-surface-hover)] disabled:opacity-40 flex items-center gap-1.5 font-medium"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{isAr ? 'السابق' : 'Back'}</span>
-              </button>
-
-              {wizardStep < 10 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (validateWizardStep(wizardStep)) {
-                      setWizardStep((s) => Math.min(10, s + 1));
-                    }
-                  }}
-                  className="px-5 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] font-semibold flex items-center gap-1.5"
-                >
-                  <span>{isAr ? 'التالي' : 'Next'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* METHOD B: Create with Dauob (NL + Voice Draft Builder) */}
       {dauobOpen && (

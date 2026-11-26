@@ -24,6 +24,161 @@ export interface PrivacyPolicyBlock {
 export interface Translations {
   loadingWorkspace: string;
   brandName: string;
+  /** New / edit contract flow (Figma screens 11a–11c). */
+  contractForm: {
+    titleNew: string;
+    titleEdit: string;
+    titleRenew: string;
+    crumbNew: string;
+    autosaved: string;
+    restored: string;
+    startOver: string;
+    saveDraft: string;
+    cancel: string;
+    cancelConfirmTitle: string;
+    cancelConfirmBody: string;
+    cancelConfirmAction: string;
+    keepEditing: string;
+    steps: { title: string; hint: string }[];
+    stepOf: (n: number) => string;
+    typeTitle: string;
+    typeHint: string;
+    typeHints: Record<'service' | 'consulting' | 'supply' | 'nda' | 'employment' | 'partnership' | 'other', string>;
+    titleSection: string;
+    titleLabel: string;
+    titlePlaceholder: string;
+    descriptionLabel: string;
+    descriptionPlaceholder: string;
+    counter: (n: number, max: number) => string;
+    partiesTitle: string;
+    partiesHint: string;
+    firstParty: string;
+    secondParty: string;
+    youBadge: string;
+    clientBadge: string;
+    existingClient: string;
+    newClient: string;
+    name: string;
+    taxId: string;
+    email: string;
+    phone: string;
+    address: string;
+    taxIdError: string;
+    emailError: string;
+    required: string;
+    dauobHelpsTitle: string;
+    dauobHelpsBody: string;
+    uploadPdf: string;
+    tipLabel: string;
+    tipByType: (type: string) => string;
+    scopeTitle: string;
+    scopeHint: string;
+    scopeLabel: string;
+    firstObligations: string;
+    secondObligations: string;
+    addObligation: string;
+    obligationPlaceholder: string;
+    remove: (what: string) => string;
+    financeTitle: string;
+    valueLabel: string;
+    currencyLabel: string;
+    vatLabel: string;
+    currencies: Record<string, string>;
+    subtotal: string;
+    tax: string;
+    totalWithTax: string;
+    scheduleTitle: string;
+    scheduleTotal: (pct: number) => string;
+    scheduleCols: { name: string; percent: string; amount: string; due: string };
+    paymentName: (n: number) => string;
+    addPayment: string;
+    noPayments: string;
+    scheduleSummary: (n: number) => string;
+    datesTitle: string;
+    startDate: string;
+    endDate: string;
+    duration: string;
+    durationAuto: (months: string) => string;
+    datesOk: string;
+    datesBad: string;
+    clausesTitle: string;
+    clausesHint: string;
+    ready: string;
+    edit: string;
+    done: string;
+    delete: string;
+    moveUp: string;
+    moveDown: string;
+    clauseTitleLabel: string;
+    clauseContentLabel: string;
+    suggestions: string;
+    clauseTemplates: Record<'confidentiality' | 'ip' | 'termination' | 'disputes' | 'law', { title: string; content: string }>;
+    addEmptyClause: string;
+    newClauseTitle: string;
+    checkTitle: string;
+    checkPayments: (pct: number) => string;
+    checkPaymentsHint: (n: number) => string;
+    checkNoPayments: string;
+    checkDates: string;
+    checkDatesHint: (months: string) => string;
+    checkDatesBad: string;
+    checkTermination: string;
+    checkTerminationHint: string;
+    checkTerminationOk: string;
+    addTermination: string;
+    contractTypeBadge: (type: string) => string;
+    summaryParties: string;
+    you: string;
+    summaryTotal: string;
+    summaryFromTo: string;
+    summaryDuration: string;
+    sectionBasics: string;
+    sectionParties: string;
+    sectionScope: string;
+    sectionFinance: string;
+    sectionDates: string;
+    sectionClauses: string;
+    rows: {
+      type: string;
+      title: string;
+      description: string;
+      first: string;
+      second: string;
+      clientTax: string;
+      scope: string;
+      yourObligations: string;
+      clientObligations: string;
+      value: string;
+      tax: (rate: number) => string;
+      payments: string;
+      start: string;
+      end: string;
+      duration: string;
+      clauseCount: string;
+      clauses: string;
+    };
+    obligationsCount: (n: number) => string;
+    clausesCount: (n: number) => string;
+    paymentsSummary: (n: number, each: string) => string;
+    whatNext: string;
+    actions: Record<'activate' | 'approval' | 'draft', { title: string; body: string }>;
+    confirmCheck: string;
+    readyTitle: string;
+    readyBody: string;
+    followFirst: (what: string) => string;
+    followPayment: (party: string, name: string) => string;
+    followRenewal: (title: string) => string;
+    followRenewalShort: string;
+    followAdd: string;
+    footerFix: (n: number) => string;
+    footerOk: string;
+    footerReview: string;
+    back: string;
+    next: (step: string) => string;
+    primary: Record<'activate' | 'approval' | 'draft', string>;
+    saved: Record<'activate' | 'approval' | 'draft', string>;
+    tasksAdded: (n: number) => string;
+  };
   /** Contracts list and details (Figma screens 03 and 04). */
   contractsUi: {
     summary: (total: number, ending: number) => string;
@@ -800,6 +955,182 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en: {
     loadingWorkspace: 'Loading workspace...',
     brandName: 'Daab',
+    contractForm: {
+      titleNew: 'New contract',
+      titleEdit: 'Edit contract',
+      titleRenew: 'Renew contract',
+      crumbNew: 'New contract',
+      autosaved: 'Draft kept on this device as you type',
+      restored: 'We restored the contract you were writing.',
+      startOver: 'Start over',
+      saveDraft: 'Save as draft',
+      cancel: 'Cancel',
+      cancelConfirmTitle: 'Discard this contract?',
+      cancelConfirmBody: 'What you entered here will be lost.',
+      cancelConfirmAction: 'Discard',
+      keepEditing: 'Keep editing',
+      steps: [
+        { title: 'Basics', hint: 'Type, title, parties' },
+        { title: 'Details', hint: 'Scope, money, dates, clauses' },
+        { title: 'Review & save', hint: 'Summary and approval' },
+      ],
+      stepOf: (n) => `Step ${n} of 3`,
+      typeTitle: 'Contract type',
+      typeHint: 'Sets the clauses and templates Dauob suggests',
+      typeHints: {
+        service: 'Design, marketing, development',
+        consulting: 'Business, finance, legal',
+        supply: 'Products and materials',
+        nda: 'Confidential information',
+        employment: 'Hiring and duties',
+        partnership: 'Joint project',
+        other: 'Custom contract',
+      },
+      titleSection: 'Title and description',
+      titleLabel: 'Contract title',
+      titlePlaceholder: 'Brand identity design contract',
+      descriptionLabel: 'Short description',
+      descriptionPlaceholder: 'What the contract covers, in a line or two',
+      counter: (n, max) => `${n} / ${max}`,
+      partiesTitle: 'Parties',
+      partiesHint: 'The first party is you; the second is the client or other side',
+      firstParty: 'First party',
+      secondParty: 'Second party',
+      youBadge: 'You · from your account',
+      clientBadge: 'Client',
+      existingClient: 'Existing client',
+      newClient: 'New client',
+      name: 'Name',
+      taxId: 'VAT number',
+      email: 'Email',
+      phone: 'Phone',
+      address: 'Address',
+      taxIdError: 'A VAT number is 15 digits, starting and ending with 3.',
+      emailError: 'Check the email address.',
+      required: 'Required',
+      dauobHelpsTitle: 'Dauob can help',
+      dauobHelpsBody: 'Already have the contract? Upload it and Dauob fills the fields for you to review.',
+      uploadPdf: 'Upload PDF',
+      tipLabel: 'Tip',
+      tipByType: (type) => `${type} contracts usually need confidentiality and intellectual-property clauses. We'll suggest them in the details step.`,
+      scopeTitle: 'Scope and obligations',
+      scopeHint: "What's delivered and who's responsible for what",
+      scopeLabel: 'Scope of work',
+      firstObligations: 'First party obligations',
+      secondObligations: 'Second party obligations',
+      addObligation: 'Add obligation',
+      obligationPlaceholder: 'New obligation…',
+      remove: (what) => `Remove ${what}`,
+      financeTitle: 'Money and payment',
+      valueLabel: 'Contract value (before VAT)',
+      currencyLabel: 'Currency',
+      vatLabel: 'VAT',
+      currencies: { SAR: 'Saudi riyal', USD: 'US dollar', EUR: 'Euro', AED: 'UAE dirham' },
+      subtotal: 'Value',
+      tax: 'VAT',
+      totalWithTax: 'Total with VAT',
+      scheduleTitle: 'Payment schedule',
+      scheduleTotal: (pct) => `Total ${pct}%`,
+      scheduleCols: { name: 'Payment', percent: 'Share', amount: 'Amount', due: 'Due' },
+      paymentName: (n) => ['First payment', 'Second payment', 'Third payment', 'Fourth payment', 'Fifth payment'][n - 1] ?? `Payment ${n}`,
+      addPayment: 'Add payment',
+      noPayments: 'No payments yet. Add one to split the total.',
+      scheduleSummary: (n) => (n === 1 ? 'One payment' : n === 2 ? 'Two payments' : `${n} payments`),
+      datesTitle: 'Dates',
+      startDate: 'Start date',
+      endDate: 'End date',
+      duration: 'Duration',
+      durationAuto: (months) => `${months} · calculated`,
+      datesOk: 'The end date is after the start date.',
+      datesBad: 'The end date must be after the start date.',
+      clausesTitle: 'Clauses and terms',
+      clausesHint: 'Reorder them and edit any clause',
+      ready: 'Ready',
+      edit: 'Edit',
+      done: 'Done',
+      delete: 'Delete',
+      moveUp: 'Move up',
+      moveDown: 'Move down',
+      clauseTitleLabel: 'Clause title',
+      clauseContentLabel: 'Clause text',
+      suggestions: 'Dauob suggests:',
+      clauseTemplates: {
+        confidentiality: { title: 'Confidentiality', content: 'Neither party may disclose confidential information received under this contract. This obligation continues for two years after the contract ends.' },
+        ip: { title: 'Intellectual property', content: 'All intellectual-property rights in the final deliverables pass to the first party once all amounts due are paid.' },
+        termination: { title: 'Termination', content: 'Either party may terminate this contract if the other breaches its obligations, after written notice and fifteen days to remedy the breach.' },
+        disputes: { title: 'Dispute resolution', content: 'The parties will try to settle any dispute amicably within thirty days; failing that, it is referred to the competent courts.' },
+        law: { title: 'Governing law', content: 'This contract is governed by the laws of the Kingdom of Saudi Arabia.' },
+      },
+      addEmptyClause: 'Add empty clause',
+      newClauseTitle: 'New clause',
+      checkTitle: 'Dauob check',
+      checkPayments: (pct) => `Payments add up to ${pct}%`,
+      checkPaymentsHint: (n) => (n === 1 ? 'One payment' : `${n} payments`),
+      checkNoPayments: 'No payment schedule — the full amount is due at once',
+      checkDates: 'End date is after the start',
+      checkDatesHint: (months) => `Duration ${months}`,
+      checkDatesBad: 'Check the dates',
+      checkTermination: 'No termination clause',
+      checkTerminationHint: 'Most service contracts say when and how the contract can end. Add one?',
+      checkTerminationOk: 'Has a termination clause',
+      addTermination: 'Add termination clause',
+      contractTypeBadge: (type) => `${type} contract`,
+      summaryParties: 'Parties',
+      you: 'You',
+      summaryTotal: 'Total with VAT',
+      summaryFromTo: 'From – to',
+      summaryDuration: 'Duration',
+      sectionBasics: 'Basics',
+      sectionParties: 'Parties',
+      sectionScope: 'Scope and obligations',
+      sectionFinance: 'Money and payment',
+      sectionDates: 'Dates',
+      sectionClauses: 'Clauses and terms',
+      rows: {
+        type: 'Type',
+        title: 'Title',
+        description: 'Description',
+        first: 'First party',
+        second: 'Second party',
+        clientTax: "Client's VAT number",
+        scope: 'Scope of work',
+        yourObligations: 'Your obligations',
+        clientObligations: "Client's obligations",
+        value: 'Value',
+        tax: (rate) => `VAT ${rate}%`,
+        payments: 'Payments',
+        start: 'Start',
+        end: 'End',
+        duration: 'Duration',
+        clauseCount: 'Number of clauses',
+        clauses: 'Clauses',
+      },
+      obligationsCount: (n) => (n === 1 ? '1 obligation' : `${n} obligations`),
+      clausesCount: (n) => (n === 1 ? '1 clause' : `${n} clauses`),
+      paymentsSummary: (n, each) => `${n === 1 ? 'One payment' : n === 2 ? 'Two payments' : `${n} payments`} · ${each}`,
+      whatNext: 'What do you want to do with the contract?',
+      actions: {
+        activate: { title: 'Approve and activate now', body: 'For signed contracts. Dauob starts tracking dates and payments right away.' },
+        approval: { title: 'Send for approval', body: 'Goes to the other party to review and sign.' },
+        draft: { title: 'Save as draft', body: 'Finish it later; nothing is sent to anyone.' },
+      },
+      confirmCheck: 'I confirm the contract details are correct and the contract is signed by both parties',
+      readyTitle: 'Ready for approval',
+      readyBody: "I reviewed the contract and found nothing missing. After activation I'll add these to your tasks:",
+      followFirst: (what) => `Task: ${what}`,
+      followPayment: (party, name) => `Remind ${party} 3 days before the ${name.toLowerCase()}`,
+      followRenewal: (title) => `Decide on renewing ${title}`,
+      followRenewalShort: 'Alert you 30 days before renewal',
+      followAdd: 'Add these to my tasks',
+      footerFix: (n) => (n === 1 ? 'One field needs fixing' : `${n} fields need fixing`),
+      footerOk: 'All required fields are complete',
+      footerReview: 'The button changes with your choice: save as draft or send for approval.',
+      back: 'Back',
+      next: (step) => `Next: ${step}`,
+      primary: { activate: 'Approve & activate', approval: 'Send for approval', draft: 'Save as draft' },
+      saved: { activate: 'Contract activated.', approval: 'Contract sent for approval.', draft: 'Contract saved as draft.' },
+      tasksAdded: (n) => (n === 1 ? 'Added 1 task to your list.' : `Added ${n} tasks to your list.`),
+    },
     contractsUi: {
       summary: (total, ending) => `${total === 1 ? '1 contract' : `${total} contracts`}${ending ? ` · ${ending} ending within 30 days` : ''}`,
       newContract: 'New contract',
@@ -1824,6 +2155,182 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   ar: {
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
     brandName: 'دأب',
+    contractForm: {
+      titleNew: 'عقد جديد',
+      titleEdit: 'تعديل العقد',
+      titleRenew: 'تجديد العقد',
+      crumbNew: 'عقد جديد',
+      autosaved: 'المسودة تنحفظ على هالجهاز وأنت تكتب',
+      restored: 'رجّعنا لك العقد اللي كنت تكتبه.',
+      startOver: 'ابدأ من جديد',
+      saveDraft: 'حفظ كمسودة',
+      cancel: 'إلغاء',
+      cancelConfirmTitle: 'تلغي هالعقد؟',
+      cancelConfirmBody: 'بيروح كل اللي كتبته هنا.',
+      cancelConfirmAction: 'إلغاء العقد',
+      keepEditing: 'كمّل التعديل',
+      steps: [
+        { title: 'الأساسيات', hint: 'النوع، العنوان، الأطراف' },
+        { title: 'التفاصيل', hint: 'النطاق، المالية، التواريخ، البنود' },
+        { title: 'المراجعة والحفظ', hint: 'الملخص والاعتماد' },
+      ],
+      stepOf: (n) => `الخطوة ${n} من 3`,
+      typeTitle: 'نوع العقد',
+      typeHint: 'يحدد البنود والقوالب اللي يقترحها دؤوب',
+      typeHints: {
+        service: 'تصميم، تسويق، تطوير',
+        consulting: 'أعمال، مالية، قانونية',
+        supply: 'منتجات ومواد',
+        nda: 'سرية المعلومات',
+        employment: 'توظيف ومهام',
+        partnership: 'مشروع مشترك',
+        other: 'عقد مخصص',
+      },
+      titleSection: 'العنوان والوصف',
+      titleLabel: 'عنوان العقد',
+      titlePlaceholder: 'عقد تصميم هوية بصرية',
+      descriptionLabel: 'وصف مختصر',
+      descriptionPlaceholder: 'وش يغطي العقد، بسطر أو سطرين',
+      counter: (n, max) => `${n} / ${max}`,
+      partiesTitle: 'الأطراف',
+      partiesHint: 'الطرف الأول أنت، والثاني العميل أو الجهة',
+      firstParty: 'الطرف الأول',
+      secondParty: 'الطرف الثاني',
+      youBadge: 'أنت · من حسابك',
+      clientBadge: 'عميل',
+      existingClient: 'عميل موجود',
+      newClient: 'عميل جديد',
+      name: 'الاسم',
+      taxId: 'الرقم الضريبي',
+      email: 'البريد الإلكتروني',
+      phone: 'الجوال',
+      address: 'العنوان',
+      taxIdError: 'الرقم الضريبي لازم يكون 15 رقم، يبدأ وينتهي بـ 3',
+      emailError: 'تأكد من البريد الإلكتروني.',
+      required: 'مطلوب',
+      dauobHelpsTitle: 'دؤوب يساعدك',
+      dauobHelpsBody: 'عندك العقد جاهز كملف؟ ارفعه وأنا أعبّي الحقول بداله، وأنت تراجع.',
+      uploadPdf: 'ارفع ملف PDF',
+      tipLabel: 'نصيحة',
+      tipByType: (type) => `عقود ${type} عادةً تحتاج بند سرية وبند ملكية فكرية. بنقترحها عليك في خطوة التفاصيل.`,
+      scopeTitle: 'النطاق والالتزامات',
+      scopeHint: 'وش بيتسلّم، ومين يلتزم بوش',
+      scopeLabel: 'نطاق العمل',
+      firstObligations: 'التزامات الطرف الأول',
+      secondObligations: 'التزامات الطرف الثاني',
+      addObligation: 'إضافة التزام',
+      obligationPlaceholder: 'التزام جديد…',
+      remove: (what) => `احذف ${what}`,
+      financeTitle: 'المالية والدفع',
+      valueLabel: 'قيمة العقد (قبل الضريبة)',
+      currencyLabel: 'العملة',
+      vatLabel: 'ضريبة القيمة المضافة',
+      currencies: { SAR: 'ريال سعودي', USD: 'دولار أمريكي', EUR: 'يورو', AED: 'درهم إماراتي' },
+      subtotal: 'القيمة',
+      tax: 'الضريبة',
+      totalWithTax: 'الإجمالي مع الضريبة',
+      scheduleTitle: 'جدول الدفعات',
+      scheduleTotal: (pct) => `المجموع ${pct}%`,
+      scheduleCols: { name: 'الدفعة', percent: 'النسبة', amount: 'المبلغ', due: 'الاستحقاق' },
+      paymentName: (n) => ['الدفعة الأولى', 'الدفعة الثانية', 'الدفعة الثالثة', 'الدفعة الرابعة', 'الدفعة الخامسة'][n - 1] ?? `الدفعة ${n}`,
+      addPayment: 'إضافة دفعة',
+      noPayments: 'ما فيه دفعات. أضف دفعة عشان تقسّم الإجمالي.',
+      scheduleSummary: (n) => (n === 1 ? 'دفعة واحدة' : n === 2 ? 'دفعتين' : n <= 10 ? `${n} دفعات` : `${n} دفعة`),
+      datesTitle: 'التواريخ',
+      startDate: 'تاريخ البداية',
+      endDate: 'تاريخ النهاية',
+      duration: 'المدة',
+      durationAuto: (months) => `${months} · تُحسب تلقائيًا`,
+      datesOk: 'تاريخ النهاية بعد البداية.',
+      datesBad: 'تاريخ النهاية لازم يكون بعد البداية.',
+      clausesTitle: 'البنود والشروط',
+      clausesHint: 'رتّبها، وعدّل أي بند',
+      ready: 'جاهز',
+      edit: 'تعديل',
+      done: 'تم',
+      delete: 'حذف',
+      moveUp: 'انقله فوق',
+      moveDown: 'انقله تحت',
+      clauseTitleLabel: 'عنوان البند',
+      clauseContentLabel: 'نص البند',
+      suggestions: 'اقتراحات دؤوب:',
+      clauseTemplates: {
+        confidentiality: { title: 'السرية', content: 'يلتزم الطرفان بعدم إفشاء أي معلومات سرية يطّلعان عليها بموجب هذا العقد، وتستمر هذه الالتزامات لمدة سنتين بعد انتهائه.' },
+        ip: { title: 'الملكية الفكرية', content: 'تنتقل حقوق الملكية الفكرية للأعمال النهائية إلى الطرف الأول بعد سداد كامل المستحقات.' },
+        termination: { title: 'الإنهاء', content: 'يحق لأي من الطرفين إنهاء العقد في حال إخلال الطرف الآخر بالتزاماته، بعد إشعاره كتابيًا ومنحه مهلة خمسة عشر يومًا لتصحيح الإخلال.' },
+        disputes: { title: 'تسوية النزاعات', content: 'يسعى الطرفان لحل أي خلاف وديًا خلال ثلاثين يومًا، وإلا يُحال إلى المحاكم المختصة.' },
+        law: { title: 'القانون المطبق', content: 'يخضع هذا العقد لأنظمة المملكة العربية السعودية.' },
+      },
+      addEmptyClause: 'إضافة بند فارغ',
+      newClauseTitle: 'بند جديد',
+      checkTitle: 'تدقيق دؤوب',
+      checkPayments: (pct) => `الدفعات مجموعها ${pct}%`,
+      checkPaymentsHint: (n) => (n === 1 ? 'دفعة واحدة' : n === 2 ? 'دفعتين' : `${n} دفعات`),
+      checkNoPayments: 'ما فيه جدول دفعات — المبلغ كامل يستحق دفعة وحدة',
+      checkDates: 'تاريخ النهاية بعد البداية',
+      checkDatesHint: (months) => `المدة ${months}`,
+      checkDatesBad: 'راجع التواريخ',
+      checkTermination: 'ما فيه بند إنهاء',
+      checkTerminationHint: 'أغلب عقود الخدمات تحدد متى وكيف ينتهي العقد. أضيفه لك؟',
+      checkTerminationOk: 'فيه بند إنهاء',
+      addTermination: 'أضف بند الإنهاء',
+      contractTypeBadge: (type) => `عقد ${type}`,
+      summaryParties: 'الأطراف',
+      you: 'أنت',
+      summaryTotal: 'الإجمالي مع الضريبة',
+      summaryFromTo: 'من – إلى',
+      summaryDuration: 'المدة',
+      sectionBasics: 'الأساسيات',
+      sectionParties: 'الأطراف',
+      sectionScope: 'النطاق والالتزامات',
+      sectionFinance: 'المالية والدفع',
+      sectionDates: 'التواريخ',
+      sectionClauses: 'البنود والشروط',
+      rows: {
+        type: 'النوع',
+        title: 'العنوان',
+        description: 'الوصف',
+        first: 'الطرف الأول',
+        second: 'الطرف الثاني',
+        clientTax: 'الرقم الضريبي للعميل',
+        scope: 'نطاق العمل',
+        yourObligations: 'التزاماتك',
+        clientObligations: 'التزامات العميل',
+        value: 'القيمة',
+        tax: (rate) => `الضريبة ${rate}%`,
+        payments: 'الدفعات',
+        start: 'البداية',
+        end: 'النهاية',
+        duration: 'المدة',
+        clauseCount: 'عدد البنود',
+        clauses: 'البنود',
+      },
+      obligationsCount: (n) => (n === 1 ? 'التزام واحد' : n === 2 ? 'التزامين' : n <= 10 ? `${n} التزامات` : `${n} التزامًا`),
+      clausesCount: (n) => (n === 1 ? 'بند واحد' : n === 2 ? 'بندين' : n <= 10 ? `${n} بنود` : `${n} بندًا`),
+      paymentsSummary: (n, each) => `${n === 1 ? 'دفعة واحدة' : n === 2 ? 'دفعتين' : `${n} دفعات`} · ${each}`,
+      whatNext: 'وش تبي تسوي بالعقد؟',
+      actions: {
+        activate: { title: 'اعتماد وتفعيل مباشرة', body: 'للعقود الموقّعة. يبدأ دؤوب يتابع التواريخ والدفعات فورًا.' },
+        approval: { title: 'إرسال للاعتماد', body: 'يوصل للطرف الثاني يراجعه ويوقّعه.' },
+        draft: { title: 'حفظ كمسودة', body: 'تكمله بعدين، وما يوصل لأحد.' },
+      },
+      confirmCheck: 'أقر إن بيانات العقد صحيحة وإن العقد موقّع من الطرفين',
+      readyTitle: 'جاهز للاعتماد',
+      readyBody: 'راجعت العقد وما لقيت شي ناقص. بعد التفعيل بضيف لمهامك التالي:',
+      followFirst: (what) => `مهمة: ${what}`,
+      followPayment: (party, name) => `أذكّر ${party} قبل ${name} بـ 3 أيام`,
+      followRenewal: (title) => `قرّر بخصوص تجديد ${title}`,
+      followRenewalShort: 'أنبّهك قبل التجديد بـ 30 يوم',
+      followAdd: 'أضفها لمهامي',
+      footerFix: (n) => (n === 1 ? 'باقي حقل واحد يحتاج تصحيح' : n === 2 ? 'باقي حقلين يحتاجون تصحيح' : `باقي ${n} حقول تحتاج تصحيح`),
+      footerOk: 'كل الحقول المطلوبة مكتملة',
+      footerReview: 'الزر يتغيّر حسب اختيارك: حفظ المسودة، أو إرسال للاعتماد.',
+      back: 'رجوع',
+      next: (step) => `التالي: ${step}`,
+      primary: { activate: 'اعتمد وفعّل العقد', approval: 'أرسل للاعتماد', draft: 'احفظ كمسودة' },
+      saved: { activate: 'تم تفعيل العقد.', approval: 'أُرسل العقد للاعتماد.', draft: 'انحفظ العقد كمسودة.' },
+      tasksAdded: (n) => (n === 1 ? 'أضفنا مهمة لقائمتك.' : n === 2 ? 'أضفنا مهمتين لقائمتك.' : `أضفنا ${n} مهام لقائمتك.`),
+    },
     contractsUi: {
       summary: (total, ending) => {
         const n = total === 1 ? 'عقد واحد' : total === 2 ? 'عقدين' : total <= 10 ? `${total} عقود` : `${total} عقد`;

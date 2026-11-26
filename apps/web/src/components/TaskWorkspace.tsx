@@ -59,6 +59,7 @@ import { BrandMark, Chip, TopBar, type AppSection } from '../ui';
 import { useBusinessRecords } from '../hooks/useBusinessRecords';
 import { useFlipList } from '../hooks/useFlipList';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useOnboardingProfile } from '../hooks/useOnboardingProfile';
 
 const VIEW_ORDER: TaskViewFilter[] = ['today', 'upcoming', 'all', 'completed', 'contracts', 'invoices'];
 const CELEBRATION_STORAGE_KEY = 'daab-celebration-date';
@@ -175,6 +176,14 @@ export function TaskWorkspace() {
         ? activeView
         : 'tasks';
   const firstName = user?.displayName?.trim().split(/\s+/)[0];
+  const ownerKey = user?.uid ?? (guestActive ? 'guest' : null);
+  const { profile: onboardingProfile } = useOnboardingProfile(ownerKey);
+  // Your side of a new contract: your latest contract's first party, else the onboarding business name.
+  const ownerParty = useMemo(() => {
+    const latest = [...contracts].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0]?.firstParty;
+    if (latest?.name) return latest;
+    return { name: onboardingProfile.businessName || user?.displayName || '', email: user?.email ?? '' };
+  }, [contracts, onboardingProfile.businessName, user]);
   useDocumentTitle(
     activeView === 'today' ? t.dashboard.pageTitle : TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView],
   );
@@ -1008,6 +1017,9 @@ export function TaskWorkspace() {
                     onDeleteContract={deleteContract}
                     createRequest={contractCreateRequest}
                     onCreateRequestHandled={clearContractCreateRequest}
+                    ownerParty={ownerParty}
+                    ownerKey={ownerKey}
+                    onCreateTasks={handleAddTasksBatch}
                     onOpenUploadModal={() => setDocumentUploadOpen(true)}
                     onOpenInvoice={(invoiceId) => {
                       setFocusedInvoiceId(invoiceId);
