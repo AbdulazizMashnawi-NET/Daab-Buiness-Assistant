@@ -24,6 +24,48 @@ export interface PrivacyPolicyBlock {
 export interface Translations {
   loadingWorkspace: string;
   brandName: string;
+  /** Invoices list (Figma screens 05 and M09). */
+  invoicesUi: {
+    summary: (month: string, count: number) => string;
+    newInvoice: string;
+    collectionRate: string;
+    collectionNone: string;
+    invoicesCount: (n: number) => string;
+    dueHint: (n: number, date: string) => string;
+    dueHintShort: (date: string) => string;
+    overdueHint: (n: number, days: number) => string;
+    noneDue: string;
+    noneOverdue: string;
+    bannerTitle: (n: number) => string;
+    bannerBody: string;
+    reviewReminders: string;
+    filtersLabel: string;
+    filters: Record<'all' | 'overdue' | 'due' | 'paid', string>;
+    columns: { invoice: string; issued: string; due: string; amount: string; status: string; action: string };
+    invoiceNo: (n: string) => string;
+    overdueBadge: (days: number) => string;
+    draft: string;
+    cancelled: string;
+    partial: string;
+    remind: string;
+    remindFor: (invoice: string, client: string) => string;
+    remindAll: (n: number) => string;
+    viewReceipt: string;
+    viewReceiptFor: (invoice: string) => string;
+    dueOn: (date: string) => string;
+    dueWas: (date: string) => string;
+    paidOn: (date: string) => string;
+    openInvoice: (invoice: string, client: string) => string;
+    empty: string;
+    emptyFiltered: string;
+    showMore: (n: number) => string;
+    dialogTitle: string;
+    noEmail: string;
+    next: string;
+    done: string;
+    allDone: string;
+    close: string;
+  };
   /** New / edit contract flow (Figma screens 11a–11c). */
   contractForm: {
     titleNew: string;
@@ -951,10 +993,59 @@ function arDays(n: number): string {
   return `${n} يوماً`;
 }
 
+/** Arabic count of invoices (فاتورة وحدة / فاتورتين / فواتير / فاتورة). */
+function arInvoices(n: number): string {
+  if (n === 1) return 'فاتورة وحدة';
+  if (n === 2) return 'فاتورتين';
+  if (n >= 3 && n <= 10) return `${n} فواتير`;
+  return `${n} فاتورة`;
+}
+
 export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en: {
     loadingWorkspace: 'Loading workspace...',
     brandName: 'Daab',
+    invoicesUi: {
+      summary: (month, count) => `${month} · ${count === 1 ? '1 invoice' : `${count} invoices`}`,
+      newInvoice: 'New invoice',
+      collectionRate: 'Collection rate',
+      collectionNone: 'Nothing to collect yet',
+      invoicesCount: (n) => (n === 1 ? '1 invoice' : `${n} invoices`),
+      dueHint: (n, date) => `${n === 1 ? '1 invoice' : `${n} invoices`} · next due ${date}`,
+      dueHintShort: (date) => `Due ${date}`,
+      overdueHint: (n, days) => `${n === 1 ? '1 invoice' : `${n} invoices`} · oldest ${days} ${days === 1 ? 'day' : 'days'}`,
+      noneDue: 'Nothing due',
+      noneOverdue: 'Nothing overdue',
+      bannerTitle: (n) => `Dauob drafted ${n === 1 ? 'a reminder' : `${n} reminders`} for overdue invoices`,
+      bannerBody: 'Nothing is sent without your approval. Review the wording and edit it if you like.',
+      reviewReminders: 'Review reminders',
+      filtersLabel: 'Filter invoices',
+      filters: { all: 'All', overdue: 'Overdue', due: 'Due', paid: 'Paid' },
+      columns: { invoice: 'Invoice', issued: 'Issued', due: 'Due', amount: 'Amount', status: 'Status', action: 'Action' },
+      invoiceNo: (n) => `Invoice ${n}`,
+      overdueBadge: (days) => `${days} ${days === 1 ? 'day' : 'days'} overdue`,
+      draft: 'Draft',
+      cancelled: 'Cancelled',
+      partial: 'Part paid',
+      remind: 'Remind',
+      remindFor: (invoice, client) => `Remind ${client} about invoice ${invoice}`,
+      remindAll: (n) => (n === 1 ? 'Remind' : n === 2 ? 'Remind both' : `Remind all ${n}`),
+      viewReceipt: 'View receipt',
+      viewReceiptFor: (invoice) => `View receipt for invoice ${invoice}`,
+      dueOn: (date) => `Due ${date}`,
+      dueWas: (date) => `Was due ${date}`,
+      paidOn: (date) => `Paid ${date}`,
+      openInvoice: (invoice, client) => `Open invoice ${invoice} for ${client}`,
+      empty: 'No invoices yet. Create one, or upload a PDF and Dauob will read it.',
+      emptyFiltered: 'No invoices match this filter.',
+      showMore: (n) => `Show ${n} more`,
+      dialogTitle: 'Payment reminders',
+      noEmail: "There's no email for this client. Copy the message and send it yourself.",
+      next: 'Next',
+      done: 'Done',
+      allDone: "That's all the reminders. Nothing was sent without you.",
+      close: 'Close',
+    },
     contractForm: {
       titleNew: 'New contract',
       titleEdit: 'Edit contract',
@@ -2155,6 +2246,47 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   ar: {
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
     brandName: 'دأب',
+    invoicesUi: {
+      summary: (month, count) => `${month} · ${arInvoices(count)}`,
+      newInvoice: 'فاتورة جديدة',
+      collectionRate: 'نسبة التحصيل',
+      collectionNone: 'ما فيه شي للتحصيل',
+      invoicesCount: (n) => arInvoices(n),
+      dueHint: (n, date) => `${arInvoices(n)} · تستحق ${date}`,
+      dueHintShort: (date) => `تستحق ${date}`,
+      overdueHint: (n, days) => `${arInvoices(n)} · أقدمها ${arDays(days)}`,
+      noneDue: 'ما فيه فواتير مستحقة',
+      noneOverdue: 'ما عليك متأخرات',
+      bannerTitle: (n) => `دؤوب جهّز ${n === 1 ? 'تذكير' : n === 2 ? 'تذكيرين' : n <= 10 ? `${n} تذكيرات` : `${n} تذكير`} للفواتير المتأخرة`,
+      bannerBody: 'ما يرسل شي بدون موافقتك. راجع الصياغة وعدّل إذا تبي.',
+      reviewReminders: 'راجع التذكيرات',
+      filtersLabel: 'تصفية الفواتير',
+      filters: { all: 'الكل', overdue: 'متأخرة', due: 'مستحقة', paid: 'مدفوعة' },
+      columns: { invoice: 'الفاتورة', issued: 'الإصدار', due: 'الاستحقاق', amount: 'المبلغ', status: 'الحالة', action: 'إجراء' },
+      invoiceNo: (n) => `فاتورة ${n}`,
+      overdueBadge: (days) => `متأخرة ${arDays(days)}`,
+      draft: 'مسودة',
+      cancelled: 'ملغاة',
+      partial: 'مدفوعة جزئيًا',
+      remind: 'ذكّر',
+      remindFor: (invoice, client) => `ذكّر ${client} بالفاتورة ${invoice}`,
+      remindAll: (n) => (n === 1 ? 'ذكّر' : n === 2 ? 'ذكّر الاثنين' : 'ذكّر الكل'),
+      viewReceipt: 'عرض الإيصال',
+      viewReceiptFor: (invoice) => `عرض إيصال الفاتورة ${invoice}`,
+      dueOn: (date) => `تستحق ${date}`,
+      dueWas: (date) => `استحقت ${date}`,
+      paidOn: (date) => `دُفعت ${date}`,
+      openInvoice: (invoice, client) => `افتح الفاتورة ${invoice} لـ ${client}`,
+      empty: 'ما عندك فواتير للحين. أنشئ وحدة، أو ارفع PDF ودؤوب يقراه.',
+      emptyFiltered: 'ما فيه فواتير بهالتصفية.',
+      showMore: (n) => `عرض ${n} زيادة`,
+      dialogTitle: 'تذكيرات الدفع',
+      noEmail: 'ما عندنا إيميل هالعميل. انسخ الرسالة وأرسلها بنفسك.',
+      next: 'التالي',
+      done: 'تم',
+      allDone: 'خلصت التذكيرات. ما انرسل شي بدونك.',
+      close: 'إغلاق',
+    },
     contractForm: {
       titleNew: 'عقد جديد',
       titleEdit: 'تعديل العقد',

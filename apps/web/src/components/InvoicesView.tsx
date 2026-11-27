@@ -1,9 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  FileSpreadsheet,
-  Plus,
-  Search,
-  Upload,
   Sparkles,
   Printer,
   CheckCircle2,
@@ -14,11 +10,12 @@ import {
   History,
   Paperclip,
   Copy,
-  Loader2,
 } from 'lucide-react';
 import { invoiceDocLabels, invoiceStatusLabel } from '../utils/businessLabels';
 import { useLanguage } from '../context/LanguageContext';
 import { calculateInvoiceTotals } from '../utils/invoiceCalculations';
+import { InvoicesList, InvoiceStatusBadge } from '../screens/invoices/InvoicesScreens';
+import { getTodayIsoDate } from '../types/task';
 import type { Contract, DocumentAttachment, Invoice, InvoiceStatus, InvoiceLineItem } from '../types/business';
 
 interface InvoicesViewProps {
@@ -37,6 +34,10 @@ interface InvoicesViewProps {
   /** Incrementing counter; each change opens the new-invoice form. */
   createRequest?: number;
   onCreateRequestHandled?: () => void;
+  /** Top-bar search text; filters by invoice number or client. */
+  searchQuery?: string;
+  /** Your details as the seller on new invoices. */
+  ownerParty?: { name?: string; taxId?: string; email?: string; address?: string };
 }
 
 export function InvoicesView({
@@ -52,13 +53,13 @@ export function InvoicesView({
   onAskDauob,
   createRequest = 0,
   onCreateRequestHandled,
+  searchQuery = '',
+  ownerParty = {},
 }: InvoicesViewProps) {
   const { lang, t } = useLanguage();
   const isAr = lang === 'ar';
   const doc = invoiceDocLabels(isAr);
 
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | InvoiceStatus>('all');
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(initialSelectedId);
   useEffect(() => {
     if (initialSelectedId) setSelectedInvoiceId(initialSelectedId);
@@ -79,10 +80,10 @@ export function InvoicesView({
 
   // Edit / Create states
   const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [vendorName, setVendorName] = useState('Daab Technologies Ltd.');
-  const [vendorTaxId, setVendorTaxId] = useState('300123456700003');
-  const [vendorEmail, setVendorEmail] = useState('billing@daab.ai');
-  const [vendorAddress, setVendorAddress] = useState('Digital City, Riyadh, KSA');
+  const [vendorName, setVendorName] = useState('');
+  const [vendorTaxId, setVendorTaxId] = useState('');
+  const [vendorEmail, setVendorEmail] = useState('');
+  const [vendorAddress, setVendorAddress] = useState('');
 
   const [clientName, setClientName] = useState('');
   const [clientTaxId, setClientTaxId] = useState('');
@@ -113,51 +114,6 @@ export function InvoicesView({
   const total = calcResult.total;
   const remainingBalance = calcResult.remainingBalance;
 
-  const overviewStats = useMemo(() => {
-    let paid = 0;
-    let unpaid = 0;
-    let partiallyPaid = 0;
-    let overdue = 0;
-    let outstandingBalance = 0;
-
-    for (const inv of invoices) {
-      if (inv.status === 'paid') paid += 1;
-      else if (inv.status === 'pending') unpaid += 1;
-      else if (inv.status === 'partially_paid') partiallyPaid += 1;
-      else if (inv.status === 'overdue') overdue += 1;
-
-      if (inv.status !== 'paid' && inv.status !== 'cancelled') {
-        const paidVal = inv.amountPaid ?? 0;
-        const rem = inv.remainingBalance ?? Math.max(0, inv.total - paidVal);
-        outstandingBalance += rem;
-      }
-    }
-
-    return {
-      totalCount: invoices.length,
-      paid,
-      unpaid,
-      partiallyPaid,
-      overdue,
-      outstandingBalance,
-    };
-  }, [invoices]);
-
-  const filteredInvoices = useMemo(() => {
-    return invoices.filter((inv) => {
-      if (statusFilter !== 'all' && inv.status !== statusFilter) return false;
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const matchesNum = inv.invoiceNumber.toLowerCase().includes(q);
-        const matchesParty =
-          inv.client.name.toLowerCase().includes(q) ||
-          inv.vendor.name.toLowerCase().includes(q);
-        if (!matchesNum && !matchesParty) return false;
-      }
-      return true;
-    });
-  }, [invoices, statusFilter, search]);
-
   const showToast = (msg: string) => {
     setFeedbackBanner(msg);
     window.setTimeout(() => setFeedbackBanner(null), 4000);
@@ -181,10 +137,10 @@ export function InvoicesView({
     setSelectedInvoice(null);
     setFormError(null);
     setInvoiceNumber(suggestNextInvoiceNumber());
-    setVendorName('Daab Technologies Ltd.');
-    setVendorTaxId('300123456700003');
-    setVendorEmail('billing@daab.ai');
-    setVendorAddress('Digital City, Riyadh, KSA');
+    setVendorName(ownerParty.name ?? '');
+    setVendorTaxId(ownerParty.taxId ?? '');
+    setVendorEmail(ownerParty.email ?? '');
+    setVendorAddress(ownerParty.address ?? '');
     setClientName('');
     setClientTaxId('');
     setClientEmail('');
@@ -390,230 +346,35 @@ export function InvoicesView({
     reader.readAsDataURL(file);
   };
 
-  const getStatusBadge = (st: InvoiceStatus) => {
-    switch (st) {
-      case 'paid':
-        return 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/30';
-      case 'partially_paid':
-        return 'text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/30';
-      case 'pending':
-        return 'text-amber-700 dark:text-amber-300 bg-amber-500/10 border-amber-500/30';
-      case 'overdue':
-        return 'text-rose-700 dark:text-rose-300 bg-rose-500/10 border-rose-500/30';
-      case 'draft':
-        return 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/30';
-      case 'cancelled':
-        return 'text-gray-500 bg-gray-500/10 border-gray-500/30';
-    }
-  };
-
   return (
     <div className="space-y-6">
       {feedbackBanner && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4" />
+        <div role="status" className="flex items-center justify-between gap-[var(--space-3)] rounded-field bg-success-bg px-[var(--space-4)] py-[var(--space-2)] font-body text-[14px] font-medium text-success">
+          <span className="flex items-center gap-[var(--space-2)]">
+            <CheckCircle2 className="size-4" aria-hidden="true" />
             <span>{feedbackBanner}</span>
           </span>
-          <button type="button" onClick={() => setFeedbackBanner(null)}>
-            <X className="w-4 h-4" />
+          <button type="button" onClick={() => setFeedbackBanner(null)} aria-label={t.workspace.dismiss} className="daab-focus-ring flex size-[44px] items-center justify-center rounded-field">
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-[var(--text-primary)]">{t.business.invoices.title}</h1>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">{t.business.invoices.subtitle}</p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onOpenUploadModal}
-            className="daab-focus-ring px-3.5 py-2 rounded-xl bg-[var(--bg-surface-alt)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2 transition-colors min-h-[40px]"
-          >
-            <Upload className="w-4 h-4 text-[var(--accent-text)]" />
-            <span>{t.business.importDocument}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={openNewInvoice}
-            className="daab-focus-ring px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-semibold flex items-center gap-2 transition-colors min-h-[40px]"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>{t.business.invoices.newInvoice}</span>
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </div>
-      )}
-
-      {loading && (
-        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span>{t.loadingWorkspace}</span>
-        </div>
-      )}
-
-      {/* Invoice Overview Dashboard */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <button type="button" onClick={() => setStatusFilter('all')} className="text-start p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)]">
-          <p className="text-[0.6875rem] font-medium text-[var(--text-muted)]">{isAr ? 'إجمالي الفواتير' : 'Total Invoices'}</p>
-          <p className="text-lg font-bold font-mono text-[var(--text-primary)] mt-1">{overviewStats.totalCount}</p>
-        </button>
-
-        <button type="button" onClick={() => setStatusFilter('paid')} className="text-start p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-emerald-500/40">
-          <p className="text-[0.6875rem] font-medium text-[var(--text-muted)]">{isAr ? 'المدفوعة' : 'Paid'}</p>
-          <p className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">{overviewStats.paid}</p>
-        </button>
-
-        <button type="button" onClick={() => setStatusFilter('pending')} className="text-start p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-amber-500/40">
-          <p className="text-[0.6875rem] font-medium text-[var(--text-muted)]">{isAr ? 'غير المدفوعة' : 'Unpaid'}</p>
-          <p className="text-lg font-bold font-mono text-amber-600 dark:text-amber-400 mt-1">{overviewStats.unpaid}</p>
-        </button>
-
-        <button type="button" onClick={() => setStatusFilter('partially_paid')} className="text-start p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-sky-500/40">
-          <p className="text-[0.6875rem] font-medium text-[var(--text-muted)]">{isAr ? 'مدفوعة جزئياً' : 'Partially Paid'}</p>
-          <p className="text-lg font-bold font-mono text-sky-600 dark:text-sky-400 mt-1">{overviewStats.partiallyPaid}</p>
-        </button>
-
-        <button type="button" onClick={() => setStatusFilter('overdue')} className="text-start p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-rose-500/40">
-          <p className="text-[0.6875rem] font-medium text-[var(--text-muted)]">{isAr ? 'المتأخرة' : 'Overdue'}</p>
-          <p className="text-lg font-bold font-mono text-rose-600 dark:text-rose-400 mt-1">{overviewStats.overdue}</p>
-        </button>
-
-        <div className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-[0.6875rem] font-medium text-[var(--text-muted)] truncate">{isAr ? 'الرصيد المستحق' : 'Outstanding'}</p>
-            <p className="text-base font-bold font-mono text-[var(--accent-text)] mt-1 truncate">
-              {overviewStats.outstandingBalance.toLocaleString()} SAR
-            </p>
-          </div>
-          {onAskDauob && overviewStats.overdue > 0 && (
-            <button
-              type="button"
-              onClick={() => onAskDauob(isAr ? 'ابحث عن الفواتير المتأخرة واقترح خطة متابعة التحصيل' : 'Find overdue invoices and suggest follow-up actions')}
-              title={isAr ? 'اسأل دؤوب عن المتأخرات' : 'Ask Dauob about overdue'}
-              className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 shrink-0"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={isAr ? 'بحث برقم الفاتورة أو العميل...' : 'Search invoice number or customer...'}
-            className="w-full ps-9 pe-3 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl outline-none focus:border-[var(--accent)]"
-          />
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-          {(['all', 'pending', 'partially_paid', 'paid', 'overdue', 'draft'] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap ${
-                statusFilter === st
-                  ? 'bg-[var(--accent)] text-[var(--accent-fg)] font-semibold'
-                  : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-alt)]'
-              }`}
-            >
-              {st === 'all' ? (isAr ? 'الكل' : 'All') : invoiceStatusLabel(st, isAr)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Invoices Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredInvoices.map((inv) => {
-          const paidVal = inv.amountPaid ?? (inv.status === 'paid' ? inv.total : 0);
-          const remVal = inv.remainingBalance ?? Math.max(0, inv.total - paidVal);
-          return (
-            <div
-              key={inv.id}
-              onClick={() => setSelectedInvoice(inv)}
-              className={`p-4 rounded-2xl bg-[var(--bg-surface)] border transition-all cursor-pointer hover:shadow-md flex flex-col justify-between ${
-                selectedInvoice?.id === inv.id
-                  ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/20'
-                  : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-              }`}
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className={`px-2 py-0.5 rounded-md text-[0.6875rem] font-bold border ${getStatusBadge(inv.status)} uppercase`}>
-                      {invoiceStatusLabel(inv.status, isAr)}
-                    </span>
-                    {inv.isImported && (
-                      <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30">
-                        {t.business.importedBadge}
-                      </span>
-                    )}
-                  </div>
-                  <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
-                    {inv.total.toLocaleString()} {inv.currency}
-                  </span>
-                </div>
-
-                <div>
-                  <p className="font-mono text-xs font-semibold text-[var(--accent-text)]">{inv.invoiceNumber}</p>
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)] line-clamp-1">{inv.client.name}</h3>
-                </div>
-
-                <div className="text-xs text-[var(--text-muted)] space-y-0.5">
-                  <p>{inv.items.length} {isAr ? 'بنود' : 'items'} · VAT {inv.taxRate}%</p>
-                  <p className="font-mono text-[0.6875rem]">
-                    {isAr ? 'الاستحقاق:' : 'Due:'} {inv.dueDate}
-                    {remVal > 0 && inv.status !== 'draft' ? ` · ${isAr ? 'المتبقي:' : 'Bal:'} ${remVal.toLocaleString()}` : ''}
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-3 mt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[0.6875rem] text-[var(--text-muted)] font-mono">
-                <span>{isAr ? 'الإصدار:' : 'Issued:'} {inv.issueDate}</span>
-                {inv.relatedContractId && <span className="text-[var(--accent-text)]">{isAr ? 'مرتبطة بعقد' : 'Linked Contract'}</span>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {filteredInvoices.length === 0 && (
-        <div className="py-12 text-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl">
-          <FileSpreadsheet className="w-10 h-10 mx-auto text-[var(--text-muted)] mb-2" />
-          <p className="text-sm font-semibold text-[var(--text-primary)]">
-            {isAr ? 'لا توجد فواتير مطابقة' : 'No invoices found'}
-          </p>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
-            {isAr ? 'أنشئ فاتورة جديدة أو استورد فاتورة حالية' : 'Create a new invoice or import an existing document.'}
-          </p>
-        </div>
-      )}
+      <InvoicesList
+        invoices={invoices}
+        todayIso={getTodayIsoDate()}
+        query={searchQuery}
+        loading={loading}
+        error={error}
+        onOpen={(id) => setSelectedInvoiceId(id)}
+        onNew={openNewInvoice}
+      />
 
       {/* Invoice Detail Drawer */}
       {selectedInvoice && !isEditing && (
         <div className="fixed inset-y-0 end-0 z-40 w-full max-w-xl bg-[var(--bg-surface)] border-s border-[var(--border-subtle)] shadow-2xl p-6 overflow-y-auto space-y-6">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
-            <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${getStatusBadge(selectedInvoice.status)} uppercase`}>
-              {invoiceStatusLabel(selectedInvoice.status, isAr)}
-            </span>
+            <InvoiceStatusBadge invoice={selectedInvoice} todayIso={getTodayIsoDate()} />
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
