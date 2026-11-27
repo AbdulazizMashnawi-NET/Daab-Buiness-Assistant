@@ -5,6 +5,7 @@
 // ownerId 'default' marks them as built-in demo data (see useBusinessRecords).
 import type { Contract, DocumentParty, Invoice } from '../../types/business';
 import type { Task, TaskLink } from '../../types/task';
+import type { DauobActivity } from '../../hooks/useDauobActivity';
 
 const ME: DocumentParty = { name: 'استوديو عبدالعزيز للتصميم', role: 'vendor', email: 'hello@example.com' };
 
@@ -152,5 +153,18 @@ export function buildDemoTasks(now: Date): Task[] {
     task('demo-task-6', 'تسليم ملفات الهوية لاستوديو مدار', 'medium', day(now, 3), null, 'work', madar),
     task('demo-task-7', 'تجديد عقد استوديو مدار', 'high', day(now, 7), null, 'work', madar),
     task('demo-task-8', 'إصدار فاتورة الشهر الجاي لشركة رواد', 'low', day(now, 9), null, 'finance', rowad),
+  ];
+}
+
+/** Dauob's activity log for the guest demo (Figma 06), about the demo records above. */
+export function buildDemoDauobActivity(now: Date): DauobActivity[] {
+  const at = (offset: number, hours: number, minutes: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hours, minutes).toISOString();
+  const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastMonthKey = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth() + 1).padStart(2, '0')}`;
+  return [
+    { id: 'demo-act-1', at: at(0, 9, 15), kind: 'contractRead', subject: 'شركة رواد' },
+    { id: 'demo-act-2', at: at(-1, 16, 30), kind: 'renewalAlert', subject: 'استوديو مدار' },
+    { id: 'demo-act-3', at: at(-1, 11, 0), kind: 'reportPrepared', subject: lastMonthKey },
   ];
 }

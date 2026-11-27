@@ -6,7 +6,11 @@ export interface DauobContractDraftResult {
   notice?: string;
 }
 
-const DAUOB_ENDPOINT = (import.meta as any).env?.VITE_DAUOB_ENDPOINT?.trim?.() || '';
+/** Dauob (nav item, «اسأل دؤوب», the Dauob screen) is on in dev, and in production when VITE_ENABLE_AGENT=true. */
+export const isDauobEnabled =
+  import.meta.env.VITE_ENABLE_AGENT !== undefined ? import.meta.env.VITE_ENABLE_AGENT === 'true' : import.meta.env.DEV;
+
+const DAUOB_ENDPOINT =(import.meta as any).env?.VITE_DAUOB_ENDPOINT?.trim?.() || '';
 
 export async function organizeContractWithDauob(
   prompt: string,

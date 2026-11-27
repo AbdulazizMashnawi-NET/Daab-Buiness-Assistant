@@ -44,6 +44,11 @@ export function formatDayMonth(iso: string, lang: AppLanguage): string {
   return new Intl.DateTimeFormat(DATE_LOCALE[lang], lang === 'ar' ? { day: 'numeric', month: 'long' } : { month: 'short', day: 'numeric' }).format(date);
 }
 
+/** «10:42 ص» / «10:42 AM» from a Date or ISO timestamp. */
+export function formatTime(value: Date | string, lang: AppLanguage): string {
+  return new Intl.DateTimeFormat(DATE_LOCALE[lang], { hour: 'numeric', minute: '2-digit' }).format(typeof value === 'string' ? new Date(value) : value);
+}
+
 /** «27 مايو 2027» / «May 27, 2027» from an ISO date. */
 export function formatFullDate(iso: string, lang: AppLanguage): string {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);

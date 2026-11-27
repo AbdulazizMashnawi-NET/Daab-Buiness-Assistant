@@ -14,6 +14,12 @@ export function isoDay(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** Part of the day for the greeting («صباح الخير» / «مساء الخير»). */
+export function periodOfDay(now: Date): 'morning' | 'afternoon' | 'evening' {
+  const h = now.getHours();
+  return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+}
+
 /** Whole days from `today` to an ISO date (negative = in the past). */
 export function daysBetween(todayIso: string, iso: string | null | undefined): number | null {
   if (!iso) return null;

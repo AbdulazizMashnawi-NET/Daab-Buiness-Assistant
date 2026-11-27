@@ -7,7 +7,7 @@ import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
 import { Badge, IconDauob, MetricCard } from '../../ui';
 import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, moneyDir } from '../../utils/format';
-import { buildHomeModel, type AttentionItem, type ReminderSuggestion } from './homeModel';
+import { buildHomeModel, periodOfDay, type AttentionItem, type ReminderSuggestion } from './homeModel';
 
 export interface HomeScreenProps {
   tasks: Task[];
@@ -31,11 +31,6 @@ function Card({ className = '', children, labelledBy }: { className?: string; ch
 
 const linkButton =
   'daab-focus-ring -my-3 inline-flex min-h-[var(--size-control)] items-center rounded-field font-body text-[13px] font-medium text-brand-text hover:underline';
-
-function periodOfDay(now: Date): 'morning' | 'afternoon' | 'evening' {
-  const h = now.getHours();
-  return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
-}
 
 // ---------- Income chart ----------
 

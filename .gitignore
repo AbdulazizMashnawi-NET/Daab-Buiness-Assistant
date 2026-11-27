@@ -45,3 +45,6 @@ xcuserdata/
 DerivedData/
 *.xcuserstate
 apps/ios/Daab/Info.plist
+
+# Session handoff notes (local only)
+Progress.md

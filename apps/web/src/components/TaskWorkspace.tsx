@@ -30,12 +30,6 @@ import {
   type TaskInput,
   type TaskViewFilter,
 } from '../types/task';
-import {
-  getAgentSampleFixtures,
-  getInitialDevAgentState,
-} from '../fixtures/agentFixtures';
-import { AgentButton, isAgentButtonEnabled } from './AgentButton';
-import { AgentPanel, type AgentState } from './AgentPanel';
 import { AiConsentModal } from './AiConsentModal';
 import { PrivacyAndAccountModal } from './PrivacyAndAccountModal';
 import { SettingsModal } from './SettingsModal';
@@ -47,6 +41,8 @@ import { InvoicesView } from './InvoicesView';
 import { DocumentUploadModal } from './DocumentUploadModal';
 import { QuickAddMenu, type QuickAddKind } from './QuickAddMenu';
 import { HomeScreen } from '../screens/home/HomeScreen';
+import { DauobScreen, type ContractDraft } from '../screens/dauob/DauobScreen';
+import { isDauobEnabled } from '../services/dauob';
 import { buildHomeModel } from '../screens/home/homeModel';
 import { AppNavigation } from '../shell/AppNavigation';
 import { NotificationsList } from '../shell/NotificationsList';
@@ -148,28 +144,25 @@ export function TaskWorkspace() {
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
   const [parsedDrafts, setParsedDrafts] = useState<TaskInput[]>([]);
-  const [agentOpen, setAgentOpen] = useState(() => getInitialDevAgentState() !== null);
-  const [agentState, setAgentState] = useState<AgentState>(
-    () => getInitialDevAgentState() ?? 'idle',
-  );
-  const [agentCommand, setAgentCommand] = useState<string>('');
+  // Dauob is a page of its own (Figma 06 / M11) shown in place of the active view.
+  const [dauobOpen, setDauobOpen] = useState(false);
+  const [dauobPrompt, setDauobPrompt] = useState<{ text: string; key: number } | null>(null);
+  const [contractDraftRequest, setContractDraftRequest] = useState<{ draft: ContractDraft; key: number } | null>(null);
 
   const composerInputRef = useRef<HTMLInputElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
-  const mobileAgentButtonRef = useRef<HTMLButtonElement | null>(null);
-  const desktopAgentButtonRef = useRef<HTMLButtonElement | null>(null);
   const wasMobileOpenRef = useRef(false);
   const pendingAiActionRef = useRef<PendingAiAction | null>(null);
 
   const guestActive = isGuest && !user;
-  const agentPanelId = 'dauob-agent-panel';
-  const agentFixtures = useMemo(() => getAgentSampleFixtures(lang), [lang]);
 
   // Figma navigation: Home / Tasks / Contracts / Invoices / Dauob / Settings mapped onto the existing views.
   const TASK_VIEWS: TaskViewFilter[] = ['all', 'upcoming', 'completed'];
   const activeSection: AppSection = settingsOpen
     ? 'settings'
-    : activeView === 'today'
+    : dauobOpen
+      ? 'dauob'
+      : activeView === 'today'
       ? 'home'
       : activeView === 'contracts' || activeView === 'invoices'
         ? activeView
@@ -184,7 +177,7 @@ export function TaskWorkspace() {
     return { name: onboardingProfile.businessName || user?.displayName || '', email: user?.email ?? '' };
   }, [contracts, onboardingProfile.businessName, user]);
   useDocumentTitle(
-    activeView === 'today' ? t.dashboard.pageTitle : TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView],
+    dauobOpen ? t.dauob.title : activeView === 'today' ? t.dashboard.pageTitle : TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView],
   );
   // Contracts and invoices a task can be linked to (composer + row editor).
   const linkOptions = useMemo<TaskLinkOption[]>(
@@ -196,18 +189,6 @@ export function TaskWorkspace() {
   );
   const openTaskLink = (link: TaskLink) => (link.type === 'contract' ? handleOpenContractFromHome(link.id) : handleOpenInvoiceFromHome(link.id));
   const notificationModel = useMemo(() => buildHomeModel(tasks, contracts, invoices, new Date()), [tasks, contracts, invoices]);
-
-  const returnFocusToAgentButton = useCallback(() => {
-    const mobileBtn = mobileAgentButtonRef.current;
-    const desktopBtn = desktopAgentButtonRef.current;
-    if (desktopBtn && desktopBtn.offsetParent !== null) {
-      desktopBtn.focus({ preventScroll: true });
-      return;
-    }
-    if (mobileBtn && mobileBtn.offsetParent !== null) {
-      mobileBtn.focus({ preventScroll: true });
-    }
-  }, []);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -414,12 +395,20 @@ export function TaskWorkspace() {
     setViewDirection(nextIdx >= prevIdx ? 'forward' : 'back');
     prevViewIndexRef.current = nextIdx;
     setActiveView(nextView);
+    setDauobOpen(false);
     // Reset category + search filters whenever the user switches views
     setCategoryFilter('all');
     setSearchQuery('');
   }, []);
 
   const hasAnyRecords = tasks.length + contracts.length + invoices.length > 0;
+
+  const openDauob = useCallback((prompt?: string) => {
+    if (prompt?.trim()) setDauobPrompt({ text: prompt, key: Date.now() });
+    setDauobOpen(true);
+    window.scrollTo({ top: 0 });
+  }, []);
+  const askDauob = isDauobEnabled ? openDauob : undefined;
 
   const handleOpenContractFromHome = useCallback(
     (id: string) => {
@@ -650,10 +639,10 @@ export function TaskWorkspace() {
     <div className="min-h-dvh bg-surface text-ink flex transition-colors motion-reduce:transition-none">
       <AppNavigation
         active={activeSection}
-        hiddenSections={isAgentButtonEnabled ? [] : ['dauob']}
+        hiddenSections={isDauobEnabled ? [] : ['dauob']}
         onNavigate={(section) => {
           if (section === 'settings') setSettingsOpen(true);
-          else if (section === 'dauob') setAgentOpen(true);
+          else if (section === 'dauob') openDauob();
           else if (section === 'home') handleSelectView('today');
           else if (section === 'tasks') handleSelectView('all');
           else handleSelectView(section);
@@ -664,7 +653,8 @@ export function TaskWorkspace() {
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className="lg:hidden flex items-center justify-between gap-2 px-4 py-2.5 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] border-b border-line bg-surface">
+        <div className={`lg:hidden ${dauobOpen ? 'max-[599px]:hidden' : ''}`}>
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] border-b border-line bg-surface">
           <div className="flex items-center gap-2 min-w-0">
             <button
               ref={menuButtonRef}
@@ -708,17 +698,19 @@ export function TaskWorkspace() {
             />
           </div>
         </div>
+        </div>
 
         <main
-          className={`flex-1 px-4 sm:px-8 py-4 sm:py-7 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] min-[600px]:pb-[max(2rem,env(safe-area-inset-bottom))] transition-[margin] duration-200 motion-reduce:transition-none ${
-            isAgentButtonEnabled && agentOpen ? 'min-[600px]:me-[400px]' : ''
+          className={`flex-1 px-4 sm:px-8 py-4 sm:py-7 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] min-[600px]:pb-[max(2rem,env(safe-area-inset-bottom))] ${
+            dauobOpen ? 'max-[599px]:pt-[max(1.5rem,env(safe-area-inset-top))]' : ''
           }`}
         >
           <div className="max-w-[1400px] mx-auto space-y-4 min-[600px]:space-y-6">
             <TopBar
+              className={dauobOpen ? 'max-[599px]:hidden' : ''}
               searchValue={searchQuery}
               onSearchChange={setSearchQuery}
-              onAskDauob={isAgentButtonEnabled ? () => setAgentOpen((prev) => !prev) : undefined}
+              onAskDauob={isDauobEnabled ? () => openDauob() : undefined}
               hasUnread={notificationModel.attention.some((item) => item.status !== 'paid')}
               notifications={
                 <NotificationsList
@@ -762,7 +754,25 @@ export function TaskWorkspace() {
               }
             />
 
-            {TASK_VIEWS.includes(activeView) && (
+            {dauobOpen && (
+              <DauobScreen
+                tasks={tasks}
+                contracts={contracts}
+                invoices={invoices}
+                firstName={firstName}
+                ownerKey={ownerKey}
+                initialPrompt={dauobPrompt}
+                onBack={() => handleSelectView('today')}
+                onCreateTasks={handleAddTasksBatch}
+                onOpenInvoice={handleOpenInvoiceFromHome}
+                onOpenContractDraft={(draft) => {
+                  setContractDraftRequest({ draft, key: Date.now() });
+                  handleSelectView('contracts');
+                }}
+              />
+            )}
+
+            {!dauobOpen && TASK_VIEWS.includes(activeView) && (
               <>
                 <TasksHeader tasks={tasks} todayIso={getTodayIsoDate()} onNewTask={handleOpenComposer} />
                 <TasksControls
@@ -793,7 +803,7 @@ export function TaskWorkspace() {
               </>
             )}
 
-            {activeView === 'today' && (
+            {!dauobOpen && activeView === 'today' && (
               <HomeScreen
                 tasks={tasks}
                 contracts={contracts}
@@ -807,7 +817,7 @@ export function TaskWorkspace() {
               />
             )}
 
-            <div className={`grid grid-cols-1 xl:grid-cols-12 gap-4 min-[600px]:gap-6 items-start ${activeView === 'today' ? 'hidden' : ''}`}>
+            <div className={`grid grid-cols-1 xl:grid-cols-12 gap-4 min-[600px]:gap-6 items-start ${activeView === 'today' || dauobOpen ? 'hidden' : ''}`}>
               {/* Contracts (Figma 03/04) use the full width; other views keep the 8 + 4 grid. */}
               <div className={`${activeView === 'contracts' || activeView === 'invoices' ? 'xl:col-span-12' : 'xl:col-span-8'} space-y-4 min-[600px]:space-y-5`}>
                 <TaskComposer
@@ -1009,15 +1019,14 @@ export function TaskWorkspace() {
                     ownerParty={ownerParty}
                     ownerKey={ownerKey}
                     onCreateTasks={handleAddTasksBatch}
+                    draftRequest={contractDraftRequest}
+                    onDraftRequestHandled={() => setContractDraftRequest(null)}
                     onOpenUploadModal={() => setDocumentUploadOpen(true)}
                     onOpenInvoice={(invoiceId) => {
                       setFocusedInvoiceId(invoiceId);
                       setActiveView('invoices');
                     }}
-                    onAskDauob={(prompt) => {
-                      setAgentCommand(prompt);
-                      setAgentOpen(true);
-                    }}
+                    onAskDauob={askDauob}
                   />
                 ) : activeView === 'invoices' ? (
                   <InvoicesView
@@ -1037,10 +1046,7 @@ export function TaskWorkspace() {
                       setFocusedContractId(contractId);
                       setActiveView('contracts');
                     }}
-                    onAskDauob={(prompt) => {
-                      setAgentCommand(prompt);
-                      setAgentOpen(true);
-                    }}
+                    onAskDauob={askDauob}
                   />
                 ) : loading ? (
                   showSkeleton ? (
@@ -1343,7 +1349,7 @@ export function TaskWorkspace() {
         </main>
       </div>
 
-      {!composerOpen && !agentOpen && (
+      {!composerOpen && !dauobOpen && (
         <QuickAddMenu
           variant="fab"
           className="min-[600px]:hidden fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] [inset-inline-end:max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] z-30"
@@ -1365,10 +1371,7 @@ export function TaskWorkspace() {
           setFocusedInvoiceId(saved.id);
           setActiveView('invoices');
         }}
-        onAskDauob={(prompt) => {
-          setAgentCommand(prompt);
-          setAgentOpen(true);
-        }}
+        onAskDauob={askDauob}
       />
 
       <SettingsModal
@@ -1389,21 +1392,6 @@ export function TaskWorkspace() {
         onDecline={handleDeclineAiConsent}
       />
 
-      {isAgentButtonEnabled && (
-        <AgentPanel
-          id={agentPanelId}
-          open={agentOpen}
-          state={agentState}
-          command={agentCommand || (agentState === 'idle' ? '' : agentFixtures.command)}
-          steps={agentFixtures.steps}
-          changes={agentFixtures.changes}
-          appliedCount={agentFixtures.appliedCount}
-          errorMessage={agentFixtures.errorMessage}
-          onClose={() => setAgentOpen(false)}
-          onReturnFocus={returnFocusToAgentButton}
-          onDevStateChange={import.meta.env.DEV && !import.meta.env.PROD ? setAgentState : undefined}
-        />
-      )}
     </div>
   );
 }

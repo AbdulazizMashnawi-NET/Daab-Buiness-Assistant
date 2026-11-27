@@ -815,60 +815,80 @@ export interface Translations {
     recorderStopped: string;
     generic: string;
   };
-  agent: {
-    name: string;
+  /** Dauob screen (Figma 06 and M11). */
+  dauob: {
+    title: string;
     subtitle: string;
-    closeAria: string;
-    commandLabel: string;
-    commandPlaceholder: string;
-    micAria: string;
-    runBtn: string;
-    writeRequestHint: string;
-    examplesHeading: string;
-    examples: string[];
-    commandTitleLabel: string;
-    planHeading: string;
-    stepStatusLabels: {
-      pending: string;
-      running: string;
+    /** Phone header subtitle while drafts wait for approval. */
+    pendingDrafts: (count: number) => string;
+    back: string;
+    /** `hello` is the Home greeting («مساء الخير، عبدالعزيز»). */
+    greeting: (hello: string, decisions: number, overdue: number) => string;
+    conversationLabel: string;
+    youSaid: string;
+    dauobSaid: string;
+    thinking: string;
+    composerLabel: string;
+    composerPlaceholder: string;
+    composerPlaceholderShort: string;
+    send: string;
+    suggestionsLabel: string;
+    suggestions: { report: (month: string) => string; dueThisWeek: string; contracts: string };
+    reply: {
+      reminder: (invoiceNumber: string, client: string, days: number, amount: string) => string;
+      noOverdue: string;
+      invoicePaid: (invoiceNumber: string, client: string) => string;
+      invoiceNotDue: (invoiceNumber: string, client: string, amount: string, dueDate: string) => string;
+      dueThisWeek: (count: number, total: string) => string;
+      dueThisWeekNone: string;
+      dueLine: (invoiceNumber: string, client: string, amount: string, dueDate: string) => string;
+      alsoOverdue: (count: number) => string;
+      monthReport: (month: string, income: string) => string;
+      incomeChange: (pct: number) => string;
+      monthInvoices: (paid: number, issued: number) => string;
+      monthRemaining: (count: number, amount: string) => string;
+      monthContracts: (newCount: number, active: number, drafts: number) => string;
+      activeValue: (amount: string) => string;
+      endingLine: (title: string, party: string, days: number) => string;
+      noneEnding: string;
+      drafting: string;
+      draftReady: (title: string) => string;
+      draftFailed: string;
+      openDraft: string;
+      help: string;
+      reminderApproved: (deadline: string, followUp: string) => string;
+      reminderDismissed: string;
+    };
+    card: {
+      awaiting: string;
+      emailTo: (client: string) => string;
+      subject: (invoiceNumber: string) => string;
+      body: (invoiceNumber: string, amount: string, dueDate: string, deadline: string) => string;
+      dismiss: string;
+      edit: string;
+      approve: string;
+      saveEdit: string;
+      deadline: string;
+      message: string;
+      approvedAt: (time: string) => string;
+      dismissed: string;
+      noEmail: string;
+      followUpTask: (invoiceNumber: string, client: string) => string;
+    };
+    limits: {
+      title: string;
+      edit: string;
       done: string;
-      needs_approval: string;
-      failed: string;
+      approve: { title: string; hint: string };
+      discount: { title: (pct: number) => string; off: string; hint: string; label: string };
+      reminders: { title: string; hint: string };
+      never: { title: string; hint: string };
     };
-    stopBtn: string;
-    reviewHeading: string;
-    changeGroups: {
-      add: string;
-      update: string;
-      complete: string;
-      delete: string;
-    };
-    deleteFlagLabel: string;
-    selectChangeAria: (title: string) => string;
-    applySelected: (count: number) => string;
-    cancelBtn: string;
-    doneHeading: string;
-    doneSummary: (count: number) => string;
-    undoBtn: string;
-    newRequestBtn: string;
-    errorHeading: string;
-    defaultError: string;
-    tryAgainBtn: string;
-    closeBtn: string;
-    devPreviewLabel: string;
-    stateNames: {
-      idle: string;
-      working: string;
-      review: string;
-      done: string;
-      error: string;
-    };
-    liveAnnouncements: {
-      idle: string;
-      working: string;
-      review: (count: number) => string;
-      done: (count: number) => string;
-      error: string;
+    activity: {
+      title: string;
+      empty: string;
+      yesterday: string;
+      entry: Record<'reminderApproved' | 'reportPrepared' | 'contractsSummarized' | 'contractDrafted' | 'contractRead' | 'renewalAlert', (subject: string) => string>;
     };
   };
   home: {
@@ -2062,67 +2082,97 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       recorderStopped: 'Audio recording stopped unexpectedly. Please try again.',
       generic: 'Voice dictation stopped unexpectedly. Please try again.',
     },
-    agent: {
-      name: 'Dauob',
-      subtitle: "Daab's business operations assistant",
-      closeAria: 'Close Dauob panel',
-      commandLabel: 'Business instruction',
-      commandPlaceholder: 'What operations or business tasks should I manage?',
-      micAria: 'Voice command for Dauob',
-      runBtn: 'Run',
-      writeRequestHint: 'Write a request first',
-      examplesHeading: 'Examples',
-      examples: [
-        "Organize today's operational deadlines and obligations",
-        'Review pending contracts and supplier invoices',
-        'Summarize weekly business workflows',
-      ],
-      commandTitleLabel: 'Request',
-      planHeading: 'Plan',
-      stepStatusLabels: {
-        pending: 'Pending',
-        running: 'In progress',
+    dauob: {
+      title: 'Dauob',
+      subtitle: 'Your assistant for contracts, invoices and tasks',
+      pendingDrafts: (count) => (count === 1 ? 'Waiting for you to approve 1 draft' : `Waiting for you to approve ${count} drafts`),
+      back: 'Back',
+      greeting: (hello, decisions, overdue) => {
+        if (decisions === 0) return `${hello}. Nothing needs your decision today. What should we work on?`;
+        const things = decisions === 1 ? '1 thing needs' : `${decisions} things need`;
+        return `${hello}. ${things} your decision today. ${overdue > 0 ? 'Shall I start with the overdue invoices?' : 'Where shall we start?'}`;
+      },
+      conversationLabel: 'Conversation with Dauob',
+      youSaid: 'You',
+      dauobSaid: 'Dauob',
+      thinking: 'Dauob is thinking…',
+      composerLabel: 'Message Dauob',
+      composerPlaceholder: 'Write to Dauob… e.g. draft a maintenance contract for a new client',
+      composerPlaceholderShort: 'Write to Dauob…',
+      send: 'Send',
+      suggestionsLabel: 'Suggestions',
+      suggestions: {
+        report: (month) => `Prepare the ${month} report`,
+        dueThisWeek: 'Which invoices are due this week?',
+        contracts: "Summarise this month's contracts",
+      },
+      reply: {
+        reminder: (invoiceNumber, client, days, amount) =>
+          `Invoice ${invoiceNumber} for ${client} is ${days === 1 ? '1 day' : `${days} days`} overdue (${amount}). I drafted this reminder for you:`,
+        noOverdue: 'No invoices are overdue right now. Nice work.',
+        invoicePaid: (invoiceNumber, client) => `Invoice ${invoiceNumber} from ${client} is already paid.`,
+        invoiceNotDue: (invoiceNumber, client, amount, dueDate) =>
+          `Invoice ${invoiceNumber} for ${client} (${amount}) isn't due until ${dueDate}, so no reminder is needed yet.`,
+        dueThisWeek: (count, total) => `${count === 1 ? '1 invoice is' : `${count} invoices are`} due in the next 7 days, ${total} in total:`,
+        dueThisWeekNone: 'No invoices are due in the next 7 days.',
+        dueLine: (invoiceNumber, client, amount, dueDate) => `${invoiceNumber} · ${client} · ${amount} · ${dueDate}`,
+        alsoOverdue: (count) => `You also have ${count === 1 ? '1 overdue invoice' : `${count} overdue invoices`}. Want me to draft a reminder?`,
+        monthReport: (month, income) => `${month} so far: you collected ${income}.`,
+        incomeChange: (pct) => (pct >= 0 ? `That's ${pct}% more than last month.` : `That's ${Math.abs(pct)}% less than last month.`),
+        monthInvoices: (paid, issued) => `${paid} of ${issued} invoices issued this month are paid.`,
+        monthRemaining: (count, amount) => `${count === 1 ? '1 invoice' : `${count} invoices`} still open: ${amount}.`,
+        monthContracts: (newCount, active, drafts) =>
+          `This month: ${newCount === 1 ? '1 new contract' : `${newCount} new contracts`}. You have ${active} active and ${drafts === 0 ? 'no drafts' : drafts === 1 ? '1 draft' : `${drafts} drafts`}.`,
+        activeValue: (amount) => `Active contracts are worth ${amount}.`,
+        endingLine: (title, party, days) => `${title} · ${party} · ends in ${days === 1 ? '1 day' : `${days} days`}`,
+        noneEnding: 'No contracts end in the next 30 days.',
+        drafting: 'Drafting the contract…',
+        draftReady: (title) => `I drafted «${title}». Review it before you save:`,
+        draftFailed: "I couldn't draft that contract. Try describing it again.",
+        openDraft: 'Review the draft',
+        help: 'I can draft reminders for overdue invoices, list what is due this week, prepare the monthly report, summarise your contracts, or draft a new contract. Try one of the suggestions below.',
+        reminderApproved: (deadline, followUp) =>
+          `The reminder is open in your email app with a deadline of ${deadline}; send it from there. If the payment doesn't arrive, I'll remind you on ${followUp} (added to your tasks).`,
+        reminderDismissed: "OK, I won't send it.",
+      },
+      card: {
+        awaiting: 'Awaiting your approval',
+        emailTo: (client) => `Email draft · to ${client}`,
+        subject: (invoiceNumber) => `Reminder: invoice ${invoiceNumber}`,
+        body: (invoiceNumber, amount, dueDate, deadline) =>
+          `Hello, this is a friendly reminder that invoice ${invoiceNumber} for ${amount} was due on ${dueDate}. We'd appreciate payment by ${deadline}. Thank you.`,
+        dismiss: 'Dismiss',
+        edit: 'Edit',
+        approve: 'Approve and send',
+        saveEdit: 'Done editing',
+        deadline: 'Pay by',
+        message: 'Message',
+        approvedAt: (time) => `Approved · ${time}`,
+        dismissed: 'Dismissed',
+        noEmail: 'This client has no email saved; add the address in your email app.',
+        followUpTask: (invoiceNumber, client) => `Check payment of invoice ${invoiceNumber} · ${client}`,
+      },
+      limits: {
+        title: "Dauob's limits",
+        edit: 'Edit',
         done: 'Done',
-        needs_approval: 'Needs approval',
-        failed: 'Failed',
+        approve: { title: 'Never sends a message without your approval', hint: 'Always on' },
+        discount: { title: (pct) => `Negotiates a discount up to ${pct}%`, off: 'Never offers a discount', hint: 'You can change the percentage', label: 'Maximum discount' },
+        reminders: { title: 'Reminds about invoices 3 days after due', hint: 'One reminder a week' },
+        never: { title: 'Never signs or pays', hint: "Protected and can't be changed" },
       },
-      stopBtn: 'Stop',
-      reviewHeading: 'Proposed changes',
-      changeGroups: {
-        add: 'Add',
-        update: 'Update',
-        complete: 'Complete',
-        delete: 'Delete',
-      },
-      deleteFlagLabel: 'Delete',
-      selectChangeAria: (title) => `Select change: ${title}`,
-      applySelected: (count) => `Apply selected (${count})`,
-      cancelBtn: 'Cancel',
-      doneHeading: 'Completed',
-      doneSummary: (count) =>
-        `${count} ${count === 1 ? 'change applied' : 'changes applied'}`,
-      undoBtn: 'Undo',
-      newRequestBtn: 'New request',
-      errorHeading: 'Could not complete request',
-      defaultError: 'Something went wrong while preparing changes.',
-      tryAgainBtn: 'Try again',
-      closeBtn: 'Close',
-      devPreviewLabel: 'Preview state',
-      stateNames: {
-        idle: 'Idle',
-        working: 'Working',
-        review: 'Review',
-        done: 'Done',
-        error: 'Error',
-      },
-      liveAnnouncements: {
-        idle: 'Dauob is ready for a business instruction.',
-        working: 'Dauob is working on your operational plan.',
-        review: (count) =>
-          `Dauob proposed ${count} ${count === 1 ? 'change' : 'changes'} for your review.`,
-        done: (count) =>
-          `${count} ${count === 1 ? 'change applied' : 'changes applied'}.`,
-        error: 'Dauob encountered an error.',
+      activity: {
+        title: "Dauob's activity log",
+        empty: 'Nothing yet. Everything Dauob does with your approval shows up here.',
+        yesterday: 'Yesterday',
+        entry: {
+          reminderApproved: (client) => `Prepared a reminder for ${client} after your approval`,
+          reportPrepared: (month) => `Prepared the ${month} income report`,
+          contractsSummarized: (month) => `Summarised the contracts for ${month}`,
+          contractDrafted: (title) => `Drafted the contract «${title}»`,
+          contractRead: (party) => `Read the ${party} contract and filed it as a draft`,
+          renewalAlert: (party) => `Alerted you to the automatic renewal of the ${party} contract`,
+        },
       },
     },
     home: {
@@ -3314,77 +3364,97 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       recorderStopped: 'توقف تسجيل الصوت بشكل غير متوقع. يرجى المحاولة مرة أخرى.',
       generic: 'توقف الإملاء الصوتي بشكل غير متوقع. يرجى المحاولة مرة أخرى.',
     },
-    agent: {
-      name: 'دؤوب',
-      subtitle: 'مساعد دأب للعمليات التشغيلية',
-      closeAria: 'إغلاق لوحة دؤوب',
-      commandLabel: 'أمر العمليات والأعمال',
-      commandPlaceholder: 'ما الذي تريد إنجازه أو تنظيمه في عملياتك؟',
-      micAria: 'أمر صوتي لدؤوب',
-      runBtn: 'تنفيذ',
-      writeRequestHint: 'اكتب طلباً أولاً',
-      examplesHeading: 'أمثلة',
-      examples: [
-        'تنظيم مواعيد العقود والالتزامات المستحقة اليوم',
-        'مراجعة الفواتير والعمليات المعلقة',
-        'ملخص أسبوعي لسير العمليات التشغيلية',
-      ],
-      commandTitleLabel: 'الطلب',
-      planHeading: 'الخطة',
-      stepStatusLabels: {
-        pending: 'بانتظار التنفيذ',
-        running: 'قيد التنفيذ',
+    dauob: {
+      title: 'دؤوب',
+      subtitle: 'مساعدك في العقود والفواتير والمهام',
+      pendingDrafts: (count) => (count === 1 ? 'ينتظر موافقتك على مسودة وحدة' : count === 2 ? 'ينتظر موافقتك على مسودتين' : `ينتظر موافقتك على ${count} مسودات`),
+      back: 'رجوع',
+      greeting: (hello, decisions, overdue) => {
+        if (decisions === 0) return `${hello}. ما عندك شي يحتاج قرارك اليوم. وش تبي نشتغل عليه؟`;
+        const things = decisions === 1 ? 'شي واحد يحتاج' : decisions === 2 ? 'شيئين تحتاج' : decisions <= 10 ? `${decisions} أشياء تحتاج` : `${decisions} شيئاً تحتاج`;
+        return `${hello}. عندك ${things} قرارك اليوم. ${overdue > 0 ? 'أبدأ بالفواتير المتأخرة؟' : 'من وين نبدأ؟'}`;
+      },
+      conversationLabel: 'المحادثة مع دؤوب',
+      youSaid: 'أنت',
+      dauobSaid: 'دؤوب',
+      thinking: 'دؤوب يفكّر…',
+      composerLabel: 'رسالة لدؤوب',
+      composerPlaceholder: 'اكتب لدؤوب… مثلًا: صِغ عقد صيانة لعميل جديد',
+      composerPlaceholderShort: 'اكتب لدؤوب…',
+      send: 'إرسال',
+      suggestionsLabel: 'اقتراحات',
+      suggestions: {
+        report: (month) => `جهّز تقرير ${month}`,
+        dueThisWeek: 'وش الفواتير المستحقة هالأسبوع؟',
+        contracts: 'لخّص عقود الشهر',
+      },
+      reply: {
+        reminder: (invoiceNumber, client, days, amount) =>
+          `الفاتورة ⁦${invoiceNumber}⁩ لـ${client} متأخرة ${arDays(days)} وقيمتها ${amount}. صغت لك هالتذكير:`,
+        noOverdue: 'ما عندك فواتير متأخرة الحين. ممتاز.',
+        invoicePaid: (invoiceNumber, client) => `الفاتورة ⁦${invoiceNumber}⁩ من ${client} مدفوعة.`,
+        invoiceNotDue: (invoiceNumber, client, amount, dueDate) =>
+          `الفاتورة ⁦${invoiceNumber}⁩ لـ${client} بقيمة ${amount} تستحق ${dueDate}، فما تحتاج تذكير للحين.`,
+        dueThisWeek: (count, total) => `عندك ${arInvoices(count)} تستحق خلال 7 أيام، مجموعها ${total}:`,
+        dueThisWeekNone: 'ما فيه فواتير تستحق خلال الأيام السبعة الجاية.',
+        dueLine: (invoiceNumber, client, amount, dueDate) => `⁦${invoiceNumber}⁩ · ${client} · ${amount} · ${dueDate}`,
+        alsoOverdue: (count) => `وعندك كمان ${count === 1 ? 'فاتورة وحدة متأخرة' : count === 2 ? 'فاتورتين متأخرتين' : `${arInvoices(count)} متأخرة`}. أصيغ لك تذكير؟`,
+        monthReport: (month, income) => `${month} لين اليوم: حصّلت ${income}.`,
+        incomeChange: (pct) => (pct >= 0 ? `أعلى من الشهر اللي قبله بـ${pct}%.` : `أقل من الشهر اللي قبله بـ${Math.abs(pct)}%.`),
+        monthInvoices: (paid, issued) => `انحصّل ${paid} من ${issued} فواتير صدرت هالشهر.`,
+        monthRemaining: (count, amount) => `باقي ${arInvoices(count)} مفتوحة بقيمة ${amount}.`,
+        monthContracts: (newCount, active, drafts) =>
+          `هالشهر: ${newCount === 0 ? 'ما فيه عقود جديدة' : newCount === 1 ? 'عقد جديد واحد' : `${newCount} عقود جديدة`}. عندك ${active === 1 ? 'عقد ساري واحد' : `${active} عقود سارية`}${drafts === 0 ? ' وما عندك مسودات' : drafts === 1 ? ' ومسودة وحدة' : ` و${drafts} مسودات`}.`,
+        activeValue: (amount) => `قيمة العقود السارية ${amount}.`,
+        endingLine: (title, party, days) => `${title} · ${party} · ينتهي بعد ${arDays(days)}`,
+        noneEnding: 'ما فيه عقود تنتهي خلال 30 يوم.',
+        drafting: 'جاري صياغة العقد…',
+        draftReady: (title) => `صغت لك «${title}». راجعه قبل ما تحفظه:`,
+        draftFailed: 'ما قدرت أصيغ العقد. جرّب توصفه مرة ثانية.',
+        openDraft: 'راجع المسودة',
+        help: 'أقدر أصيغ تذكيرات للفواتير المتأخرة، وأعرض المستحق هالأسبوع، وأجهّز تقرير الشهر، وألخّص عقودك، وأصيغ عقد جديد. جرّب وحدة من الاقتراحات تحت.',
+        reminderApproved: (deadline, followUp) =>
+          `فتحت لك التذكير في بريدك بمهلة لين ${deadline}، أرسله من هناك. وإذا ما وصل الدفع، بذكّرك يوم ${followUp} (أضفتها لمهامك).`,
+        reminderDismissed: 'تمام، ما راح أرسله.',
+      },
+      card: {
+        awaiting: 'ينتظر موافقتك',
+        emailTo: (client) => `مسودة بريد · إلى ${client}`,
+        subject: (invoiceNumber) => `تذكير بالفاتورة ⁦${invoiceNumber}⁩`,
+        body: (invoiceNumber, amount, dueDate, deadline) =>
+          `السلام عليكم، نذكّركم بسداد الفاتورة ⁦${invoiceNumber}⁩ بقيمة ${amount} المستحقة منذ ${dueDate}. نقدّر سدادها قبل ${deadline}. شاكرين تعاونكم.`,
+        dismiss: 'تجاهل',
+        edit: 'عدّل',
+        approve: 'اعتمد وأرسل',
+        saveEdit: 'خلصت التعديل',
+        deadline: 'مهلة السداد',
+        message: 'نص الرسالة',
+        approvedAt: (time) => `تم الاعتماد · ${time}`,
+        dismissed: 'تم التجاهل',
+        noEmail: 'ما عندنا بريد هالعميل، أضف العنوان في تطبيق البريد.',
+        followUpTask: (invoiceNumber, client) => `تابع سداد الفاتورة ${invoiceNumber} · ${client}`,
+      },
+      limits: {
+        title: 'حدود دؤوب',
+        edit: 'تعديل',
         done: 'تم',
-        needs_approval: 'يتطلب موافقة',
-        failed: 'تعذّر',
+        approve: { title: 'ما يرسل أي رسالة بدون موافقتك', hint: 'مفعّل دائمًا' },
+        discount: { title: (pct) => `يفاوض على خصم حتى ${pct}%`, off: 'ما يعرض أي خصم', hint: 'تقدر تغيّر النسبة', label: 'أعلى خصم' },
+        reminders: { title: 'يذكّر بالفواتير بعد 3 أيام من الاستحقاق', hint: 'تذكير واحد كل أسبوع' },
+        never: { title: 'ما يوقّع ولا يدفع أبدًا', hint: 'محميّ ولا يتغيّر' },
       },
-      stopBtn: 'إيقاف',
-      reviewHeading: 'التغييرات المقترحة',
-      changeGroups: {
-        add: 'إضافة',
-        update: 'تحديث',
-        complete: 'إنجاز',
-        delete: 'حذف',
-      },
-      deleteFlagLabel: 'حذف',
-      selectChangeAria: (title) => `تحديد التغيير: ${title}`,
-      applySelected: (count) => `تطبيق المحدد (${count})`,
-      cancelBtn: 'إلغاء',
-      doneHeading: 'تم التنفيذ',
-      doneSummary: (count) =>
-        count === 1
-          ? 'تم تطبيق تغيير واحد'
-          : count === 2
-            ? 'تم تطبيق تغييرين'
-            : `تم تطبيق ${count} تغييرات`,
-      undoBtn: 'تراجع',
-      newRequestBtn: 'طلب جديد',
-      errorHeading: 'تعذّر إتمام الطلب',
-      defaultError: 'حدث خطأ أثناء تجهيز التغييرات.',
-      tryAgainBtn: 'حاول مرة أخرى',
-      closeBtn: 'إغلاق',
-      devPreviewLabel: 'معاينة الحالة',
-      stateNames: {
-        idle: 'جاهز',
-        working: 'يعمل',
-        review: 'مراجعة',
-        done: 'مكتمل',
-        error: 'خطأ',
-      },
-      liveAnnouncements: {
-        idle: 'دؤوب جاهز لاستقبال أمر العمليات.',
-        working: 'دؤوب يعمل على تنفيذ الخطة التشغيلية.',
-        review: (count) =>
-          count === 1
-            ? 'اقترح دؤوب تغييراً واحداً للمراجعة.'
-            : `اقترح دؤوب ${count} تغييرات للمراجعة.`,
-        done: (count) =>
-          count === 1
-            ? 'تم تطبيق تغيير واحد.'
-            : count === 2
-              ? 'تم تطبيق تغييرين.'
-              : `تم تطبيق ${count} تغييرات.`,
-        error: 'واجه دؤوب خطأً.',
+      activity: {
+        title: 'سجل نشاط دؤوب',
+        empty: 'ما فيه شي للحين. كل اللي يسويه دؤوب بموافقتك يظهر هنا.',
+        yesterday: 'أمس',
+        entry: {
+          reminderApproved: (client) => `جهّز تذكير لـ${client} بعد موافقتك`,
+          reportPrepared: (month) => `جهّز تقرير دخل ${month}`,
+          contractsSummarized: (month) => `لخّص عقود ${month}`,
+          contractDrafted: (title) => `صاغ عقد «${title}»`,
+          contractRead: (party) => `قرأ عقد ${party} وصنّفه مسودة`,
+          renewalAlert: (party) => `نبّهك على التجديد التلقائي لعقد ${party}`,
+        },
       },
     },
     home: {

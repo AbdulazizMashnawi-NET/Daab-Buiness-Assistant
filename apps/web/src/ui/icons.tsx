@@ -75,6 +75,20 @@ export function IconArrow({ className, ...rest }: IconProps) {
   return <IconArrowBase className={`ltr:-scale-x-100 ${className ?? ''}`} {...rest} />;
 }
 
+const IconSendBase = createIcon('IconSendBase', ['M15.8333 10H4.16667M9.16667 15L4.16667 10L9.16667 5'], '0 0 20 20');
+
+/** Dauob composer send arrow (Figma 06 «Send»): points to the reading end, ← in Arabic, → in English. */
+export function IconSend({ className, ...rest }: IconProps) {
+  return <IconSendBase className={`ltr:-scale-x-100 ${className ?? ''}`} {...rest} />;
+}
+
+const IconBackBase = createIcon('IconBackBase', ['M4.58333 11H17.4167M11.9167 16.5L17.4167 11L11.9167 5.5'], '0 0 22 22');
+
+/** Back arrow (Figma M11 «Back»): points to the reading start, → in Arabic, ← in English. */
+export function IconBack({ className, ...rest }: IconProps) {
+  return <IconBackBase className={`ltr:-scale-x-100 ${className ?? ''}`} {...rest} />;
+}
+
 /** Check mark used inside the Checkbox (Figma node 6:247, 14×14). */
 export const IconCheck = createIcon('IconCheck', ['M2.91666 6.99998L5.83333 9.91665L11.0833 4.08331'], '0 0 14 14');
 

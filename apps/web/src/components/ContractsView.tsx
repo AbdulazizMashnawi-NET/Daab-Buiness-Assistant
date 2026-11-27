@@ -44,6 +44,9 @@ interface ContractsViewProps {
   ownerKey?: string | null;
   /** Adds the follow-up tasks offered when a contract is activated. */
   onCreateTasks?: (tasks: TaskInput[]) => unknown;
+  /** A contract Dauob drafted on its own screen; each new `key` opens it on the form's review step. */
+  draftRequest?: { draft: Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'>; key: number } | null;
+  onDraftRequestHandled?: () => void;
 }
 
 export function ContractsView({
@@ -62,6 +65,8 @@ export function ContractsView({
   ownerParty = {},
   ownerKey = null,
   onCreateTasks,
+  draftRequest = null,
+  onDraftRequestHandled,
 }: ContractsViewProps) {
   const { lang, t } = useLanguage();
   const isAr = lang === 'ar';
@@ -192,13 +197,26 @@ export function ContractsView({
     recognition.start();
   };
 
-  const handleOpenDauobDraftInWizard = () => {
-    if (!dauobDraft) return;
-    const draft = formFromContract(dauobDraft);
-    setDauobOpen(false);
-    // Open on the review step so the user can check Dauob's draft and adjust it.
+  // Open a Dauob draft on the review step so the user can check it and adjust it.
+  const openDraftInForm = (contract: Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'>) => {
+    const draft = formFromContract(contract);
+    setSelectedContract(null);
     setForm({ mode: 'new', startStep: 3, key: Date.now(), initial: { ...draft, id: undefined, status: undefined, first: draft.first.name ? draft.first : owner } });
   };
+
+  const handleOpenDauobDraftInWizard = () => {
+    if (!dauobDraft) return;
+    setDauobOpen(false);
+    openDraftInForm(dauobDraft);
+  };
+
+  const openDraftRef = useRef(openDraftInForm);
+  openDraftRef.current = openDraftInForm;
+  useEffect(() => {
+    if (!draftRequest) return;
+    openDraftRef.current(draftRequest.draft);
+    onDraftRequestHandled?.();
+  }, [draftRequest, onDraftRequestHandled]);
 
   const handleSaveDauobDraft = () => {
     if (!dauobDraft) return;
