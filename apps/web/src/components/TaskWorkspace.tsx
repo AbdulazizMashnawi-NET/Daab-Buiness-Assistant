@@ -146,6 +146,9 @@ export function TaskWorkspace() {
   const [parsedDrafts, setParsedDrafts] = useState<TaskInput[]>([]);
   // Dauob is a page of its own (Figma 06 / M11) shown in place of the active view.
   const [dauobOpen, setDauobOpen] = useState(false);
+  // Invoice details / form (M14, M15) fill the phone screen like Dauob: no app header, top bar or FAB.
+  const [invoiceSubpage, setInvoiceSubpage] = useState(false);
+  const fullScreenOnPhone = dauobOpen || (activeView === 'invoices' && invoiceSubpage);
   const [dauobPrompt, setDauobPrompt] = useState<{ text: string; key: number } | null>(null);
   const [contractDraftRequest, setContractDraftRequest] = useState<{ draft: ContractDraft; key: number } | null>(null);
 
@@ -653,7 +656,7 @@ export function TaskWorkspace() {
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className={`lg:hidden ${dauobOpen ? 'max-[599px]:hidden' : ''}`}>
+        <div className={`lg:hidden ${fullScreenOnPhone ? 'max-[599px]:hidden' : ''}`}>
         <div className="flex items-center justify-between gap-2 px-4 py-2.5 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] border-b border-line bg-surface">
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -702,12 +705,12 @@ export function TaskWorkspace() {
 
         <main
           className={`flex-1 px-4 sm:px-8 py-4 sm:py-7 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] min-[600px]:pb-[max(2rem,env(safe-area-inset-bottom))] ${
-            dauobOpen ? 'max-[599px]:pt-[max(1.5rem,env(safe-area-inset-top))]' : ''
+            fullScreenOnPhone ? 'max-[599px]:pt-[max(1.5rem,env(safe-area-inset-top))]' : ''
           }`}
         >
           <div className="max-w-[1400px] mx-auto space-y-4 min-[600px]:space-y-6">
             <TopBar
-              className={dauobOpen ? 'max-[599px]:hidden' : ''}
+              className={fullScreenOnPhone ? 'max-[599px]:hidden' : ''}
               searchValue={searchQuery}
               onSearchChange={setSearchQuery}
               onAskDauob={isDauobEnabled ? () => openDauob() : undefined}
@@ -1041,12 +1044,13 @@ export function TaskWorkspace() {
                     onCreateRequestHandled={clearInvoiceCreateRequest}
                     searchQuery={searchQuery}
                     ownerParty={ownerParty}
-                    onOpenUploadModal={() => setDocumentUploadOpen(true)}
                     onOpenContract={(contractId) => {
                       setFocusedContractId(contractId);
                       setActiveView('contracts');
                     }}
-                    onAskDauob={askDauob}
+                    ownerKey={ownerKey}
+                    onCreateTasks={handleAddTasksBatch}
+                    onSubpageChange={setInvoiceSubpage}
                   />
                 ) : loading ? (
                   showSkeleton ? (
@@ -1349,7 +1353,7 @@ export function TaskWorkspace() {
         </main>
       </div>
 
-      {!composerOpen && !dauobOpen && (
+      {!composerOpen && !fullScreenOnPhone && (
         <QuickAddMenu
           variant="fab"
           className="min-[600px]:hidden fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] [inset-inline-end:max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] z-30"

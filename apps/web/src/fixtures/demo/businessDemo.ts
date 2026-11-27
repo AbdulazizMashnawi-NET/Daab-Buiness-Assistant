@@ -7,15 +7,15 @@ import type { Contract, DocumentParty, Invoice } from '../../types/business';
 import type { Task, TaskLink } from '../../types/task';
 import type { DauobActivity } from '../../hooks/useDauobActivity';
 
-const ME: DocumentParty = { name: 'استوديو عبدالعزيز للتصميم', role: 'vendor', email: 'hello@example.com' };
+const ME: DocumentParty = { name: 'استوديو عبدالعزيز للتصميم', role: 'vendor', email: 'hello@example.com', taxId: '310123456700003', address: 'جازان، حي الشاطئ' };
 
 function day(now: Date, offset: number): string {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function client(name: string, email?: string): DocumentParty {
-  return { name, role: 'client', ...(email ? { email } : {}) };
+function client(name: string, email?: string, taxId?: string): DocumentParty {
+  return { name, role: 'client', ...(email ? { email } : {}), ...(taxId ? { taxId } : {}) };
 }
 
 interface DemoInvoiceSpec {
@@ -27,11 +27,15 @@ interface DemoInvoiceSpec {
   due: number;
   paidOn?: number;
   status?: Invoice['status'];
+  /** Line items before VAT; the VAT is whatever is left of `total`. */
+  items?: { description: string; quantity: number; unitPrice: number }[];
+  contractId?: string;
 }
 
 function invoice(now: Date, spec: DemoInvoiceSpec): Invoice {
   const paid = spec.paidOn !== undefined;
-  const subtotal = Math.round(spec.total / 1.15);
+  const lines = spec.items ?? [{ description: 'خدمات تصميم', quantity: 1, unitPrice: Math.round(spec.total / 1.15) }];
+  const subtotal = Math.round(lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0) * 100) / 100;
   const issueDate = day(now, spec.issued);
   return {
     id: spec.id,
@@ -42,17 +46,19 @@ function invoice(now: Date, spec: DemoInvoiceSpec): Invoice {
     vendor: ME,
     issueDate,
     dueDate: day(now, spec.due),
-    items: [{ id: `${spec.id}-1`, description: 'خدمات تصميم', quantity: 1, unitPrice: subtotal, amount: subtotal }],
+    items: lines.map((l, i) => ({ id: `${spec.id}-${i + 1}`, ...l, amount: Math.round(l.quantity * l.unitPrice * 100) / 100, taxRate: 15 })),
     subtotal,
     discount: 0,
     taxRate: 15,
-    taxAmount: spec.total - subtotal,
+    taxAmount: Math.round((spec.total - subtotal) * 100) / 100,
     total: spec.total,
     amountPaid: paid ? spec.total : 0,
     remainingBalance: paid ? 0 : spec.total,
     currency: 'SAR',
     paymentHistory: paid ? [{ id: `${spec.id}-pay`, amount: spec.total, date: day(now, spec.paidOn as number), method: 'bank_transfer' }] : [],
     attachments: [],
+    ...(spec.contractId ? { relatedContractId: spec.contractId } : {}),
+    notes: 'طريقة الدفع: تحويل بنكي.',
     createdAt: `${issueDate}T09:00:00Z`,
     updatedAt: `${day(now, paid ? (spec.paidOn as number) : spec.issued)}T09:00:00Z`,
   };
@@ -62,7 +68,16 @@ export function buildDemoInvoices(now: Date): Invoice[] {
   const thisMonthStart = -(now.getDate() - 1);
   const specs: DemoInvoiceSpec[] = [
     // Open this month: two overdue, one due soon
-    { id: 'demo-inv-1042', number: '#1042', client: client('مؤسسة النخبة', 'accounts@example.com'), total: 4200, issued: -25, due: -12 },
+    // The Figma «تفاصيل الفاتورة» example: three lines, 3,652.17 + 15% VAT = 4,200.
+    {
+      id: 'demo-inv-1042', number: '#1042', client: client('مؤسسة النخبة', 'accounts@example.com', '300987654300003'), total: 4200, issued: -25, due: -12,
+      contractId: 'demo-cnt-nokhba',
+      items: [
+        { description: 'تصميم منشورات التواصل الاجتماعي', quantity: 12, unitPrice: 180 },
+        { description: 'إدارة حساب انستقرام', quantity: 1, unitPrice: 1200 },
+        { description: 'تعديلات إضافية على الحملة', quantity: 1, unitPrice: 292.17 },
+      ],
+    },
     { id: 'demo-inv-1045', number: '#1045', client: client('مكتب الأفق'), total: 4600, issued: -23, due: -9, status: 'overdue' },
     { id: 'demo-inv-1047', number: '#1047', client: client('شركة رواد'), total: 3600, issued: -11, due: 3 },
     // Paid this month
@@ -121,7 +136,12 @@ export function buildDemoContracts(now: Date): Contract[] {
   };
   return [
     madar,
-    base('demo-cnt-nokhba', 'عقد إدارة حسابات التواصل', 'مؤسسة النخبة', 24000, -340, 25),
+    {
+      ...base('demo-cnt-nokhba', 'عقد إدارة حسابات التواصل', 'مؤسسة النخبة', 24000, -340, 25),
+      secondParty: client('مؤسسة النخبة', 'accounts@example.com', '300987654300003'),
+      // A payment due soon with no invoice yet, so the new-invoice screen can offer «عبّئ من العقد».
+      obligations: [{ id: 'pay_15_demo-nokhba-final', description: 'الدفعة الأخيرة · إدارة حسابات التواصل', responsibleParty: 'مؤسسة النخبة', dueDate: day(now, 5), completed: false }],
+    },
     base('demo-cnt-rowad', 'عقد تصميم موقع', 'شركة رواد', 32000, -40, 140),
   ];
 }

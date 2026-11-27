@@ -66,6 +66,169 @@ export interface Translations {
     allDone: string;
     close: string;
   };
+  /** Invoice details (Figma 12 and M14). */
+  invoiceDetail: {
+    breadcrumb: string;
+    back: string;
+    subline: (client: string, amount: string, due: string) => string;
+    downloadPdf: string;
+    viewPdf: string;
+    edit: string;
+    recordPayment: string;
+    more: string;
+    duplicate: string;
+    attach: string;
+    delete: string;
+    dauobTitle: string;
+    overdueTitle: (days: number) => string;
+    overdueBody: (lastReminder: string | null) => string;
+    overdueTitleShort: (second: boolean) => string;
+    overdueBodyShort: (days: number, email: string | null) => string;
+    dueTitle: (days: number) => string;
+    dueToday: string;
+    dueBody: (remind: boolean) => string;
+    paidTitle: string;
+    paidBody: (date: string) => string;
+    draftTitle: string;
+    draftBody: string;
+    cancelledTitle: string;
+    reminderSubject: (invoiceNumber: string, nth: number) => string;
+    reminderBody: (invoiceNumber: string, amount: string, dueDate: string, deadline: string) => string;
+    emailTo: (to: string) => string;
+    reminderSent: string;
+    facts: { client: string; total: string; paid: string; remaining: string; contract: string; due: string };
+    historyTitle: string;
+    timeline: { created: string; payment: (amount: string) => string; overdue: string; reminder: string; amended: string; pending: string; now: string };
+    attachmentsTitle: (n: number) => string;
+    itemsTitle: string;
+    doc: {
+      title: string;
+      page: string;
+      taxInvoice: string;
+      invoice: string;
+      vatNo: (n: string) => string;
+      number: string;
+      issued: string;
+      due: string;
+      billTo: string;
+      cols: { item: string; qty: string; price: string; total: string };
+      subtotal: string;
+      vat: (rate: number) => string;
+      total: string;
+      paid: string;
+      remaining: string;
+      terms: (days: number) => string;
+    };
+    payment: {
+      title: string;
+      amount: string;
+      date: string;
+      method: string;
+      methods: Record<'bank_transfer' | 'cash' | 'card' | 'other', string>;
+      remaining: (amount: string) => string;
+      tooMuch: string;
+      confirm: string;
+      cancel: string;
+      done: string;
+      paidInFull: string;
+    };
+    deleteTitle: string;
+    deleteBody: (invoiceNumber: string) => string;
+    deleteConfirm: string;
+    keep: string;
+    duplicated: string;
+    attached: string;
+    deleted: string;
+  };
+  /** New / edit invoice (Figma 13a, 13b and M15a, M15b). */
+  invoiceForm: {
+    titleNew: string;
+    titleEdit: (invoiceNumber: string) => string;
+    titleEditShort: (invoiceNumber: string) => string;
+    editCrumb: string;
+    autosaved: (when: string) => string;
+    justNow: string;
+    minutesAgo: (n: number) => string;
+    sentLine: (client: string, date: string) => string;
+    cancel: string;
+    close: string;
+    saveDraft: string;
+    draftShort: string;
+    preview: string;
+    issue: string;
+    saveAmended: string;
+    saveAmendedShort: string;
+    saveChanges: string;
+    discard: string;
+    discardShort: string;
+    history: string;
+    viewHistory: string;
+    sentBannerTitle: string;
+    sentBannerBody: string;
+    sentBannerShort: string;
+    sections: Record<'client' | 'dates' | 'items' | 'tax' | 'reminder', { title: string; hint: string }>;
+    client: string;
+    existingClient: string;
+    newClient: string;
+    taxId: string;
+    email: string;
+    invoiceNumber: string;
+    issueDate: string;
+    dueDate: string;
+    terms: string;
+    term: (days: number) => string;
+    contract: string;
+    noContract: string;
+    cols: { description: string; qty: string; price: string; total: string };
+    removeItem: (n: number) => string;
+    addItem: string;
+    applyVat: string;
+    applyVatHint: string;
+    inclusive: string;
+    notes: string;
+    notesPlaceholder: string;
+    reminderTitle: string;
+    reminderHint: string;
+    errors: { required: string; email: string; taxId: string; dates: string; items: string; summary: string };
+    summaryTitle: string;
+    subtotal: string;
+    vat: (rate: number) => string;
+    total: string;
+    sendTo: (email: string) => string;
+    was: (amount: string) => string;
+    totalLine: (total: string, email: string | null) => string;
+    totalWas: (total: string, was: string) => string;
+    dauobTitle: string;
+    fromContract: (payment: string, contract: string) => string;
+    fromContractShort: (payment: string, contract: string) => string;
+    fillFromContract: string;
+    filled: string;
+    dauobIdle: string;
+    amendIntro: string;
+    change: (description: string, field: 'quantity' | 'unitPrice' | 'description', from: string, to: string) => string;
+    addedItems: (n: number) => string;
+    removedItems: (n: number) => string;
+    amendTail: (client: string) => string;
+    amendNone: string;
+    previewMessage: string;
+    rowChanged: (field: 'quantity' | 'unitPrice' | 'description', from: string) => string;
+    issueSubject: (invoiceNumber: string) => string;
+    issueBody: (invoiceNumber: string, total: string, due: string, lines: string) => string;
+    amendSubject: (invoiceNumber: string) => string;
+    amendBody: (invoiceNumber: string, was: string, total: string, changes: string) => string;
+    messageTitle: string;
+    previewTitle: string;
+    issued: string;
+    draftSaved: string;
+    amended: string;
+    saved: string;
+    restored: string;
+    startOver: string;
+    leaveTitle: string;
+    leaveBody: string;
+    leave: string;
+    keepEditing: string;
+  };
   /** New / edit contract flow (Figma screens 11a–11c). */
   contractForm: {
     titleNew: string;
@@ -1065,6 +1228,191 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       done: 'Done',
       allDone: "That's all the reminders. Nothing was sent without you.",
       close: 'Close',
+    },
+    invoiceDetail: {
+      breadcrumb: 'Invoices',
+      back: 'Back to invoices',
+      subline: (client, amount, due) => `${client} · ${amount} · ${due}`,
+      downloadPdf: 'Download PDF',
+      viewPdf: 'View PDF',
+      edit: 'Edit',
+      recordPayment: 'Record payment',
+      more: 'More actions',
+      duplicate: 'Duplicate as draft',
+      attach: 'Attach a file',
+      delete: 'Delete invoice',
+      dauobTitle: 'Dauob on this invoice',
+      overdueTitle: (days) => `${days === 1 ? '1 day' : `${days} days`} overdue with no payment`,
+      overdueBody: (last) =>
+        last ? `The last reminder went out on ${last}. I drafted a friendly follow-up; nothing is sent without your approval.` : 'I drafted a friendly reminder; nothing is sent without your approval.',
+      overdueTitleShort: (second) => (second ? 'Dauob: second reminder ready' : 'Dauob: reminder ready'),
+      overdueBodyShort: (days, email) =>
+        `${days === 1 ? '1 day' : `${days} days`} overdue. I drafted a friendly reminder${email ? ` to ${email}` : ''}; it's only sent with your approval.`,
+      dueTitle: (days) => `Due in ${days === 1 ? '1 day' : `${days} days`}`,
+      dueToday: 'Due today',
+      dueBody: (remind) => (remind ? "If the payment doesn't arrive, I'll draft a reminder 3 days after the due date." : 'Automatic reminders are off in Dauob\'s limits.'),
+      paidTitle: 'Paid in full',
+      paidBody: (date) => `The last payment arrived on ${date}.`,
+      draftTitle: 'Draft',
+      draftBody: "This invoice hasn't been sent to the client yet. Review it and issue it from Edit.",
+      cancelledTitle: 'Cancelled',
+      reminderSubject: (n, nth) => (nth <= 1 ? `Reminder: invoice ${n}` : nth === 2 ? `Second reminder: invoice ${n}` : `Another reminder: invoice ${n}`),
+      reminderBody: (n, amount, due, deadline) =>
+        `Hello, this is a reminder about invoice ${n} for ${amount}, due on ${due}. We'd appreciate payment by ${deadline}. Thank you.`,
+      emailTo: (to) => `Email draft · to ${to}`,
+      reminderSent: 'The reminder is open in your email app. Send it from there.',
+      facts: { client: 'Client', total: 'Total', paid: 'Paid', remaining: 'Remaining', contract: 'Linked contract', due: 'Due' },
+      historyTitle: 'Invoice history',
+      timeline: {
+        created: 'Issued',
+        payment: (amount) => `Payment received · ${amount}`,
+        overdue: 'Passed the due date',
+        reminder: 'Dauob sent a reminder with your approval',
+        amended: 'Amended copy issued',
+        pending: 'Reminder awaiting your approval',
+        now: 'Now',
+      },
+      attachmentsTitle: (n) => `Attachments (${n})`,
+      itemsTitle: 'Items',
+      doc: {
+        title: 'Invoice',
+        page: 'Page 1 of 1',
+        taxInvoice: 'Tax invoice',
+        invoice: 'Invoice',
+        vatNo: (n) => `VAT number ${n}`,
+        number: 'Invoice number',
+        issued: 'Issue date',
+        due: 'Due date',
+        billTo: 'Bill to',
+        cols: { item: 'Item', qty: 'Qty', price: 'Price', total: 'Total' },
+        subtotal: 'Subtotal before VAT',
+        vat: (rate) => `VAT ${rate}%`,
+        total: 'Total',
+        paid: 'Paid',
+        remaining: 'Remaining',
+        terms: (days) => (days === 0 ? 'Payment terms: on receipt' : `Payment terms: within ${days} days of issue`),
+      },
+      payment: {
+        title: 'Record payment',
+        amount: 'Amount',
+        date: 'Payment date',
+        method: 'Method',
+        methods: { bank_transfer: 'Bank transfer', cash: 'Cash', card: 'Card', other: 'Other' },
+        remaining: (amount) => `Remaining on this invoice: ${amount}`,
+        tooMuch: 'The amount is more than what remains on the invoice.',
+        confirm: 'Record payment',
+        cancel: 'Cancel',
+        done: 'Payment recorded.',
+        paidInFull: 'Payment recorded. The invoice is now paid in full.',
+      },
+      deleteTitle: 'Delete this invoice?',
+      deleteBody: (n) => `Invoice ${n} and its payment history will be removed. This can't be undone.`,
+      deleteConfirm: 'Delete',
+      keep: 'Keep it',
+      duplicated: 'Duplicated as a new draft.',
+      attached: 'File attached.',
+      deleted: 'Invoice deleted.',
+    },
+    invoiceForm: {
+      titleNew: 'New invoice',
+      titleEdit: (n) => `Edit invoice ${n}`,
+      titleEditShort: (n) => `Edit ${n}`,
+      editCrumb: 'Edit',
+      autosaved: (when) => `Last autosaved ${when}`,
+      justNow: 'just now',
+      minutesAgo: (n) => (n === 1 ? 'a minute ago' : `${n} minutes ago`),
+      sentLine: (client, date) => `${client} · sent ${date}`,
+      cancel: 'Cancel',
+      close: 'Close',
+      saveDraft: 'Save as draft',
+      draftShort: 'Draft',
+      preview: 'Preview',
+      issue: 'Issue and send',
+      saveAmended: 'Save and send the amended copy',
+      saveAmendedShort: 'Save and send amended',
+      saveChanges: 'Save changes',
+      discard: 'Discard changes',
+      discardShort: 'Discard',
+      history: 'History',
+      viewHistory: 'View history',
+      sentBannerTitle: 'This invoice was sent to the client',
+      sentBannerBody: 'Saving issues an amended copy and lets the client know. The original stays in the invoice history.',
+      sentBannerShort: 'Saving issues an amended copy and lets the client know. The original stays in the history.',
+      sections: {
+        client: { title: 'Client', hint: 'Pick an existing client or add a new one' },
+        dates: { title: 'Dates and terms', hint: 'Dauob works out the due date from the payment terms' },
+        items: { title: 'Items', hint: 'Prices before VAT' },
+        tax: { title: 'VAT and notes', hint: 'Notes appear to the client at the bottom of the invoice' },
+        reminder: { title: 'Reminder', hint: 'Dauob follows up on payment for you' },
+      },
+      client: 'Client',
+      existingClient: 'existing client',
+      newClient: 'New client',
+      taxId: 'VAT number',
+      email: 'Email to send the invoice to',
+      invoiceNumber: 'Invoice number',
+      issueDate: 'Issue date',
+      dueDate: 'Due date',
+      terms: 'Payment terms',
+      term: (days) => (days === 0 ? 'On receipt' : `${days} days`),
+      contract: 'Linked contract (optional)',
+      noContract: 'No contract',
+      cols: { description: 'Description', qty: 'Qty', price: 'Price', total: 'Total' },
+      removeItem: (n) => `Remove item ${n}`,
+      addItem: '+  Add an item',
+      applyVat: 'Apply 15% VAT',
+      applyVatHint: 'Required if your business is VAT-registered',
+      inclusive: 'Prices include VAT',
+      notes: 'Notes for the client',
+      notesPlaceholder: 'Thank you for your business.',
+      reminderTitle: 'Dauob drafts a reminder 3 days after the due date',
+      reminderHint: "Only sent with your approval. This applies to all invoices and is also in Dauob's limits.",
+      errors: {
+        required: 'Required',
+        email: 'Enter a valid email',
+        taxId: 'A VAT number has 15 digits',
+        dates: 'The due date must be on or after the issue date',
+        items: 'Add at least one item with a description and quantity',
+        summary: 'Check the highlighted fields',
+      },
+      summaryTitle: 'Invoice summary',
+      subtotal: 'Subtotal before VAT',
+      vat: (rate) => `VAT ${rate}%`,
+      total: 'Total',
+      sendTo: (email) => `Sent to ${email}`,
+      was: (amount) => `Was ${amount} before this edit`,
+      totalLine: (total, email) => `Total ${total}${email ? ` · sent to ${email}` : ''}`,
+      totalWas: (total, was) => `Total ${total} · was ${was}`,
+      dauobTitle: 'Dauob can help',
+      fromContract: (payment, contract) => `«${payment}» in «${contract}» is due soon and has no invoice yet. Shall I fill the client and items from it? You can change everything after.`,
+      fromContractShort: (payment, contract) => `«${payment}» in «${contract}» is due. Fill the invoice from it?`,
+      fillFromContract: 'Fill from contract',
+      filled: 'Filled from the contract. Check the items before you issue.',
+      dauobIdle: "Pick a client and add the items. I'll work out VAT and the total, and follow up on payment after you issue.",
+      amendIntro: 'You changed:',
+      change: (d, field, from, to) => `${field === 'quantity' ? 'the quantity of' : field === 'unitPrice' ? 'the price of' : 'the description of'} «${d}» from ${from} to ${to}`,
+      addedItems: (n) => (n === 1 ? 'added 1 item' : `added ${n} items`),
+      removedItems: (n) => (n === 1 ? 'removed 1 item' : `removed ${n} items`),
+      amendTail: (client) => `When you save, I'll prepare the amended copy for ${client || 'the client'} with a line explaining the difference, after your approval.`,
+      amendNone: "Nothing changed yet. Your edits will show here, with a note for the client explaining them.",
+      previewMessage: 'Preview client message',
+      rowChanged: (field, from) => `${field === 'quantity' ? 'Quantity changed: was' : field === 'unitPrice' ? 'Price changed: was' : 'Description changed: was'} ${from} · the client will see this change`,
+      issueSubject: (n) => `Invoice ${n}`,
+      issueBody: (n, total, due, lines) => `Hello,\n\nPlease find invoice ${n} for ${total}, due on ${due}.\n\n${lines}\n\nThank you.`,
+      amendSubject: (n) => `Amended invoice ${n}`,
+      amendBody: (n, was, total, changes) => `Hello,\n\nWe've amended invoice ${n}: ${changes}. The total is now ${total} (was ${was}).\n\nThank you.`,
+      messageTitle: 'Message to the client',
+      previewTitle: 'Invoice preview',
+      issued: 'Invoice issued. The email is open in your email app.',
+      draftSaved: 'Saved as draft.',
+      amended: 'Amended copy saved. Its message is open in your email app.',
+      saved: 'Invoice saved.',
+      restored: 'We restored your unsaved invoice.',
+      startOver: 'Start over',
+      leaveTitle: 'Leave without saving?',
+      leaveBody: "Changes you haven't saved will be lost.",
+      leave: 'Leave without saving',
+      keepEditing: 'Keep editing',
     },
     contractForm: {
       titleNew: 'New contract',
@@ -2336,6 +2684,190 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       done: 'تم',
       allDone: 'خلصت التذكيرات. ما انرسل شي بدونك.',
       close: 'إغلاق',
+    },
+    invoiceDetail: {
+      breadcrumb: 'الفواتير',
+      back: 'رجوع للفواتير',
+      subline: (client, amount, due) => `${client} · ${amount} · ${due}`,
+      downloadPdf: 'تنزيل PDF',
+      viewPdf: 'عرض PDF',
+      edit: 'تعديل',
+      recordPayment: 'سجّل دفعة',
+      more: 'إجراءات أخرى',
+      duplicate: 'انسخها كمسودة',
+      attach: 'أرفق ملفًا',
+      delete: 'احذف الفاتورة',
+      dauobTitle: 'دؤوب على هذه الفاتورة',
+      overdueTitle: (days) => `متأخرة ${arDays(days)} بلا رد`,
+      overdueBody: (last) =>
+        last ? `آخر تذكير كان ${last}. جهّزت تذكيرًا ثانيًا بلهجة ودية، وما يُرسل إلا بموافقتك.` : 'جهّزت تذكيرًا بلهجة ودية، وما يُرسل إلا بموافقتك.',
+      overdueTitleShort: (second) => (second ? 'دؤوب: تذكير ثانٍ جاهز' : 'دؤوب: تذكير جاهز'),
+      overdueBodyShort: (days, email) => `متأخرة ${arDays(days)} بلا رد. جهّزت تذكيرًا وديًا${email ? ` لـ ⁦${email}⁩` : ''}، وما يُرسل إلا بموافقتك.`,
+      dueTitle: (days) => `تستحق بعد ${arDays(days)}`,
+      dueToday: 'تستحق اليوم',
+      dueBody: (remind) => (remind ? 'إذا ما وصل الدفع، أجهّز لك تذكيرًا بعد 3 أيام من الاستحقاق.' : 'التذكيرات التلقائية موقفة من حدود دؤوب.'),
+      paidTitle: 'مدفوعة بالكامل',
+      paidBody: (date) => `آخر دفعة وصلت ${date}.`,
+      draftTitle: 'مسودة',
+      draftBody: 'ما أُرسلت للعميل بعد. راجعها وأصدرها من التعديل.',
+      cancelledTitle: 'ملغاة',
+      reminderSubject: (n, nth) => (nth <= 1 ? `تذكير بالفاتورة ⁦${n}⁩` : nth === 2 ? `تذكير ثانٍ بالفاتورة ⁦${n}⁩` : `تذكير جديد بالفاتورة ⁦${n}⁩`),
+      reminderBody: (n, amount, due, deadline) =>
+        `السلام عليكم، نذكّركم بالفاتورة ⁦${n}⁩ بقيمة ${amount} المستحقة منذ ${due}. نقدّر سدادها قبل ${deadline}. شاكرين تعاونكم.`,
+      emailTo: (to) => `مسودة بريد · إلى ⁦${to}⁩`,
+      reminderSent: 'فتحت لك التذكير في بريدك، أرسله من هناك.',
+      facts: { client: 'العميل', total: 'الإجمالي', paid: 'المدفوع', remaining: 'المتبقي', contract: 'العقد المرتبط', due: 'الاستحقاق' },
+      historyTitle: 'سجل الفاتورة',
+      timeline: {
+        created: 'أُصدرت الفاتورة',
+        payment: (amount) => `وصلت دفعة · ${amount}`,
+        overdue: 'تجاوزت تاريخ الاستحقاق',
+        reminder: 'أرسل دؤوب تذكيرًا بموافقتك',
+        amended: 'صدرت نسخة معدّلة',
+        pending: 'تذكير بانتظار موافقتك',
+        now: 'الآن',
+      },
+      attachmentsTitle: (n) => `المرفقات (${n})`,
+      itemsTitle: 'البنود',
+      doc: {
+        title: 'الفاتورة',
+        page: 'الصفحة 1 من 1',
+        taxInvoice: 'فاتورة ضريبية',
+        invoice: 'فاتورة',
+        vatNo: (n) => `الرقم الضريبي ${n}`,
+        number: 'رقم الفاتورة',
+        issued: 'تاريخ الإصدار',
+        due: 'تاريخ الاستحقاق',
+        billTo: 'فاتورة إلى',
+        cols: { item: 'البند', qty: 'الكمية', price: 'السعر', total: 'المجموع' },
+        subtotal: 'المجموع قبل الضريبة',
+        vat: (rate) => `ضريبة القيمة المضافة ${rate}%`,
+        total: 'الإجمالي',
+        paid: 'المدفوع',
+        remaining: 'المتبقي',
+        terms: (days) => (days === 0 ? 'شروط الدفع: عند الاستلام' : `شروط الدفع: خلال ${arDays(days)} من الإصدار`),
+      },
+      payment: {
+        title: 'سجّل دفعة',
+        amount: 'المبلغ',
+        date: 'تاريخ الدفعة',
+        method: 'طريقة الدفع',
+        methods: { bank_transfer: 'تحويل بنكي', cash: 'نقدًا', card: 'بطاقة', other: 'أخرى' },
+        remaining: (amount) => `المتبقي على الفاتورة: ${amount}`,
+        tooMuch: 'المبلغ أكبر من المتبقي على الفاتورة.',
+        confirm: 'سجّل الدفعة',
+        cancel: 'إلغاء',
+        done: 'سُجّلت الدفعة.',
+        paidInFull: 'سُجّلت الدفعة، والفاتورة الحين مدفوعة بالكامل.',
+      },
+      deleteTitle: 'تحذف هذه الفاتورة؟',
+      deleteBody: (n) => `بتنحذف الفاتورة ⁦${n}⁩ وسجل دفعاتها، وما تقدر ترجعها.`,
+      deleteConfirm: 'احذف',
+      keep: 'خلّها',
+      duplicated: 'نسخناها كمسودة جديدة.',
+      attached: 'أرفقنا الملف.',
+      deleted: 'انحذفت الفاتورة.',
+    },
+    invoiceForm: {
+      titleNew: 'فاتورة جديدة',
+      titleEdit: (n) => `تعديل فاتورة ⁦${n}⁩`,
+      titleEditShort: (n) => `تعديل ⁦${n}⁩`,
+      editCrumb: 'تعديل',
+      autosaved: (when) => `آخر حفظ تلقائي ${when}`,
+      justNow: 'قبل لحظات',
+      minutesAgo: (n) => (n === 1 ? 'قبل دقيقة' : n === 2 ? 'قبل دقيقتين' : n <= 10 ? `قبل ${n} دقائق` : `قبل ${n} دقيقة`),
+      sentLine: (client, date) => `${client} · أُرسلت ${date}`,
+      cancel: 'إلغاء',
+      close: 'إغلاق',
+      saveDraft: 'حفظ كمسودة',
+      draftShort: 'مسودة',
+      preview: 'معاينة',
+      issue: 'أصدر وأرسل',
+      saveAmended: 'احفظ وأرسل النسخة المعدّلة',
+      saveAmendedShort: 'احفظ وأرسل المعدّلة',
+      saveChanges: 'احفظ التعديلات',
+      discard: 'تجاهل التعديلات',
+      discardShort: 'تجاهل',
+      history: 'السجل',
+      viewHistory: 'عرض السجل',
+      sentBannerTitle: 'هذه الفاتورة أُرسلت للعميل',
+      sentBannerBody: 'الحفظ يُصدر نسخة معدّلة ويُبلغ العميل. النسخة الأصلية تبقى في سجل الفاتورة ولا تُحذف.',
+      sentBannerShort: 'الحفظ يُصدر نسخة معدّلة ويُبلغ العميل. الأصل يبقى في السجل.',
+      sections: {
+        client: { title: 'العميل', hint: 'اختر عميلًا موجودًا أو أضف عميلًا جديدًا' },
+        dates: { title: 'التواريخ والشروط', hint: 'يحسب دؤوب تاريخ الاستحقاق من شروط الدفع' },
+        items: { title: 'البنود', hint: 'الأسعار قبل الضريبة' },
+        tax: { title: 'الضريبة والملاحظات', hint: 'تظهر الملاحظات للعميل أسفل الفاتورة' },
+        reminder: { title: 'التذكير', hint: 'دؤوب يتابع السداد عنك' },
+      },
+      client: 'العميل',
+      existingClient: 'عميل موجود',
+      newClient: 'عميل جديد',
+      taxId: 'الرقم الضريبي',
+      email: 'البريد لإرسال الفاتورة',
+      invoiceNumber: 'رقم الفاتورة',
+      issueDate: 'تاريخ الإصدار',
+      dueDate: 'تاريخ الاستحقاق',
+      terms: 'شروط الدفع',
+      term: (days) => (days === 0 ? 'عند الاستلام' : days <= 10 ? `${days} أيام` : `${days} يومًا`),
+      contract: 'العقد المرتبط (اختياري)',
+      noContract: 'بدون عقد',
+      cols: { description: 'الوصف', qty: 'الكمية', price: 'السعر', total: 'المجموع' },
+      removeItem: (n) => `احذف البند ${n}`,
+      addItem: '+  أضف بندًا',
+      applyVat: 'تطبيق ضريبة القيمة المضافة 15%',
+      applyVatHint: 'مطلوبة إذا نشاطك مسجّل ضريبيًا',
+      inclusive: 'الأسعار شاملة الضريبة',
+      notes: 'ملاحظات للعميل',
+      notesPlaceholder: 'شكرًا لتعاملكم معنا.',
+      reminderTitle: 'يجهّز دؤوب تذكيرًا بعد 3 أيام من الاستحقاق',
+      reminderHint: 'ما يُرسل إلا بموافقتك. الإعداد يشمل كل الفواتير، وتلقاه كمان في حدود دؤوب.',
+      errors: {
+        required: 'مطلوب',
+        email: 'اكتب بريدًا صحيحًا',
+        taxId: 'الرقم الضريبي 15 رقمًا',
+        dates: 'تاريخ الاستحقاق لازم يكون بعد تاريخ الإصدار أو في نفس اليوم',
+        items: 'أضف بندًا واحدًا على الأقل بوصف وكمية',
+        summary: 'راجع الحقول المظللة',
+      },
+      summaryTitle: 'ملخص الفاتورة',
+      subtotal: 'المجموع قبل الضريبة',
+      vat: (rate) => `ضريبة القيمة المضافة ${rate}%`,
+      total: 'الإجمالي',
+      sendTo: (email) => `تُرسل إلى ⁦${email}⁩`,
+      was: (amount) => `كان ${amount} قبل التعديل`,
+      totalLine: (total, email) => `الإجمالي ${total}${email ? ` · تُرسل إلى ⁦${email}⁩` : ''}`,
+      totalWas: (total, was) => `الإجمالي ${total} · كان ${was}`,
+      dauobTitle: 'دؤوب يساعدك',
+      fromContract: (payment, contract) => `لقيت «${payment}» مستحقة في «${contract}» وما لها فاتورة. أعبّي العميل والبنود منها؟ تقدر تعدّل كل شي بعدها.`,
+      fromContractShort: (payment, contract) => `لقيت «${payment}» مستحقة في «${contract}». أعبّي الفاتورة منها؟`,
+      fillFromContract: 'عبّئ من العقد',
+      filled: 'عبّيت الفاتورة من العقد. راجع البنود قبل الإصدار.',
+      dauobIdle: 'اختر العميل وأضف البنود، وأنا أحسب الضريبة والإجمالي وأتابع السداد بعد الإصدار.',
+      amendIntro: 'غيّرت',
+      change: (d, field, from, to) => `${field === 'quantity' ? 'كمية' : field === 'unitPrice' ? 'سعر' : 'وصف'} «${d}» من ${from} إلى ${to}`,
+      addedItems: (n) => (n === 1 ? 'أضفت بندًا' : n === 2 ? 'أضفت بندين' : `أضفت ${n} بنود`),
+      removedItems: (n) => (n === 1 ? 'حذفت بندًا' : n === 2 ? 'حذفت بندين' : `حذفت ${n} بنود`),
+      amendTail: (client) => `عند الحفظ أجهّز لـ${client || 'العميل'} النسخة المعدّلة مع سطر يوضّح الفرق، بعد موافقتك.`,
+      amendNone: 'ما غيّرت شي للحين. أي تعديل يظهر هنا مع رسالة توضّح الفرق للعميل.',
+      previewMessage: 'عاين رسالة العميل',
+      rowChanged: (field, from) => `${field === 'quantity' ? 'عدّلت الكمية: كانت' : field === 'unitPrice' ? 'عدّلت السعر: كان' : 'عدّلت الوصف: كان'} ${from} · سيظهر التغيير للعميل`,
+      issueSubject: (n) => `فاتورة ${n}`,
+      issueBody: (n, total, due, lines) => `السلام عليكم،\n\nمرفق تفاصيل الفاتورة ${n} بقيمة ${total}، وتستحق ${due}.\n\n${lines}\n\nشاكرين تعاملكم.`,
+      amendSubject: (n) => `نسخة معدّلة من الفاتورة ${n}`,
+      amendBody: (n, was, total, changes) => `السلام عليكم،\n\nعدّلنا الفاتورة ${n}: ${changes}. الإجمالي الحين ${total} (كان ${was}).\n\nشاكرين تعاونكم.`,
+      messageTitle: 'رسالة العميل',
+      previewTitle: 'معاينة الفاتورة',
+      issued: 'صدرت الفاتورة، وفتحنا رسالتها في بريدك.',
+      draftSaved: 'حُفظت كمسودة.',
+      amended: 'حُفظت النسخة المعدّلة، وفتحنا رسالتها في بريدك.',
+      saved: 'حُفظت الفاتورة.',
+      restored: 'رجّعنا فاتورتك اللي ما انحفظت.',
+      startOver: 'ابدأ من جديد',
+      leaveTitle: 'تطلع بدون حفظ؟',
+      leaveBody: 'التعديلات اللي ما حفظتها بتضيع.',
+      leave: 'اطلع بدون حفظ',
+      keepEditing: 'كمّل التعديل',
     },
     contractForm: {
       titleNew: 'عقد جديد',

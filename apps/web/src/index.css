@@ -623,3 +623,20 @@
     }
   }
 }
+
+/* «تنزيل PDF» on an invoice prints only its document (.daab-print-area); pages without one print as before. */
+@media print {
+  body:has(.daab-print-area) * {
+    visibility: hidden;
+  }
+  body:has(.daab-print-area) .daab-print-area,
+  body:has(.daab-print-area) .daab-print-area * {
+    visibility: visible;
+  }
+  body:has(.daab-print-area) .daab-print-area {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    display: flex !important;
+  }
+}

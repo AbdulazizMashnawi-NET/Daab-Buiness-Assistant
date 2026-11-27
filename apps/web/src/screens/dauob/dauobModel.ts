@@ -123,7 +123,8 @@ export function addDays(iso: string, days: number): string {
   return isoDay(new Date(y, m - 1, d + days));
 }
 
-function reminderFor(inv: Invoice, today: string, currency: string): ReminderDraft {
+/** Reminder draft for an overdue invoice (also used on the invoice details screen). */
+export function reminderFor(inv: Invoice, today: string, currency: string): ReminderDraft {
   return {
     invoiceId: inv.id,
     invoiceNumber: inv.invoiceNumber,

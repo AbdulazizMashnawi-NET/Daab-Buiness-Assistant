@@ -1,22 +1,19 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
-import {
-  Sparkles,
-  Printer,
-  CheckCircle2,
-  X,
-  Trash2,
-  FileText,
-  AlertTriangle,
-  History,
-  Paperclip,
-  Copy,
-} from 'lucide-react';
-import { invoiceDocLabels, invoiceStatusLabel } from '../utils/businessLabels';
+// Invoices: the list (Figma 05 / M09), details (12 / M14) and the new / edit form (13a, 13b / M15a, M15b).
+// This component only holds which screen is showing and talks to the records hook; the screens live in
+// src/screens/invoices.
+import { CheckCircle2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { calculateInvoiceTotals } from '../utils/invoiceCalculations';
-import { InvoicesList, InvoiceStatusBadge } from '../screens/invoices/InvoicesScreens';
-import { getTodayIsoDate } from '../types/task';
-import type { Contract, DocumentAttachment, Invoice, InvoiceStatus, InvoiceLineItem } from '../types/business';
+import { useDauobActivity } from '../hooks/useDauobActivity';
+import { useOnboardingProfile } from '../hooks/useOnboardingProfile';
+import { followUpTask, mailtoHref, reminderFor } from '../screens/dauob/dauobModel';
+import { InvoiceDetail, type PaymentMethod } from '../screens/invoices/InvoiceDetail';
+import { InvoiceForm, type InvoicePayload, type OutgoingMail } from '../screens/invoices/InvoiceForm';
+import { InvoicesList } from '../screens/invoices/InvoicesScreens';
+import { ACTIVITY, emptyInvoiceForm, invoiceFormFromInvoice, nextInvoiceNumber, type InvoiceFormState } from '../screens/invoices/invoiceFormModel';
+import { getTodayIsoDate, type TaskInput } from '../types/task';
+import type { Contract, DocumentAttachment, DocumentParty, Invoice, InvoiceStatus } from '../types/business';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface InvoicesViewProps {
   invoices: Invoice[];
@@ -24,13 +21,9 @@ interface InvoicesViewProps {
   loading?: boolean;
   error?: string | null;
   initialSelectedId?: string | null;
-  onSaveInvoice: (
-    invoice: Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> & { id?: string }
-  ) => Invoice;
+  onSaveInvoice: (invoice: Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> & { id?: string }) => Invoice;
   onDeleteInvoice: (id: string) => void;
-  onOpenUploadModal: () => void;
   onOpenContract?: (contractId: string) => void;
-  onAskDauob?: (prompt: string) => void;
   /** Incrementing counter; each change opens the new-invoice form. */
   createRequest?: number;
   onCreateRequestHandled?: () => void;
@@ -38,7 +31,15 @@ interface InvoicesViewProps {
   searchQuery?: string;
   /** Your details as the seller on new invoices. */
   ownerParty?: { name?: string; taxId?: string; email?: string; address?: string };
+  /** 'guest' or the Firebase uid: Dauob's rules, its activity log and the form autosave. */
+  ownerKey?: string | null;
+  /** Adds the follow-up task when a reminder is approved. */
+  onCreateTasks?: (tasks: TaskInput[]) => unknown;
+  /** True while the details or form screen is showing (the phone shell hides its header and FAB). */
+  onSubpageChange?: (open: boolean) => void;
 }
+
+type FormState = { key: number; initial: InvoiceFormState; originalId?: string };
 
 export function InvoicesView({
   invoices,
@@ -48,284 +49,117 @@ export function InvoicesView({
   initialSelectedId = null,
   onSaveInvoice,
   onDeleteInvoice,
-  onOpenUploadModal,
   onOpenContract,
-  onAskDauob,
   createRequest = 0,
   onCreateRequestHandled,
   searchQuery = '',
   ownerParty = {},
+  ownerKey = null,
+  onCreateTasks,
+  onSubpageChange,
 }: InvoicesViewProps) {
-  const { lang, t } = useLanguage();
-  const isAr = lang === 'ar';
-  const doc = invoiceDocLabels(isAr);
+  const { t } = useLanguage();
+  const D = t.invoiceDetail;
+  const F = t.invoiceForm;
+  const todayIso = getTodayIsoDate();
+  const { profile, save: saveProfile } = useOnboardingProfile(ownerKey);
+  const { log } = useDauobActivity(ownerKey);
 
-  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(initialSelectedId);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   useEffect(() => {
-    if (initialSelectedId) setSelectedInvoiceId(initialSelectedId);
+    if (initialSelectedId) setSelectedId(initialSelectedId);
   }, [initialSelectedId]);
-
-  const selectedInvoice = useMemo(
-    () => invoices.find((inv) => inv.id === selectedInvoiceId) ?? null,
-    [invoices, selectedInvoiceId]
-  );
-  const setSelectedInvoice = (inv: Invoice | null) => setSelectedInvoiceId(inv ? inv.id : null);
-
-  const [isEditing, setIsEditing] = useState(false);
-  const [showPdfPreview, setShowPdfPreview] = useState(false);
-  const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [confirmPaymentAmount, setConfirmPaymentAmount] = useState<number | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  // Edit / Create states
-  const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [vendorName, setVendorName] = useState('');
-  const [vendorTaxId, setVendorTaxId] = useState('');
-  const [vendorEmail, setVendorEmail] = useState('');
-  const [vendorAddress, setVendorAddress] = useState('');
-
-  const [clientName, setClientName] = useState('');
-  const [clientTaxId, setClientTaxId] = useState('');
-  const [clientEmail, setClientEmail] = useState('');
-  const [clientAddress, setClientAddress] = useState('');
-
-  const [issueDate, setIssueDate] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [status, setStatus] = useState<InvoiceStatus>('pending');
-  const [items, setItems] = useState<InvoiceLineItem[]>([]);
-  const [taxRate, setTaxRate] = useState(15);
-  const [discount, setDiscount] = useState(0);
-  const [amountPaid, setAmountPaid] = useState(0);
-  const [currency, setCurrency] = useState('SAR');
-  const [relatedContractId, setRelatedContractId] = useState<string>('');
-  const [notes, setNotes] = useState('');
-
-  // Partial payment quick input in detail drawer
-  const [paymentInput, setPaymentInput] = useState<number>(0);
-
-  const calcResult = useMemo(
-    () => calculateInvoiceTotals(items, discount, taxRate, amountPaid),
-    [items, discount, taxRate, amountPaid]
-  );
-  const subtotal = calcResult.subtotal;
-  const discountTotal = calcResult.discountTotal;
-  const taxAmount = calcResult.taxTotal;
-  const total = calcResult.total;
-  const remainingBalance = calcResult.remainingBalance;
+  const selected = useMemo(() => invoices.find((inv) => inv.id === selectedId) ?? null, [invoices, selectedId]);
+  const [form, setForm] = useState<FormState | null>(null);
+  const original = form?.originalId ? invoices.find((inv) => inv.id === form.originalId) : undefined;
+  const [toast, setToast] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Invoice | null>(null);
+  const subpage = form !== null || selected !== null;
+  useEffect(() => {
+    onSubpageChange?.(subpage);
+  }, [subpage, onSubpageChange]);
+  useEffect(() => () => onSubpageChange?.(false), [onSubpageChange]);
 
   const showToast = (msg: string) => {
-    setFeedbackBanner(msg);
-    window.setTimeout(() => setFeedbackBanner(null), 4000);
+    setToast(msg);
+    window.setTimeout(() => setToast((current) => (current === msg ? null : current)), 4000);
   };
+  const toTop = () => window.scrollTo({ top: 0 });
 
-  const suggestNextInvoiceNumber = () => {
-    const year = new Date().getFullYear();
-    let maxSeq = 0;
-    for (const inv of invoices) {
-      const m = inv.invoiceNumber.match(/(\d+)$/);
-      if (m) {
-        const n = Number(m[1]);
-        if (n > maxSeq) maxSeq = n;
-      }
-    }
-    const nextSeq = String(maxSeq + 1).padStart(4, '0');
-    return `INV-${year}-${nextSeq}`;
-  };
+  // Your seller details: the latest invoice's vendor (it has the VAT number and address), else the account.
+  const vendor: DocumentParty = useMemo(() => {
+    const latest = [...invoices].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0]?.vendor;
+    if (latest?.name) return latest;
+    return {
+      name: ownerParty.name ?? '',
+      role: 'vendor',
+      ...(ownerParty.taxId ? { taxId: ownerParty.taxId } : {}),
+      ...(ownerParty.email ? { email: ownerParty.email } : {}),
+      ...(ownerParty.address ? { address: ownerParty.address } : {}),
+    };
+  }, [invoices, ownerParty]);
 
-  const openNewInvoice = () => {
-    setSelectedInvoice(null);
-    setFormError(null);
-    setInvoiceNumber(suggestNextInvoiceNumber());
-    setVendorName(ownerParty.name ?? '');
-    setVendorTaxId(ownerParty.taxId ?? '');
-    setVendorEmail(ownerParty.email ?? '');
-    setVendorAddress(ownerParty.address ?? '');
-    setClientName('');
-    setClientTaxId('');
-    setClientEmail('');
-    setClientAddress('');
-    setIssueDate(new Date().toISOString().slice(0, 10));
-    setDueDate(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
-    setStatus('pending');
-    setItems([
-      { id: 'item_1', description: isAr ? 'خدمات استشارية' : 'Consulting services', quantity: 1, unitPrice: 10000, amount: 10000 },
-    ]);
-    setDiscount(0);
-    setTaxRate(15);
-    setAmountPaid(0);
-    setCurrency('SAR');
-    setRelatedContractId('');
-    setNotes('');
-    setIsEditing(true);
-  };
+  const openNew = useCallback(() => {
+    setForm({ key: Date.now(), initial: emptyInvoiceForm(todayIso, vendor, nextInvoiceNumber(invoices)) });
+    toTop();
+  }, [todayIso, vendor, invoices]);
 
   // Open the create form when the workspace header / quick-add menu asks for it.
-  const openNewRef = useRef(openNewInvoice);
-  openNewRef.current = openNewInvoice;
+  const openNewRef = useRef(openNew);
+  openNewRef.current = openNew;
   useEffect(() => {
     if (!createRequest) return;
     openNewRef.current();
     onCreateRequestHandled?.();
   }, [createRequest, onCreateRequestHandled]);
 
-
-  const openEditInvoice = (inv: Invoice) => {
-    setSelectedInvoice(inv);
-    setFormError(null);
-    setInvoiceNumber(inv.invoiceNumber);
-    setVendorName(inv.vendor.name);
-    setVendorTaxId(inv.vendor.taxId || '');
-    setVendorEmail(inv.vendor.email || '');
-    setVendorAddress(inv.vendor.address || '');
-    setClientName(inv.client.name);
-    setClientTaxId(inv.client.taxId || '');
-    setClientEmail(inv.client.email || '');
-    setClientAddress(inv.client.address || '');
-    setIssueDate(inv.issueDate);
-    setDueDate(inv.dueDate);
-    setStatus(inv.status);
-    setItems(inv.items);
-    setDiscount(inv.discount);
-    setTaxRate(inv.taxRate);
-    setAmountPaid(inv.amountPaid ?? (inv.status === 'paid' ? inv.total : 0));
-    setCurrency(inv.currency || 'SAR');
-    setRelatedContractId(inv.relatedContractId || '');
-    setNotes(inv.notes || '');
-    setIsEditing(true);
+  const openEdit = (inv: Invoice) => {
+    setForm({ key: Date.now(), initial: invoiceFormFromInvoice(inv), originalId: inv.id });
+    toTop();
   };
 
-  const handleAddItem = () => {
-    setItems((prev) => [
-      ...prev,
-      { id: `item_${Date.now()}`, description: '', quantity: 1, unitPrice: 0, amount: 0 },
-    ]);
+  const handleSave = (payload: InvoicePayload, kind: 'draft' | 'issue' | 'amend' | 'save', mail?: OutgoingMail) => {
+    const saved = onSaveInvoice(payload);
+    setForm(null);
+    setSelectedId(saved.id);
+    toTop();
+    showToast(kind === 'draft' ? F.draftSaved : kind === 'issue' ? F.issued : kind === 'amend' ? F.amended : F.saved);
+    // Daab has no mailbox connection: the message opens in the user's own mail app.
+    if (mail) window.location.href = mailtoHref(mail.to, mail.subject.replace(/[⁦⁩]/g, ''), mail.body.replace(/[⁦⁩]/g, ''));
   };
 
-  const handleUpdateItem = (index: number, patch: Partial<InvoiceLineItem>) => {
-    setItems((prev) =>
-      prev.map((item, idx) => {
-        if (idx !== index) return item;
-        const updated = { ...item, ...patch };
-        updated.amount = Number(updated.quantity || 0) * Number(updated.unitPrice || 0);
-        return updated;
-      })
-    );
-  };
-
-  const handleRemoveItem = (index: number) => {
-    setItems((prev) => prev.filter((_, idx) => idx !== index));
-  };
-
-  const handleSaveInvoice = (targetStatus?: InvoiceStatus) => {
-    setFormError(null);
-    if (!invoiceNumber.trim() || !clientName.trim() || !vendorName.trim()) {
-      setFormError(isAr ? 'يرجى إدخال رقم الفاتورة واسم البائع والعميل.' : 'Invoice number, seller name, and customer name are required.');
-      return;
-    }
-    if (items.length === 0) {
-      setFormError(isAr ? 'يرجى إضافة بند واحد على الأقل.' : 'Please add at least one line item.');
-      return;
-    }
-    if (!calcResult.isPaidValid) {
-      setFormError(isAr ? 'لا يمكن أن يتجاوز المبلغ المدفوع إجمالي الفاتورة.' : calcResult.validationError || 'Amount paid cannot exceed total.');
-      return;
-    }
-
-    let resolvedStatus = targetStatus ?? status;
-    if (!targetStatus) {
-      if (amountPaid >= total && total > 0) resolvedStatus = 'paid';
-      else if (amountPaid > 0 && amountPaid < total) resolvedStatus = 'partially_paid';
-    }
-
-    const saved = onSaveInvoice({
-      ...(selectedInvoice ? { id: selectedInvoice.id } : {}),
-      invoiceNumber: invoiceNumber.trim(),
-      status: resolvedStatus,
-      vendor: {
-        name: vendorName.trim(),
-        role: 'vendor',
-        taxId: vendorTaxId.trim() || undefined,
-        email: vendorEmail.trim() || undefined,
-        address: vendorAddress.trim() || undefined,
-      },
-      client: {
-        name: clientName.trim(),
-        role: 'client',
-        taxId: clientTaxId.trim() || undefined,
-        email: clientEmail.trim() || undefined,
-        address: clientAddress.trim() || undefined,
-      },
-      issueDate,
-      dueDate,
-      items: calcResult.items,
-      subtotal,
-      discount: discountTotal,
-      taxRate,
-      taxAmount,
-      total,
-      amountPaid,
-      remainingBalance,
-      currency: currency.trim() || 'SAR',
-      paymentHistory: selectedInvoice ? selectedInvoice.paymentHistory : [],
-      relatedContractId: relatedContractId || null,
-      attachments: selectedInvoice ? selectedInvoice.attachments : [],
-      notes: notes.trim() || undefined,
+  const recordPayment = (inv: Invoice, amount: number, date: string, method: PaymentMethod) => {
+    const nextPaid = Math.min(inv.total, Math.round(((inv.amountPaid ?? 0) + amount) * 100) / 100);
+    const remaining = Math.max(0, Math.round((inv.total - nextPaid) * 100) / 100);
+    const status: InvoiceStatus = remaining === 0 ? 'paid' : 'partially_paid';
+    onSaveInvoice({
+      ...inv,
+      status,
+      amountPaid: nextPaid,
+      remainingBalance: remaining,
+      paymentHistory: [...inv.paymentHistory, { id: `pay_${Date.now()}`, amount, date, method }],
     });
-
-    setIsEditing(false);
-    setSelectedInvoice(saved);
-    showToast(
-      resolvedStatus === 'draft'
-        ? isAr ? 'تم حفظ الفاتورة كمسودة' : 'Invoice saved as draft.'
-        : isAr ? 'تم حفظ الفاتورة بنجاح' : 'Invoice saved.'
-    );
+    showToast(remaining === 0 ? D.payment.paidInFull : D.payment.done);
   };
 
-  const handleDuplicateInvoice = (inv: Invoice) => {
-    const dup = onSaveInvoice({
+  const duplicate = (inv: Invoice) => {
+    const copy = onSaveInvoice({
       ...inv,
       id: undefined,
-      invoiceNumber: suggestNextInvoiceNumber(),
+      invoiceNumber: nextInvoiceNumber(invoices),
       status: 'draft',
+      issueDate: todayIso,
       amountPaid: 0,
       remainingBalance: inv.total,
       paymentHistory: [],
-      activityHistory: undefined,
+      activityHistory: [],
     });
-    setSelectedInvoice(dup);
-    showToast(isAr ? 'تم نسخ الفاتورة كمسودة جديدة' : 'Invoice duplicated as new draft.');
+    setSelectedId(copy.id);
+    toTop();
+    showToast(D.duplicated);
   };
 
-  const handleRecordPayment = (amountToPay: number) => {
-    if (!selectedInvoice || amountToPay <= 0) return;
-    const prevPaid = selectedInvoice.amountPaid ?? 0;
-    const nextPaid = Math.min(selectedInvoice.total, prevPaid + amountToPay);
-    const nextRemaining = Math.max(0, selectedInvoice.total - nextPaid);
-    const nextStatus: InvoiceStatus = nextRemaining === 0 ? 'paid' : 'partially_paid';
-
-    const updated = onSaveInvoice({
-      ...selectedInvoice,
-      status: nextStatus,
-      amountPaid: nextPaid,
-      remainingBalance: nextRemaining,
-      paymentHistory: [
-        ...selectedInvoice.paymentHistory,
-        {
-          id: `pay_${Date.now()}`,
-          amount: amountToPay,
-          date: new Date().toISOString().slice(0, 10),
-          method: 'Bank Transfer',
-        },
-      ],
-    });
-    setSelectedInvoice(updated);
-    setPaymentInput(0);
-    showToast(isAr ? 'تم تسجيل الدفعة بنجاح' : 'Payment recorded.');
-  };
-
-  const handleAttachFileToInvoice = (file: File) => {
-    if (!selectedInvoice) return;
+  const attach = (inv: Invoice, file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
       const att: DocumentAttachment = {
@@ -336,686 +170,98 @@ export function InvoicesView({
         dataUrl: typeof reader.result === 'string' ? reader.result : undefined,
         uploadedAt: new Date().toISOString(),
       };
-      const updated = onSaveInvoice({
-        ...selectedInvoice,
-        attachments: [...selectedInvoice.attachments, att],
-      });
-      setSelectedInvoice(updated);
-      showToast(isAr ? 'تم إرفاق الملف بالفاتورة' : 'Attachment added to invoice.');
+      onSaveInvoice({ ...inv, attachments: [...inv.attachments, att] });
+      showToast(D.attached);
     };
     reader.readAsDataURL(file);
   };
 
+  const approveReminder = (inv: Invoice, subject: string, body: string, deadline: string) => {
+    onSaveInvoice({
+      ...inv,
+      activityHistory: [
+        { id: `iact_remind_${Date.now()}`, action: ACTIVITY.reminder, actor: 'dauob', timestamp: new Date().toISOString() },
+        ...(inv.activityHistory ?? []),
+      ],
+    });
+    const reminder = { ...reminderFor(inv, todayIso, inv.currency), deadline };
+    onCreateTasks?.([followUpTask(reminder, t.dauob.card.followUpTask(inv.invoiceNumber, inv.client.name))]);
+    log('reminderApproved', inv.client.name);
+    window.location.href = mailtoHref(inv.client.email, subject, body);
+  };
+
   return (
     <div className="space-y-6">
-      {feedbackBanner && (
+      {toast && (
         <div role="status" className="flex items-center justify-between gap-[var(--space-3)] rounded-field bg-success-bg px-[var(--space-4)] py-[var(--space-2)] font-body text-[14px] font-medium text-success">
           <span className="flex items-center gap-[var(--space-2)]">
             <CheckCircle2 className="size-4" aria-hidden="true" />
-            <span>{feedbackBanner}</span>
+            <span>{toast}</span>
           </span>
-          <button type="button" onClick={() => setFeedbackBanner(null)} aria-label={t.workspace.dismiss} className="daab-focus-ring flex size-[44px] items-center justify-center rounded-field">
+          <button type="button" onClick={() => setToast(null)} aria-label={t.workspace.dismiss} className="daab-focus-ring flex size-[44px] items-center justify-center rounded-field">
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      <InvoicesList
-        invoices={invoices}
-        todayIso={getTodayIsoDate()}
-        query={searchQuery}
-        loading={loading}
-        error={error}
-        onOpen={(id) => setSelectedInvoiceId(id)}
-        onNew={openNewInvoice}
+      {form ? (
+        <InvoiceForm
+          key={form.key}
+          initial={form.initial}
+          original={original}
+          invoices={invoices}
+          contracts={contracts}
+          todayIso={todayIso}
+          autosaveKey={ownerKey}
+          remindEnabled={profile.rules.remindInvoices}
+          onToggleRemind={(next) => saveProfile({ ...profile, rules: { ...profile.rules, remindInvoices: next } })}
+          onSave={handleSave}
+          onCancel={() => {
+            setForm(null);
+            toTop();
+          }}
+        />
+      ) : selected ? (
+        <InvoiceDetail
+          invoice={selected}
+          contracts={contracts}
+          todayIso={todayIso}
+          remindEnabled={profile.rules.remindInvoices}
+          onBack={() => {
+            setSelectedId(null);
+            toTop();
+          }}
+          onEdit={() => openEdit(selected)}
+          onRecordPayment={(amount, date, method) => recordPayment(selected, amount, date, method)}
+          onDuplicate={() => duplicate(selected)}
+          onDelete={() => setConfirmDelete(selected)}
+          onAttach={(file) => attach(selected, file)}
+          onOpenContract={onOpenContract}
+          onApproveReminder={(subject, body, deadline) => approveReminder(selected, subject, body, deadline)}
+        />
+      ) : (
+        <InvoicesList invoices={invoices} todayIso={todayIso} query={searchQuery} loading={loading} error={error} onOpen={(id) => {
+          setSelectedId(id);
+          toTop();
+        }} onNew={openNew} />
+      )}
+
+      <ConfirmDialog
+        open={confirmDelete !== null}
+        title={D.deleteTitle}
+        body={confirmDelete ? D.deleteBody(confirmDelete.invoiceNumber) : ''}
+        confirmLabel={D.deleteConfirm}
+        cancelLabel={D.keep}
+        closeAriaLabel={D.keep}
+        destructive
+        onConfirm={() => {
+          if (confirmDelete) onDeleteInvoice(confirmDelete.id);
+          setConfirmDelete(null);
+          setSelectedId(null);
+          showToast(D.deleted);
+        }}
+        onCancel={() => setConfirmDelete(null)}
       />
-
-      {/* Invoice Detail Drawer */}
-      {selectedInvoice && !isEditing && (
-        <div className="fixed inset-y-0 end-0 z-40 w-full max-w-xl bg-[var(--bg-surface)] border-s border-[var(--border-subtle)] shadow-2xl p-6 overflow-y-auto space-y-6">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
-            <InvoiceStatusBadge invoice={selectedInvoice} todayIso={getTodayIsoDate()} />
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setShowPdfPreview(true)}
-                className="px-3 py-1 text-xs font-medium rounded-lg bg-[var(--bg-surface-alt)] hover:bg-[var(--bg-surface-hover)] flex items-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>{isAr ? 'معاينة / PDF' : 'PDF Preview'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDuplicateInvoice(selectedInvoice)}
-                title={t.business.invoices.duplicate}
-                className="p-1.5 text-[var(--text-muted)] hover:text-[var(--accent-text)] rounded-lg hover:bg-[var(--bg-surface-alt)]"
-              >
-                <Copy className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => openEditInvoice(selectedInvoice)}
-                className="px-3 py-1 text-xs font-medium rounded-lg bg-[var(--bg-surface-alt)] hover:bg-[var(--bg-surface-hover)]"
-              >
-                {isAr ? 'تعديل' : 'Edit'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteId(selectedInvoice.id)}
-                title={isAr ? 'حذف الفاتورة' : 'Delete Invoice'}
-                className="p-1.5 text-[var(--text-muted)] hover:text-rose-500 rounded-lg hover:bg-rose-500/10"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedInvoice(null)}
-                className="p-1 hover:text-red-500 rounded"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <span className="font-mono text-xs text-[var(--text-muted)]">{selectedInvoice.invoiceNumber}</span>
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">{selectedInvoice.client.name}</h2>
-            <p className="text-xl font-mono font-bold text-[var(--accent-text)] mt-1">
-              {selectedInvoice.total.toLocaleString()} {selectedInvoice.currency}
-            </p>
-          </div>
-
-          {/* Seller & Customer Details */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[var(--bg-surface-alt)] text-xs">
-            <div>
-              <span className="font-semibold text-[var(--text-secondary)] block">{isAr ? 'البائع:' : 'Seller:'}</span>
-              <p className="font-bold text-[var(--text-primary)] mt-0.5">{selectedInvoice.vendor.name}</p>
-              {selectedInvoice.vendor.taxId && <p className="font-mono text-[0.6875rem] text-[var(--text-muted)]">{doc.vat}: {selectedInvoice.vendor.taxId}</p>}
-              {selectedInvoice.vendor.address && <p className="text-[0.6875rem] text-[var(--text-muted)]">{selectedInvoice.vendor.address}</p>}
-            </div>
-            <div>
-              <span className="font-semibold text-[var(--text-secondary)] block">{isAr ? 'العميل:' : 'Customer:'}</span>
-              <p className="font-bold text-[var(--text-primary)] mt-0.5">{selectedInvoice.client.name}</p>
-              {selectedInvoice.client.taxId && <p className="font-mono text-[0.6875rem] text-[var(--text-muted)]">{doc.vat}: {selectedInvoice.client.taxId}</p>}
-              {selectedInvoice.client.address && <p className="text-[0.6875rem] text-[var(--text-muted)]">{selectedInvoice.client.address}</p>}
-            </div>
-          </div>
-
-          {/* Contextual Dauob Prompt Action */}
-          {onAskDauob && (
-            <button
-              type="button"
-              onClick={() =>
-                onAskDauob(
-                  isAr
-                    ? `قارن الفاتورة "${selectedInvoice.invoiceNumber}" بالعقد المرتبط وتأكد من صحة المبالغ`
-                    : `Compare invoice "${selectedInvoice.invoiceNumber}" with its contract and verify amounts`
-                )
-              }
-              className="w-full py-2.5 px-3.5 rounded-xl bg-[var(--accent)]/10 hover:bg-[var(--accent)]/15 border border-[var(--accent)]/30 flex items-center justify-center gap-2 text-xs font-semibold text-[var(--accent-text)]"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>{isAr ? 'اطلب من "دؤوب" التحقق ومقارنة الفاتورة بالعقد' : 'Ask Dauob to compare invoice against contract'}</span>
-            </button>
-          )}
-
-          {/* Line items table */}
-          <div className="space-y-2">
-            <span className="text-xs font-bold text-[var(--text-primary)] block">{isAr ? 'بنود الفاتورة' : 'Line Items'}</span>
-            <div className="rounded-xl border border-[var(--border-subtle)] overflow-hidden text-xs">
-              <table className="w-full text-start">
-                <thead className="bg-[var(--bg-surface-alt)] text-[var(--text-muted)] font-medium">
-                  <tr>
-                    <th className="p-2.5 text-start">{isAr ? 'البند' : 'Description'}</th>
-                    <th className="p-2.5 text-center">{isAr ? 'الكمية' : 'Qty'}</th>
-                    <th className="p-2.5 text-end">{isAr ? 'السعر' : 'Price'}</th>
-                    <th className="p-2.5 text-end">{isAr ? 'المجموع' : 'Total'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {selectedInvoice.items.map((it) => (
-                    <tr key={it.id}>
-                      <td className="p-2.5 font-medium">{it.description}</td>
-                      <td className="p-2.5 text-center font-mono">{it.quantity}</td>
-                      <td className="p-2.5 text-end font-mono">{it.unitPrice.toLocaleString()}</td>
-                      <td className="p-2.5 text-end font-mono font-bold">{it.amount.toLocaleString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Financial breakdown */}
-            {(() => {
-              const paidVal = selectedInvoice.amountPaid ?? (selectedInvoice.status === 'paid' ? selectedInvoice.total : 0);
-              const remVal = selectedInvoice.remainingBalance ?? Math.max(0, selectedInvoice.total - paidVal);
-              return (
-                <div className="p-3.5 rounded-xl bg-[var(--bg-surface-alt)] space-y-1.5 text-xs font-mono">
-                  <div className="flex justify-between text-[var(--text-muted)]">
-                    <span>{isAr ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
-                    <span>{selectedInvoice.subtotal.toLocaleString()} {selectedInvoice.currency}</span>
-                  </div>
-                  {selectedInvoice.discount > 0 && (
-                    <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                      <span>{isAr ? 'الخصم:' : 'Discount:'}</span>
-                      <span>-{selectedInvoice.discount.toLocaleString()} {selectedInvoice.currency}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-[var(--text-muted)]">
-                    <span>{isAr ? `ضريبة القيمة المضافة (${selectedInvoice.taxRate}%):` : `VAT (${selectedInvoice.taxRate}%):`}</span>
-                    <span>{selectedInvoice.taxAmount.toLocaleString()} {selectedInvoice.currency}</span>
-                  </div>
-                  <div className="flex justify-between text-sm font-bold text-[var(--text-primary)] pt-1 border-t border-[var(--border-subtle)]">
-                    <span>{isAr ? 'الإجمالي:' : 'Total:'}</span>
-                    <span>{selectedInvoice.total.toLocaleString()} {selectedInvoice.currency}</span>
-                  </div>
-                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                    <span>{isAr ? 'المبلغ المدفوع:' : 'Amount Paid:'}</span>
-                    <span>{paidVal.toLocaleString()} {selectedInvoice.currency}</span>
-                  </div>
-                  <div className="flex justify-between font-bold text-rose-600 dark:text-rose-400">
-                    <span>{isAr ? 'الرصيد المتبقي:' : 'Remaining Balance:'}</span>
-                    <span>{remVal.toLocaleString()} {selectedInvoice.currency}</span>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-
-          {/* Record Partial / Full Payment */}
-          {selectedInvoice.status !== 'paid' && selectedInvoice.status !== 'cancelled' && (() => {
-            const paidVal = selectedInvoice.amountPaid ?? 0;
-            const remVal = selectedInvoice.remainingBalance ?? Math.max(0, selectedInvoice.total - paidVal);
-            return (
-              <div className="p-3.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] space-y-2.5">
-                <span className="text-xs font-bold block">{isAr ? 'تسجيل دفعة مالية' : 'Record Payment'}</span>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    max={remVal}
-                    value={paymentInput || ''}
-                    onChange={(e) => setPaymentInput(Number(e.target.value))}
-                    placeholder={isAr ? `المبلغ (المتبقي ${remVal})` : `Amount (max ${remVal})`}
-                    className="flex-1 px-3 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl font-mono outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={!paymentInput || paymentInput <= 0 || paymentInput > remVal}
-                    onClick={() => setConfirmPaymentAmount(paymentInput)}
-                    className="px-3.5 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-semibold disabled:opacity-40"
-                  >
-                    {isAr ? 'تسجيل دفعة' : 'Add Payment'}
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setConfirmPaymentAmount(remVal)}
-                  className="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center justify-center gap-2"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{isAr ? 'سداد كامل الرصيد المتبقي' : 'Pay Full Remaining Balance'}</span>
-                </button>
-              </div>
-            );
-          })()}
-
-          {/* Related Contract */}
-          {selectedInvoice.relatedContractId && (() => {
-            const linkedContract = contracts.find((c) => c.id === selectedInvoice.relatedContractId);
-            return (
-              <button
-                type="button"
-                onClick={() => onOpenContract?.(selectedInvoice.relatedContractId!)}
-                className="w-full text-start p-3 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-xs space-y-1 transition-colors"
-              >
-                <span className="font-semibold text-[var(--text-secondary)] block">
-                  {isAr ? 'العقد المرتبط:' : 'Related Contract:'}
-                </span>
-                <p className="font-medium text-[var(--accent-text)]">
-                  {linkedContract ? linkedContract.title : selectedInvoice.relatedContractId}
-                </p>
-              </button>
-            );
-          })()}
-
-          {/* Payment History */}
-          {selectedInvoice.paymentHistory.length > 0 && (
-            <div className="space-y-2">
-              <span className="text-xs font-bold text-[var(--text-primary)] block">
-                {isAr ? 'سجل المدفوعات' : 'Payment History'}
-              </span>
-              <div className="space-y-1.5">
-                {selectedInvoice.paymentHistory.map((pay) => (
-                  <div
-                    key={pay.id}
-                    className="p-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <p className="font-semibold text-[var(--text-primary)]">{pay.method}</p>
-                      <p className="text-[0.6875rem] font-mono text-[var(--text-muted)]">{pay.date}</p>
-                    </div>
-                    <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                      +{pay.amount.toLocaleString()} {selectedInvoice.currency}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Attachments */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                <Paperclip className="w-3.5 h-3.5" />
-                <span>{isAr ? `المرفقات (${selectedInvoice.attachments.length})` : `Attachments (${selectedInvoice.attachments.length})`}</span>
-              </span>
-              <label className="text-[0.6875rem] font-semibold text-[var(--accent-text)] cursor-pointer hover:underline">
-                + {isAr ? 'إرفاق ملف' : 'Attach File'}
-                <input
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  className="hidden"
-                  onChange={(e) => e.target.files?.[0] && handleAttachFileToInvoice(e.target.files[0])}
-                />
-              </label>
-            </div>
-            {selectedInvoice.attachments.map((att) => (
-              <div
-                key={att.id}
-                className="p-2.5 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] flex items-center justify-between text-xs"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <FileText className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
-                  <span className="truncate font-medium">{att.name}</span>
-                </div>
-                {att.dataUrl && (
-                  <a
-                    href={att.dataUrl}
-                    download={att.name}
-                    className="text-[0.6875rem] font-semibold text-[var(--accent-text)] hover:underline shrink-0"
-                  >
-                    {isAr ? 'تحميل' : 'Download'}
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Activity History */}
-          {selectedInvoice.activityHistory && selectedInvoice.activityHistory.length > 0 && (
-            <div className="space-y-2">
-              <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5" />
-                <span>{isAr ? 'سجل النشاط' : 'Activity History'}</span>
-              </span>
-              <div className="space-y-1.5">
-                {selectedInvoice.activityHistory.map((act) => (
-                  <div key={act.id} className="p-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs flex items-center justify-between gap-2">
-                    <div>
-                      <p className="font-medium text-[var(--text-primary)]">{act.action}</p>
-                      <p className="text-[0.6875rem] text-[var(--text-muted)]">{act.actor}</p>
-                    </div>
-                    <span className="font-mono text-[0.625rem] text-[var(--text-muted)] shrink-0">
-                      {new Date(act.timestamp).toLocaleDateString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Confirmation Dialog for Recording Payment */}
-      {confirmPaymentAmount !== null && selectedInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setConfirmPaymentAmount(null)} />
-          <div className="relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4 shadow-2xl">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">{t.business.invoices.paymentConfirmTitle}</h3>
-            <p className="text-xs text-[var(--text-muted)]">
-              {isAr
-                ? `تأكيد تسجيل دفعة بقيمة ${confirmPaymentAmount.toLocaleString()} ${selectedInvoice.currency} للفاتورة ${selectedInvoice.invoiceNumber}؟`
-                : `Record payment of ${confirmPaymentAmount.toLocaleString()} ${selectedInvoice.currency} for invoice ${selectedInvoice.invoiceNumber}?`}
-            </p>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmPaymentAmount(null)} className="px-3.5 py-1.5 text-xs rounded-xl bg-[var(--bg-surface-alt)]">
-                {t.header.cancel}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  handleRecordPayment(confirmPaymentAmount);
-                  setConfirmPaymentAmount(null);
-                }}
-                className="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-emerald-600 text-white"
-              >
-                {isAr ? 'تأكيد السداد' : 'Confirm Payment'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Confirmation Dialog for Deleting Invoice */}
-      {confirmDeleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setConfirmDeleteId(null)} />
-          <div className="relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-2.5 text-rose-600 dark:text-rose-400">
-              <AlertTriangle className="w-5 h-5" />
-              <h3 className="text-sm font-bold">{isAr ? 'تأكيد حذف الفاتورة' : 'Confirm Invoice Deletion'}</h3>
-            </div>
-            <p className="text-xs text-[var(--text-muted)]">
-              {isAr ? 'هل أنت متأكد من حذف هذه الفاتورة نهائياً؟' : 'Are you sure you want to permanently delete this invoice?'}
-            </p>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmDeleteId(null)} className="px-3.5 py-1.5 text-xs rounded-xl bg-[var(--bg-surface-alt)]">
-                {isAr ? 'إلغاء' : 'Cancel'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onDeleteInvoice(confirmDeleteId);
-                  if (selectedInvoice?.id === confirmDeleteId) setSelectedInvoice(null);
-                  setConfirmDeleteId(null);
-                  showToast(isAr ? 'تم حذف الفاتورة' : 'Invoice deleted.');
-                }}
-                className="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-rose-600 text-white"
-              >
-                {isAr ? 'حذف' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Invoice Create / Edit Modal with Live Invoice Preview */}
-      {isEditing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setIsEditing(false)} />
-          <div className="relative z-10 w-full max-w-5xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden">
-            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
-              <h2 className="text-base font-bold text-[var(--text-primary)]">
-                {selectedInvoice ? (isAr ? 'تعديل الفاتورة' : 'Edit Invoice') : (isAr ? 'إنشاء فاتورة جديدة' : 'Create New Invoice')}
-              </h2>
-              <button type="button" onClick={() => setIsEditing(false)} className="p-1.5 rounded-lg hover:bg-[var(--bg-surface-alt)]">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Left Column: Interactive Form */}
-              <div className="space-y-4 text-xs">
-                {formError && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 font-medium">
-                    {formError}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="font-semibold text-[var(--text-secondary)] block mb-1">{isAr ? 'رقم الفاتورة *' : 'Invoice Number *'}</label>
-                    <input type="text" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl font-mono text-sm outline-none" />
-                  </div>
-                  <div>
-                    <label className="font-semibold text-[var(--text-secondary)] block mb-1">{isAr ? 'الحالة' : 'Status'}</label>
-                    <select value={status} onChange={(e) => setStatus(e.target.value as InvoiceStatus)} className="w-full px-3 py-2 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl text-xs outline-none">
-                      {(['draft', 'pending', 'partially_paid', 'paid', 'overdue'] as const).map((st) => (
-                        <option key={st} value={st}>{invoiceStatusLabel(st, isAr)}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Seller Details */}
-                <div className="p-3 rounded-xl bg-[var(--bg-surface-alt)] space-y-2">
-                  <span className="font-bold text-[var(--text-primary)] block">{isAr ? 'بيانات البائع' : 'Seller Details'}</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input type="text" placeholder={isAr ? 'اسم البائع *' : 'Seller Name *'} value={vendorName} onChange={(e) => setVendorName(e.target.value)} className="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                    <input type="text" placeholder={isAr ? 'الرقم الضريبي' : 'Tax / VAT ID'} value={vendorTaxId} onChange={(e) => setVendorTaxId(e.target.value)} className="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg font-mono" />
-                    <input type="email" placeholder={isAr ? 'البريد الإلكتروني' : 'Email'} value={vendorEmail} onChange={(e) => setVendorEmail(e.target.value)} className="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                    <input type="text" placeholder={isAr ? 'العنوان' : 'Address'} value={vendorAddress} onChange={(e) => setVendorAddress(e.target.value)} className="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                  </div>
-                </div>
-
-                {/* Customer Details */}
-                <div className="p-3 rounded-xl bg-[var(--bg-surface-alt)] space-y-2">
-                  <span className="font-bold text-[var(--text-primary)] block">{isAr ? 'بيانات العميل' : 'Customer Details'}</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input type="text" placeholder={isAr ? 'اسم العميل *' : 'Customer Name *'} value={clientName} onChange={(e) => setClientName(e.target.value)} className="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                    <input type="text" placeholder={isAr ? 'الرقم الضريبي' : 'Tax / VAT ID'} value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} className="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg font-mono" />
-                    <input type="email" placeholder={isAr ? 'البريد الإلكتروني' : 'Email'} value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} className="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                    <input type="text" placeholder={isAr ? 'العنوان' : 'Address'} value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} className="px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                  </div>
-                </div>
-
-                {/* Dates, Currency & Contract */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div>
-                    <label className="font-semibold text-[var(--text-secondary)] block mb-1">{isAr ? 'تاريخ الإصدار' : 'Issue Date'}</label>
-                    <input type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} className="w-full px-2 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg font-mono" />
-                  </div>
-                  <div>
-                    <label className="font-semibold text-[var(--text-secondary)] block mb-1">{isAr ? 'تاريخ الاستحقاق' : 'Due Date'}</label>
-                    <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full px-2 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg font-mono" />
-                  </div>
-                  <div>
-                    <label className="font-semibold text-[var(--text-secondary)] block mb-1">{isAr ? 'العملة' : 'Currency'}</label>
-                    <input type="text" value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full px-2 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg font-mono" />
-                  </div>
-                  <div>
-                    <label className="font-semibold text-[var(--text-secondary)] block mb-1">{isAr ? 'العقد' : 'Contract'}</label>
-                    <select value={relatedContractId} onChange={(e) => setRelatedContractId(e.target.value)} className="w-full px-2 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg">
-                      <option value="">{isAr ? 'بدون' : 'None'}</option>
-                      {contracts.map((c) => (
-                        <option key={c.id} value={c.id}>{c.title}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Line Items */}
-                <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[var(--text-primary)]">{isAr ? 'بنود الفاتورة' : 'Line Items'}</span>
-                    <button type="button" onClick={handleAddItem} className="px-2.5 py-1 text-[0.6875rem] font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-fg)]">
-                      + {isAr ? 'إضافة بند' : 'Add Item'}
-                    </button>
-                  </div>
-
-                  {items.map((it, idx) => (
-                    <div key={it.id} className="flex items-center gap-2">
-                      <input type="text" placeholder={isAr ? 'وصف المنتج/الخدمة' : 'Product / service'} value={it.description} onChange={(e) => handleUpdateItem(idx, { description: e.target.value })} className="flex-1 px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg text-xs" />
-                      <input type="number" min={1} placeholder={doc.qty} value={it.quantity} onChange={(e) => handleUpdateItem(idx, { quantity: Number(e.target.value) })} className="w-16 px-2 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg text-xs font-mono text-center" />
-                      <input type="number" min={0} placeholder="Price" value={it.unitPrice} onChange={(e) => handleUpdateItem(idx, { unitPrice: Number(e.target.value) })} className="w-24 px-2 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg text-xs font-mono text-end" />
-                      <button type="button" onClick={() => handleRemoveItem(idx)} className="p-1 hover:text-red-500">
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Discount, VAT, Amount Paid */}
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="font-semibold text-[var(--text-secondary)] block mb-1">{isAr ? 'الخصم' : 'Discount'}</label>
-                    <input type="number" min={0} value={discount} onChange={(e) => setDiscount(Number(e.target.value))} className="w-full px-3 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg font-mono" />
-                  </div>
-                  <div>
-                    <label className="font-semibold text-[var(--text-secondary)] block mb-1">{isAr ? 'الضريبة (%)' : 'VAT (%)'}</label>
-                    <input type="number" min={0} max={100} value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value))} className="w-full px-3 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg font-mono" />
-                  </div>
-                  <div>
-                    <label className="font-semibold text-[var(--text-secondary)] block mb-1">{isAr ? 'المبلغ المدفوع' : 'Amount Paid'}</label>
-                    <input type="number" min={0} max={total} value={amountPaid} onChange={(e) => setAmountPaid(Number(e.target.value))} className="w-full px-3 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg font-mono" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="font-semibold text-[var(--text-secondary)] block mb-1">{isAr ? 'ملاحظات' : 'Notes'}</label>
-                  <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full px-3 py-1.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg" />
-                </div>
-              </div>
-
-              {/* Right Column: Live Invoice Preview */}
-              <div className="rounded-2xl bg-white text-slate-900 border border-slate-200 p-6 space-y-5 shadow-inner flex flex-col justify-between">
-                <div className="space-y-4">
-                  <div className="flex justify-between items-start border-b border-slate-200 pb-3">
-                    <div>
-                      <span className="text-[0.625rem] font-bold uppercase tracking-wider text-amber-600">{isAr ? 'معاينة حية' : 'LIVE PREVIEW'}</span>
-                      <h3 className="text-lg font-bold text-slate-900">{doc.title}</h3>
-                      <p className="font-mono text-xs text-slate-500">{invoiceNumber || 'INV-XXXX'}</p>
-                    </div>
-                    <div className="text-end text-xs">
-                      <p className="font-bold text-slate-900">{vendorName || doc.sellerPlaceholder}</p>
-                      {vendorTaxId && <p className="font-mono text-[0.6875rem] text-slate-500">{doc.vat}: {vendorTaxId}</p>}
-                      {vendorAddress && <p className="text-[0.6875rem] text-slate-500">{vendorAddress}</p>}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <span className="text-[0.6875rem] font-semibold text-slate-500 block">{isAr ? 'فاتورة إلى:' : 'Billed To:'}</span>
-                      <p className="font-bold text-slate-900">{clientName || (isAr ? 'اسم العميل' : 'Customer Name')}</p>
-                      {clientTaxId && <p className="font-mono text-[0.6875rem] text-slate-500">{doc.vat}: {clientTaxId}</p>}
-                      {clientAddress && <p className="text-[0.6875rem] text-slate-500">{clientAddress}</p>}
-                    </div>
-                    <div className="text-end font-mono text-[0.6875rem] space-y-0.5 text-slate-600">
-                      <p>{doc.issueDate}: {issueDate || '—'}</p>
-                      <p>{doc.dueDate}: {dueDate || '—'}</p>
-                    </div>
-                  </div>
-
-                  <table className="w-full text-xs border-t border-b border-slate-200">
-                    <thead>
-                      <tr className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
-                        <th className="p-2 text-start">{doc.item}</th>
-                        <th className="p-2 text-center">{doc.qty}</th>
-                        <th className="p-2 text-end">{doc.rate}</th>
-                        <th className="p-2 text-end">{doc.amount}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {items.map((it) => (
-                        <tr key={it.id}>
-                          <td className="p-2">{it.description || '—'}</td>
-                          <td className="p-2 text-center font-mono">{it.quantity}</td>
-                          <td className="p-2 text-end font-mono">{it.unitPrice.toLocaleString()}</td>
-                          <td className="p-2 text-end font-mono font-semibold">{it.amount.toLocaleString()}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="space-y-1.5 text-xs font-mono border-t border-slate-200 pt-3">
-                  <div className="flex justify-between text-slate-500"><span>{doc.subtotal}:</span><span>{subtotal.toLocaleString()} {currency}</span></div>
-                  {discountTotal > 0 && <div className="flex justify-between text-emerald-600"><span>{doc.discount}:</span><span>-{discountTotal.toLocaleString()} {currency}</span></div>}
-                  <div className="flex justify-between text-slate-500"><span>{doc.vatAmount} ({taxRate}%):</span><span>{taxAmount.toLocaleString()} {currency}</span></div>
-                  <div className="flex justify-between text-sm font-bold text-slate-900 pt-1 border-t border-slate-200"><span>{doc.total}:</span><span>{total.toLocaleString()} {currency}</span></div>
-                  <div className="flex justify-between text-emerald-600"><span>{doc.paid}:</span><span>{amountPaid.toLocaleString()} {currency}</span></div>
-                  <div className="flex justify-between font-bold text-rose-600"><span>{doc.remaining}:</span><span>{remainingBalance.toLocaleString()} {currency}</span></div>
-                </div>
-              </div>
-            </div>
-
-            <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-alt)]/50 flex flex-wrap items-center justify-end gap-2.5 text-xs">
-              <button type="button" onClick={() => setIsEditing(false)} className="px-4 py-2 font-medium rounded-xl hover:bg-[var(--bg-surface-hover)]">
-                {isAr ? 'إلغاء' : 'Cancel'}
-              </button>
-              <button type="button" onClick={() => handleSaveInvoice('draft')} className="px-4 py-2 font-semibold rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]">
-                {isAr ? 'حفظ كمسودة' : 'Save as Draft'}
-              </button>
-              <button type="button" onClick={() => handleSaveInvoice()} className="px-5 py-2 font-semibold rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)]">
-                {isAr ? 'حفظ وإصدار الفاتورة' : 'Save Invoice'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* PDF Export & Print Preview Interface */}
-      {showPdfPreview && selectedInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setShowPdfPreview(false)} />
-          <div className="relative z-10 w-full max-w-2xl bg-white text-slate-900 rounded-2xl shadow-2xl p-8 space-y-6 max-h-[90dvh] overflow-y-auto">
-            <div className="flex justify-between items-start border-b pb-4">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900">{doc.title}</h2>
-                <p className="font-mono text-sm text-slate-500">{selectedInvoice.invoiceNumber}</p>
-              </div>
-              <div className="text-end">
-                <span className="font-bold text-lg text-amber-600">{selectedInvoice.vendor.name}</span>
-                {selectedInvoice.vendor.taxId && <p className="text-xs text-slate-500">{doc.vat}: {selectedInvoice.vendor.taxId}</p>}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 text-xs">
-              <div>
-                <span className="font-bold text-slate-600 block">{doc.billedTo}:</span>
-                <p className="font-bold text-sm text-slate-900">{selectedInvoice.client.name}</p>
-                {selectedInvoice.client.address && <p className="text-slate-500">{selectedInvoice.client.address}</p>}
-                {selectedInvoice.client.taxId && <p className="font-mono text-slate-500">{doc.vat}: {selectedInvoice.client.taxId}</p>}
-              </div>
-              <div className="text-end font-mono space-y-1">
-                <p><span className="text-slate-500">{doc.issueDate}:</span> {selectedInvoice.issueDate}</p>
-                <p><span className="text-slate-500">{doc.dueDate}:</span> {selectedInvoice.dueDate}</p>
-                <p><span className="text-slate-500">{doc.status}:</span> {invoiceStatusLabel(selectedInvoice.status, isAr)}</p>
-              </div>
-            </div>
-
-            <table className="w-full text-xs text-start border-t border-b">
-              <thead>
-                <tr className="border-b bg-slate-50 font-bold">
-                  <th className="p-2 text-start">{doc.item}</th>
-                  <th className="p-2 text-center">{doc.qty}</th>
-                  <th className="p-2 text-end">{doc.rate}</th>
-                  <th className="p-2 text-end">{doc.amount}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {selectedInvoice.items.map((it) => (
-                  <tr key={it.id}>
-                    <td className="p-2 font-medium">{it.description}</td>
-                    <td className="p-2 text-center font-mono">{it.quantity}</td>
-                    <td className="p-2 text-end font-mono">{it.unitPrice.toLocaleString()}</td>
-                    <td className="p-2 text-end font-mono font-bold">{it.amount.toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <div className="flex justify-end text-xs font-mono">
-              <div className="w-64 space-y-1">
-                <div className="flex justify-between"><span>{doc.subtotal}:</span><span>{selectedInvoice.subtotal.toLocaleString()} {selectedInvoice.currency}</span></div>
-                {selectedInvoice.discount > 0 && <div className="flex justify-between text-emerald-600"><span>{doc.discount}:</span><span>-{selectedInvoice.discount.toLocaleString()} {selectedInvoice.currency}</span></div>}
-                <div className="flex justify-between"><span>{doc.vatAmount} ({selectedInvoice.taxRate}%):</span><span>{selectedInvoice.taxAmount.toLocaleString()} {selectedInvoice.currency}</span></div>
-                <div className="flex justify-between font-bold text-base border-t pt-1"><span>{doc.total}:</span><span>{selectedInvoice.total.toLocaleString()} {selectedInvoice.currency}</span></div>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-4 border-t">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl flex items-center gap-2"
-              >
-                <Printer className="w-4 h-4" />
-                <span>{doc.print}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowPdfPreview(false)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl"
-              >
-                {doc.close}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

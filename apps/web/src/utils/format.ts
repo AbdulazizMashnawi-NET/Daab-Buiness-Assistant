@@ -18,6 +18,19 @@ export function formatMoney(amount: number, currency: string, lang: AppLanguage,
   return lang === 'ar' ? `${formatNumber(amount)} ${unit}` : `${unit} ${formatNumber(amount)}`;
 }
 
+const DECIMAL = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** «2,160.00»: invoice documents show halalas. */
+export function formatDecimal(value: number): string {
+  return DECIMAL.format(Number.isFinite(value) ? value : 0);
+}
+
+/** «4,200.00 ر.س» / «SAR 4,200.00»: formatMoney with halalas, for invoices. */
+export function formatMoneyExact(amount: number, currency: string, lang: AppLanguage, labels: Record<string, string>): string {
+  const unit = labels[currency] ?? currency;
+  return lang === 'ar' ? `${formatDecimal(amount)} ${unit}` : `${unit} ${formatDecimal(amount)}`;
+}
+
 /**
  * Direction for an amount: Arabic reads «12,400 ر.س» right-to-left (number, then currency), as in Figma;
  * English stays left-to-right («SAR 12,400») even inside Arabic text.
