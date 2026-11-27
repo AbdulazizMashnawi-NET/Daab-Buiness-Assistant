@@ -7,7 +7,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import type { ContractClause, ContractStatus, ContractType } from '../../types/business';
 import { Button, Checkbox, Chip, IconCheck, IconDauob, TextField } from '../../ui';
 import { contractTypeLabel } from '../../utils/businessLabels';
-import { formatDayMonth, formatMoney, moneyDir } from '../../utils/format';
+import { formatDayMonth, formatFullDate, formatMoney, moneyDir } from '../../utils/format';
 import {
   DESCRIPTION_MAX,
   TITLE_MAX,
@@ -132,6 +132,8 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
   const [action, setAction] = useState<ContractFormAction>(mode === 'edit' && initial.status === 'draft' ? 'draft' : 'activate');
   const [confirmed, setConfirmed] = useState(false);
   const [addFollowUps, setAddFollowUps] = useState(true);
+  // Follow-ups are offered once, when a contract first becomes active (not when re-saving an active one).
+  const offerFollowUps = initial.status !== 'active';
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [editingClause, setEditingClause] = useState<string | null>(null);
   const [newOb, setNewOb] = useState({ first: '', second: '' });
@@ -201,7 +203,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
     }
     if (chosen === 'activate' && !confirmed) return;
     clearAutosave();
-    onSave(form, ACTION_STATUS[chosen], chosen === 'activate' && addFollowUps);
+    onSave(form, ACTION_STATUS[chosen], chosen === 'activate' && offerFollowUps && addFollowUps);
   };
 
   const setParty = (side: 'first' | 'second', patch: Partial<PartyForm>) => update({ [side]: { ...form[side], ...patch } } as Partial<ContractFormState>);
@@ -344,19 +346,19 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
       )}
 
       {/* Stepper */}
-      <ol className="flex items-center gap-[var(--space-3)] rounded-card bg-surface-raised px-[var(--space-6)] py-[var(--space-4)]">
+      <ol className="flex items-center gap-[var(--space-3)] rounded-card bg-surface-raised px-[var(--space-4)] py-[var(--space-4)] min-[600px]:px-[var(--space-6)]">
         {F.steps.map((s, i) => {
           const n = (i + 1) as Step;
           const doneStep = n < step;
           const current = n === step;
           return (
-            <li key={s.title} className="flex min-w-0 flex-1 items-center gap-[var(--space-3)]" aria-current={current ? 'step' : undefined}>
+            <li key={s.title} className={`flex min-w-0 items-center gap-[var(--space-3)] ${current ? 'flex-1' : 'flex-none min-[600px]:flex-1'}`} aria-current={current ? 'step' : undefined}>
               <button type="button" onClick={() => (n < step ? goTo(n) : undefined)} disabled={n > step} className="daab-focus-ring flex min-w-0 items-center gap-[var(--space-3)] rounded-field text-start disabled:cursor-default">
                 <span className={`flex size-9 shrink-0 items-center justify-center rounded-pill font-display text-[14px] font-bold ${doneStep ? 'bg-ink text-surface-raised' : current ? 'bg-brand text-on-brand' : 'bg-line text-ink'}`}>
                   {doneStep ? <IconCheck size={16} strokeWidth={2} /> : n}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className={`font-display text-[15px] font-semibold ${current || doneStep ? 'text-ink' : 'text-ink-muted'}`}>{s.title}</span>
+                  <span className={`font-display text-[15px] font-semibold ${current || doneStep ? 'text-ink' : 'text-ink-muted'} ${current ? '' : 'max-[599px]:sr-only'}`}>{s.title}</span>
                   <span className="hidden truncate font-body text-[12px] text-ink-muted min-[900px]:block">{s.hint}</span>
                 </span>
               </button>
@@ -569,7 +571,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
                 <div className="grid grid-cols-2 gap-[var(--space-3)] lg:grid-cols-4">
                   <p className="flex flex-col gap-1 rounded-[16px] bg-surface p-[var(--space-4)]"><span className="font-body text-[12px] text-ink-muted">{F.summaryParties}</span><span className="font-display text-[15px] font-semibold text-ink">{F.you} ⇄ {form.second.name}</span></p>
                   <p className="flex flex-col gap-1 rounded-[16px] bg-tint p-[var(--space-4)]"><span className="font-body text-[12px] text-on-tint">{F.summaryTotal}</span><span className="font-display text-[18px] font-bold text-on-tint" dir={moneyDir(lang)}>{money(sums.total)}</span></p>
-                  <p className="flex flex-col gap-1 rounded-[16px] bg-surface p-[var(--space-4)]"><span className="font-body text-[12px] text-ink-muted">{F.summaryFromTo}</span><span className="font-display text-[15px] font-semibold text-ink">{form.endDate ? `${formatDayMonth(form.startDate, lang)} – ${formatDayMonth(form.endDate, lang)}` : formatDayMonth(form.startDate, lang)}</span></p>
+                  <p className="flex flex-col gap-1 rounded-[16px] bg-surface p-[var(--space-4)]"><span className="font-body text-[12px] text-ink-muted">{F.summaryFromTo}</span><span className="font-display text-[15px] font-semibold text-ink">{form.endDate ? `${formatDayMonth(form.startDate, lang)} – ${form.endDate.slice(0, 4) === form.startDate.slice(0, 4) ? formatDayMonth(form.endDate, lang) : formatFullDate(form.endDate, lang)}` : formatFullDate(form.startDate, lang)}</span></p>
                   <p className="flex flex-col gap-1 rounded-[16px] bg-surface p-[var(--space-4)]"><span className="font-body text-[12px] text-ink-muted">{F.summaryDuration}</span><span className="font-display text-[15px] font-semibold text-ink">{monthsText}</span></p>
                 </div>
               </section>
@@ -583,7 +585,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
                   [F.rows.tax(form.vatRate), <span dir={moneyDir(lang)}>{money(sums.tax)}</span>],
                   [F.rows.payments, form.payments.length ? F.paymentsSummary(form.payments.length, form.payments.map((p) => money((sums.total * p.percent) / 100)).join('، ')) : ''],
                 ])}
-                {reviewCard(F.sectionDates, 2, [[F.rows.start, formatDayMonth(form.startDate, lang)], [F.rows.end, form.endDate ? formatDayMonth(form.endDate, lang) : ''], [F.rows.duration, monthsText]])}
+                {reviewCard(F.sectionDates, 2, [[F.rows.start, formatFullDate(form.startDate, lang)], [F.rows.end, form.endDate ? formatFullDate(form.endDate, lang) : ''], [F.rows.duration, monthsText]])}
                 {reviewCard(F.sectionClauses, 2, [[F.rows.clauseCount, F.clausesCount(form.clauses.length)], [F.rows.clauses, form.clauses.map((c) => c.title).filter(Boolean).join('، ')]])}
               </div>
 
@@ -661,7 +663,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
               )}
             </DarkCard>
           )}
-          {step === 3 && action === 'activate' && followUps.length > 0 && (
+          {step === 3 && action === 'activate' && offerFollowUps && followUps.length > 0 && (
             <DarkCard title={F.readyTitle}>
               <p className="font-body text-[14px] leading-[1.7] text-on-dark-muted">{F.readyBody}</p>
               <ul className="flex flex-col gap-[var(--space-2)]">

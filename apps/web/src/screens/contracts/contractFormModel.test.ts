@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  addMonths,
   contractFromForm,
   dauobChecks,
   durationMonths,
@@ -8,6 +9,7 @@ import {
   followUpTasks,
   formFromContract,
   paymentsPercent,
+  renewalForm,
   stepErrors,
   totals,
   type ContractFormState,
@@ -79,4 +81,17 @@ test('follow-up tasks: first deliverable, reminders 3 days before future payment
     ['استوديو مدار الدفعة الثانية', '2026-08-31'],
     ['تجديد عقد تصميم هوية بصرية', '2026-11-03'],
   ]);
+});
+
+test('renewal: same length in months, starts the day after the old end, payments move with it', () => {
+  const r = renewalForm({ ...filled(), id: 'c1', status: 'active', startDate: '2026-11-27', endDate: '2027-05-27', payments: [{ id: 'pay_50_a', name: 'الدفعة الأولى', percent: 50, dueDate: '2026-11-27' }], firstObligations: [{ id: 'f1', description: 'تسليم', completed: true }] }, TODAY, 'x');
+  assert.equal(r.id, undefined);
+  assert.equal(r.status, undefined);
+  assert.equal(r.startDate, '2027-05-28');
+  assert.equal(r.endDate, '2027-11-27');
+  assert.deepEqual(r.payments.map((p) => [p.id, p.dueDate]), [['pay_50_x0', '2027-05-27']]);
+  assert.deepEqual(r.firstObligations, [{ id: 'ob_x_f1', description: 'تسليم' }]);
+  assert.equal(addMonths('2026-01-31', 1), '2026-02-28');
+  // No end date: starts today, open-ended.
+  assert.deepEqual([renewalForm({ ...filled(), endDate: '' }, TODAY, 'y').startDate, renewalForm({ ...filled(), endDate: '' }, TODAY, 'y').endDate], [TODAY, '']);
 });

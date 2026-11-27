@@ -965,8 +965,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       startOver: 'Start over',
       saveDraft: 'Save as draft',
       cancel: 'Cancel',
-      cancelConfirmTitle: 'Discard this contract?',
-      cancelConfirmBody: 'What you entered here will be lost.',
+      cancelConfirmTitle: 'Discard your changes?',
+      cancelConfirmBody: 'What you entered here will be lost. Saved contracts stay as they are.',
       cancelConfirmAction: 'Discard',
       keepEditing: 'Keep editing',
       steps: [
@@ -2165,9 +2165,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       startOver: 'ابدأ من جديد',
       saveDraft: 'حفظ كمسودة',
       cancel: 'إلغاء',
-      cancelConfirmTitle: 'تلغي هالعقد؟',
-      cancelConfirmBody: 'بيروح كل اللي كتبته هنا.',
-      cancelConfirmAction: 'إلغاء العقد',
+      cancelConfirmTitle: 'تتجاهل التغييرات؟',
+      cancelConfirmBody: 'بيروح كل اللي كتبته هنا، والعقد نفسه ما يتغيّر.',
+      cancelConfirmAction: 'تجاهل',
       keepEditing: 'كمّل التعديل',
       steps: [
         { title: 'الأساسيات', hint: 'النوع، العنوان، الأطراف' },

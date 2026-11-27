@@ -229,3 +229,33 @@ export function followUpTasks(
   }
   return tasks.map((t) => ({ ...t, title: t.title.slice(0, 200) }));
 }
+
+/** «2026-01-31» + 1 month → «2026-02-28» (the day is clamped to the month's length). */
+export function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const target = new Date(y, m - 1 + months, 1);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  const day = Math.min(d, last);
+  return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/**
+ * The form for renewing a contract: same parties, terms and clauses; a new period of the same length in
+ * months starting the day after the old end; payments moved by the same number of months; obligations reopened.
+ */
+export function renewalForm(f: ContractFormState, todayIso: string, stamp: string): ContractFormState {
+  const months = durationMonths(f.startDate, f.endDate);
+  const startDate = months ? shiftIso(f.endDate, 1) : todayIso;
+  const endDate = months ? addMonths(f.endDate, months) : '';
+  const reopen = (o: ObligationRow): ObligationRow => ({ id: `ob_${stamp}_${o.id}`, description: o.description });
+  return {
+    ...f,
+    id: undefined,
+    status: undefined,
+    startDate,
+    endDate,
+    firstObligations: f.firstObligations.map(reopen),
+    secondObligations: f.secondObligations.map(reopen),
+    payments: f.payments.map((p, i) => ({ ...p, id: `pay_${p.percent}_${stamp}${i}`, dueDate: months ? addMonths(p.dueDate, months) : p.dueDate })),
+  };
+}

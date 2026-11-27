@@ -43,3 +43,9 @@ export function formatDayMonth(iso: string, lang: AppLanguage): string {
   const date = new Date(y, m - 1, d);
   return new Intl.DateTimeFormat(DATE_LOCALE[lang], lang === 'ar' ? { day: 'numeric', month: 'long' } : { month: 'short', day: 'numeric' }).format(date);
 }
+
+/** «27 مايو 2027» / «May 27, 2027» from an ISO date. */
+export function formatFullDate(iso: string, lang: AppLanguage): string {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Intl.DateTimeFormat(DATE_LOCALE[lang], { day: 'numeric', month: lang === 'ar' ? 'long' : 'short', year: 'numeric' }).format(new Date(y, m - 1, d));
+}

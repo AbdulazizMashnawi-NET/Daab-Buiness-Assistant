@@ -11,7 +11,7 @@ import { contractStatusLabel } from '../utils/businessLabels';
 import { useLanguage } from '../context/LanguageContext';
 import { ContractDetail, ContractsList } from '../screens/contracts/ContractsScreens';
 import { ContractForm, type ContractFormMode } from '../screens/contracts/ContractForm';
-import { contractFromForm, emptyForm, followUpTasks, formFromContract, type ContractFormState, type PartyForm } from '../screens/contracts/contractFormModel';
+import { contractFromForm, emptyForm, followUpTasks, formFromContract, renewalForm, type ContractFormState, type PartyForm } from '../screens/contracts/contractFormModel';
 import type { TaskInput } from '../types/task';
 import { getTodayIsoDate } from '../types/task';
 import { organizeContractWithDauob } from '../services/dauob';
@@ -130,36 +130,7 @@ export function ContractsView({
   };
 
   const openRenewWizard = (c: Contract) => {
-    const base = formFromContract(c);
-    const shift = (iso: string, days: number) => {
-      const [y, m, d] = iso.split('-').map(Number);
-      const dt = new Date(y, m - 1, d + days);
-      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-    };
-    const stamp = Date.now().toString(36);
-    let startDate = todayIso;
-    let endDate = '';
-    let offset = 0;
-    if (c.endDate) {
-      offset = Math.round((Date.parse(c.endDate) - Date.parse(c.startDate)) / 86_400_000) + 1;
-      startDate = shift(c.endDate, 1);
-      endDate = shift(startDate, offset - 1);
-    }
-    setForm({
-      mode: 'renew',
-      startStep: 1,
-      key: Date.now(),
-      initial: {
-        ...base,
-        id: undefined,
-        status: undefined,
-        startDate,
-        endDate,
-        firstObligations: base.firstObligations.map((o) => ({ id: `ob_${stamp}_${o.id}`, description: o.description })),
-        secondObligations: base.secondObligations.map((o) => ({ id: `ob_${stamp}_${o.id}`, description: o.description })),
-        payments: base.payments.map((p, i) => ({ ...p, id: `pay_${p.percent}_${stamp}${i}`, dueDate: offset ? shift(p.dueDate, offset) : p.dueDate })),
-      },
-    });
+    setForm({ mode: 'renew', startStep: 1, key: Date.now(), initial: renewalForm(formFromContract(c), todayIso, Date.now().toString(36)) });
   };
 
   const ACTION_OF: Partial<Record<ContractStatus, 'activate' | 'approval' | 'draft'>> = { active: 'activate', under_review: 'approval', draft: 'draft' };
