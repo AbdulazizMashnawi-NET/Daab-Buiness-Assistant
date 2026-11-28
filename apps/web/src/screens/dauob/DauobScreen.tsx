@@ -68,6 +68,22 @@ function readChat(owner: string | null): ChatEntry[] {
   }
 }
 
+const CHAT_CHANGED_EVENT = 'daab-dauob-chat-changed';
+
+/** Puts a sent reminder back to waiting. Works on the stored chat, since undo may follow leaving the page. */
+function revertReminder(owner: string | null, entryId: string, eventId: string) {
+  if (!owner) return;
+  const next = readChat(owner)
+    .filter((e) => e.id !== eventId)
+    .map((e) => (e.id === entryId && 'card' in e && e.card ? { ...e, card: { ...e.card, status: 'pending' as const, approvedAt: undefined } } : e));
+  try {
+    window.sessionStorage.setItem(chatKey(owner), JSON.stringify(next));
+  } catch {
+    return;
+  }
+  window.dispatchEvent(new Event(CHAT_CHANGED_EVENT));
+}
+
 export function DauobScreen({
   tasks,
   contracts,
@@ -107,6 +123,12 @@ export function DauobScreen({
       // Storage unavailable: the conversation lasts until the page closes.
     }
   }, [entries, ownerKey]);
+
+  useEffect(() => {
+    const reload = () => setEntries(readChat(ownerKey));
+    window.addEventListener(CHAT_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(CHAT_CHANGED_EVENT, reload);
+  }, [ownerKey]);
 
   // Bring the newest message into view, but not on first render.
   useEffect(() => {
@@ -177,8 +199,7 @@ export function DauobScreen({
     outbound.offerUndo(t.workspace.reminderOpened, () => {
       outbound.removeTasks(created);
       removeDauobActivity(ownerKey, activityId);
-      setEntries((prev) => prev.filter((e) => e.id !== eventId));
-      updateEntry(entryId, (e) => ('card' in e && e.card ? { ...e, card: { ...e.card, status: 'pending', approvedAt: undefined } } : e));
+      revertReminder(ownerKey, entryId, eventId);
     });
   };
 

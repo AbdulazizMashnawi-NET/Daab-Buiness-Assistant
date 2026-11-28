@@ -130,7 +130,7 @@ export function InvoicesView({
     send.openMail(mail);
     // Undo restores the stored invoice; a brand-new one stays as a draft so the work isn't lost.
     send.offerUndo(kind === 'amend' ? t.workspace.amendOpened : t.workspace.issueOpened, () => {
-      send.saveInvoice(before ?? { ...saved, status: 'draft' });
+      send.saveInvoice(before ? { ...before, activityHistory: before.activityHistory ?? [] } : { ...saved, status: 'draft' });
     });
   };
 
