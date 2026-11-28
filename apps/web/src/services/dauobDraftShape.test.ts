@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sanitizeContractDraft } from './dauobDraftShape';
+import { sanitizeContractDraft, withOwnerParty } from './dauobDraftShape';
 
 const options = { lang: 'ar' as const, today: '2026-11-28', businessName: 'استوديو نور' };
 
@@ -48,4 +48,13 @@ test('bad enums, numbers and dates fall back to safe values', () => {
 test('a reply without a title is rejected', () => {
   assert.throws(() => sanitizeContractDraft({}, options));
   assert.throws(() => sanitizeContractDraft(null, options));
+});
+
+test('the saved owner details replace the first party and its obligations', () => {
+  const draft = sanitizeContractDraft({ title: 'x', obligations: [{ description: 'a', party: 'first' }, { description: 'b', party: 'second' }] }, { ...options, businessName: '' });
+  const owned = withOwnerParty(draft, { name: 'استوديو نور', taxId: '300' });
+  assert.equal(owned.firstParty.taxId, '300');
+  assert.equal(owned.obligations[0].responsibleParty, 'استوديو نور');
+  assert.equal(owned.obligations[1].responsibleParty, draft.secondParty.name);
+  assert.equal(withOwnerParty(draft, { name: '' }), draft);
 });

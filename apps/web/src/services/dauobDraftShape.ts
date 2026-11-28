@@ -1,7 +1,7 @@
 // Turns the model's contract JSON into a safe draft. Pure, so the server and node:test share it.
 // Nothing the model says is trusted: enums, dates, numbers and lengths are all checked here, the first
 // party always comes from the user's own settings, and the result is always a draft.
-import type { Contract, ContractClause, ContractType } from '../types/business';
+import type { Contract, ContractClause, ContractType, DocumentParty } from '../types/business';
 
 export type DauobDraft = Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'>;
 
@@ -22,6 +22,18 @@ const list = (v: unknown, max: number): Record<string, unknown>[] => (Array.isAr
 export function placeholderParty(lang: 'en' | 'ar', side: 'first' | 'second'): string {
   if (side === 'first') return lang === 'ar' ? 'منشأتك (يرجى المراجعة)' : 'Your business (please review)';
   return lang === 'ar' ? 'العميل (يرجى المراجعة)' : 'Client party (please review)';
+}
+
+/** The first party is the user: their saved details replace what the draft carries. */
+export function withOwnerParty(draft: DauobDraft, owner?: Partial<DocumentParty> | null): DauobDraft {
+  const name = owner?.name?.trim();
+  if (!name) return draft;
+  const previous = draft.firstParty.name;
+  return {
+    ...draft,
+    firstParty: { ...owner, name, role: draft.firstParty.role },
+    obligations: draft.obligations.map((o) => (o.responsibleParty === previous ? { ...o, responsibleParty: name } : o)),
+  };
 }
 
 export function sanitizeContractDraft(

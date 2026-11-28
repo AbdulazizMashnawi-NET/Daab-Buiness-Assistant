@@ -16,6 +16,7 @@ import { contractFromForm, emptyForm, followUpTasks, formFromContract, renewalFo
 import type { TaskInput } from '../types/task';
 import { getTodayIsoDate } from '../types/task';
 import { useDauobDraft } from '../hooks/useDauobDraft';
+import { withOwnerParty } from '../services/dauobDraftShape';
 import type {
   Contract,
   ContractStatus,
@@ -178,11 +179,12 @@ export function ContractsView({
     setDauobError(null);
     try {
       const res = await draftContract(dauobPrompt, lang);
-      setDauobDraft(res.draft);
+      setDauobDraft(withOwnerParty(res.draft, ownerParty));
       setDauobIsMock(res.isMock);
       setDauobNotice(res.notice || null);
-    } catch (err: any) {
-      setDauobError(err.message || (D.failed));
+    } catch {
+      // Server errors are in English and meant for logs: show our own message.
+      setDauobError(D.failed);
     } finally {
       setDauobLoading(false);
     }
@@ -190,7 +192,7 @@ export function ContractsView({
 
   // Open a Dauob draft on the review step so the user can check it and adjust it.
   const openDraftInForm = (contract: Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'>) => {
-    const draft = formFromContract(contract);
+    const draft = formFromContract(withOwnerParty(contract, ownerParty));
     setSelectedContract(null);
     setForm({ mode: 'new', startStep: 3, key: Date.now(), initial: { ...draft, id: undefined, status: undefined, first: draft.first.name ? draft.first : owner } });
   };
