@@ -1206,6 +1206,34 @@ export interface Translations {
         structuring: string;
       };
       dauobExplainTitle: string;
+      methodLabel: string;
+      chooseFile: string;
+      files: (count: number) => string;
+      clearAll: string;
+      moveEarlier: (name: string) => string;
+      moveLater: (name: string) => string;
+      removeFile: (name: string) => string;
+      cameraUnavailable: string;
+      cameraDenied: string;
+      fileRejected: (name: string) => string;
+      processFailed: string;
+      classified: (isInvoice: boolean, percent: number) => string;
+      saveAs: string;
+      asContract: string;
+      asInvoice: string;
+      demoNotice: string;
+      zoomIn: string;
+      zoomOut: string;
+      prevPage: string;
+      nextPage: string;
+      missing: string;
+      missingHint: string;
+      lowConfidence: (percent: number) => string;
+      allClear: string;
+      checkFields: (fields: string[]) => string;
+      askDauob: string;
+      dauobQuery: (name: string) => string;
+      saved: string;
     };
   };
   /** Notifications page (Figma 14 / M16). */
@@ -2786,28 +2814,56 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         paymentConfirmTitle: 'Confirm Payment',
       },
       importer: {
-        title: 'Import Existing Document',
-        subtitle: 'Upload PDF/Images or Scan Multi-Page Documents with Camera',
-        tabFile: 'Upload Existing File',
-        tabCamera: 'Scan with Camera',
-        dropzoneTitle: 'Drag & drop one or multiple files here, or click to browse',
-        dropzoneHint: 'Supported: PDF, JPG, JPEG, PNG (Max: 15MB per file)',
-        startCamera: 'Start Camera',
-        deviceCapture: 'Device Camera / Photo',
-        capturePage: 'Capture Page',
-        alignGuide: 'Align document inside frame',
-        processBtn: 'Process & Extract Fields',
-        confirmBtn: 'Confirm & Save Record',
-        rejectBtn: 'Reject Extraction',
-        rejectConfirm: 'Discard extracted fields? The original document will still be kept in your document archive.',
-        cancelProcessing: 'Cancel',
+        title: 'Import a document',
+        subtitle: 'Upload a contract or an invoice and Daab extracts its data',
+        tabFile: 'Upload a file',
+        tabCamera: 'Scan with camera',
+        dropzoneTitle: 'Drop the document here and Dauob reads it',
+        dropzoneHint: 'PDF, JPG or PNG, up to \u206615MB\u2069 per file',
+        startCamera: 'Start camera',
+        deviceCapture: 'Take a photo',
+        capturePage: 'Capture page',
+        alignGuide: 'Align the document inside the frame',
+        processBtn: 'Extract the data',
+        confirmBtn: 'Save as draft',
+        rejectBtn: 'Discard results',
+        rejectConfirm: 'The extracted fields will be discarded. The original document stays in your document archive.',
+        cancelProcessing: 'Stop processing',
         retry: 'Retry',
         stages: {
-          uploading: 'Uploading document...',
-          analyzing: 'Analyzing with OCR / AI...',
-          structuring: 'Structuring extracted fields...',
+          uploading: 'Uploading the document',
+          analyzing: 'Reading the text',
+          structuring: 'Arranging the fields',
         },
-        dauobExplainTitle: 'Dauob Review Assistant',
+        dauobExplainTitle: 'Dauob review',
+        methodLabel: 'Import method',
+        chooseFile: 'Choose a file',
+        files: (count) => `Files (${count})`,
+        clearAll: 'Clear all',
+        moveEarlier: (name) => `Move ${name} earlier`,
+        moveLater: (name) => `Move ${name} later`,
+        removeFile: (name) => `Remove ${name}`,
+        cameraUnavailable: 'The live camera is not available in this browser. Take a photo instead.',
+        cameraDenied: 'Camera access was denied or no camera was found. Take a photo instead.',
+        fileRejected: (name) => `${name} was not added. Use PDF, JPG or PNG up to 15MB.`,
+        processFailed: 'The document could not be processed.',
+        classified: (isInvoice, percent) => `Looks like ${isInvoice ? 'an invoice' : 'a contract'} (${percent}%)`,
+        saveAs: 'Save as',
+        asContract: 'Contract',
+        asInvoice: 'Invoice',
+        demoNotice: 'Demo extraction, not a real analysis',
+        zoomIn: 'Zoom in',
+        zoomOut: 'Zoom out',
+        prevPage: 'Previous page',
+        nextPage: 'Next page',
+        missing: 'Missing',
+        missingHint: 'Not found in the document',
+        lowConfidence: (percent) => `Check this (${percent}%)`,
+        allClear: 'All key fields are clear. Save the document as a draft when ready.',
+        checkFields: (fields) => `Check these before saving: ${fields.join(', ')}.`,
+        askDauob: 'Ask Dauob',
+        dauobQuery: (name) => `Explain the extracted fields for the document "${name}"`,
+        saved: 'Saved as a draft',
       },
     },
     notifications: {
@@ -4378,28 +4434,56 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         paymentConfirmTitle: 'تأكيد تسجيل الدفعة',
       },
       importer: {
-        title: 'استيراد مستند حالي',
-        subtitle: 'رفع ملفات PDF/صور أو المسح بالكاميرا متعددة الصفحات',
-        tabFile: 'رفع ملف حالي',
+        title: 'استيراد مستند',
+        subtitle: 'ارفع عقداً أو فاتورة ويستخرج دأب بياناته',
+        tabFile: 'رفع ملف',
         tabCamera: 'مسح بالكاميرا',
-        dropzoneTitle: 'اسحب وأفلت ملفاً أو عدة ملفات هنا، أو انقر للاختيار',
-        dropzoneHint: 'الصيغ المدعومة: PDF, JPG, JPEG, PNG (الحد الأقصى 15MB)',
-        startCamera: 'تشغيل الكاميرا',
-        deviceCapture: 'التقاط صورة من الجهاز',
-        capturePage: 'التقاط صفحة',
+        dropzoneTitle: 'اسحب المستند هنا ودؤوب يقرأه',
+        dropzoneHint: 'ملف PDF أو صورة JPG أو PNG، حتى \u206615MB\u2069 للملف',
+        startCamera: 'شغّل الكاميرا',
+        deviceCapture: 'التقط صورة من الجهاز',
+        capturePage: 'التقط الصفحة',
         alignGuide: 'ضع المستند داخل الإطار',
-        processBtn: 'بدء المعالجة واستخراج البيانات',
-        confirmBtn: 'تأكيد وحفظ في السجلات',
-        rejectBtn: 'رفض الاستخراج',
-        rejectConfirm: 'هل تريد تجاهل الحقول المستخرجة؟ سيتم الاحتفاظ بالمستند الأصلي في أرشيف المستندات.',
-        cancelProcessing: 'إلغاء',
-        retry: 'إعادة المحاولة',
+        processBtn: 'استخرج البيانات',
+        confirmBtn: 'احفظ كمسودة',
+        rejectBtn: 'تجاهل النتائج',
+        rejectConfirm: 'ستُحذف الحقول المستخرجة، ويبقى المستند الأصلي في أرشيف المستندات.',
+        cancelProcessing: 'أوقف المعالجة',
+        retry: 'أعد المحاولة',
         stages: {
-          uploading: 'جاري رفع المستند...',
-          analyzing: 'جاري التحليل واستخراج النصوص...',
-          structuring: 'جاري هيكلة الحقول المستخرجة...',
+          uploading: 'نرفع المستند',
+          analyzing: 'نقرأ النصوص',
+          structuring: 'نرتب الحقول',
         },
-        dauobExplainTitle: 'مساعد المراجعة دؤوب',
+        dauobExplainTitle: 'مراجعة دؤوب',
+        methodLabel: 'طريقة الاستيراد',
+        chooseFile: 'اختر ملف',
+        files: (count) => `الملفات (${count})`,
+        clearAll: 'امسح الكل',
+        moveEarlier: (name) => `قدّم ${name}`,
+        moveLater: (name) => `أخّر ${name}`,
+        removeFile: (name) => `احذف ${name}`,
+        cameraUnavailable: 'الكاميرا المباشرة غير متاحة في هذا المتصفح. التقط صورة من الجهاز.',
+        cameraDenied: 'لم يُسمح بالكاميرا أو لا توجد كاميرا. التقط صورة من الجهاز.',
+        fileRejected: (name) => `لم يُضف الملف ${name}. المقبول PDF أو JPG أو PNG حتى \u206615MB\u2069.`,
+        processFailed: 'تعذرت معالجة المستند.',
+        classified: (isInvoice, percent) => `يبدو أنه ${isInvoice ? 'فاتورة' : 'عقد'} (${percent}%)`,
+        saveAs: 'احفظه كـ',
+        asContract: 'عقد',
+        asInvoice: 'فاتورة',
+        demoNotice: 'استخراج تجريبي وليس تحليلاً حقيقياً',
+        zoomIn: 'كبّر',
+        zoomOut: 'صغّر',
+        prevPage: 'الصفحة السابقة',
+        nextPage: 'الصفحة التالية',
+        missing: 'مفقود',
+        missingHint: 'لم نجده في المستند',
+        lowConfidence: (percent) => `تأكد منه (${percent}%)`,
+        allClear: 'الحقول الأساسية واضحة. احفظ المستند كمسودة متى ما جهزت.',
+        checkFields: (fields) => `راجع هذي قبل الحفظ: ${fields.join('، ')}.`,
+        askDauob: 'اسأل دؤوب',
+        dauobQuery: (name) => `اشرح لي الحقول المستخرجة من المستند "${name}"`,
+        saved: 'حُفظ المستند كمسودة',
       },
     },
     notifications: {

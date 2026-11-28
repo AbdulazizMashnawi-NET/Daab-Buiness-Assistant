@@ -1,18 +1,16 @@
 import { useState, useRef, useEffect, type DragEvent } from 'react';
 import {
   AlertCircle,
-  CheckCircle2,
   FileText,
   Upload,
-  X,
-  FileCheck,
-  Sparkles,
   Camera,
   ArrowLeft,
   ArrowRight,
   Trash2,
   ZoomIn,
   ZoomOut,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { analyze, type AnalyzedField, type DocumentAnalysisResponse } from '../services/documentAnalysis';
@@ -25,6 +23,14 @@ import type {
   Invoice,
 } from '../types/business';
 import { BandsLoader } from '../ui/BandsLoader';
+import { Button } from '../ui/Button';
+import { IconDauob } from '../ui/icons';
+import { Seal } from '../ui/Seal';
+import { Segmented } from '../ui/Segmented';
+import { TextField } from '../ui/TextField';
+import { ConfirmDialog } from './ConfirmDialog';
+import { ResponsiveModal } from './ResponsiveModal';
+import { TASK_PILL } from './TaskFormFields';
 
 interface DocumentUploadModalProps {
   open: boolean;
@@ -55,8 +61,8 @@ export function DocumentUploadModal({
   onConfirmInvoice,
   onAskDauob,
 }: DocumentUploadModalProps) {
-  const { lang, t } = useLanguage();
-  const isAr = lang === 'ar';
+  const { t } = useLanguage();
+  const I = t.business.importer;
 
   const [importMethod, setImportMethod] = useState<ImportMethod>('file');
   const [step, setStep] = useState<ModalStep>('upload');
@@ -100,16 +106,10 @@ export function DocumentUploadModal({
     return () => stopCamera();
   }, [open, importMethod, step]);
 
-  if (!open) return null;
-
   const startCamera = async () => {
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError(
-        isAr
-          ? 'الكاميرا المباشرة غير متاحة. يمكنك استخدام التقاط صورة من الجهاز أدناه.'
-          : 'Live camera is unavailable in this browser. Use device capture below.'
-      );
+      setCameraError(I.cameraUnavailable);
       return;
     }
     try {
@@ -124,11 +124,7 @@ export function DocumentUploadModal({
         }
       }, 50);
     } catch {
-      setCameraError(
-        isAr
-          ? 'تم رفض إذن الكاميرا أو لا توجد كاميرا متصلة. استخدم التقاط صورة من الجهاز.'
-          : 'Camera permission denied or no camera detected. Use device capture below.'
-      );
+      setCameraError(I.cameraDenied);
     }
   };
 
@@ -164,7 +160,7 @@ export function DocumentUploadModal({
     for (const f of files) {
       const err = validateDocumentFile(f);
       if (err) {
-        setError(`${f.name}: ${err}`);
+        setError(I.fileRejected(f.name));
         continue;
       }
       const previewUrl = await fileToDataUrl(f);
@@ -248,7 +244,7 @@ export function DocumentUploadModal({
         setStep('upload');
         return;
       }
-      setError(err.message || 'Processing failed.');
+      setError(err.message || I.processFailed);
       setStep('upload');
     } finally {
       abortControllerRef.current = null;
@@ -415,83 +411,67 @@ export function DocumentUploadModal({
     (f) => f.isMissing || String(f.value).trim() === '' || f.isLowConfidence || f.confidence < 0.75
   );
 
+  // Closing while processing also stops the request.
+  const handleClose = () => {
+    abortControllerRef.current?.abort();
+    onClose();
+  };
+
+  const primaryPill = `${TASK_PILL} bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-50`;
+  const outlinePill = `${TASK_PILL} border border-ink text-ink`;
+  const toolButton =
+    'daab-focus-ring flex size-[44px] shrink-0 items-center justify-center rounded-pill text-ink transition-colors hover:bg-surface-raised disabled:opacity-30 motion-reduce:transition-none';
+  const previewPage = analysisResult?.pages[previewPageIndex];
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-slate-950/75 daab-scrim-in" onClick={onClose} />
+    <>
+      <ResponsiveModal
+        confirm
+        open={open}
+        onClose={handleClose}
+        disabled={confirmRejectOpen}
+        titleId="document-import-title"
+        title={I.title}
+        closeAriaLabel={t.privacyModal.closeAria}
+        maxWidthClass={step === 'review' ? 'max-w-5xl' : 'max-w-[640px]'}
+        icon={
+          <span aria-hidden="true" className="flex size-[52px] items-center justify-center rounded-[16px] bg-tint text-on-tint">
+            <Upload size={22} strokeWidth={1.6} />
+          </span>
+        }
+      >
+        <div className="flex flex-col gap-[var(--space-4)]">
+          <p className="font-body text-[1rem] leading-[1.7] text-ink-muted">{I.subtitle}</p>
 
-      <div className={`relative z-10 w-full ${step === 'review' ? 'max-w-5xl' : 'max-w-2xl'} bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]`}>
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-xl bg-[var(--accent)]/15 text-[var(--accent-text)] flex items-center justify-center font-bold">
-              <Upload className="w-5 h-5" />
-            </span>
-            <div>
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">{t.business.importer.title}</h2>
-              <p className="text-xs text-[var(--text-muted)]">{t.business.importer.subtitle}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="daab-focus-ring min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="px-6 py-5 overflow-y-auto space-y-5">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3 text-xs text-rose-600 dark:text-rose-400">
-              <div className="flex items-center gap-2 font-medium">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{error}</span>
-              </div>
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-[var(--space-3)] rounded-field bg-danger-bg px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-danger">
+              <span className="flex min-w-0 items-center gap-[var(--space-2)]">
+                <AlertCircle size={18} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
+                <span className="min-w-0 break-words">{error}</span>
+              </span>
               {stagedPages.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => void handleStartProcessing()}
-                  className="px-3 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold shrink-0"
-                >
-                  {t.business.importer.retry}
-                </button>
+                <Button variant="secondary" onClick={() => void handleStartProcessing()}>
+                  {I.retry}
+                </Button>
               )}
             </div>
           )}
 
           {step === 'upload' && (
-            <div className="space-y-4">
-              {/* Method Switcher */}
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-xs">
-                <button
-                  type="button"
-                  onClick={() => setImportMethod('file')}
-                  className={`py-2 px-3 rounded-lg font-semibold flex items-center justify-center gap-2 transition-colors ${
-                    importMethod === 'file'
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <Upload className="w-4 h-4" />
-                  <span>{t.business.importer.tabFile}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImportMethod('camera');
-                    void startCamera();
-                  }}
-                  className={`py-2 px-3 rounded-lg font-semibold flex items-center justify-center gap-2 transition-colors ${
-                    importMethod === 'camera'
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <Camera className="w-4 h-4" />
-                  <span>{t.business.importer.tabCamera}</span>
-                </button>
-              </div>
+            <>
+              <Segmented<ImportMethod>
+                fullWidth
+                label={I.methodLabel}
+                value={importMethod}
+                options={[
+                  { value: 'file', label: I.tabFile, icon: <Upload size={18} strokeWidth={1.6} aria-hidden="true" /> },
+                  { value: 'camera', label: I.tabCamera, icon: <Camera size={18} strokeWidth={1.6} aria-hidden="true" /> },
+                ]}
+                onChange={(next) => {
+                  setImportMethod(next);
+                  if (next === 'camera') void startCamera();
+                }}
+              />
 
               {importMethod === 'file' && (
                 <div
@@ -499,11 +479,8 @@ export function DocumentUploadModal({
                   onDragOver={handleDrag}
                   onDragLeave={handleDrag}
                   onDrop={handleDrop}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-colors ${
-                    dragActive
-                      ? 'border-[var(--accent)] bg-[var(--accent)]/5'
-                      : 'border-[var(--border-strong)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-alt)]'
+                  className={`flex flex-col items-center gap-[var(--space-4)] rounded-card border-2 border-dashed p-[var(--space-6)] text-center transition-colors motion-reduce:transition-none min-[600px]:flex-row min-[600px]:text-start ${
+                    dragActive ? 'border-brand bg-tint' : 'border-ink-muted/50 bg-surface'
                   }`}
                 >
                   <input
@@ -511,46 +488,53 @@ export function DocumentUploadModal({
                     type="file"
                     multiple
                     accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                    onChange={(e) => e.target.files && void handleAddFiles(e.target.files)}
+                    onChange={(e) => {
+                      if (e.target.files) void handleAddFiles(e.target.files);
+                    }}
                     className="hidden"
                   />
-                  <div className="w-12 h-12 mx-auto rounded-full bg-[var(--bg-surface-alt)] flex items-center justify-center text-[var(--text-muted)] mb-3">
-                    <Upload className="w-6 h-6" />
+                  <span aria-hidden="true" className="flex size-[56px] shrink-0 items-center justify-center rounded-[18px] bg-tint text-on-tint">
+                    <Upload size={26} strokeWidth={1.6} />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-1)]">
+                    <p className="font-display text-[17px] font-semibold text-ink">{I.dropzoneTitle}</p>
+                    <p className="font-body text-[13px] text-ink-muted">{I.dropzoneHint}</p>
                   </div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">{t.business.importer.dropzoneTitle}</p>
-                  <p className="text-xs text-[var(--text-muted)] mt-1">{t.business.importer.dropzoneHint}</p>
+                  <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
+                    {I.chooseFile}
+                  </Button>
                 </div>
               )}
 
               {importMethod === 'camera' && (
-                <div className="space-y-3">
-                  <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-[var(--border-subtle)] aspect-[4/3] flex items-center justify-center">
+                <div className="flex flex-col gap-[var(--space-3)]">
+                  <div className="relative flex min-h-[260px] items-center justify-center overflow-hidden rounded-card bg-sidebar dark:border dark:border-line">
                     {cameraActive ? (
                       <>
-                        <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-                        <div className="absolute inset-6 border-2 border-dashed border-amber-400/80 rounded-xl pointer-events-none flex items-end justify-center pb-2">
-                          <span className="px-2.5 py-0.5 rounded bg-black/60 text-white text-[0.6875rem]">
-                            {t.business.importer.alignGuide}
-                          </span>
+                        <video ref={videoRef} autoPlay playsInline muted className="aspect-[4/3] w-full object-cover" />
+                        <div className="pointer-events-none absolute inset-6 flex items-end justify-center rounded-field border-2 border-dashed border-brand pb-[var(--space-2)]">
+                          <span className="rounded-pill bg-sidebar px-[var(--space-3)] py-[var(--space-1)] font-body text-[13px] text-on-dark">{I.alignGuide}</span>
                         </div>
                       </>
                     ) : (
-                      <div className="p-6 text-center space-y-3 text-xs text-slate-300">
-                        <Camera className="w-10 h-10 mx-auto text-slate-400" />
-                        <p>{cameraError || t.business.importer.subtitle}</p>
-                        <div className="flex flex-wrap justify-center gap-2">
-                          <button type="button" onClick={() => void startCamera()} className="px-3.5 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] font-semibold">
-                            {t.business.importer.startCamera}
-                          </button>
-                          <button type="button" onClick={() => cameraFallbackInputRef.current?.click()} className="px-3.5 py-2 rounded-xl bg-slate-800 text-white font-semibold">
-                            {t.business.importer.deviceCapture}
-                          </button>
+                      <div className="flex flex-col items-center gap-[var(--space-3)] p-[var(--space-6)] text-center">
+                        <Camera size={32} strokeWidth={1.6} className="text-on-dark-muted" aria-hidden="true" />
+                        <p className="max-w-[340px] font-body text-[14px] text-on-dark">{cameraError || I.alignGuide}</p>
+                        <div className="flex flex-wrap justify-center gap-[var(--space-2)]">
+                          <Button variant="secondary" onClick={() => void startCamera()}>
+                            {I.startCamera}
+                          </Button>
+                          <Button variant="secondary" onClick={() => cameraFallbackInputRef.current?.click()}>
+                            {I.deviceCapture}
+                          </Button>
                           <input
                             ref={cameraFallbackInputRef}
                             type="file"
                             accept="image/*"
                             capture="environment"
-                            onChange={(e) => e.target.files && void handleAddFiles(e.target.files)}
+                            onChange={(e) => {
+                              if (e.target.files) void handleAddFiles(e.target.files);
+                            }}
                             className="hidden"
                           />
                         </div>
@@ -559,320 +543,223 @@ export function DocumentUploadModal({
                   </div>
 
                   {cameraActive && (
-                    <div className="flex justify-center">
-                      <button
-                        type="button"
-                        onClick={handleCapturePage}
-                        className="px-5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-bold flex items-center gap-2"
-                      >
-                        <Camera className="w-4 h-4" />
-                        <span>{t.business.importer.capturePage} ({stagedPages.length + 1})</span>
-                      </button>
-                    </div>
+                    <Button variant="dark" className="self-center" icon={<Camera size={18} strokeWidth={1.6} aria-hidden="true" />} onClick={handleCapturePage}>
+                      {I.capturePage} ({stagedPages.length + 1})
+                    </Button>
                   )}
                 </div>
               )}
 
-              {/* Staged Multi-Page / Multi-File Preview & Reorder */}
+              {/* Staged pages / files, in the order they will be read */}
               {stagedPages.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[var(--text-primary)]">
-                      {isAr ? `الصفحات / الملفات (${stagedPages.length})` : `Staged Pages / Files (${stagedPages.length})`}
-                    </span>
-                    <button type="button" onClick={() => setStagedPages([])} className="text-rose-500 hover:underline font-medium">
-                      {isAr ? 'مسح الكل' : 'Clear All'}
+                <div className="flex flex-col gap-[var(--space-2)]">
+                  <div className="flex items-center justify-between gap-[var(--space-2)]">
+                    <span className="font-body text-[14px] font-medium text-ink">{I.files(stagedPages.length)}</span>
+                    <button type="button" onClick={() => setStagedPages([])} className="daab-focus-ring min-h-[44px] rounded-pill px-[var(--space-3)] font-body text-[14px] font-medium text-danger hover:underline">
+                      {I.clearAll}
                     </button>
                   </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <ul className="flex flex-col gap-[var(--space-2)]">
                     {stagedPages.map((pg, idx) => (
-                      <div key={pg.id} className="p-2 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] space-y-1.5">
-                        <div className="h-24 rounded-lg overflow-hidden bg-slate-900/5 flex items-center justify-center">
+                      <li key={pg.id} className="flex items-center gap-[var(--space-2)] rounded-field bg-surface p-[var(--space-2)]">
+                        <span className="flex size-[44px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-tint text-on-tint">
                           {pg.file.type === 'application/pdf' ? (
-                            <FileText className="w-8 h-8 text-[var(--accent-text)]" />
+                            <FileText size={20} strokeWidth={1.6} aria-hidden="true" />
                           ) : (
-                            <img src={pg.previewUrl} alt={pg.file.name} className="w-full h-full object-cover" />
+                            <img src={pg.previewUrl} alt="" className="size-full object-cover" />
                           )}
-                        </div>
-                        <p className="text-[0.6875rem] font-medium truncate">{idx + 1}. {pg.file.name}</p>
-                        <div className="w-full h-1 bg-[var(--bg-surface)] rounded-full overflow-hidden">
-                          <div className="h-full bg-emerald-500" style={{ width: `${pg.progress}%` }} />
-                        </div>
-                        <div className="flex items-center justify-between text-[0.625rem]">
-                          <div className="flex gap-1">
-                            <button type="button" disabled={idx === 0} onClick={() => handleMovePage(idx, -1)} className="p-1 rounded bg-[var(--bg-surface)] disabled:opacity-30">
-                              <ArrowLeft className="w-3 h-3" />
+                        </span>
+                        <p className="min-w-0 flex-1 truncate font-body text-[14px] text-ink">
+                          {idx + 1}. <bdi>{pg.file.name}</bdi>
+                        </p>
+                        {stagedPages.length > 1 && (
+                          <>
+                            <button type="button" disabled={idx === 0} onClick={() => handleMovePage(idx, -1)} aria-label={I.moveEarlier(pg.file.name)} className={toolButton}>
+                              <ArrowLeft size={18} strokeWidth={1.6} className="rtl:-scale-x-100" aria-hidden="true" />
                             </button>
-                            <button type="button" disabled={idx === stagedPages.length - 1} onClick={() => handleMovePage(idx, 1)} className="p-1 rounded bg-[var(--bg-surface)] disabled:opacity-30">
-                              <ArrowRight className="w-3 h-3" />
+                            <button type="button" disabled={idx === stagedPages.length - 1} onClick={() => handleMovePage(idx, 1)} aria-label={I.moveLater(pg.file.name)} className={toolButton}>
+                              <ArrowRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" aria-hidden="true" />
                             </button>
-                          </div>
-                          <button type="button" onClick={() => handleRemovePage(idx)} className="p-1 text-rose-500 hover:bg-rose-500/10 rounded">
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      </div>
+                          </>
+                        )}
+                        <button type="button" onClick={() => handleRemovePage(idx)} aria-label={I.removeFile(pg.file.name)} className={`${toolButton} text-danger`}>
+                          <Trash2 size={18} strokeWidth={1.6} aria-hidden="true" />
+                        </button>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               )}
-            </div>
+            </>
           )}
 
           {step === 'processing' && (
-            <div className="py-10 text-center space-y-4">
+            <div role="status" className="flex flex-col items-center gap-[var(--space-4)] py-[var(--space-6)] text-center">
               <BandsLoader size={40} />
-              <div className="space-y-1">
-                <span className="inline-block px-3 py-1 rounded-full bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-[0.6875rem] font-mono uppercase text-[var(--accent-text)] font-bold">
-                  {processStage}
-                </span>
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                  {t.business.importer.stages[processStage]}
-                </h3>
-              </div>
-              <div className="w-64 mx-auto h-2 bg-[var(--bg-surface-alt)] rounded-full overflow-hidden">
-                <div className="h-full bg-[var(--accent)] transition-[width] duration-[var(--dur-base)] ease-[var(--ease-out)] motion-reduce:transition-none" style={{ width: `${uploadProgress}%` }} />
-              </div>
-              <div>
-                <button
-                  type="button"
-                  onClick={handleCancelProcessing}
-                  className="px-4 py-1.5 rounded-xl bg-[var(--bg-surface-alt)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold"
-                >
-                  {t.business.importer.cancelProcessing}
-                </button>
+              <p className="font-display text-[17px] font-semibold text-ink">{I.stages[processStage]}</p>
+              <div className="h-2 w-64 max-w-full overflow-hidden rounded-pill bg-surface">
+                <div className="h-full bg-brand transition-[width] duration-[var(--dur-base)] ease-[var(--ease-out)] motion-reduce:transition-none" style={{ width: `${uploadProgress}%` }} />
               </div>
             </div>
           )}
 
           {step === 'review' && analysisResult && (
-            <div className="space-y-4">
+            <>
               {analysisResult.isMock && (
-                <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between gap-2 text-xs text-sky-700 dark:text-sky-300 font-semibold">
-                  <span>{analysisResult.notice || 'Demo extraction — not a real cloud analysis'}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-[0.625rem] uppercase">{t.business.demoDataBadge}</span>
-                </div>
+                <p className="rounded-field bg-tint px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-on-tint">{I.demoNotice}</p>
               )}
 
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200">
-                <span className="flex items-center gap-2">
-                  <FileCheck className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>
-                    {isAr
-                      ? `التصنيف المقترح: ${analysisResult.documentType === 'invoice' ? 'فاتورة' : 'عقد'} (${Math.round(analysisResult.classificationConfidence * 100)}%)`
-                      : `Classified as: ${analysisResult.documentType.toUpperCase()} (${Math.round(analysisResult.classificationConfidence * 100)}% confidence)`}
-                  </span>
-                </span>
-                <select
-                  value={reviewKind}
-                  onChange={(e) => setReviewKind(e.target.value as 'contract' | 'invoice')}
-                  className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)]"
-                >
-                  <option value="contract">{isAr ? 'حفظ كـ عقد' : 'Save as Contract'}</option>
-                  <option value="invoice">{isAr ? 'حفظ كـ فاتورة' : 'Save as Invoice'}</option>
-                </select>
+              <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
+                <p className="font-body text-[14px] text-ink">
+                  {I.classified(analysisResult.documentType === 'invoice', Math.round(analysisResult.classificationConfidence * 100))}
+                </p>
+                <div className="flex items-center gap-[var(--space-2)]">
+                  <span className="font-body text-[14px] text-ink-muted">{I.saveAs}</span>
+                  <Segmented<'contract' | 'invoice'>
+                    label={I.saveAs}
+                    value={reviewKind}
+                    options={[
+                      { value: 'contract', label: I.asContract },
+                      { value: 'invoice', label: I.asInvoice },
+                    ]}
+                    onChange={setReviewKind}
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                {/* Original Document Preview with Zoom + Page Navigation */}
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] overflow-hidden flex flex-col min-h-[320px] max-h-[460px]">
-                  <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[0.6875rem] font-medium text-[var(--text-muted)]">
-                    <span className="truncate">{analysisResult.pages[previewPageIndex]?.fileName}</span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button type="button" onClick={() => setZoomPercent((z) => Math.max(50, z - 25))} className="p-1 rounded bg-[var(--bg-surface)]" title="Zoom out">
-                        <ZoomOut className="w-3.5 h-3.5" />
+              <div className="grid grid-cols-1 gap-[var(--space-4)] lg:grid-cols-2">
+                {/* Original document preview with zoom and page navigation */}
+                <div className="flex max-h-[480px] min-h-[320px] min-w-0 flex-col overflow-hidden rounded-card bg-surface">
+                  <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] border-b border-line px-[var(--space-3)] py-[var(--space-1)]">
+                    <bdi className="min-w-0 truncate font-body text-[13px] text-ink-muted">{previewPage?.fileName}</bdi>
+                    <div className="flex shrink-0 items-center">
+                      <button type="button" onClick={() => setZoomPercent((z) => Math.max(50, z - 25))} aria-label={I.zoomOut} className={toolButton}>
+                        <ZoomOut size={18} strokeWidth={1.6} aria-hidden="true" />
                       </button>
-                      <span className="font-mono">{zoomPercent}%</span>
-                      <button type="button" onClick={() => setZoomPercent((z) => Math.min(200, z + 25))} className="p-1 rounded bg-[var(--bg-surface)]" title="Zoom in">
-                        <ZoomIn className="w-3.5 h-3.5" />
+                      <span dir="ltr" className="font-mono text-[12px] text-ink-muted">{zoomPercent}%</span>
+                      <button type="button" onClick={() => setZoomPercent((z) => Math.min(200, z + 25))} aria-label={I.zoomIn} className={toolButton}>
+                        <ZoomIn size={18} strokeWidth={1.6} aria-hidden="true" />
                       </button>
                       {analysisResult.pages.length > 1 && (
                         <>
-                          <button type="button" disabled={previewPageIndex === 0} onClick={() => setPreviewPageIndex((i) => i - 1)} className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] disabled:opacity-30">
-                            ‹
+                          <button type="button" disabled={previewPageIndex === 0} onClick={() => setPreviewPageIndex((i) => i - 1)} aria-label={I.prevPage} className={toolButton}>
+                            <ChevronLeft size={18} strokeWidth={1.6} className="rtl:-scale-x-100" aria-hidden="true" />
                           </button>
-                          <span className="font-mono">{previewPageIndex + 1}/{analysisResult.pages.length}</span>
-                          <button type="button" disabled={previewPageIndex === analysisResult.pages.length - 1} onClick={() => setPreviewPageIndex((i) => i + 1)} className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] disabled:opacity-30">
-                            ›
+                          <span dir="ltr" className="font-mono text-[12px] text-ink-muted">{previewPageIndex + 1}/{analysisResult.pages.length}</span>
+                          <button type="button" disabled={previewPageIndex === analysisResult.pages.length - 1} onClick={() => setPreviewPageIndex((i) => i + 1)} aria-label={I.nextPage} className={toolButton}>
+                            <ChevronRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" aria-hidden="true" />
                           </button>
                         </>
                       )}
                     </div>
                   </div>
-                  <div className="flex-1 overflow-auto flex items-center justify-center p-2 bg-slate-900/5 dark:bg-black/20">
-                    {analysisResult.pages[previewPageIndex]?.mimeType === 'application/pdf' ? (
-                      <iframe
-                        src={analysisResult.pages[previewPageIndex].dataUrl}
-                        title={analysisResult.pages[previewPageIndex].fileName}
-                        className="w-full h-[380px] rounded border-0 bg-white"
-                      />
+                  <div className="flex flex-1 items-center justify-center overflow-auto p-[var(--space-2)]">
+                    {previewPage?.mimeType === 'application/pdf' ? (
+                      <iframe src={previewPage.dataUrl} title={previewPage.fileName} className="h-[380px] w-full rounded-[10px] border-0 bg-surface-raised" />
                     ) : (
-                      <img
-                        src={analysisResult.pages[previewPageIndex]?.dataUrl}
-                        alt={analysisResult.pages[previewPageIndex]?.fileName}
-                        style={{ width: `${zoomPercent}%`, maxWidth: 'none' }}
-                        className="object-contain rounded transition-all"
-                      />
+                      <img src={previewPage?.dataUrl} alt={previewPage?.fileName} style={{ width: `${zoomPercent}%`, maxWidth: 'none' }} className="rounded-[10px] object-contain" />
                     )}
                   </div>
                 </div>
 
-                {/* Editable Extracted Fields + Dauob Plain-Language Explanation */}
-                <div className="space-y-3 text-xs">
+                {/* Editable extracted fields and Dauob's note */}
+                <div className="flex min-w-0 flex-col gap-[var(--space-3)]">
                   {editableFields.map((field) => {
                     const isEmpty = String(field.value).trim() === '';
                     const isMissing = Boolean(field.isMissing) || isEmpty;
                     const isLow = !isMissing && (Boolean(field.isLowConfidence) || field.confidence < 0.75);
+                    const isNumber = typeof field.value === 'number';
+                    const isDate = !isNumber && field.key.toLowerCase().includes('date');
                     return (
-                      <div key={field.key}>
-                        <div className="flex items-center justify-between mb-1 gap-2">
-                          <label className="font-semibold text-[var(--text-secondary)]">{field.label}</label>
-                          {isMissing ? (
-                            <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30">
-                              {isAr ? 'مفقود' : 'Missing'}
-                            </span>
-                          ) : isLow ? (
-                            <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                              {isAr ? `ثقة منخفضة (${Math.round(field.confidence * 100)}%)` : `Low (${Math.round(field.confidence * 100)}%)`}
-                            </span>
-                          ) : (
-                            <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20">
-                              {Math.round(field.confidence * 100)}%
-                            </span>
-                          )}
-                        </div>
-                        <input
-                          type={typeof field.value === 'number' ? 'number' : field.key.toLowerCase().includes('date') ? 'date' : 'text'}
-                          value={field.value}
-                          onChange={(e) =>
-                            handleUpdateFieldValue(
-                              field.key,
-                              typeof field.value === 'number' ? Number(e.target.value) : e.target.value
-                            )
-                          }
-                          className={`w-full px-3 py-2 bg-[var(--bg-input)] border rounded-xl text-sm outline-none ${
-                            isMissing
-                              ? 'border-rose-500/60 focus:border-rose-500'
-                              : isLow
-                              ? 'border-amber-500/60 focus:border-amber-500'
-                              : 'border-[var(--border-subtle)] focus:border-[var(--accent)]'
-                          }`}
-                        />
-                      </div>
+                      <TextField
+                        key={field.key}
+                        label={
+                          <span className="flex items-center gap-[var(--space-2)]">
+                            {field.label}
+                            {(isMissing || isLow) && (
+                              <span className={`rounded-pill px-[var(--space-2)] text-[12px] ${isMissing ? 'bg-danger-bg text-danger' : 'bg-tint text-on-tint'}`}>
+                                {isMissing ? I.missing : I.lowConfidence(Math.round(field.confidence * 100))}
+                              </span>
+                            )}
+                          </span>
+                        }
+                        error={isMissing ? I.missingHint : undefined}
+                        type={isNumber ? 'number' : isDate ? 'date' : 'text'}
+                        ltrValue={isNumber || isDate}
+                        value={field.value}
+                        onChange={(e) => handleUpdateFieldValue(field.key, isNumber ? Number(e.target.value) : e.target.value)}
+                      />
                     );
                   })}
 
-                  {/* Dauob Plain-Language Explanation Panel */}
-                  <div className="p-3 rounded-xl bg-[var(--accent)]/10 border border-[var(--accent)]/30 space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-bold text-[var(--accent-text)]">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>{t.business.importer.dauobExplainTitle}</span>
-                    </div>
-                    {uncertainOrMissingFields.length === 0 ? (
-                      <p className="text-[0.6875rem] text-[var(--text-secondary)]">
-                        {isAr
-                          ? 'جميع الحقول الأساسية واضحة وعالية الثقة. يمكنك التأكيد لحفظ المستند كمسودة.'
-                          : 'All key fields look clear and high-confidence. Confirm when ready to save as a draft.'}
-                      </p>
-                    ) : (
-                      <p className="text-[0.6875rem] text-[var(--text-secondary)] leading-relaxed">
-                        {isAr
-                          ? `يرجى مراجعة الحقول التالية قبل الحفظ لأنها مفقودة أو ذات ثقة منخفضة: ${uncertainOrMissingFields.map((f) => f.label).join('، ')}.`
-                          : `Please double-check ${uncertainOrMissingFields.map((f) => f.label).join(', ')} before confirming — these fields were missing or had lower OCR confidence in the original scan.`}
-                      </p>
-                    )}
+                  <div className="flex flex-col items-start gap-[var(--space-2)] rounded-card bg-tint p-[var(--space-4)] text-on-tint">
+                    <p className="flex items-center gap-[var(--space-2)] font-display text-[15px] font-semibold">
+                      <IconDauob size={18} />
+                      {I.dauobExplainTitle}
+                    </p>
+                    <p className="font-body text-[14px] leading-[1.7]">
+                      {uncertainOrMissingFields.length === 0 ? I.allClear : I.checkFields(uncertainOrMissingFields.map((f) => f.label))}
+                    </p>
                     {onAskDauob && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onAskDauob(
-                            isAr
-                              ? `اشرح لي الحقول المستخرجة من المستند "${String(getFieldVal('titleOrNumber', ''))}"`
-                              : `Explain the extracted fields for imported document "${String(getFieldVal('titleOrNumber', ''))}"`
-                          )
-                        }
-                        className="text-[0.6875rem] font-semibold text-[var(--accent-text)] hover:underline"
-                      >
-                        {isAr ? 'فتح محادثة دؤوب للمزيد ←' : 'Open Dauob panel for deeper review →'}
-                      </button>
+                      <Button variant="secondary" onClick={() => onAskDauob(I.dauobQuery(String(getFieldVal('titleOrNumber', ''))))}>
+                        {I.askDauob}
+                      </Button>
                     )}
                   </div>
                 </div>
               </div>
-            </div>
+            </>
           )}
 
           {step === 'confirmed' && (
-            <div className="py-12 text-center space-y-3">
-              <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-500" />
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                {isAr ? 'تم حفظ واعتماد المستند بنجاح' : 'Document Verified & Saved as Draft!'}
-              </h3>
+            <div role="status" className="flex flex-col items-center gap-[var(--space-3)] py-[var(--space-6)] text-center">
+              <Seal size={56} />
+              <p className="font-display text-[17px] font-semibold text-ink">{I.saved}</p>
+            </div>
+          )}
+
+          {step !== 'confirmed' && (
+            <div className="flex flex-col gap-[10px] pt-[var(--space-2)] min-[600px]:flex-row">
+              {step === 'upload' && (
+                <>
+                  <button type="button" disabled={stagedPages.length === 0} onClick={() => void handleStartProcessing()} className={primaryPill}>
+                    {I.processBtn}
+                  </button>
+                  <button type="button" onClick={handleClose} className={outlinePill}>
+                    {t.header.cancel}
+                  </button>
+                </>
+              )}
+              {step === 'processing' && (
+                <button type="button" onClick={handleCancelProcessing} className={outlinePill}>
+                  {I.cancelProcessing}
+                </button>
+              )}
+              {step === 'review' && (
+                <>
+                  <button type="button" onClick={handleConfirmAndSave} className={primaryPill}>
+                    {I.confirmBtn}
+                  </button>
+                  <button type="button" onClick={() => setConfirmRejectOpen(true)} className={outlinePill}>
+                    {I.rejectBtn}
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
+      </ResponsiveModal>
 
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-alt)]/50 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-[var(--text-secondary)] rounded-xl hover:bg-[var(--bg-surface-hover)]"
-          >
-            {t.header.cancel}
-          </button>
-
-          {step === 'upload' && (
-            <button
-              type="button"
-              disabled={stagedPages.length === 0}
-              onClick={() => void handleStartProcessing()}
-              className="px-5 py-2 text-xs font-semibold rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] disabled:opacity-40 transition-colors"
-            >
-              {t.business.importer.processBtn}
-            </button>
-          )}
-
-          {step === 'review' && (
-            <>
-              <button
-                type="button"
-                onClick={() => setConfirmRejectOpen(true)}
-                className="px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 rounded-xl border border-rose-500/30 hover:bg-rose-500/10 transition-colors"
-              >
-                {t.business.importer.rejectBtn}
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmAndSave}
-                className="px-5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
-              >
-                {t.business.importer.confirmBtn}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Reject Confirmation Dialog */}
-      {confirmRejectOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75 daab-scrim-in" onClick={() => setConfirmRejectOpen(false)} />
-          <div className="daab-dialog-in relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4 shadow-2xl">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">{t.business.importer.rejectBtn}</h3>
-            <p className="text-xs text-[var(--text-muted)]">{t.business.importer.rejectConfirm}</p>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmRejectOpen(false)} className="px-3.5 py-1.5 text-xs rounded-xl bg-[var(--bg-surface-alt)]">
-                {t.header.cancel}
-              </button>
-              <button type="button" onClick={handleRejectConfirmed} className="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-rose-600 text-white">
-                {t.business.importer.rejectBtn}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      <ConfirmDialog
+        open={confirmRejectOpen}
+        title={I.rejectBtn}
+        body={I.rejectConfirm}
+        confirmLabel={I.rejectBtn}
+        cancelLabel={t.header.cancel}
+        closeAriaLabel={t.privacyModal.closeAria}
+        onConfirm={handleRejectConfirmed}
+        onCancel={() => setConfirmRejectOpen(false)}
+      />
+    </>
   );
 }

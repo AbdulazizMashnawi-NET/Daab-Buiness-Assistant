@@ -16,6 +16,7 @@ import { useOnboardingProfile, type BusinessType, type TeamSize } from '../../ho
 import { GUEST_TASKS_CLEARED_EVENT, GUEST_TASKS_STORAGE_KEY } from '../../hooks/useTasks';
 import { Button, Chip, IconBack, Switch, TextField } from '../../ui';
 import { LimitsCard } from '../dauob/LimitsCard';
+import { Segmented } from '../../ui/Segmented';
 import {
   SETTINGS_SECTIONS,
   activeLimitCount,
@@ -575,42 +576,6 @@ function NotAvailable({ label }: { label: string }) {
     <span className="inline-flex shrink-0 items-center rounded-pill bg-surface px-[var(--space-3)] py-[var(--space-1)] font-body text-[13px] font-medium text-ink-muted">
       {label}
     </span>
-  );
-}
-
-/** Figma «Segmented»: chips on a surface pill; the selected one is filled with ink. */
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string; lang?: string }[];
-  onChange: (next: T) => void;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-flex shrink-0 gap-[var(--space-1)] rounded-pill bg-surface p-[var(--space-1)]">
-      {options.map((o) => {
-        const selected = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            lang={o.lang}
-            onClick={() => onChange(o.value)}
-            className={`daab-focus-ring relative inline-flex h-[var(--size-chip)] items-center justify-center rounded-pill px-[var(--space-4)] font-body text-[14px] font-medium whitespace-nowrap transition-colors motion-reduce:transition-none before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] ${
-              selected ? 'bg-ink text-surface-raised' : 'text-ink hover:bg-surface-raised'
-            }`}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
