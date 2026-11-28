@@ -75,19 +75,28 @@ private struct IntroPage: View {
     let index: Int
     let pageCount: Int
 
+    private static let illustrationHeight: CGFloat = 360
     private var key: String { ["contracts", "invoices", "dauob"][index] }
 
     var body: some View {
         let lang = settings.language
         VStack(alignment: .leading, spacing: DaabSpace.s5) {
-            Group {
-                switch index {
-                case 0: ContractsIllustration()
-                case 1: InvoicesIllustration()
-                default: DauobIllustration()
+            // Drawn at the Figma size (360pt tall) and scaled down as a whole on shorter phones,
+            // so the text below always has room.
+            GeometryReader { proxy in
+                let scale = min(1, proxy.size.height / Self.illustrationHeight)
+                Group {
+                    switch index {
+                    case 0: ContractsIllustration()
+                    case 1: InvoicesIllustration()
+                    default: DauobIllustration()
+                    }
                 }
+                .frame(width: proxy.size.width / scale, height: Self.illustrationHeight)
+                .scaleEffect(scale, anchor: .top)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             }
-            .frame(maxWidth: .infinity, minHeight: 240, maxHeight: 360)
+            .frame(minHeight: 200, maxHeight: Self.illustrationHeight)
             .accessibilityHidden(true)
 
             Pagination(current: index, count: pageCount)
@@ -168,20 +177,39 @@ private struct ContractsIllustration: View {
             .background(DaabColor.surface, in: RoundedRectangle(cornerRadius: 20))
 
             HStack(spacing: DaabSpace.s2) {
-                ForEach(["intro.contracts.factDate", "intro.contracts.factDuration", "intro.contracts.factAmount"], id: \.self) { key in
-                    Text(settings.t(key))
-                        .font(DaabFont.body(12, weight: .medium, language: lang))
-                        .foregroundStyle(DaabColor.onDark)
-                        .lineLimit(1)
-                        .padding(.horizontal, DaabSpace.s3)
-                        .padding(.vertical, 6)
-                        .background(DaabColor.sidebar, in: Capsule())
+                ForEach(["intro.contracts.factDate", "intro.contracts.factDuration", ""], id: \.self) { key in
+                    Group {
+                        if key.isEmpty { MoneyText(amount: "18,000") } else { Text(settings.t(key)) }
+                    }
+                    .font(DaabFont.body(12, weight: .medium, language: lang))
+                    .foregroundStyle(DaabColor.onDark)
+                    .lineLimit(1)
+                    .padding(.horizontal, DaabSpace.s3)
+                    .padding(.vertical, 6)
+                    .background(DaabColor.sidebar, in: Capsule())
                 }
             }
         }
         .padding(22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(DaabColor.surfaceRaised, in: RoundedRectangle(cornerRadius: 32))
+    }
+}
+
+/// An amount with its currency, laid out left to right in both languages so Arabic reads
+/// «18,000 ر.س» and English «SAR 18,000» (inside Arabic text the run would otherwise flip).
+private struct MoneyText: View {
+    @Environment(AppSettings.self) private var settings
+    let amount: String
+
+    var body: some View {
+        HStack(spacing: DaabSpace.s1) {
+            if settings.language == .en { Text(settings.t("intro.currency")) }
+            Text(verbatim: amount)
+            if settings.language == .ar { Text(settings.t("intro.currency")) }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -213,7 +241,7 @@ private struct InvoicesIllustration: View {
             Text(settings.t("intro.invoices.overdueLabel"))
                 .font(DaabFont.body(DaabFontSize.label, language: lang))
                 .foregroundStyle(DaabColor.onDarkMuted)
-            Text(settings.t("intro.invoices.overdueAmount"))
+            MoneyText(amount: "8,800")
                 .font(DaabFont.display(40, weight: .bold, language: lang))
                 .foregroundStyle(DaabColor.brand)
                 .lineLimit(1)
@@ -261,6 +289,7 @@ private struct DauobIllustration: View {
                 .font(DaabFont.body(13, language: lang))
                 .foregroundStyle(DaabColor.onBrand)
                 .lineSpacing(8)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
                 .background(DaabColor.onBrand.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))

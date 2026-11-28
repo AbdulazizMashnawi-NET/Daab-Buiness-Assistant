@@ -33,22 +33,6 @@
         }
       }
     },
-    "intro.contracts.factAmount" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⁦18,000 ر.س⁩"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SAR 18,000"
-          }
-        }
-      }
-    },
     "intro.contracts.factDate" : {
       "localizations" : {
         "ar" : {
@@ -125,6 +109,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your contracts in view"
+          }
+        }
+      }
+    },
+    "intro.currency" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ر.س"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SAR"
           }
         }
       }
@@ -285,22 +285,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dauob gently reminds clients about overdue invoices and shows you what's collected and what's left."
-          }
-        }
-      }
-    },
-    "intro.invoices.overdueAmount" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⁦8,800 ر.س⁩"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SAR 8,800"
           }
         }
       }
