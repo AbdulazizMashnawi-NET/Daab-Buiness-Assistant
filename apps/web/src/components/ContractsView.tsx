@@ -23,6 +23,7 @@ import type {
   Invoice,
 } from '../types/business';
 import { BandsLoader } from '../ui/BandsLoader';
+import { Seal } from '../ui/Seal';
 
 interface ContractsViewProps {
   contracts: Contract[];
@@ -85,6 +86,7 @@ export function ContractsView({
   const setSelectedContract = (c: Contract | null) => setSelectedContractId(c ? c.id : null);
 
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
+  const [feedbackSealed, setFeedbackSealed] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmStatusChange, setConfirmStatusChange] = useState<{
     contract: Contract;
@@ -104,7 +106,9 @@ export function ContractsView({
   const [dauobDraft, setDauobDraft] = useState<Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> | null>(null);
 
 
-  const showToast = (msg: string) => {
+  // `sealed`: a signature is confirmed (the contract became active), so the check draws (Seal).
+  const showToast = (msg: string, sealed = false) => {
+    setFeedbackSealed(sealed);
     setFeedbackBanner(msg);
     window.setTimeout(() => setFeedbackBanner(null), 4000);
   };
@@ -163,7 +167,7 @@ export function ContractsView({
     setForm(null);
     setSelectedContract(saved);
     window.scrollTo({ top: 0 });
-    showToast(t.contractForm.saved[ACTION_OF[status] ?? 'draft']);
+    showToast(t.contractForm.saved[ACTION_OF[status] ?? 'draft'], status === 'active' && existing?.status !== 'active');
   };
 
   // Method B: Dauob Draft Generator (uses isolated services/dauob.ts)
@@ -217,7 +221,10 @@ export function ContractsView({
   const handleStatusChange = (c: Contract, nextStatus: ContractStatus) => {
     const updated = onSaveContract({ ...c, status: nextStatus });
     setSelectedContract(updated);
-    showToast(isAr ? `تم تحديث حالة العقد إلى «${contractStatusLabel(nextStatus, true)}»` : `Contract status updated to ${contractStatusLabel(nextStatus, false)}.`);
+    showToast(
+      isAr ? `تم تحديث حالة العقد إلى «${contractStatusLabel(nextStatus, true)}»` : `Contract status updated to ${contractStatusLabel(nextStatus, false)}.`,
+      nextStatus === 'active' && c.status !== 'active',
+    );
   };
 
   const handleToggleObligation = (obId: string) => {
@@ -281,7 +288,7 @@ export function ContractsView({
       {feedbackBanner && (
         <div role="status" className="flex items-center justify-between gap-[var(--space-3)] rounded-field bg-success-bg px-[var(--space-4)] py-[var(--space-2)] font-body text-[14px] font-medium text-success">
           <span className="flex items-center gap-[var(--space-2)]">
-            <CheckCircle2 className="size-4" aria-hidden="true" />
+            {feedbackSealed ? <Seal size={28} /> : <CheckCircle2 className="size-4" aria-hidden="true" />}
             <span>{feedbackBanner}</span>
           </span>
           <button type="button" onClick={() => setFeedbackBanner(null)} aria-label={t.workspace.dismiss} className="daab-focus-ring flex size-[44px] items-center justify-center rounded-field">
