@@ -50,6 +50,11 @@ struct TokensPreviewView: View {
                         }
                     }
                 }
+
+                // Temporary: lets the intro be checked again on the next launch.
+                Button(settings.t("tokens.replayIntro")) { settings.hasSeenIntro = false }
+                    .buttonStyle(DaabButtonStyle(variant: .plain, language: settings.language))
+                    .disabled(!settings.hasSeenIntro)
             }
             .padding(DaabSpace.s6)
         }

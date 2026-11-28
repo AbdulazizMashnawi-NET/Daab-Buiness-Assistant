@@ -6,7 +6,7 @@ struct DaabApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TokensPreviewView()
+            AppRootView()
                 .environment(settings)
                 .environment(\.locale, settings.language.locale)
                 .environment(\.layoutDirection, settings.language.layoutDirection)

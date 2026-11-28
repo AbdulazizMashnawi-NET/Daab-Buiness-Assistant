@@ -32,10 +32,16 @@ final class AppSettings {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: Keys.appearance) }
     }
 
+    /// Set once the intro (M00a–c) has been finished, so later launches go from the splash straight on.
+    var hasSeenIntro: Bool {
+        didSet { UserDefaults.standard.set(hasSeenIntro, forKey: Keys.hasSeenIntro) }
+    }
+
     init() {
         let defaults = UserDefaults.standard
         language = Language(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .ar
         appearance = Appearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .system
+        hasSeenIntro = defaults.bool(forKey: Keys.hasSeenIntro)
     }
 
     /// Looks up a string in Localizable.xcstrings for the in-app language
@@ -48,5 +54,6 @@ final class AppSettings {
     private enum Keys {
         static let language = "daab.language"
         static let appearance = "daab.appearance"
+        static let hasSeenIntro = "daab.hasSeenIntro"
     }
 }
