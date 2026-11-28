@@ -68,8 +68,8 @@ export function formatCompact(value: number): string {
   return `${k >= 100 ? Math.round(k) : Math.round(k * 10) / 10}k`;
 }
 
-export function formatMonth(date: Date, lang: AppLanguage): string {
-  return new Intl.DateTimeFormat(DATE_LOCALE[lang], { month: 'long' }).format(date);
+export function formatMonth(date: Date, lang: AppLanguage, width: 'long' | 'short' = 'long'): string {
+  return new Intl.DateTimeFormat(DATE_LOCALE[lang], { month: width }).format(date);
 }
 
 /** «14 نوفمبر» / «Nov 14» from an ISO date. */

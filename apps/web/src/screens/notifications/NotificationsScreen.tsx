@@ -126,7 +126,7 @@ export function NotificationsScreen({
         <div
           role="group"
           aria-label={T.filtersLabel}
-          className="-mx-[var(--space-5)] flex min-w-0 gap-[var(--space-2)] overflow-x-auto px-[var(--space-5)] py-1 [scrollbar-width:none] min-[600px]:mx-0 min-[600px]:flex-wrap min-[600px]:overflow-visible min-[600px]:px-0"
+          className="-mx-[var(--space-4)] flex min-w-0 gap-[var(--space-2)] overflow-x-auto px-[var(--space-4)] py-1 [scrollbar-width:none] min-[600px]:mx-0 min-[600px]:flex-wrap min-[600px]:overflow-visible min-[600px]:px-0"
         >
           {FILTERS.map((f) => (
             <Chip key={f} selected={filter === f} onClick={() => setFilter(f)} className="shrink-0">

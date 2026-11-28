@@ -75,7 +75,7 @@ function IncomeChart({ model }: { model: ReturnType<typeof buildHomeModel> }) {
                     style={{ height: h }}
                     className={`block w-full max-w-[44px] rounded-[22px] ${isCurrent ? 'bg-brand' : 'daab-hatch bg-tint'}`}
                   />
-                  <span className={`max-w-full text-center font-body text-[12px] leading-tight ${isCurrent ? 'text-ink' : 'text-ink-muted'}`}>{formatMonth(m.date, lang)}</span>
+                  <span className={`max-w-full text-center font-body text-[12px] leading-tight ${isCurrent ? 'text-ink' : 'text-ink-muted'}`}>{formatMonth(m.date, lang, lang === 'en' ? 'short' : 'long')}</span>
                   {/* Hover tooltip with the exact amount */}
                   <span className="pointer-events-none absolute bottom-full mb-1 hidden whitespace-nowrap rounded-field bg-ink px-[var(--space-2)] py-[var(--space-1)] font-body text-[12px] text-surface-raised group-hover:block" dir={moneyDir(lang)}>
                     {money(m.amount)}
@@ -159,18 +159,18 @@ function SuggestionsCard({ suggestions, currency, onEdit }: { suggestions: Remin
             <p className="font-body text-[12px] font-medium">{S.draftLabel}</p>
             <p className="font-body text-[14px] leading-[1.7]">{draft}</p>
           </div>
-          <div className="flex items-center gap-[var(--space-2)]">
+          <div className="flex flex-wrap items-center gap-[var(--space-2)]">
             <button
               type="button"
               onClick={handleApprove}
-              className="daab-focus-ring inline-flex min-h-[var(--size-control)] flex-1 items-center justify-center rounded-pill bg-sidebar px-[var(--space-5)] font-body text-[15px] font-medium text-on-dark hover:bg-[color-mix(in_srgb,var(--sidebar)_85%,var(--on-dark))]"
+              className="daab-focus-ring inline-flex min-h-[var(--size-control)] flex-1 items-center justify-center whitespace-nowrap rounded-pill bg-sidebar px-[var(--space-5)] font-body text-[15px] font-medium text-on-dark max-[599px]:px-[var(--space-3)] hover:bg-[color-mix(in_srgb,var(--sidebar)_85%,var(--on-dark))]"
             >
               {current.clientEmail ? S.approveSend : copiedId === current.invoiceId ? S.copied : S.copy}
             </button>
             <button
               type="button"
               onClick={() => onEdit(current.invoiceId)}
-              className="daab-focus-ring inline-flex min-h-[var(--size-control)] items-center rounded-pill border border-on-brand px-[var(--space-5)] font-body text-[15px] font-medium hover:bg-[color-mix(in_srgb,var(--on-brand)_8%,transparent)]"
+              className="daab-focus-ring inline-flex min-h-[var(--size-control)] items-center rounded-pill border border-on-brand px-[var(--space-5)] font-body text-[15px] font-medium max-[599px]:px-[var(--space-4)] hover:bg-[color-mix(in_srgb,var(--on-brand)_8%,transparent)]"
             >
               {S.edit}
             </button>
