@@ -1,0 +1,20 @@
+# Folders and files not worth reading or indexing.
+# Note: Claude Code does not read this file. The enforced copy of this list is
+# "permissions.deny" in .claude/settings.local.json; keep the two in step.
+
+# Packages and build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Lockfiles
+package-lock.json
+
+# Static images and fonts
+apps/web/public/brand/
+apps/web/public/landing/
+apps/web/public/fonts/
+docs/brand-archive/
+docs/*.pdf
