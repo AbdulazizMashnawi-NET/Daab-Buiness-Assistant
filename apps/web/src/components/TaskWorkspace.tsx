@@ -315,11 +315,14 @@ export function TaskWorkspace() {
   };
 
   const handleQuickAdd = (kind: QuickAddKind) => {
+    setMobileMenuOpen(false);
     if (kind === 'task') {
+      // The composer lives on the Tasks view; elsewhere it would open out of sight.
+      if (pageOpen || !TASK_VIEWS.includes(activeView)) handleSelectView('all');
       handleOpenComposer();
       return;
     }
-    setMobileMenuOpen(false);
+    setComposerOpen(false);
     if (kind === 'import') {
       setDocumentUploadOpen(true);
       return;
@@ -406,6 +409,8 @@ export function TaskWorkspace() {
     setViewDirection(nextIdx >= prevIdx ? 'forward' : 'back');
     prevViewIndexRef.current = nextIdx;
     setActiveView(nextView);
+    // An open task form must not follow the user to another page (its typed text is kept).
+    setComposerOpen(false);
     setDauobOpen(false);
     setSettingsOpen(false);
     setNotificationsOpen(false);
