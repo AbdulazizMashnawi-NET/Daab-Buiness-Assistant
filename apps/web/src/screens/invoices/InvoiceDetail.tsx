@@ -7,8 +7,10 @@ import { useLanguage } from '../../context/LanguageContext';
 import type { Contract, Invoice } from '../../types/business';
 import { Button, IconBack, IconDauob, Seal } from '../../ui';
 import { formatDayMonth, formatDecimal, formatFullDate, formatMoneyExact, formatTime, moneyDir } from '../../utils/format';
+import { invoiceQrPayload } from '../../utils/zatcaQr';
 import { daysBetween, invoiceRemaining } from '../home/homeModel';
 import { REMINDER_GRACE_DAYS } from '../dauob/dauobModel';
+import { InvoiceQr } from './InvoiceQr';
 import { InvoiceStatusBadge } from './InvoicesScreens';
 import { addDays, ACTIVITY, invoiceTimeline, needsReminder, reminderCount, termOf, type TimelineEvent } from './invoiceFormModel';
 
@@ -40,6 +42,7 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
   const D = t.invoiceDetail;
   const I = t.invoicesUi;
   const money = (n: number) => formatMoneyExact(n, inv.currency, lang, t.dashboard.currency);
+  const qrPayload = invoiceQrPayload(inv);
 
   const overdue = needsReminder(inv, todayIso);
   const daysLate = Math.max(1, -(daysBetween(todayIso, inv.dueDate) ?? 0));
@@ -210,6 +213,15 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
               ))}
             </ul>
           </section>
+
+          {/* Phone: the e-invoice QR, big enough to scan off the screen (M14). */}
+          {qrPayload && (
+            <section aria-labelledby="inv-qr-phone" className="flex flex-col items-center gap-[10px] rounded-card bg-surface-raised p-[18px] text-center min-[600px]:hidden">
+              <h2 id="inv-qr-phone" className="font-display text-[15px] font-semibold text-ink">{D.doc.qr}</h2>
+              <InvoiceQr payload={qrPayload} label={D.doc.qr} className="size-[176px]" />
+              <p className="font-body text-[13px] text-ink-muted">{D.doc.qrHint}</p>
+            </section>
+          )}
 
           <div className="flex flex-col gap-[14px] max-[599px]:rounded-card max-[599px]:bg-surface-raised max-[599px]:p-[18px]">
             <h3 className="font-display text-[15px] font-semibold text-ink">{D.historyTitle}</h3>
@@ -412,13 +424,23 @@ export function InvoiceDocument({ invoice: inv, todayIso, className = '' }: { in
   const late = needsReminder(inv, todayIso);
   const terms = termOf(inv.issueDate, inv.dueDate);
   const paid = inv.amountPaid ?? 0;
+  const qrPayload = invoiceQrPayload(inv);
   return (
     <article className={`flex flex-col gap-[var(--space-6)] rounded-[16px] bg-surface px-[var(--space-6)] py-[var(--space-8)] text-ink lg:px-[var(--space-10)] lg:py-[36px] ${className}`}>
-      <header className="flex flex-col gap-[var(--space-1)]">
-        <p className="font-display text-[22px] font-bold">{inv.taxRate > 0 ? Doc.taxInvoice : Doc.invoice}</p>
-        <p className="font-body text-[14px] font-semibold" dir="auto">{inv.vendor.name}</p>
-        {inv.vendor.taxId && <p className="font-body text-[13px] text-ink-muted">{Doc.vatNo(inv.vendor.taxId)}</p>}
-        {inv.vendor.address && <p className="font-body text-[13px] text-ink-muted" dir="auto">{inv.vendor.address}</p>}
+      {/* Seller at the start, e-invoice QR at the end (Figma 12 «seller»). */}
+      <header className="flex items-start justify-between gap-[var(--space-4)]">
+        <div className="flex min-w-0 flex-col items-start gap-[var(--space-1)]">
+          <p className="font-display text-[22px] font-bold">{inv.taxRate > 0 ? Doc.taxInvoice : Doc.invoice}</p>
+          <p className="font-body text-[14px] font-semibold" dir="auto">{inv.vendor.name}</p>
+          {inv.vendor.taxId && <p className="font-body text-[13px] text-ink-muted">{Doc.vatNo(inv.vendor.taxId)}</p>}
+          {inv.vendor.address && <p className="font-body text-[13px] text-ink-muted" dir="auto">{inv.vendor.address}</p>}
+        </div>
+        {qrPayload && (
+          <figure className="flex w-[112px] shrink-0 flex-col items-center gap-[6px]">
+            <InvoiceQr payload={qrPayload} label={Doc.qr} className="size-[112px]" />
+            <figcaption className="text-center font-body text-[11px] text-ink-muted">{Doc.qr}</figcaption>
+          </figure>
+        )}
       </header>
 
       <div className="flex flex-wrap items-start justify-between gap-[var(--space-5)] border-t border-line pt-[var(--space-5)]">

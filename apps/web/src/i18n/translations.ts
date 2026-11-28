@@ -108,6 +108,8 @@ export interface Translations {
       taxInvoice: string;
       invoice: string;
       vatNo: (n: string) => string;
+      qr: string;
+      qrHint: string;
       number: string;
       issued: string;
       due: string;
@@ -1382,6 +1384,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         taxInvoice: 'Tax invoice',
         invoice: 'Invoice',
         vatNo: (n) => `VAT number ${n}`,
+        qr: 'E-invoice QR',
+        qrHint: 'Scan to check the tax invoice details.',
         number: 'Invoice number',
         issued: 'Issue date',
         due: 'Due date',
@@ -2972,6 +2976,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         taxInvoice: 'فاتورة ضريبية',
         invoice: 'فاتورة',
         vatNo: (n) => `الرقم الضريبي ${n}`,
+        qr: 'رمز الفاتورة الإلكترونية',
+        qrHint: 'امسحه للتحقق من بيانات الفاتورة الضريبية.',
         number: 'رقم الفاتورة',
         issued: 'تاريخ الإصدار',
         due: 'تاريخ الاستحقاق',
