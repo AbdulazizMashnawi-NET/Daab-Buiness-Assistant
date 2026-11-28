@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// Generates platform token files from tokens.json. Do not edit the outputs by hand.
+// Generates the web token file from tokens.json. Do not edit the output by hand.
 //   web → apps/web/src/styles/tokens.css
-//   iOS → apps/ios/Daab/DesignSystem/Tokens.swift
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { camel, loadTokens, repoRoot } from './lib.mjs';
+import { loadTokens, repoRoot } from './lib.mjs';
 
 const t = loadTokens();
 const colors = Object.entries(t.color);
@@ -20,6 +19,8 @@ function write(rel, content) {
 // ---------- Web (CSS custom properties + Tailwind 4 theme) ----------
 const fam = t.font.family;
 const stack = (name, fallback) => `"${name}", ${fallback}`;
+// «Daab Riyal» only covers U+20C1 (unicode-range), so it draws the riyal symbol and nothing else.
+const riyal = (s) => `"Daab Riyal", ${s}`;
 const sans = 'ui-sans-serif, system-ui, sans-serif';
 
 const css = `/* ${BANNER} */
@@ -29,8 +30,9 @@ const css = `/* ${BANNER} */
 ${colors.map(([n, v]) => `  --${n}: ${v.light};`).join('\n')}
 
   /* Fonts: Arabic is the default; html[lang="en"] swaps the families below. */
-  --font-display: ${stack(fam['display-ar'].value, stack(fam['display-en'].value, sans))};
-  --font-body: ${stack(fam['body-ar'].value, stack(fam['body-en'].value, sans))};
+  --font-display: ${riyal(stack(fam['display-ar'].value, stack(fam['display-en'].value, sans)))};
+  --font-body: ${riyal(stack(fam['body-ar'].value, stack(fam['body-en'].value, sans)))};
+  --font-mono: ${riyal(stack(fam.mono.value, 'ui-monospace, SFMono-Regular, monospace'))};
 ${Object.entries(t.font.size).map(([n, v]) => `  --text-size-${n}: ${v}px;`).join('\n')}
 ${Object.entries(t.space).map(([n, v]) => `  --space-${n}: ${v}px;`).join('\n')}
 ${Object.entries(t.radius).map(([n, v]) => `  --radius-${n}: ${v}px;`).join('\n')}
@@ -43,8 +45,8 @@ ${colors.map(([n, v]) => `  --${n}: ${v.dark};`).join('\n')}
 }
 
 html[lang='en'] {
-  --font-display: ${stack(fam['display-en'].value, sans)};
-  --font-body: ${stack(fam['body-en'].value, sans)};
+  --font-display: ${riyal(stack(fam['display-en'].value, sans))};
+  --font-body: ${riyal(stack(fam['body-en'].value, sans))};
 }
 
 /* Tailwind utilities: bg-brand, text-ink-muted, border-line, rounded-card, font-display … */
@@ -53,54 +55,8 @@ ${colors.map(([n]) => `  --color-${n}: var(--${n});`).join('\n')}
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
 ${Object.entries(t.radius).map(([n]) => `  --radius-${n}: var(--radius-${n});`).join('\n')}
 }
 `;
 write('apps/web/src/styles/tokens.css', css);
-
-// ---------- iOS (SwiftUI) ----------
-const rgb = (hex) => {
-  const n = (i) => (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255).toFixed(4);
-  return `red: ${n(0)}, green: ${n(1)}, blue: ${n(2)}`;
-};
-
-const swift = `// ${BANNER}
-import SwiftUI
-import UIKit
-
-/// Colour tokens. Names match the Figma "Daab Colors" collection; each resolves to its Light or Dark value
-/// from the current trait collection, so it follows the system appearance and any \`.preferredColorScheme\`.
-public enum DaabColor {
-${colors
-  .map(
-    ([n, v]) => `    /// ${n}${v.$description ? ` — ${v.$description}` : ''}
-    public static let ${camel(n)} = dynamic(light: UIColor(${rgb(v.light)}, alpha: 1), dark: UIColor(${rgb(v.dark)}, alpha: 1))`
-  )
-  .join('\n')}
-
-    private static func dynamic(light: UIColor, dark: UIColor) -> Color {
-        Color(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
-    }
-}
-
-public enum DaabFontFamily {
-${Object.entries(fam).map(([n, v]) => `    public static let ${camel(n)} = "${v.value}"`).join('\n')}
-}
-
-public enum DaabFontSize {
-${Object.entries(t.font.size).map(([n, v]) => `    public static let ${camel(n)}: CGFloat = ${v}`).join('\n')}
-}
-
-public enum DaabSpace {
-${Object.entries(t.space).map(([n, v]) => `    public static let s${n}: CGFloat = ${v}`).join('\n')}
-}
-
-public enum DaabRadius {
-${Object.entries(t.radius).map(([n, v]) => `    public static let ${camel(n)}: CGFloat = ${v}`).join('\n')}
-}
-
-public enum DaabSize {
-${Object.entries(t.size).map(([n, v]) => `    public static let ${camel(n)}: CGFloat = ${v}`).join('\n')}
-}
-`;
-write('apps/ios/Daab/DesignSystem/Tokens.swift', swift);

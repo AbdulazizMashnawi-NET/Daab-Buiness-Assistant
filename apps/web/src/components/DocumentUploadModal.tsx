@@ -3,7 +3,6 @@ import {
   AlertCircle,
   CheckCircle2,
   FileText,
-  Loader2,
   Upload,
   X,
   FileCheck,
@@ -25,6 +24,7 @@ import type {
   DocumentKind,
   Invoice,
 } from '../types/business';
+import { BandsLoader } from '../ui/BandsLoader';
 
 interface DocumentUploadModalProps {
   open: boolean;
@@ -622,7 +622,7 @@ export function DocumentUploadModal({
 
           {step === 'processing' && (
             <div className="py-10 text-center space-y-4">
-              <Loader2 className="w-10 h-10 mx-auto animate-spin text-[var(--accent)]" />
+              <BandsLoader size={40} />
               <div className="space-y-1">
                 <span className="inline-block px-3 py-1 rounded-full bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-[0.6875rem] font-mono uppercase text-[var(--accent-text)] font-bold">
                   {processStage}

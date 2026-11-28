@@ -9,18 +9,24 @@ export interface BrandMarkProps {
 }
 
 /**
- * The دأب mark (Figma "Logo"). Two brand shades plus a letterform that uses currentColor:
- * set `text-ink` on light surfaces and `text-on-dark` on the sidebar / dark hero.
+ * The دأب mark (Figma "Logo"), drawn as a bare SVG, never boxed like the app icon. Two brand shades plus
+ * a letterform that uses currentColor: `text-logo-cream` on black, `text-ink dark:text-logo-cream` on the
+ * page surface.
  */
-export function BrandMark({ width = 84, className = '', decorative = false }: BrandMarkProps) {
+export function BrandMark(props: BrandMarkProps) {
   const { t } = useLanguage();
+  return <BrandMarkSvg {...props} label={t.brandName} />;
+}
+
+/** The same mark without the language context, for the error page. */
+export function BrandMarkSvg({ width = 84, className = '', decorative = false, label }: BrandMarkProps & { label: string }) {
   return (
     <svg
       width={width}
       height={(width * 72) / 84}
       viewBox="0 0 84 72"
       role={decorative ? undefined : 'img'}
-      aria-label={decorative ? undefined : t.brandName}
+      aria-label={decorative ? undefined : label}
       aria-hidden={decorative || undefined}
       className={`shrink-0 ${className}`}
     >

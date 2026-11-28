@@ -50,7 +50,7 @@ export function ResponsiveModal({
       setMounted(false);
       setIsClosing(false);
       onClose();
-    }, 200);
+    }, 250); // covers the longest exit (--dur-exit-slow)
   }, [disabled, onClose]);
 
   useEffect(() => {
@@ -71,7 +71,7 @@ export function ResponsiveModal({
         mountedRef.current = false;
         setMounted(false);
         setIsClosing(false);
-      }, 200);
+      }, 250); // covers the longest exit (--dur-exit-slow)
     }
   }, [open]);
 
@@ -145,7 +145,7 @@ export function ResponsiveModal({
   const panelStyle = dragOffsetY > 0
     ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' }
     : isSnapping
-      ? { transform: 'translateY(0)', transition: 'transform 300ms var(--ease-spring)' }
+      ? { transform: 'translateY(0)', transition: 'transform var(--dur-base) var(--ease-out)' }
       : undefined;
 
   return (

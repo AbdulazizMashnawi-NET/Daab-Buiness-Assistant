@@ -9,6 +9,7 @@ import { useOnboardingProfile } from './hooks/useOnboardingProfile';
 import { LandingPage } from './screens/LandingPage';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { SignInScreen, type AuthMode } from './screens/SignInScreen';
+import { BandsLoader } from './ui/BandsLoader';
 
 function AppContent() {
   const { user, isGuest, authReady } = useFirebase();
@@ -23,7 +24,7 @@ function AppContent() {
     return (
       <div className="min-h-dvh bg-surface flex items-center justify-center px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-colors motion-reduce:transition-none">
         <div className="text-center space-y-3">
-          <div className="w-6 h-6 mx-auto border-2 border-line border-t-brand rounded-full animate-spin motion-reduce:animate-none" />
+          <BandsLoader size={24} />
           <p className="text-sm text-ink-muted">{t.loadingWorkspace}</p>
         </div>
       </div>
@@ -33,12 +34,14 @@ function AppContent() {
   if (user || isGuest) {
     if (!profile.completed) {
       return (
-        <OnboardingScreen
-          key={ownerId ?? 'none'}
-          initialProfile={profile}
-          firstName={user?.displayName?.trim().split(/\s+/)[0]}
-          onComplete={save}
-        />
+        <div className="daab-page">
+          <OnboardingScreen
+            key={ownerId ?? 'none'}
+            initialProfile={profile}
+            firstName={user?.displayName?.trim().split(/\s+/)[0]}
+            onComplete={save}
+          />
+        </div>
       );
     }
     return (
@@ -48,10 +51,14 @@ function AppContent() {
     );
   }
 
-  return authScreen === 'landing' ? (
-    <LandingPage onSignIn={() => setAuthScreen('signIn')} onStart={() => setAuthScreen('signUp')} />
-  ) : (
-    <SignInScreen key={authScreen} initialMode={authScreen} onBack={() => setAuthScreen('landing')} />
+  return (
+    <div key={authScreen} className="daab-page">
+      {authScreen === 'landing' ? (
+        <LandingPage onSignIn={() => setAuthScreen('signIn')} onStart={() => setAuthScreen('signUp')} />
+      ) : (
+        <SignInScreen initialMode={authScreen} onBack={() => setAuthScreen('landing')} />
+      )}
+    </div>
   );
 }
 

@@ -12,3 +12,5 @@ export { TopBar, type TopBarProps } from './TopBar';
 export { BrandMark, type BrandMarkProps } from './BrandMark';
 export { Switch, type SwitchProps } from './Switch';
 export { LanguageToggle } from './LanguageToggle';
+export * from './BandsLoader';
+export * from './Seal';

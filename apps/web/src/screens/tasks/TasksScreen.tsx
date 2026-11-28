@@ -158,7 +158,7 @@ export function TasksSidePanel({
   const weekday = (d: Date) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-US', { weekday: 'long' }).format(d);
 
   return (
-    <div className="flex flex-col gap-[var(--space-4)] xl:w-[380px] xl:shrink-0">
+    <div className="flex min-w-0 flex-col gap-[var(--space-4)]">
       <section aria-labelledby="tasks-week-title" className="flex flex-col gap-[var(--space-4)] rounded-card bg-surface-raised p-[var(--space-6)]">
         <div className="flex items-center justify-between gap-[var(--space-3)]">
           <h2 id="tasks-week-title" className="font-display text-[16px] font-semibold text-ink">

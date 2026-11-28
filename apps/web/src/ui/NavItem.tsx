@@ -24,7 +24,7 @@ export function NavItem({ icon, active = false, badge, type = 'button', classNam
       {...rest}
     >
       {icon}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <span className="min-w-0 flex-1 truncate leading-[2]">{children}</span>
       {badge}
     </button>
   );

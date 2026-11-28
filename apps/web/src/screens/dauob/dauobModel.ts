@@ -5,6 +5,7 @@
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
 import { buildHomeModel, daysBetween, invoiceRemaining, isOpenInvoice, isoDay, primaryCurrency } from '../home/homeModel';
+import { plainMoneyText } from '../../utils/format';
 
 /** Days a reminder gives the client to pay, counted from today. */
 export const REMINDER_GRACE_DAYS = 7;
@@ -246,6 +247,9 @@ export function followUpTask(reminder: ReminderDraft, title: string): TaskInput 
 }
 
 /** mailto: link that opens the approved reminder in the user's own mail app. */
-export function mailtoHref(to: string | undefined, subject: string, body: string): string {
+export function mailtoHref(to: string | undefined, rawSubject: string, rawBody: string): string {
+  // Mail apps don't have the riyal font: send «4,200 ر.س» / «SAR 4,200» instead of the symbol.
+  const subject = plainMoneyText(rawSubject);
+  const body = plainMoneyText(rawBody);
   return `mailto:${to ? encodeURIComponent(to) : ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

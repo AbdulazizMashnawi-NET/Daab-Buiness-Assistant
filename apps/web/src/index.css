@@ -2,8 +2,12 @@
 @import "./styles/tokens.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-mono: ui-monospace, SFMono-Regular, monospace;
+/* The official Saudi riyal symbol (U+20C1) at figure height; built by packages/design-tokens/riyal. */
+@font-face {
+  font-family: "Daab Riyal";
+  src: url("/fonts/daab-riyal.woff2") format("woff2");
+  font-display: block;
+  unicode-range: U+20C1;
 }
 
 /*
@@ -41,12 +45,17 @@
   --status-critical: var(--danger);
   --chart-grid: var(--line);
   --chart-axis: var(--border-strong);
-  --dur-fast: 120ms;
-  --dur-base: 200ms;
-  --dur-slow: 300ms;
+  /* Brand guide: micro 100-150, component 200-250, page 300-400ms. */
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 350ms;
+  --dur-enter: 280ms;
+  --dur-stagger: 40ms;
+  /* Closing takes 70% of the entrance. */
+  --dur-exit-base: calc(var(--dur-base) * 0.7);
+  --dur-exit-slow: calc(var(--dur-slow) * 0.7);
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 
@@ -153,7 +162,7 @@
   }
 
   .daab-scrim-out {
-    animation: daab-fade-out var(--dur-base) var(--ease-in) both;
+    animation: daab-fade-out var(--dur-exit-base) var(--ease-in) both;
   }
 
   .daab-sheet-panel {
@@ -161,7 +170,7 @@
   }
 
   .daab-sheet-panel-out {
-    animation: daab-modal-out var(--dur-base) var(--ease-in) both;
+    animation: daab-modal-out var(--dur-exit-base) var(--ease-in) both;
   }
 
   @media (max-width: 599px) {
@@ -170,7 +179,7 @@
     }
 
     .daab-sheet-panel-out {
-      animation: daab-sheet-down var(--dur-base) var(--ease-in) both;
+      animation: daab-sheet-down var(--dur-exit-slow) var(--ease-in) both;
     }
   }
 
@@ -179,7 +188,7 @@
   }
 
   .daab-drawer-out {
-    animation: daab-drawer-exit-ltr var(--dur-base) var(--ease-in) both;
+    animation: daab-drawer-exit-ltr var(--dur-exit-slow) var(--ease-in) both;
   }
 
   html[dir="rtl"] .daab-drawer-in {
@@ -187,7 +196,7 @@
   }
 
   html[dir="rtl"] .daab-drawer-out {
-    animation: daab-drawer-exit-rtl var(--dur-base) var(--ease-in) both;
+    animation: daab-drawer-exit-rtl var(--dur-exit-slow) var(--ease-in) both;
   }
 
   .daab-agent-side-in {
@@ -195,7 +204,7 @@
   }
 
   .daab-agent-side-out {
-    animation: daab-agent-exit-ltr var(--dur-base) var(--ease-in) both;
+    animation: daab-agent-exit-ltr var(--dur-exit-slow) var(--ease-in) both;
   }
 
   html[dir="rtl"] .daab-agent-side-in {
@@ -203,7 +212,7 @@
   }
 
   html[dir="rtl"] .daab-agent-side-out {
-    animation: daab-agent-exit-rtl var(--dur-base) var(--ease-in) both;
+    animation: daab-agent-exit-rtl var(--dur-exit-slow) var(--ease-in) both;
   }
 
   @media (max-width: 599px) {
@@ -212,24 +221,24 @@
     }
 
     .daab-agent-side-out {
-      animation: daab-sheet-down var(--dur-base) var(--ease-in) both;
+      animation: daab-sheet-down var(--dur-exit-slow) var(--ease-in) both;
     }
   }
 
   .daab-view-enter-forward {
-    animation: daab-view-forward-ltr 150ms var(--ease-out) both;
+    animation: daab-view-forward-ltr var(--dur-slow) var(--ease-out) both;
   }
 
   .daab-view-enter-back {
-    animation: daab-view-back-ltr 150ms var(--ease-out) both;
+    animation: daab-view-back-ltr var(--dur-slow) var(--ease-out) both;
   }
 
   html[dir="rtl"] .daab-view-enter-forward {
-    animation: daab-view-back-ltr 150ms var(--ease-out) both;
+    animation: daab-view-back-ltr var(--dur-slow) var(--ease-out) both;
   }
 
   html[dir="rtl"] .daab-view-enter-back {
-    animation: daab-view-forward-ltr 150ms var(--ease-out) both;
+    animation: daab-view-forward-ltr var(--dur-slow) var(--ease-out) both;
   }
 
   .daab-task-enter {
@@ -466,9 +475,6 @@
     0% {
       transform: scale(0.9);
     }
-    55% {
-      transform: scale(1.1);
-    }
     100% {
       transform: scale(1);
     }
@@ -638,5 +644,122 @@
     inset-block-start: 0;
     inset-inline: 0;
     display: flex !important;
+  }
+}
+
+/* BandsLoader (ui/BandsLoader.tsx): the one endless animation, for work in progress. */
+@keyframes daab-band {
+  40% { opacity: 1; }
+  80% { opacity: 0.25; }
+}
+.daab-band {
+  opacity: 0.25;
+  animation: daab-band 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .daab-band {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/*
+ * Brand motion system («نظام الحركة»). Names follow the guide: Sunrise, Cascade, Dauob pulse,
+ * Build-up, Sunset undo, Breathe, Seal, Sunset. (Bands is BandsLoader, above.)
+ * Entrances fill `backwards` only, so no transform stays behind to trap menus or sticky parts.
+ */
+
+/* 01 Sunrise + 02 Cascade: every card and list row of a .daab-page rises in reading order. */
+.daab-page :where(section, header, form, ul:not([role="menu"], [role="listbox"]) > li, [data-rise]) {
+  animation: daab-rise var(--dur-enter) var(--ease-out) backwards;
+}
+.daab-page :is(section, li, form) :is(section, header, form) {
+  animation: none;
+}
+.daab-page :is(section, ul > li, [data-rise]):nth-of-type(2) { animation-delay: var(--dur-stagger); }
+.daab-page :is(section, ul > li, [data-rise]):nth-of-type(3) { animation-delay: calc(var(--dur-stagger) * 2); }
+.daab-page :is(section, ul > li, [data-rise]):nth-of-type(4) { animation-delay: calc(var(--dur-stagger) * 3); }
+.daab-page :is(section, ul > li, [data-rise]):nth-of-type(5) { animation-delay: calc(var(--dur-stagger) * 4); }
+.daab-page :is(section, ul > li, [data-rise]):nth-of-type(6) { animation-delay: calc(var(--dur-stagger) * 5); }
+.daab-page :is(section, ul > li, [data-rise]):nth-of-type(7) { animation-delay: calc(var(--dur-stagger) * 6); }
+.daab-page :is(section, ul > li, [data-rise]):nth-of-type(n + 8) { animation-delay: calc(var(--dur-stagger) * 7); }
+@keyframes daab-rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+/* 04 Dauob pulse: one orange flash around what the agent just changed. */
+.daab-dauob-pulse {
+  animation: daab-dauob-pulse 600ms ease-out 1;
+}
+@keyframes daab-dauob-pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 60%, transparent); }
+  to { box-shadow: 0 0 0 14px transparent; }
+}
+
+/* 05 Build-up: a Dauob draft appears part by part. */
+.daab-build > * {
+  animation: daab-rise var(--dur-enter) var(--ease-out) backwards;
+}
+.daab-build > :nth-child(2) { animation-delay: 250ms; }
+.daab-build > :nth-child(3) { animation-delay: 500ms; }
+.daab-build > :nth-child(4) { animation-delay: 750ms; }
+.daab-build > :nth-child(n + 5) { animation-delay: 1000ms; }
+
+/* 06 Sunset undo: the 5 seconds left to undo, shrinking towards the start side. */
+.daab-undo-bar {
+  transform-origin: left;
+  animation: daab-shrink 5s linear both;
+}
+html[dir="rtl"] .daab-undo-bar { transform-origin: right; }
+@keyframes daab-shrink {
+  to { transform: scaleX(0); }
+}
+
+/* 07 Breathe: what waits for approval breathes slowly in its orange border. */
+.daab-breathe {
+  animation: daab-breathe 2.4s ease-in-out infinite;
+}
+@keyframes daab-breathe {
+  0%, 100% { box-shadow: 0 0 0 2px var(--brand); }
+  50% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 25%, transparent); }
+}
+
+/* 08 Seal: the check draws once. */
+.daab-seal {
+  stroke-dasharray: 40;
+  animation: daab-seal 400ms var(--ease-out) both;
+}
+@keyframes daab-seal {
+  from { stroke-dashoffset: 40; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* 09 Sunset: closing a task fills a bar, then the row dims and collapses. */
+.daab-sunset-bar {
+  transform-origin: left;
+  animation: daab-fill 500ms ease-in-out both;
+}
+html[dir="rtl"] .daab-sunset-bar { transform-origin: right; }
+@keyframes daab-fill {
+  from { transform: scaleX(0); }
+}
+
+/* Reduced motion: everything becomes a simple fade. */
+@media (prefers-reduced-motion: reduce) {
+  .daab-page :where(section, header, form, ul > li, [data-rise]),
+  .daab-build > * {
+    animation-name: daab-fade-in;
+    animation-duration: 100ms;
+    animation-delay: 0ms !important;
+  }
+  .daab-dauob-pulse,
+  .daab-seal,
+  .daab-sunset-bar,
+  .daab-undo-bar {
+    animation: none;
+  }
+  .daab-breathe {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--brand);
   }
 }

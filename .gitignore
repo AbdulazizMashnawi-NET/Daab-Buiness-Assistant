@@ -39,12 +39,5 @@ desktop.ini
 .idea/
 *.swp
 
-# iOS / Xcode (the .xcodeproj is generated from apps/ios/project.yml by XcodeGen)
-apps/ios/*.xcodeproj/
-xcuserdata/
-DerivedData/
-*.xcuserstate
-apps/ios/Daab/Info.plist
-
 # Session handoff notes (local only)
 Progress.md

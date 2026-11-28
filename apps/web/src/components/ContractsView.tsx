@@ -1,11 +1,11 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { formatMoney } from '../utils/format';
 import {
   Sparkles,
   CheckCircle2,
   X,
   Mic,
   AlertTriangle,
-  Loader2,
 } from 'lucide-react';
 import { contractStatusLabel } from '../utils/businessLabels';
 import { useLanguage } from '../context/LanguageContext';
@@ -21,6 +21,7 @@ import type {
   DocumentAttachment,
   Invoice,
 } from '../types/business';
+import { BandsLoader } from '../ui/BandsLoader';
 
 interface ContractsViewProps {
   contracts: Contract[];
@@ -477,7 +478,7 @@ export function ContractsView({
                   onClick={() => void handleGenerateDauobDraft()}
                   className="px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] font-semibold disabled:opacity-40 inline-flex items-center gap-2"
                 >
-                  {dauobLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {dauobLoading && <BandsLoader size={14} className="text-current" />}
                   <span>{isAr ? 'تنظيم المسودة بواسطة دؤوب' : 'Organize Draft with Dauob'}</span>
                 </button>
               </div>
@@ -504,7 +505,7 @@ export function ContractsView({
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[0.6875rem]">
                     <div><span className="text-[var(--text-muted)]">{isAr ? 'النوع:' : 'Type:'}</span> <span className="font-semibold uppercase">{dauobDraft.contractType}</span></div>
-                    <div><span className="text-[var(--text-muted)]">{isAr ? 'القيمة:' : 'Financials:'}</span> <span className="font-mono font-bold">{dauobDraft.financialTerms.totalValue.toLocaleString()} {dauobDraft.financialTerms.currency}</span></div>
+                    <div><span className="text-[var(--text-muted)]">{isAr ? 'القيمة:' : 'Financials:'}</span> <span className="font-display font-bold">{formatMoney(dauobDraft.financialTerms.totalValue, dauobDraft.financialTerms.currency, lang, t.dashboard.currency)}</span></div>
                     <div><span className="text-[var(--text-muted)]">{isAr ? 'الطرف الأول:' : 'First Party:'}</span> {dauobDraft.firstParty.name}</div>
                     <div><span className="text-[var(--text-muted)]">{isAr ? 'الطرف الثاني:' : 'Second Party:'}</span> {dauobDraft.secondParty.name}</div>
                     <div><span className="text-[var(--text-muted)]">{isAr ? 'التواريخ:' : 'Dates:'}</span> <span className="font-mono">{dauobDraft.startDate} → {dauobDraft.endDate}</span></div>

@@ -12,7 +12,8 @@ export interface SidebarUser {
 }
 
 export interface AppSidebarProps {
-  active: AppSection;
+  /** Null when a page outside the nav is showing (e.g. Notifications). */
+  active: AppSection | null;
   onNavigate: (section: AppSection) => void;
   user: SidebarUser;
   /** Opens the account menu when the user block is pressed. */
@@ -48,7 +49,7 @@ export function AppSidebar({ active, onNavigate, user, onUserClick, userMenuOpen
     <aside
       className={`flex h-full w-[var(--size-sidebar)] shrink-0 flex-col gap-[var(--space-2)] bg-sidebar px-[var(--space-6)] py-[28px] ${className}`}
     >
-      <BrandMark width={84} className="self-start text-on-dark" />
+      <BrandMark width={84} className="self-start text-logo-cream" />
       <div className="h-[var(--space-6)]" aria-hidden="true" />
 
       <nav aria-label={t.ui.nav.ariaLabel} className="flex flex-1 flex-col gap-[var(--space-2)]">
@@ -82,8 +83,8 @@ export function AppSidebar({ active, onNavigate, user, onUserClick, userMenuOpen
           </span>
         )}
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate font-body text-[length:var(--text-size-label)] font-medium text-on-dark">{user.name}</span>
-          {user.role && <span className="truncate font-body text-xs text-on-dark-muted">{user.role}</span>}
+          <span className="truncate font-body text-[length:var(--text-size-label)] font-medium leading-[2] text-on-dark">{user.name}</span>
+          {user.role && <span className="truncate font-body text-xs leading-[2] text-on-dark-muted">{user.role}</span>}
         </span>
       </button>
     </aside>

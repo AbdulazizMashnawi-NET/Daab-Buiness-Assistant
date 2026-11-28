@@ -1,5 +1,5 @@
-// Number, money and date formatting that matches the Figma screens: Latin digits with grouping in
-// both languages («12,400 ر.س» / «SAR 12,400»), Gregorian month names.
+// Number, money and date formatting that matches the brand guide: Latin digits with grouping in
+// both languages, the official riyal symbol for SAR («⃁ 12,400»), Gregorian month names.
 import type { AppLanguage } from '../i18n/translations';
 
 const NUMBER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -9,13 +9,24 @@ export function formatNumber(value: number): string {
   return NUMBER.format(Math.round(value));
 }
 
+/** The official Saudi riyal symbol (U+20C1). The «Daab Riyal» webfont draws it at figure height. */
+export const RIYAL_SIGN = '⃁';
+const LRI = '⁦';
+const PDI = '⁩';
+
 /**
- * «12,400 ر.س» in Arabic, «SAR 12,400» in English. Render it in an element with dir={moneyDir(lang)}
- * so the number and currency keep their reading order next to text in the other direction.
+ * Brand guide: the riyal symbol sits to the left of the number, with a space, in both languages
+ * («⃁ 12,400»). The run is wrapped in a left-to-right isolate so it keeps that order inside Arabic
+ * text. Other currencies keep their label: «12,400 دولار» / «USD 12,400».
  */
-export function formatMoney(amount: number, currency: string, lang: AppLanguage, labels: Record<string, string>): string {
+function money(num: string, currency: string, lang: AppLanguage, labels: Record<string, string>): string {
+  if (currency === 'SAR') return `${LRI}${RIYAL_SIGN} ${num}${PDI}`;
   const unit = labels[currency] ?? currency;
-  return lang === 'ar' ? `${formatNumber(amount)} ${unit}` : `${unit} ${formatNumber(amount)}`;
+  return lang === 'ar' ? `${num} ${unit}` : `${unit} ${num}`;
+}
+
+export function formatMoney(amount: number, currency: string, lang: AppLanguage, labels: Record<string, string>): string {
+  return money(formatNumber(amount), currency, lang, labels);
 }
 
 const DECIMAL = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -25,15 +36,25 @@ export function formatDecimal(value: number): string {
   return DECIMAL.format(Number.isFinite(value) ? value : 0);
 }
 
-/** «4,200.00 ر.س» / «SAR 4,200.00»: formatMoney with halalas, for invoices. */
+/** «⃁ 4,200.00»: formatMoney with halalas, for invoices. */
 export function formatMoneyExact(amount: number, currency: string, lang: AppLanguage, labels: Record<string, string>): string {
-  const unit = labels[currency] ?? currency;
-  return lang === 'ar' ? `${formatDecimal(amount)} ${unit}` : `${unit} ${formatDecimal(amount)}`;
+  return money(formatDecimal(amount), currency, lang, labels);
 }
 
 /**
- * Direction for an amount: Arabic reads «12,400 ر.س» right-to-left (number, then currency), as in Figma;
- * English stays left-to-right («SAR 12,400») even inside Arabic text.
+ * Plain-text money for messages that leave Daab (mail apps don't have the riyal font yet):
+ * «⃁ 4,200» becomes «4,200 ر.س» in Arabic text and «SAR 4,200» otherwise; bidi isolates are removed.
+ */
+export function plainMoneyText(text: string): string {
+  const arabic = /[\u0600-\u06FF]/.test(text);
+  return text
+    .replace(/\u20C1\s?(\d+(?:,\d{3})*(?:\.\d+)?)/g, (_, n: string) => (arabic ? `${n} ر.س` : `SAR ${n}`))
+    .replace(/[\u2066-\u2069]/g, '');
+}
+
+/**
+ * Direction for an amount: Arabic reads «12,400 دولار» right-to-left (number, then currency), as in Figma;
+ * English stays left-to-right even inside Arabic text. SAR amounts carry their own LTR isolate.
  */
 export function moneyDir(lang: AppLanguage): 'rtl' | 'ltr' {
   return lang === 'ar' ? 'rtl' : 'ltr';

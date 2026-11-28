@@ -12,6 +12,10 @@ export interface TopBarProps {
   notifications?: ReactNode;
   /** Shows a dot on the bell when there are unread notifications. */
   hasUnread?: boolean;
+  /** When set, the bell opens the Notifications page instead of the popover. */
+  onOpenNotifications?: () => void;
+  /** The Notifications page is showing: the bell is drawn filled (Figma 14). */
+  notificationsActive?: boolean;
   /** Extra actions shown before the bell on large screens (e.g. dictation, quick add). */
   actions?: ReactNode;
   className?: string;
@@ -21,7 +25,17 @@ export interface TopBarProps {
  * Top bar (Figma component "TopBar"): search pill at the start, notifications and «اسأل دؤوب» at the end.
  * The search keeps its 360px width on wide screens and shrinks to fit on narrow ones.
  */
-export function TopBar({ searchValue, onSearchChange, onAskDauob, notifications, hasUnread = false, actions, className = '' }: TopBarProps) {
+export function TopBar({
+  searchValue,
+  onSearchChange,
+  onAskDauob,
+  notifications,
+  hasUnread = false,
+  onOpenNotifications,
+  notificationsActive = false,
+  actions,
+  className = '',
+}: TopBarProps) {
   const { t } = useLanguage();
   const searchId = useId();
   const panelId = useId();
@@ -67,15 +81,21 @@ export function TopBar({ searchValue, onSearchChange, onAskDauob, notifications,
         <div ref={wrapRef} className="relative">
           <IconButton
             label={t.ui.topBar.notifications}
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={notifications ? open : undefined}
-            aria-controls={notifications ? panelId : undefined}
-            className="relative"
+            onClick={() => (onOpenNotifications ? onOpenNotifications() : setOpen((v) => !v))}
+            aria-expanded={!onOpenNotifications && notifications ? open : undefined}
+            aria-controls={!onOpenNotifications && notifications ? panelId : undefined}
+            aria-current={notificationsActive ? 'page' : undefined}
+            className={`relative ${notificationsActive ? 'bg-ink! text-surface-raised!' : ''}`}
           >
             <IconBell />
-            {hasUnread && <span aria-hidden="true" className="absolute top-2.5 end-2.5 size-2 rounded-pill bg-brand ring-2 ring-surface-raised" />}
+            {hasUnread && (
+              <span
+                aria-hidden="true"
+                className={`absolute top-2.5 end-2.5 size-2 rounded-pill bg-brand ring-2 ${notificationsActive ? 'ring-ink' : 'ring-surface-raised'}`}
+              />
+            )}
           </IconButton>
-          {open && notifications && (
+          {open && notifications && !onOpenNotifications && (
             <div
               id={panelId}
               role="region"

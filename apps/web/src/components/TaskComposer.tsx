@@ -7,7 +7,6 @@ import {
 import {
   Calendar,
   Clock,
-  Loader2,
   Mic,
   Plus,
   Sparkles,
@@ -29,6 +28,7 @@ import {
   type TaskLink,
 } from '../types/task';
 import { TaskLinkSelect, type TaskLinkOption } from './TaskLinkSelect';
+import { BandsLoader } from '../ui/BandsLoader';
 
 export interface VoiceStateView {
   supported: boolean;
@@ -385,7 +385,7 @@ export function TaskComposer({
           role="status"
           className="p-3.5 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--accent)]/40 flex items-center gap-2.5 text-[0.875rem] text-[var(--accent-text)]"
         >
-          <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none shrink-0" aria-hidden="true" />
+          <BandsLoader size={16} />
           <span>{voice.transcribing ? t.composer.transcribing : t.composer.parsing}</span>
         </div>
       )}

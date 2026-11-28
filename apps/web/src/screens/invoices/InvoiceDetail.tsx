@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Contract, Invoice } from '../../types/business';
-import { Button, IconBack, IconDauob } from '../../ui';
+import { Button, IconBack, IconDauob, Seal } from '../../ui';
 import { formatDayMonth, formatDecimal, formatFullDate, formatMoneyExact, formatTime, moneyDir } from '../../utils/format';
 import { daysBetween, invoiceRemaining } from '../home/homeModel';
 import { REMINDER_GRACE_DAYS } from '../dauob/dauobModel';
@@ -286,6 +286,7 @@ function StateAlert({ tone, title, body }: { tone: 'success' | 'neutral' | 'mute
   const cls = tone === 'success' ? 'bg-success-bg text-success' : tone === 'neutral' ? 'bg-surface text-ink max-[599px]:bg-surface-raised' : 'bg-line text-ink';
   return (
     <div className={`flex flex-col gap-[6px] rounded-[16px] p-[var(--space-4)] max-[599px]:rounded-card max-[599px]:p-[18px] ${cls}`}>
+      {tone === 'success' && <Seal />}
       <p className="font-display text-[15px] font-semibold">{title}</p>
       {body && <p className="font-body text-[13px] leading-[1.7]">{body}</p>}
     </div>
@@ -338,7 +339,8 @@ function ReminderPanel({ days, second, lastReminder, email, subject, draft, onEd
   return (
     <>
       {/* Phone (M14) */}
-      <div className="flex flex-col gap-[var(--space-3)] rounded-card bg-tint p-[var(--space-5)] text-on-tint min-[600px]:hidden">
+      <div className={`flex flex-col gap-[var(--space-3)] rounded-card bg-tint p-[var(--space-5)] text-on-tint min-[600px]:hidden ${approved ? 'daab-dauob-pulse' : 'daab-breathe'}`}>
+        {approved && <Seal />}
         <p className="font-display text-[17px] font-semibold">{approved ? C.approvedAt(formatTime(new Date(), lang)) : D.overdueTitleShort(second)}</p>
         <p className="font-body text-[13px] leading-[1.7]">{approved ? D.reminderSent : D.overdueBodyShort(days, email)}</p>
         {!email && !approved && <p className="font-body text-[12px]">{C.noEmail}</p>}
@@ -347,12 +349,13 @@ function ReminderPanel({ days, second, lastReminder, email, subject, draft, onEd
       </div>
 
       {/* From 600px (12) */}
-      <div className="flex flex-col gap-[6px] rounded-[16px] bg-tint p-[var(--space-4)] text-on-tint max-[599px]:hidden">
+      <div className={`flex flex-col gap-[6px] rounded-[16px] bg-tint p-[var(--space-4)] text-on-tint max-[599px]:hidden ${approved ? 'daab-dauob-pulse' : ''}`}>
+        {approved && <Seal />}
         <p className="font-display text-[15px] font-semibold">{D.overdueTitle(days)}</p>
         <p className="font-body text-[13px] leading-[1.7]">{approved ? D.reminderSent : D.overdueBody(lastReminder)}</p>
       </div>
       {!approved && (
-        <div className="flex flex-col gap-[10px] rounded-[16px] border border-line bg-surface-raised p-[var(--space-4)] max-[599px]:hidden">
+        <div className="daab-breathe flex flex-col gap-[10px] rounded-[16px] border border-line bg-surface-raised p-[var(--space-4)] max-[599px]:hidden">
           <div className="flex flex-wrap items-center gap-[var(--space-2)]">
             <span className="rounded-pill bg-tint px-[var(--space-3)] py-[var(--space-1)] font-body text-[13px] font-medium text-on-tint">{C.awaiting}</span>
             {email && <span className="font-body text-[12px] text-ink-muted">{D.emailTo(email)}</span>}

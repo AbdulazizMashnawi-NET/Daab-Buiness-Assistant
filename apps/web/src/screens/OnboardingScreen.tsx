@@ -104,7 +104,7 @@ export function OnboardingScreen({ initialProfile, firstName, onComplete }: Onbo
     <div className="min-h-dvh bg-surface text-ink">
       <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-[var(--space-8)] px-[var(--space-4)] pt-[max(var(--space-6),env(safe-area-inset-top))] pb-[max(56px,env(safe-area-inset-bottom))] min-[600px]:gap-[40px] min-[600px]:px-[48px] min-[600px]:pt-[32px]">
         <header className="flex w-full items-center justify-between">
-          <BrandMark width={64} className="text-ink" />
+          <BrandMark width={64} className="text-ink dark:text-logo-cream" />
           {step <= TOTAL_STEPS && (
             <button
               type="button"

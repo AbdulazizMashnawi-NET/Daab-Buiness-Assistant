@@ -464,7 +464,7 @@ function ReminderCard({ reminder, card, body, onOpenInvoice, onEdit, onChange, o
   const open = card.status === 'pending' || card.status === 'editing';
   const today = isoDay(new Date());
   return (
-    <div className="flex flex-col gap-[10px] rounded-[14px] bg-surface p-[var(--space-3)] min-[600px]:rounded-[16px] min-[600px]:border min-[600px]:border-line min-[600px]:bg-surface-raised min-[600px]:p-[var(--space-4)]">
+    <div className={`${open ? 'daab-breathe' : card.status === 'approved' ? 'daab-dauob-pulse' : ''} flex flex-col gap-[10px] rounded-[14px] bg-surface p-[var(--space-3)] min-[600px]:rounded-[16px] min-[600px]:border min-[600px]:border-line min-[600px]:bg-surface-raised min-[600px]:p-[var(--space-4)]`}>
       <div className="flex flex-wrap items-center gap-[var(--space-2)]">
         {open ? (
           <span className="rounded-pill bg-tint px-[var(--space-2)] py-[2px] font-body text-[11px] font-medium text-on-tint">{C.awaiting}</span>
@@ -531,7 +531,7 @@ function ReminderCard({ reminder, card, body, onOpenInvoice, onEdit, onChange, o
 function ContractDraftCard({ draft, notice, money, onOpen }: { draft: ContractDraft; notice?: string; money: (n: number, c: string) => string; onOpen: () => void }) {
   const { lang, t } = useLanguage();
   return (
-    <div className="flex flex-col gap-[10px] rounded-[16px] bg-surface p-[var(--space-4)] min-[600px]:border min-[600px]:border-line min-[600px]:bg-surface-raised">
+    <div className="daab-build flex flex-col gap-[10px] rounded-[16px] bg-surface p-[var(--space-4)] min-[600px]:border min-[600px]:border-line min-[600px]:bg-surface-raised">
       <span className="self-start rounded-pill bg-tint px-[var(--space-2)] py-[2px] font-body text-[11px] font-medium text-on-tint">{t.dauob.card.awaiting}</span>
       <p className="font-display text-[length:var(--text-size-body)] font-semibold text-ink">{draft.title}</p>
       <p className="font-body text-[13px] text-ink-muted">

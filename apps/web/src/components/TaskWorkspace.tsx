@@ -43,9 +43,12 @@ import { DauobScreen, type ContractDraft } from '../screens/dauob/DauobScreen';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import type { SettingsSection } from '../screens/settings/settingsModel';
 import { isDauobEnabled } from '../services/dauob';
-import { buildHomeModel } from '../screens/home/homeModel';
+import { isoDay } from '../screens/home/homeModel';
 import { AppNavigation } from '../shell/AppNavigation';
-import { NotificationsList } from '../shell/NotificationsList';
+import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
+import { buildNotifications, buildView, pruneState } from '../screens/notifications/notificationsModel';
+import { useNotificationState } from '../hooks/useNotificationState';
+import { useDauobActivity } from '../hooks/useDauobActivity';
 import { TaskGroupsCard, TasksControls, TasksHeader, TasksSidePanel } from '../screens/tasks/TasksScreen';
 import { applyLinkFilter, groupTasks, linkedPlan, type LinkFilter, type TaskRange } from '../screens/tasks/tasksModel';
 import type { TaskLinkOption } from './TaskLinkSelect';
@@ -149,9 +152,11 @@ export function TaskWorkspace() {
   const [dauobOpen, setDauobOpen] = useState(false);
   // Invoice details / form (M14, M15) fill the phone screen like Dauob: no app header, top bar or FAB.
   const [invoiceSubpage, setInvoiceSubpage] = useState(false);
-  const fullScreenOnPhone = dauobOpen || settingsOpen || (activeView === 'invoices' && invoiceSubpage);
-  // Dauob and Settings replace the active view while open.
-  const pageOpen = dauobOpen || settingsOpen;
+  // Notifications (Figma 14 / M16) is a page of its own like Dauob and Settings, opened from the bell.
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const fullScreenOnPhone = dauobOpen || settingsOpen || notificationsOpen || (activeView === 'invoices' && invoiceSubpage);
+  // Dauob, Settings and Notifications replace the active view while open.
+  const pageOpen = dauobOpen || settingsOpen || notificationsOpen;
   const [dauobPrompt, setDauobPrompt] = useState<{ text: string; key: number } | null>(null);
   const [contractDraftRequest, setContractDraftRequest] = useState<{ draft: ContractDraft; key: number } | null>(null);
 
@@ -164,7 +169,9 @@ export function TaskWorkspace() {
 
   // Figma navigation: Home / Tasks / Contracts / Invoices / Dauob / Settings mapped onto the existing views.
   const TASK_VIEWS: TaskViewFilter[] = ['all', 'upcoming', 'completed'];
-  const activeSection: AppSection = settingsOpen
+  const activeSection: AppSection | null = notificationsOpen
+    ? null
+    : settingsOpen
     ? 'settings'
     : dauobOpen
       ? 'dauob'
@@ -183,7 +190,7 @@ export function TaskWorkspace() {
     return { name: onboardingProfile.businessName || user?.displayName || '', email: user?.email ?? '' };
   }, [contracts, onboardingProfile.businessName, user]);
   useDocumentTitle(
-    settingsOpen ? t.settings.title : dauobOpen ? t.dauob.title : activeView === 'today' ? t.dashboard.pageTitle : TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView],
+    notificationsOpen ? t.notifications.title : settingsOpen ? t.settings.title : dauobOpen ? t.dauob.title : activeView === 'today' ? t.dashboard.pageTitle : TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView],
   );
   // Contracts and invoices a task can be linked to (composer + row editor).
   const linkOptions = useMemo<TaskLinkOption[]>(
@@ -194,7 +201,33 @@ export function TaskWorkspace() {
     [contracts, invoices],
   );
   const openTaskLink = (link: TaskLink) => (link.type === 'contract' ? handleOpenContractFromHome(link.id) : handleOpenInvoiceFromHome(link.id));
-  const notificationModel = useMemo(() => buildHomeModel(tasks, contracts, invoices, new Date()), [tasks, contracts, invoices]);
+  // Notifications are rebuilt once a minute (task reminders appear an hour before their time).
+  const nowMinute = Math.floor(now.getTime() / 60_000);
+  const notificationsNow = useMemo(() => new Date(nowMinute * 60_000), [nowMinute]);
+  const { entries: dauobActivity } = useDauobActivity(ownerKey);
+  const notificationState = useNotificationState(ownerKey);
+  const notifications = useMemo(
+    () => buildNotifications(tasks, contracts, invoices, dauobActivity, notificationsNow),
+    [tasks, contracts, invoices, dauobActivity, notificationsNow],
+  );
+  const unreadNotifications = useMemo(
+    () => buildView(notifications, notificationState.state, 'all', true, notificationsNow).unreadCount,
+    [notifications, notificationState.state, notificationsNow],
+  );
+  // Forget read / dismissed ids of notifications that no longer exist, once the records have loaded.
+  const recordsLoaded = !loading && !businessLoading;
+  const { state: notifState, replace: replaceNotifState } = notificationState;
+  useEffect(() => {
+    if (!recordsLoaded || !ownerKey) return;
+    const pruned = pruneState(notifState, new Set(notifications.map((n) => n.id)), isoDay(notificationsNow));
+    if (
+      pruned.read.length !== notifState.read.length ||
+      pruned.dismissed.length !== notifState.dismissed.length ||
+      Object.keys(pruned.snoozed).length !== Object.keys(notifState.snoozed).length
+    ) {
+      replaceNotifState(pruned);
+    }
+  }, [recordsLoaded, ownerKey, notifications, notifState, notificationsNow, replaceNotifState]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -216,7 +249,7 @@ export function TaskWorkspace() {
     }
     const timer = window.setTimeout(() => {
       setLastDeletedTask(null);
-    }, 7000);
+    }, 5000); // the guide's undo window; .daab-undo-bar shows it shrinking
     return () => window.clearTimeout(timer);
   }, [lastDeletedTask]);
 
@@ -403,6 +436,7 @@ export function TaskWorkspace() {
     setActiveView(nextView);
     setDauobOpen(false);
     setSettingsOpen(false);
+    setNotificationsOpen(false);
     // Reset category + search filters whenever the user switches views
     setCategoryFilter('all');
     setSearchQuery('');
@@ -414,13 +448,22 @@ export function TaskWorkspace() {
     if (prompt?.trim()) setDauobPrompt({ text: prompt, key: Date.now() });
     setDauobOpen(true);
     setSettingsOpen(false);
+    setNotificationsOpen(false);
     window.scrollTo({ top: 0 });
   }, []);
 
   const openSettings = useCallback((section?: SettingsSection) => {
     setSettingsOpen(true);
     setDauobOpen(false);
+    setNotificationsOpen(false);
     setSettingsSection(section ? { section, key: Date.now() } : null);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const openNotifications = useCallback(() => {
+    setNotificationsOpen(true);
+    setDauobOpen(false);
+    setSettingsOpen(false);
     window.scrollTo({ top: 0 });
   }, []);
   const askDauob = isDauobEnabled ? openDauob : undefined;
@@ -681,7 +724,7 @@ export function TaskWorkspace() {
             >
               <Menu className="w-4 h-4" aria-hidden="true" />
             </button>
-            <BrandMark width={40} className="text-ink" />
+            <BrandMark width={40} className="text-ink dark:text-logo-cream" />
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -720,19 +763,15 @@ export function TaskWorkspace() {
             fullScreenOnPhone ? 'max-[599px]:pt-[max(1.5rem,env(safe-area-inset-top))]' : ''
           }`}
         >
-          <div className="max-w-[1400px] mx-auto space-y-4 min-[600px]:space-y-6">
+          <div className="daab-page max-w-[1400px] mx-auto space-y-4 min-[600px]:space-y-6">
             <TopBar
               className={fullScreenOnPhone ? 'max-[599px]:hidden' : ''}
               searchValue={searchQuery}
               onSearchChange={setSearchQuery}
               onAskDauob={isDauobEnabled ? () => openDauob() : undefined}
-              hasUnread={notificationModel.attention.some((item) => item.status !== 'paid')}
-              notifications={
-                <NotificationsList
-                  items={notificationModel.attention}
-                  onOpen={(item) => (item.type === 'invoice' ? handleOpenInvoiceFromHome(item.id) : handleOpenContractFromHome(item.id))}
-                />
-              }
+              hasUnread={unreadNotifications > 0}
+              onOpenNotifications={openNotifications}
+              notificationsActive={notificationsOpen}
               actions={
                 <>
                 <div className="relative shrink-0">
@@ -768,6 +807,24 @@ export function TaskWorkspace() {
                 </>
               }
             />
+
+            {notificationsOpen && (
+              <NotificationsScreen
+                notifications={notifications}
+                state={notificationState.state}
+                now={notificationsNow}
+                onMarkRead={notificationState.markRead}
+                onDismiss={notificationState.dismiss}
+                onSnooze={notificationState.snooze}
+                onSetAlert={notificationState.setAlert}
+                onBack={() => handleSelectView('today')}
+                onOpenInvoice={handleOpenInvoiceFromHome}
+                onOpenContract={handleOpenContractFromHome}
+                onOpenTasks={() => handleSelectView('all')}
+                onReviewReminder={(client, invoiceNumber) => openDauob(t.notifications.reminderPrompt(client, invoiceNumber))}
+                onOpenSettings={() => openSettings('notifications')}
+              />
+            )}
 
             {settingsOpen && (
               <SettingsScreen ownerKey={ownerKey} initialSection={settingsSection} onBack={() => handleSelectView('today')} />
@@ -911,8 +968,9 @@ export function TaskWorkspace() {
                   <div
                     role="status"
                     aria-live="polite"
-                    className="px-4 py-2.5 text-[0.875rem] text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl flex items-center justify-between gap-4"
+                    className="daab-snackbar-in relative overflow-hidden px-4 py-2.5 text-[0.875rem] text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl flex items-center justify-between gap-4"
                   >
+                    <span key={lastDeletedTask.id} aria-hidden="true" className="daab-undo-bar absolute inset-x-0 bottom-0 h-1 bg-brand" />
                     <span className="truncate">
                       {t.workspace.deletedPrefix}{' '}
                       <span className="font-medium">&ldquo;{lastDeletedTask.title}&rdquo;</span>

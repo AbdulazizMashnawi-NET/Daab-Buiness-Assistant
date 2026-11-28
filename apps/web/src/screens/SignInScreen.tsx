@@ -32,7 +32,7 @@ function BrandPanel() {
       </div>
 
       <div className="relative flex flex-col items-start gap-[var(--space-3)] px-[48px] pt-[56px]">
-        <BrandMark width={150} decorative className="mb-[var(--space-6)] text-on-dark" />
+        <BrandMark width={150} decorative className="mb-[var(--space-6)] text-logo-cream" />
         <p className="font-display text-[40px] font-bold leading-tight text-on-dark xl:text-[46px]">{t.auth.brandLine1}</p>
         <p className="font-display text-[40px] font-bold leading-tight text-brand xl:text-[46px]">{t.auth.brandLine2}</p>
         <p className="font-body text-[16px] text-on-dark-muted">{t.auth.brandBody}</p>
@@ -94,7 +94,7 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
           </button>
           <div className="flex items-center gap-[var(--space-2)]">
             <LanguageToggle />
-            <BrandMark width={48} className="text-ink lg:hidden" />
+            <BrandMark width={48} className="text-ink dark:text-logo-cream lg:hidden" />
           </div>
         </div>
 

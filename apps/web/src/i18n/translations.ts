@@ -23,6 +23,7 @@ export interface PrivacyPolicyBlock {
 
 export interface Translations {
   loadingWorkspace: string;
+  errorPage: { title: string; body: string; retry: string; reload: string };
   brandName: string;
   /** Invoices list (Figma screens 05 and M09). */
   invoicesUi: {
@@ -730,6 +731,7 @@ export interface Translations {
         chips: string;
         topBar: string;
         sidebar: string;
+        loader: string;
       };
       sampleAction: string;
       emailLabel: string;
@@ -1207,6 +1209,61 @@ export interface Translations {
       dauobExplainTitle: string;
     };
   };
+  /** Notifications page (Figma 14 / M16). */
+  notifications: {
+    title: string;
+    subtitle: (unread: number, awaiting: number) => string;
+    back: string;
+    more: string;
+    markAllRead: string;
+    filtersLabel: string;
+    filters: Record<'all' | 'approval' | 'tasks' | 'contracts' | 'invoices', string>;
+    unreadOnly: string;
+    groups: Record<'today' | 'yesterday' | 'week' | 'earlier', string>;
+    unread: string;
+    isNew: string;
+    items: {
+      invoiceOverdueTitle: (invoiceNumber: string) => string;
+      invoiceOverdueBody: (client: string, days: number) => string;
+      contractEndingTitle: (name: string, days: number) => string;
+      contractEndingBody: (date: string) => string;
+      taskOverdueTitle: (title: string) => string;
+      taskOverdueBody: (days: number) => string;
+      taskDueTitle: (title: string) => string;
+      taskDueBodyAt: (time: string) => string;
+      taskDueBodyToday: string;
+      paymentTitle: (client: string) => string;
+      paymentBody: (invoiceNumber: string, amount: string, full: boolean) => string;
+      contractReadTitle: string;
+      contractDraftedTitle: string;
+    };
+    actions: { reviewDraft: string; reviewRenewal: string; review: string; later: string; dismiss: string };
+    /** Message sent to Dauob when the user opens a reminder draft. */
+    reminderPrompt: (client: string, invoiceNumber: string) => string;
+    summary: {
+      title: string;
+      phoneTitle: (count: number) => string;
+      body: (count: number, list: string) => string;
+      phoneBody: (list: string) => string;
+      none: string;
+      invoiceItem: (invoiceNumber: string) => string;
+      contractItem: (name: string) => string;
+      more: (count: number) => string;
+      show: string;
+    };
+    alerts: {
+      title: string;
+      tasks: { title: string; hint: string };
+      invoices: { title: string; hint: string };
+      contracts: { title: string; hint: string };
+      dailyEmail: { title: string; hint: string };
+      notAvailable: string;
+      manage: string;
+    };
+    empty: { title: string; body: string };
+    emptyFiltered: string;
+    showAll: string;
+  };
 }
 
 /** Arabic count of days with correct number agreement (يوم / يومين / أيام / يوماً). */
@@ -1228,6 +1285,7 @@ function arInvoices(n: number): string {
 export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en: {
     loadingWorkspace: 'Loading workspace...',
+    errorPage: { title: 'This page didn’t load', body: 'Something stopped the page from finishing. Try again, or reload the page.', retry: 'Try again', reload: 'Reload page' },
     brandName: 'Daab',
     invoicesUi: {
       summary: (month, count) => `${month} · ${count === 1 ? '1 invoice' : `${count} invoices`}`,
@@ -2028,6 +2086,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           chips: 'Filter chips',
           topBar: 'Top bar',
           sidebar: 'Sidebar',
+          loader: 'Activity indicator',
         },
         sampleAction: 'Approve',
         emailLabel: 'Email',
@@ -2756,9 +2815,65 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         dauobExplainTitle: 'Dauob Review Assistant',
       },
     },
+    notifications: {
+      title: 'Notifications',
+      subtitle: (unread, awaiting) =>
+        [unread === 0 ? 'All caught up' : `${unread} unread`, awaiting > 0 ? `${awaiting} awaiting your approval` : null].filter(Boolean).join(' · '),
+      back: 'Back',
+      more: 'More actions',
+      markAllRead: 'Mark all as read',
+      filtersLabel: 'Filter notifications',
+      filters: { all: 'All', approval: 'Awaiting approval', tasks: 'Tasks', contracts: 'Contracts', invoices: 'Invoices' },
+      unreadOnly: 'Unread only',
+      groups: { today: 'Today', yesterday: 'Yesterday', week: 'This week', earlier: 'Earlier' },
+      unread: 'Unread',
+      isNew: 'New',
+      items: {
+        invoiceOverdueTitle: (n) => `Dauob drafted a reminder for invoice ${n}`,
+        invoiceOverdueBody: (client, days) => `${days} ${days === 1 ? 'day' : 'days'} overdue for ${client}. The draft is ready and won't be sent without your approval.`,
+        contractEndingTitle: (name, days) => (days === 0 ? `${name} contract ends today` : `${name} contract ends in ${days} ${days === 1 ? 'day' : 'days'}`),
+        contractEndingBody: (date) => `It ends on ${date}. Review it and decide whether to renew.`,
+        taskOverdueTitle: (title) => `Overdue task: ${title}`,
+        taskOverdueBody: (days) => (days === 1 ? "It was due yesterday and hasn't been completed yet." : `It was due ${days} days ago and hasn't been completed yet.`),
+        taskDueTitle: (title) => `Reminder: ${title}`,
+        taskDueBodyAt: (time) => `Due today at ${time}.`,
+        taskDueBodyToday: 'Due today.',
+        paymentTitle: (client) => `Payment received from ${client}`,
+        paymentBody: (n, amount, full) => (full ? `Invoice ${n} for ${amount} was paid in full.` : `${amount} was paid toward invoice ${n}.`),
+        contractReadTitle: 'Dauob classified a new contract',
+        contractDraftedTitle: 'Dauob drafted a contract',
+      },
+      actions: { reviewDraft: 'Review draft', reviewRenewal: 'Review contract', review: 'Review', later: 'Later', dismiss: 'Dismiss' },
+      reminderPrompt: (client, n) => `Remind ${client} about invoice ${n}`,
+      summary: {
+        title: 'Dauob summary',
+        phoneTitle: (count) => (count === 1 ? 'Dauob: 1 item needs your decision' : `Dauob: ${count} items need your decision`),
+        body: (count, list) =>
+          `${count === 1 ? 'One item needs' : `${count === 2 ? 'Two' : count} items need`} your decision: ${list}. Nothing is sent without your approval; the rest is for your information.`,
+        phoneBody: (list) => `${list.charAt(0).toUpperCase()}${list.slice(1)}. Nothing is sent without your approval.`,
+        none: 'Nothing needs your decision right now. The notifications here are for your information.',
+        invoiceItem: (n) => `a reminder for invoice ${n}`,
+        contractItem: (name) => `the ${name} contract renewal`,
+        more: (count) => `${count} more`,
+        show: 'Show what needs approval',
+      },
+      alerts: {
+        title: 'Alerts you receive',
+        tasks: { title: 'Tasks', hint: 'One hour before the due time' },
+        invoices: { title: 'Overdue invoices', hint: 'From the due date until paid' },
+        contracts: { title: 'Contracts', hint: 'One week before a contract ends' },
+        dailyEmail: { title: 'Daily email summary', hint: 'Every morning at 8:00' },
+        notAvailable: 'Not available yet',
+        manage: 'Manage all alerts in Settings',
+      },
+      empty: { title: "You're all caught up", body: 'Overdue invoices, contracts about to end and task reminders will show up here.' },
+      emptyFiltered: 'No notifications match this filter.',
+      showAll: 'Show all',
+    },
   },
   ar: {
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
+    errorPage: { title: 'تعذّر عرض الصفحة', body: 'حدث خلل أوقف تحميل الصفحة. حاول مرة أخرى، أو أعد تحميلها.', retry: 'حاول مرة أخرى', reload: 'أعد التحميل' },
     brandName: 'دأب',
     invoicesUi: {
       summary: (month, count) => `${month} · ${arInvoices(count)}`,
@@ -3567,6 +3682,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           chips: 'شرائح التصفية',
           topBar: 'الشريط العلوي',
           sidebar: 'الشريط الجانبي',
+          loader: 'مؤشر النشاط',
         },
         sampleAction: 'اعتمد',
         emailLabel: 'البريد الإلكتروني',
@@ -4296,6 +4412,62 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         dauobExplainTitle: 'مساعد المراجعة دؤوب',
       },
+    },
+    notifications: {
+      title: 'الإشعارات',
+      subtitle: (unread, awaiting) =>
+        [unread === 0 ? 'كل الإشعارات مقروءة' : `${unread} غير مقروءة`, awaiting > 0 ? `${awaiting} بانتظار موافقتك` : null].filter(Boolean).join(' · '),
+      back: 'رجوع',
+      more: 'إجراءات أخرى',
+      markAllRead: 'تعليم الكل كمقروء',
+      filtersLabel: 'تصفية الإشعارات',
+      filters: { all: 'الكل', approval: 'بانتظار موافقتك', tasks: 'المهام', contracts: 'العقود', invoices: 'الفواتير' },
+      unreadOnly: 'غير المقروءة فقط',
+      groups: { today: 'اليوم', yesterday: 'أمس', week: 'هذا الأسبوع', earlier: 'أقدم' },
+      unread: 'غير مقروء',
+      isNew: 'جديد',
+      items: {
+        invoiceOverdueTitle: (n) => `دؤوب جهّز تذكيرًا للفاتورة ⁦${n}⁩`,
+        invoiceOverdueBody: (client, days) => `متأخرة ${arDays(days)} على ${client}. المسودة جاهزة، ولن تُرسل إلا بموافقتك.`,
+        contractEndingTitle: (name, days) => (days === 0 ? `عقد ${name} ينتهي اليوم` : `عقد ${name} ينتهي خلال ${arDays(days)}`),
+        contractEndingBody: (date) => `ينتهي في ${date}. راجعه وقرّر هل تجدّده.`,
+        taskOverdueTitle: (title) => `مهمة متأخرة: ${title}`,
+        taskOverdueBody: (days) =>
+          days === 1 ? 'كان موعدها أمس ولم تُنجز بعد.' : days === 2 ? 'كان موعدها قبل يومين ولم تُنجز بعد.' : `كان موعدها قبل ${arDays(days)} ولم تُنجز بعد.`,
+        taskDueTitle: (title) => `تذكير: ${title}`,
+        taskDueBodyAt: (time) => `موعدها اليوم الساعة ${time}.`,
+        taskDueBodyToday: 'موعدها اليوم.',
+        paymentTitle: (client) => `وصلت دفعة من ${client}`,
+        paymentBody: (n, amount, full) => (full ? `سُدّدت الفاتورة ⁦${n}⁩ بقيمة ${amount} كاملة.` : `وصل ${amount} من الفاتورة ⁦${n}⁩.`),
+        contractReadTitle: 'صنّف دؤوب عقدًا جديدًا',
+        contractDraftedTitle: 'صاغ دؤوب مسودة عقد',
+      },
+      actions: { reviewDraft: 'راجع المسودة', reviewRenewal: 'راجع العقد', review: 'راجع', later: 'لاحقًا', dismiss: 'تجاهل' },
+      reminderPrompt: (client, n) => `ذكّر ${client} بالفاتورة ${n}`,
+      summary: {
+        title: 'ملخص دؤوب',
+        phoneTitle: (count) => (count === 1 ? 'دؤوب: أمر واحد يحتاج قرارك' : count === 2 ? 'دؤوب: أمران يحتاجان قرارك' : `دؤوب: ${count} أمور تحتاج قرارك`),
+        body: (count, list) =>
+          `بانتظار قرارك ${count === 1 ? 'أمر واحد' : count === 2 ? 'أمران' : `${count} أمور`}: ${list}. لن يُرسل شيء قبل موافقتك، وباقي الإشعارات للاطلاع فقط.`,
+        phoneBody: (list) => `${list}. لن يُرسل شيء قبل موافقتك.`,
+        none: 'لا شيء يحتاج قرارك الآن. الإشعارات هنا للاطلاع فقط.',
+        invoiceItem: (n) => `تذكير للفاتورة ⁦${n}⁩`,
+        contractItem: (name) => `تجديد عقد ${name}`,
+        more: (count) => (count === 1 ? 'أمر آخر' : count === 2 ? 'أمران آخران' : `${count} أمور أخرى`),
+        show: 'اعرض ما يحتاج موافقتك',
+      },
+      alerts: {
+        title: 'تنبيهات تصلك',
+        tasks: { title: 'المهام', hint: 'قبل موعد المهمة بساعة' },
+        invoices: { title: 'الفواتير المتأخرة', hint: 'من يوم الاستحقاق حتى السداد' },
+        contracts: { title: 'العقود', hint: 'قبل انتهاء العقد بأسبوع' },
+        dailyEmail: { title: 'ملخص يومي على البريد', hint: 'كل صباح الساعة 8:00' },
+        notAvailable: 'غير متاح بعد',
+        manage: 'إدارة كل التنبيهات من الإعدادات',
+      },
+      empty: { title: 'لا إشعارات جديدة', body: 'تظهر هنا الفواتير المتأخرة والعقود القريبة من الانتهاء وتذكيرات المهام.' },
+      emptyFiltered: 'لا إشعارات تطابق هذه التصفية.',
+      showAll: 'اعرض الكل',
     },
   },
 };

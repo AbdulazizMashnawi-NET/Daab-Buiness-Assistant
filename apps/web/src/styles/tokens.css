@@ -3,6 +3,7 @@
 :root {
   color-scheme: light;
   --brand: #ea5a1e;
+  --logo-cream: #f3ebe0;
   --brand-deep: #b8400f;
   --brand-text: #b8400f;
   --on-brand: #111111;
@@ -22,8 +23,9 @@
   --danger-bg: #fbe3e0;
 
   /* Fonts: Arabic is the default; html[lang="en"] swaps the families below. */
-  --font-display: "Alexandria", "Sora", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Daab Riyal", "Alexandria", "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Daab Riyal", "Noto Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Daab Riyal", "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --text-size-caption: 13px;
   --text-size-label: 14px;
   --text-size-body: 15px;
@@ -37,7 +39,7 @@
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
-  --radius-field: 12px;
+  --radius-field: 14px;
   --radius-card: 24px;
   --radius-pill: 999px;
   --size-icon: 24px;
@@ -51,6 +53,7 @@
 html.dark {
   color-scheme: dark;
   --brand: #ea5a1e;
+  --logo-cream: #f3ebe0;
   --brand-deep: #b8400f;
   --brand-text: #ff8a5c;
   --on-brand: #111111;
@@ -71,13 +74,14 @@ html.dark {
 }
 
 html[lang='en'] {
-  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Daab Riyal", "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Daab Riyal", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Tailwind utilities: bg-brand, text-ink-muted, border-line, rounded-card, font-display … */
 @theme inline {
   --color-brand: var(--brand);
+  --color-logo-cream: var(--logo-cream);
   --color-brand-deep: var(--brand-deep);
   --color-brand-text: var(--brand-text);
   --color-on-brand: var(--on-brand);
@@ -98,6 +102,7 @@ html[lang='en'] {
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
   --radius-field: var(--radius-field);
   --radius-card: var(--radius-card);
   --radius-pill: var(--radius-pill);

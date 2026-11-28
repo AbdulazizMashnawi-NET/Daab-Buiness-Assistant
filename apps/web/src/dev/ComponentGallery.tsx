@@ -6,6 +6,7 @@ import { useTheme } from '../context/ThemeContext';
 import {
   AppSidebar,
   Badge,
+  BandsLoader,
   Button,
   Checkbox,
   Chip,
@@ -64,6 +65,14 @@ export default function ComponentGallery() {
                   {name}
                 </span>
               </span>
+            ))}
+          </div>
+        </Section>
+
+        <Section title={g.sections.loader}>
+          <div className="flex items-end gap-[var(--space-6)]">
+            {[14, 24, 40].map((size) => (
+              <BandsLoader key={size} size={size} />
             ))}
           </div>
         </Section>

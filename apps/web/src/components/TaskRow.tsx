@@ -235,6 +235,7 @@ export function TaskRow({
           }`}
         >
           {isNew && <span aria-hidden="true" className="daab-task-flash pointer-events-none absolute inset-0 rounded-field bg-tint" />}
+          {isAnimatingCompletion && <span aria-hidden="true" className="daab-sunset-bar pointer-events-none absolute inset-x-0 bottom-0 h-[3px] rounded-pill bg-brand" />}
 
           <button
             type="button"

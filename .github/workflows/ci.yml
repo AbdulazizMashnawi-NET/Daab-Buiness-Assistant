@@ -16,22 +16,8 @@ jobs:
       - run: npm install --legacy-peer-deps
       - run: npm run tokens
       - name: Generated token files are up to date
-        run: git diff --exit-code -- apps/web/src/styles/tokens.css apps/ios/Daab/DesignSystem/Tokens.swift
+        run: git diff --exit-code -- apps/web/src/styles/tokens.css
       - run: npm test
       - run: npm run lint
       - run: npm run build -w @daab/web
 
-  ios:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - run: xcodegen
-        working-directory: apps/ios
-      - name: Build for the iPhone simulator
-        working-directory: apps/ios
-        run: |
-          xcodebuild build \
-            -project Daab.xcodeproj -scheme Daab \
-            -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO | xcpretty || exit ${PIPESTATUS[0]}

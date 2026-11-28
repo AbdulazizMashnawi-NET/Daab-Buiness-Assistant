@@ -8,7 +8,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { AppSidebar, type AppSection } from '../ui';
 
 export interface AppNavigationProps {
-  active: AppSection;
+  /** Null when a page outside the nav is showing (e.g. Notifications). */
+  active: AppSection | null;
   onNavigate: (section: AppSection) => void;
   hiddenSections?: AppSection[];
   mobileOpen: boolean;

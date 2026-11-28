@@ -118,7 +118,7 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
           <header className="flex items-center justify-between gap-[var(--space-4)] lg:px-[56px]">
             <div className="flex items-center gap-[40px]">
               <a href="#top" className="daab-focus-ring rounded-field" aria-label={t.brandName}>
-                <BrandMark width={64} decorative className="text-ink" />
+                <BrandMark width={64} decorative className="text-ink dark:text-logo-cream" />
               </a>
               <nav aria-label={L.nav.ariaLabel} className="hidden items-center gap-[40px] lg:flex">
                 {navLinks.map((link) => (
@@ -323,7 +323,7 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
         {/* Footer */}
         <footer className="flex flex-col items-start gap-[var(--space-6)] border-t border-line px-[var(--space-4)] pt-[40px] pb-[48px] min-[600px]:px-[var(--space-8)] lg:flex-row lg:items-center lg:justify-between xl:px-[80px]">
           <div className="flex items-center gap-[14px]">
-            <BrandMark width={48} decorative className="text-ink" />
+            <BrandMark width={48} decorative className="text-ink dark:text-logo-cream" />
             <p className="font-body text-[14px] font-medium text-ink-muted">{L.footer.tagline}</p>
           </div>
           <nav aria-label={L.nav.ariaLabel} className="flex gap-[28px]">
