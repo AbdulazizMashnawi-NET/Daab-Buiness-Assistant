@@ -2,6 +2,7 @@
 // ContractsView keeps the data, dialogs, wizard and Dauob builder; these components are the new layout.
 import { Plus, ChevronLeft, FileText, MoreHorizontal, Paperclip, Upload } from 'lucide-react';
 import { useState, type DragEvent, type ReactNode } from 'react';
+import { justFiledByDauob } from '../../utils/justFiled';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Contract, ContractStatus, Invoice } from '../../types/business';
 import { Button, Checkbox, Chip, IconDauob } from '../../ui';
@@ -279,7 +280,7 @@ export function ContractDetail(props: ContractDetailProps) {
         <span aria-current="page" dir="auto">{c.secondParty.name}</span>
       </nav>
 
-      <header className="flex flex-wrap items-end justify-between gap-[var(--space-4)]">
+      <header className={`flex flex-wrap items-end justify-between gap-[var(--space-4)] ${justFiledByDauob(c) ? 'daab-dauob-pulse rounded-card' : ''}`}>
         <div className="flex min-w-0 flex-col gap-[var(--space-2)]">
           <div className="flex flex-wrap items-center gap-[var(--space-3)]">
             <h1 className="font-display text-[28px] font-bold leading-tight text-ink min-[600px]:text-[32px]" dir="auto">{c.title}</h1>

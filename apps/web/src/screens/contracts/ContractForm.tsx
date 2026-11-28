@@ -97,7 +97,7 @@ function TextArea({ label, value, onChange, max, placeholder, rows = 3 }: { labe
 
 function DarkCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <aside aria-label={title} className="flex flex-col gap-[var(--space-3)] rounded-card bg-sidebar p-[var(--space-6)] text-on-dark">
+    <aside data-rise aria-label={title} className="flex flex-col gap-[var(--space-3)] rounded-card bg-sidebar p-[var(--space-6)] text-on-dark">
       <p className="flex items-center gap-[var(--space-2)] font-display text-[17px] font-semibold">
         <IconDauob className="text-brand" />
         {title}
@@ -346,7 +346,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
       )}
 
       {/* Stepper */}
-      <ol className="flex items-center gap-[var(--space-3)] rounded-card bg-surface-raised px-[var(--space-4)] py-[var(--space-4)] min-[600px]:px-[var(--space-6)]">
+      <ol data-rise className="flex items-center gap-[var(--space-3)] rounded-card bg-surface-raised px-[var(--space-4)] py-[var(--space-4)] min-[600px]:px-[var(--space-6)]">
         {F.steps.map((s, i) => {
           const n = (i + 1) as Step;
           const doneStep = n < step;

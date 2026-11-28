@@ -141,7 +141,7 @@ export function NotificationsScreen({
 
       {/* Phone: Dauob's summary as a tint card above the list (M16). */}
       {view.awaitingCount > 0 && (
-        <section className="flex flex-col gap-[6px] rounded-[20px] bg-tint p-[var(--space-4)] text-on-tint min-[600px]:hidden">
+        <section className="daab-breathe flex flex-col gap-[6px] rounded-[20px] bg-tint p-[var(--space-4)] text-on-tint min-[600px]:hidden">
           <h2 className="font-display text-[15px] font-semibold">{T.summary.phoneTitle(view.awaitingCount)}</h2>
           <p className="font-body text-[13px] leading-relaxed">{T.summary.phoneBody(summaryList)}</p>
           {filter !== 'approval' && (
@@ -219,7 +219,7 @@ export function NotificationsScreen({
 
         {/* Side column: beside the list at xl, below it on tablets, hidden on phones (M16). */}
         <aside className="flex flex-col gap-[var(--space-4)] max-[599px]:hidden xl:col-span-4">
-          <section className="flex flex-col items-start gap-[var(--space-3)] rounded-card border border-line bg-sidebar p-[var(--space-6)]">
+          <section className={`flex flex-col items-start gap-[var(--space-3)] rounded-card border border-line bg-sidebar p-[var(--space-6)] ${view.awaitingCount > 0 ? 'daab-breathe' : ''}`}>
             <h2 className="flex items-center gap-[var(--space-2)] font-display text-[16px] font-semibold text-on-dark">
               <IconDauob className="text-on-dark" />
               {T.summary.title}

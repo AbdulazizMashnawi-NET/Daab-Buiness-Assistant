@@ -256,7 +256,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
 
       <div className="flex items-start gap-[var(--space-6)]">
         {/* Section nav (Figma «Section nav»), from 900px. */}
-        <nav aria-label={S.sectionsLabel} className="sticky top-[var(--space-6)] w-[260px] shrink-0 rounded-card bg-surface-raised p-[var(--space-3)] max-[899px]:hidden">
+        <nav data-rise aria-label={S.sectionsLabel} className="sticky top-[var(--space-6)] w-[260px] shrink-0 rounded-card bg-surface-raised p-[var(--space-3)] max-[899px]:hidden">
           <ul className="flex flex-col gap-[var(--space-1)]">
             {SETTINGS_SECTIONS.map((s) => (
               <li key={s}>

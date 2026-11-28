@@ -3,6 +3,7 @@
 import { ChevronLeft, MoreHorizontal, Paperclip } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
+import { justFiledByDauob } from '../../utils/justFiled';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Contract, Invoice } from '../../types/business';
 import { Button, IconBack, IconDauob, Seal } from '../../ui';
@@ -111,7 +112,7 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
         <span aria-current="page" dir="auto">{inv.client.name}</span>
       </nav>
 
-      <header className="flex flex-wrap items-end justify-between gap-[var(--space-4)]">
+      <header className={`flex flex-wrap items-end justify-between gap-[var(--space-4)] ${justFiledByDauob(inv) ? 'daab-dauob-pulse rounded-card' : ''}`}>
         <div className="flex min-w-0 flex-col gap-[var(--space-2)]">
           <div className="flex flex-col-reverse items-start gap-[var(--space-3)] min-[600px]:flex-row min-[600px]:flex-wrap min-[600px]:items-center">
             <h1 className="font-display text-[28px] font-bold leading-tight text-ink min-[600px]:text-[30px]">{I.invoiceNo(inv.invoiceNumber)}</h1>

@@ -63,6 +63,18 @@ export function AppNavigation({ active, onNavigate, hiddenSections, mobileOpen, 
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmGuestExit, setConfirmGuestExit] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
+  // The drawer stays mounted for its exit (70% of the entrance) after the parent closes it.
+  const [drawerMounted, setDrawerMounted] = useState(mobileOpen);
+  const drawerClosing = drawerMounted && !mobileOpen;
+
+  useEffect(() => {
+    if (mobileOpen) {
+      setDrawerMounted(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setDrawerMounted(false), 250);
+    return () => window.clearTimeout(timer);
+  }, [mobileOpen]);
 
   const sidebarUser = {
     name: guest ? t.header.guestName : user?.displayName || user?.email || t.header.accountFallback,
@@ -114,10 +126,10 @@ export function AppNavigation({ active, onNavigate, hiddenSections, mobileOpen, 
     <>
       <div className="sticky top-0 hidden h-dvh shrink-0 lg:block">{sidebar}</div>
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button type="button" aria-label={t.shell.closeMenu} onClick={onCloseMobile} className="absolute inset-0 bg-[color-mix(in_srgb,var(--sidebar)_55%,transparent)]" />
-          <div ref={drawerRef} role="dialog" aria-modal="true" aria-label={t.ui.nav.ariaLabel} className="absolute inset-y-0 start-0 h-full max-w-[85vw]">
+      {(mobileOpen || drawerMounted) && (
+        <div className={`fixed inset-0 z-40 lg:hidden ${drawerClosing ? 'pointer-events-none' : ''}`}>
+          <button type="button" aria-label={t.shell.closeMenu} onClick={onCloseMobile} className={`absolute inset-0 bg-[color-mix(in_srgb,var(--sidebar)_55%,transparent)] ${drawerClosing ? 'daab-scrim-out' : 'daab-scrim-in'}`} />
+          <div ref={drawerRef} role="dialog" aria-modal="true" aria-label={t.ui.nav.ariaLabel} className={`absolute inset-y-0 start-0 h-full max-w-[85vw] ${drawerClosing ? 'daab-drawer-out' : 'daab-drawer-in'}`}>
             {sidebar}
             <button
               type="button"

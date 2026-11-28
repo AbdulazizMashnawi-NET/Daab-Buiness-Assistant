@@ -75,7 +75,7 @@ function Section({ n, title, hint, children }: { n: number; title: string; hint:
 
 function DauobCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <aside aria-label={title} className="flex flex-col gap-[var(--space-3)] rounded-card bg-sidebar p-[var(--space-5)] text-on-dark min-[600px]:p-[var(--space-6)]">
+    <aside data-rise aria-label={title} className="flex flex-col gap-[var(--space-3)] rounded-card bg-sidebar p-[var(--space-5)] text-on-dark min-[600px]:p-[var(--space-6)]">
       <p className="flex items-center gap-[10px] font-display text-[17px] font-semibold">
         <IconDauob size={20} className="text-on-dark-muted" />
         {title}

@@ -74,6 +74,10 @@ export function ContractsView({
   const isAr = lang === 'ar';
 
   const [selectedContractId, setSelectedContractId] = useState<string | null>(initialSelectedId);
+  // Also follow later requests, e.g. a contract imported while this page is open.
+  useEffect(() => {
+    if (initialSelectedId) setSelectedContractId(initialSelectedId);
+  }, [initialSelectedId]);
   const selectedContract = useMemo(
     () => contracts.find((c) => c.id === selectedContractId) ?? null,
     [contracts, selectedContractId]

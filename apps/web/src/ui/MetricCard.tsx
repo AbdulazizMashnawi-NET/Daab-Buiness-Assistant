@@ -27,6 +27,7 @@ export function MetricCard({
   const noteColor = dark ? 'text-on-dark' : noteTone === 'brand' ? 'text-brand-text' : 'text-ink-muted';
   return (
     <div
+      data-rise
       className={`@container flex min-h-[160px] min-w-0 flex-col gap-[var(--space-2)] rounded-card p-[var(--space-6)] ${
         dark ? 'bg-sidebar' : 'bg-surface-raised'
       } ${className}`}
