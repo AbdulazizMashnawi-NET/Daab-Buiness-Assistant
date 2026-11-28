@@ -3,7 +3,8 @@
 // without approval: an approved reminder opens in the user's own email app and adds a follow-up task.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
-import { useDauobActivity, type DauobActivity } from '../../hooks/useDauobActivity';
+import { removeDauobActivity, useDauobActivity, type DauobActivity } from '../../hooks/useDauobActivity';
+import type { OutboundSend } from '../../hooks/useOutboundSend';
 import type { AppLanguage, Translations } from '../../i18n/translations';
 import { organizeContractWithDauob, type DauobContractDraftResult } from '../../services/dauob';
 import type { Contract, Invoice } from '../../types/business';
@@ -47,6 +48,7 @@ export interface DauobScreenProps {
   initialPrompt?: { text: string; key: number } | null;
   onBack: () => void;
   onCreateTasks: (tasks: TaskInput[]) => unknown;
+  outbound: OutboundSend;
   onOpenContractDraft: (draft: ContractDraft) => void;
   onOpenInvoice: (id: string) => void;
 }
@@ -77,6 +79,7 @@ export function DauobScreen({
   onCreateTasks,
   onOpenContractDraft,
   onOpenInvoice,
+  outbound,
 }: DauobScreenProps) {
   const { lang, t } = useLanguage();
   const D = t.dauob;
@@ -163,13 +166,20 @@ export function DauobScreen({
   const approveReminder = (entryId: string, r: ReminderDraft, card: ReminderCardState) => {
     const body = reminderBody(r, card);
     const followUp = addDays(card.deadline, 1);
-    onCreateTasks([followUpTask({ ...r, deadline: card.deadline }, D.card.followUpTask(r.invoiceNumber, r.client))]);
+    const created = onCreateTasks([followUpTask({ ...r, deadline: card.deadline }, D.card.followUpTask(r.invoiceNumber, r.client))]);
     const at = new Date().toISOString();
+    const eventId = newId();
     updateEntry(entryId, (e) => ('card' in e && e.card ? { ...e, card: { ...e.card, status: 'approved', approvedAt: at } } : e));
-    setEntries((prev) => [...prev, { id: newId(), role: 'dauob', event: 'reminderApproved', deadline: card.deadline, followUp, at }]);
-    log('reminderApproved', r.client);
+    setEntries((prev) => [...prev, { id: eventId, role: 'dauob', event: 'reminderApproved', deadline: card.deadline, followUp, at }]);
+    const activityId = log('reminderApproved', r.client);
     // Daab has no mailbox connection: the approved email opens in the user's own mail app.
-    window.location.href = mailtoHref(r.clientEmail, D.card.subject(r.invoiceNumber).replace(/[⁦⁩]/g, ''), body.replace(/[⁦⁩]/g, ''));
+    outbound.openMail({ to: r.clientEmail, subject: D.card.subject(r.invoiceNumber), body });
+    outbound.offerUndo(t.workspace.reminderOpened, () => {
+      outbound.removeTasks(created);
+      removeDauobActivity(ownerKey, activityId);
+      setEntries((prev) => prev.filter((e) => e.id !== eventId));
+      updateEntry(entryId, (e) => ('card' in e && e.card ? { ...e, card: { ...e.card, status: 'pending', approvedAt: undefined } } : e));
+    });
   };
 
   const dismissReminder = (entryId: string) => {

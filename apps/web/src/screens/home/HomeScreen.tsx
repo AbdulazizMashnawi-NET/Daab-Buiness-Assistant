@@ -1,5 +1,6 @@
 // Home dashboard — Figma «01 — الرئيسية» (light/dark, AR/EN). All figures come from the user's
 // real tasks, contracts and invoices via buildHomeModel. Layout is authored RTL-first.
+import type { OutboundSend } from '../../hooks/useOutboundSend';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { AppLanguage, Translations } from '../../i18n/translations';
@@ -7,7 +8,6 @@ import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
 import { Badge, IconDauob, MetricCard } from '../../ui';
 import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, moneyDir, plainMoneyText } from '../../utils/format';
-import { mailtoHref } from '../dauob/dauobModel';
 import { buildHomeModel, periodOfDay, type AttentionItem, type ReminderSuggestion } from './homeModel';
 
 export interface HomeScreenProps {
@@ -20,6 +20,7 @@ export interface HomeScreenProps {
   onOpenContract: (id: string) => void;
   onOpenInvoices: () => void;
   onOpenTasks: () => void;
+  send: OutboundSend;
 }
 
 function Card({ className = '', children, labelledBy }: { className?: string; children: ReactNode; labelledBy?: string }) {
@@ -111,7 +112,7 @@ function IncomeChart({ model }: { model: ReturnType<typeof buildHomeModel> }) {
 
 // ---------- Dauob suggestions ----------
 
-function SuggestionsCard({ suggestions, currency, onEdit }: { suggestions: ReminderSuggestion[]; currency: string; onEdit: (id: string) => void }) {
+function SuggestionsCard({ suggestions, currency, invoices, send, onEdit }: { suggestions: ReminderSuggestion[]; currency: string; invoices: Invoice[]; send: OutboundSend; onEdit: (id: string) => void }) {
   const { t, lang } = useLanguage();
   const S = t.dashboard.suggestions;
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
@@ -125,9 +126,14 @@ function SuggestionsCard({ suggestions, currency, onEdit }: { suggestions: Remin
 
   const handleApprove = async () => {
     if (!current) return;
-    if (current.clientEmail) {
-      // Opens the user's own mail app with the draft; nothing is sent from Daab.
-      window.location.href = mailtoHref(current.clientEmail, S.emailSubject(current.invoiceNumber), draft);
+    const invoice = invoices.find((i) => i.id === current.invoiceId);
+    if (current.clientEmail && invoice) {
+      // Records the reminder and opens it in the user's own mail app; nothing is sent from Daab.
+      const id = current.invoiceId;
+      send.approveReminder(invoice, { subject: S.emailSubject(current.invoiceNumber), body: draft }, () =>
+        setDismissed((prev) => new Set([...prev].filter((x) => x !== id))),
+      );
+      setDismissed((prev) => new Set(prev).add(id));
       return;
     }
     try {
@@ -412,7 +418,7 @@ export function HomeScreen(props: HomeScreenProps) {
 
       <div className="flex flex-col gap-[var(--space-4)] max-[599px]:flex-col-reverse xl:flex-row">
         <IncomeChart model={model} />
-        <SuggestionsCard suggestions={model.suggestions} currency={model.currency} onEdit={onOpenInvoice} />
+        <SuggestionsCard suggestions={model.suggestions} currency={model.currency} invoices={invoices} send={props.send} onEdit={onOpenInvoice} />
       </div>
 
       <div className="flex flex-col gap-[var(--space-4)] xl:flex-row">

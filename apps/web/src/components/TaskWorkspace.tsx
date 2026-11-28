@@ -48,6 +48,8 @@ import { NotificationsScreen } from '../screens/notifications/NotificationsScree
 import { buildNotifications, buildView, pruneState } from '../screens/notifications/notificationsModel';
 import { useNotificationState } from '../hooks/useNotificationState';
 import { useDauobActivity } from '../hooks/useDauobActivity';
+import { useOutboundSend } from '../hooks/useOutboundSend';
+import { SunsetUndoBar } from '../ui/SunsetUndoBar';
 import { TaskGroupsCard, TasksControls, TasksHeader, TasksSidePanel } from '../screens/tasks/TasksScreen';
 import { applyLinkFilter, groupTasks, linkedPlan, type LinkFilter, type TaskRange } from '../screens/tasks/tasksModel';
 import type { TaskLinkOption } from './TaskLinkSelect';
@@ -670,8 +672,30 @@ export function TaskWorkspace() {
   };
   const accountName = guestActive ? t.header.guestName : user?.displayName || user?.email || t.header.accountFallback;
 
+  // Outbound sends and their five-second undo (the bar stays across page changes).
+  const send = useOutboundSend({
+    invoices,
+    saveInvoice,
+    createTasks: handleAddTasksBatch,
+    deleteTask,
+    taskOwnerId: user?.uid ?? '',
+    activityOwner: ownerKey,
+  });
+
   return (
     <div className="min-h-dvh bg-surface text-ink flex transition-colors motion-reduce:transition-none">
+      {send.pending && (
+        <SunsetUndoBar
+          key={send.pending.key}
+          message={send.pending.message}
+          undoLabel={t.workspace.undo}
+          onUndo={() => {
+            send.pending?.undo();
+            send.dismiss();
+          }}
+          onExpire={send.dismiss}
+        />
+      )}
       <AppNavigation
         active={activeSection}
         hiddenSections={isDauobEnabled ? [] : ['dauob']}
@@ -756,6 +780,7 @@ export function TaskWorkspace() {
 
             {dauobOpen && (
               <DauobScreen
+                outbound={send.api}
                 tasks={tasks}
                 contracts={contracts}
                 invoices={invoices}
@@ -805,6 +830,7 @@ export function TaskWorkspace() {
 
             {!pageOpen && activeView === 'today' && (
               <HomeScreen
+                send={send.api}
                 tasks={tasks}
                 contracts={contracts}
                 invoices={invoices}
@@ -1020,6 +1046,7 @@ export function TaskWorkspace() {
                   />
                 ) : activeView === 'invoices' ? (
                   <InvoicesView
+                    send={send.api}
                     invoices={invoices}
                     contracts={contracts}
                     loading={businessLoading}
@@ -1036,7 +1063,6 @@ export function TaskWorkspace() {
                       setActiveView('contracts');
                     }}
                     ownerKey={ownerKey}
-                    onCreateTasks={handleAddTasksBatch}
                     onSubpageChange={setInvoiceSubpage}
                   />
                 ) : loading ? (

@@ -31,7 +31,8 @@ export interface InvoiceDetailProps {
   onAttach: (file: File) => void;
   onOpenContract?: (id: string) => void;
   /** Approve a reminder: the parent opens it in the mail app and records it. */
-  onApproveReminder: (subject: string, body: string, deadline: string) => void;
+  /** `reset` puts the draft back to waiting if the user undoes the send. */
+  onApproveReminder: (subject: string, body: string, deadline: string, reset: () => void) => void;
 }
 
 const outlineButton =
@@ -63,7 +64,7 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
   useEffect(() => setDraft({ status: 'pending', body: defaultBody }), [inv.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const reminderPending = overdue && (draft.status === 'pending' || draft.status === 'editing');
   const approve = () => {
-    onApproveReminder(subject.replace(/[⁦⁩]/g, ''), draft.body.replace(/[⁦⁩]/g, ''), deadline);
+    onApproveReminder(subject.replace(/[⁦⁩]/g, ''), draft.body.replace(/[⁦⁩]/g, ''), deadline, () => setDraft((d) => ({ ...d, status: 'pending' })));
     setDraft((d) => ({ ...d, status: 'approved' }));
   };
 

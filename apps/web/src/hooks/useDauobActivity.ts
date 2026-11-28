@@ -40,12 +40,32 @@ function write(ownerId: string, entries: DauobActivity[]) {
   }
 }
 
+const CHANGED_EVENT = 'daab-dauob-activity-changed';
+
+/** Adds one entry to the stored log and returns its id. */
+export function logDauobActivity(ownerId: string | null, kind: DauobActivityKind, subject?: string): string {
+  const id = `act_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  if (!ownerId) return id;
+  write(ownerId, [{ id, at: new Date().toISOString(), kind, subject }, ...read(ownerId)].slice(0, MAX_ENTRIES));
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+  return id;
+}
+
+export function removeDauobActivity(ownerId: string | null, id: string) {
+  if (!ownerId) return;
+  write(ownerId, read(ownerId).filter((e) => e.id !== id));
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+}
+
 /** Newest-first activity log for one owner. */
 export function useDauobActivity(ownerId: string | null) {
   const [entries, setEntries] = useState<DauobActivity[]>(() => (ownerId ? read(ownerId) : []));
 
   useEffect(() => {
-    setEntries(ownerId ? read(ownerId) : []);
+    const refresh = () => setEntries(ownerId ? read(ownerId) : []);
+    refresh();
+    window.addEventListener(CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(CHANGED_EVENT, refresh);
   }, [ownerId]);
 
   // "Clear local guest data" empties the guest log too (writes [] so the demo log doesn't return).
@@ -59,18 +79,7 @@ export function useDauobActivity(ownerId: string | null) {
     return () => window.removeEventListener(GUEST_TASKS_CLEARED_EVENT, handleCleared);
   }, [ownerId]);
 
-  const log = useCallback(
-    (kind: DauobActivityKind, subject?: string) => {
-      if (!ownerId) return;
-      setEntries((prev) => {
-        const entry: DauobActivity = { id: `act_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString(), kind, subject };
-        const next = [entry, ...prev].slice(0, MAX_ENTRIES);
-        write(ownerId, next);
-        return next;
-      });
-    },
-    [ownerId],
-  );
+  const log = useCallback((kind: DauobActivityKind, subject?: string) => logDauobActivity(ownerId, kind, subject), [ownerId]);
 
   return { entries, log };
 }

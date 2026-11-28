@@ -869,6 +869,9 @@ export interface Translations {
   workspace: {
     dismiss: string;
     deletedPrefix: string;
+    reminderOpened: string;
+    issueOpened: string;
+    amendOpened: string;
     completedPrefix: string;
     undo: string;
     restoring: string;
@@ -2298,6 +2301,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     workspace: {
       dismiss: 'Dismiss',
       deletedPrefix: 'Deleted',
+      reminderOpened: 'Reminder approved and opened in your mail app',
+      issueOpened: 'Invoice issued and opened in your mail app',
+      amendOpened: 'Changes saved and opened in your mail app',
       completedPrefix: 'Completed',
       undo: 'Undo',
       restoring: 'Restoring...',
@@ -3922,6 +3928,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     workspace: {
       dismiss: 'إغلاق',
       deletedPrefix: 'تم حذف',
+      reminderOpened: 'اعتمدت التذكير وفتحناه في بريدك',
+      issueOpened: 'أصدرت الفاتورة وفتحنا رسالتها في بريدك',
+      amendOpened: 'حفظت التعديل وفتحنا رسالته في بريدك',
       completedPrefix: 'تم إنجاز',
       undo: 'تراجع',
       restoring: 'جاري الاستعادة...',

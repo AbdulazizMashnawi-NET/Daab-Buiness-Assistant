@@ -1,5 +1,6 @@
 // Invoices list — Figma «05 — الفواتير» (desktop) and «M09 — الفواتير» (phone).
 // Maths lives in invoicesModel.ts; this file only lays it out.
+import type { OutboundSend } from '../../hooks/useOutboundSend';
 import { Plus } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
@@ -7,7 +8,6 @@ import { useLanguage } from '../../context/LanguageContext';
 import type { Invoice } from '../../types/business';
 import { Badge, Button, Chip, IconDauob } from '../../ui';
 import { formatDayMonth, formatMoney, formatMonth, moneyDir, plainMoneyText } from '../../utils/format';
-import { mailtoHref } from '../dauob/dauobModel';
 import { invoiceRemaining } from '../home/homeModel';
 import { daysOverdue, filterInvoices, invoiceBucket, paidOn, reminderQueue, summarizeInvoices, type InvoiceFilter } from './invoicesModel';
 
@@ -49,6 +49,7 @@ function SummaryCard({ label, amount, hint, dark = false, className = '', childr
 }
 
 export interface InvoicesListProps {
+  send: OutboundSend;
   invoices: Invoice[];
   todayIso: string;
   query?: string;
@@ -58,7 +59,7 @@ export interface InvoicesListProps {
   onNew: () => void;
 }
 
-export function InvoicesList({ invoices, todayIso, query = '', loading = false, error = null, onOpen, onNew }: InvoicesListProps) {
+export function InvoicesList({ send, invoices, todayIso, query = '', loading = false, error = null, onOpen, onNew }: InvoicesListProps) {
   const { t, lang } = useLanguage();
   const I = t.invoicesUi;
   const [filter, setFilter] = useState<InvoiceFilter>('all');
@@ -276,13 +277,13 @@ export function InvoicesList({ invoices, todayIso, query = '', loading = false, 
         )}
       </section>
 
-      <ReminderDialog queue={reminders} todayIso={todayIso} onClose={() => setReminders(null)} onEdit={(id) => { setReminders(null); onOpen(id); }} />
+      <ReminderDialog send={send} queue={reminders} todayIso={todayIso} onClose={() => setReminders(null)} onEdit={(id) => { setReminders(null); onOpen(id); }} />
     </div>
   );
 }
 
 /** Dauob's reminder drafts, one overdue invoice at a time. Nothing is sent from Daab: «اعتمد وأرسل» opens the user's mail app. */
-function ReminderDialog({ queue, todayIso, onClose, onEdit }: { queue: Invoice[] | null; todayIso: string; onClose: () => void; onEdit: (id: string) => void }) {
+function ReminderDialog({ send, queue, todayIso, onClose, onEdit }: { send: OutboundSend; queue: Invoice[] | null; todayIso: string; onClose: () => void; onEdit: (id: string) => void }) {
   const { t, lang } = useLanguage();
   const I = t.invoicesUi;
   const S = t.dashboard.suggestions;
@@ -304,7 +305,9 @@ function ReminderDialog({ queue, todayIso, onClose, onEdit }: { queue: Invoice[]
   const approve = async () => {
     if (!current) return;
     if (current.client.email) {
-      window.location.href = mailtoHref(current.client.email, S.emailSubject(current.invoiceNumber), text);
+      const at = index;
+      send.approveReminder(current, { subject: S.emailSubject(current.invoiceNumber), body: text }, () => setIndex(at));
+      setIndex(at + 1);
       return;
     }
     try {

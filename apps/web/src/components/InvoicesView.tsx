@@ -4,18 +4,18 @@
 import { CheckCircle2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { useDauobActivity } from '../hooks/useDauobActivity';
 import { useOnboardingProfile } from '../hooks/useOnboardingProfile';
-import { followUpTask, mailtoHref, reminderFor } from '../screens/dauob/dauobModel';
+import type { OutboundSend } from '../hooks/useOutboundSend';
 import { InvoiceDetail, type PaymentMethod } from '../screens/invoices/InvoiceDetail';
 import { InvoiceForm, type InvoicePayload, type OutgoingMail } from '../screens/invoices/InvoiceForm';
 import { InvoicesList } from '../screens/invoices/InvoicesScreens';
 import { ACTIVITY, emptyInvoiceForm, invoiceFormFromInvoice, nextInvoiceNumber, type InvoiceFormState } from '../screens/invoices/invoiceFormModel';
-import { getTodayIsoDate, type TaskInput } from '../types/task';
+import { getTodayIsoDate } from '../types/task';
 import type { Contract, DocumentAttachment, DocumentParty, Invoice, InvoiceStatus } from '../types/business';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface InvoicesViewProps {
+  send: OutboundSend;
   invoices: Invoice[];
   contracts?: Contract[];
   loading?: boolean;
@@ -34,7 +34,6 @@ interface InvoicesViewProps {
   /** 'guest' or the Firebase uid: Dauob's rules, its activity log and the form autosave. */
   ownerKey?: string | null;
   /** Adds the follow-up task when a reminder is approved. */
-  onCreateTasks?: (tasks: TaskInput[]) => unknown;
   /** True while the details or form screen is showing (the phone shell hides its header and FAB). */
   onSubpageChange?: (open: boolean) => void;
 }
@@ -55,15 +54,14 @@ export function InvoicesView({
   searchQuery = '',
   ownerParty = {},
   ownerKey = null,
-  onCreateTasks,
   onSubpageChange,
+  send,
 }: InvoicesViewProps) {
   const { t } = useLanguage();
   const D = t.invoiceDetail;
   const F = t.invoiceForm;
   const todayIso = getTodayIsoDate();
   const { profile, save: saveProfile } = useOnboardingProfile(ownerKey);
-  const { log } = useDauobActivity(ownerKey);
 
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   useEffect(() => {
@@ -119,13 +117,21 @@ export function InvoicesView({
   };
 
   const handleSave = (payload: InvoicePayload, kind: 'draft' | 'issue' | 'amend' | 'save', mail?: OutgoingMail) => {
+    const before = payload.id ? invoices.find((i) => i.id === payload.id) : undefined;
     const saved = onSaveInvoice(payload);
     setForm(null);
     setSelectedId(saved.id);
     toTop();
-    showToast(kind === 'draft' ? F.draftSaved : kind === 'issue' ? F.issued : kind === 'amend' ? F.amended : F.saved);
+    if (!mail) {
+      showToast(kind === 'draft' ? F.draftSaved : kind === 'issue' ? F.issued : kind === 'amend' ? F.amended : F.saved);
+      return;
+    }
     // Daab has no mailbox connection: the message opens in the user's own mail app.
-    if (mail) window.location.href = mailtoHref(mail.to, mail.subject.replace(/[⁦⁩]/g, ''), mail.body.replace(/[⁦⁩]/g, ''));
+    send.openMail(mail);
+    // Undo restores the stored invoice; a brand-new one stays as a draft so the work isn't lost.
+    send.offerUndo(kind === 'amend' ? t.workspace.amendOpened : t.workspace.issueOpened, () => {
+      send.saveInvoice(before ?? { ...saved, status: 'draft' });
+    });
   };
 
   const recordPayment = (inv: Invoice, amount: number, date: string, method: PaymentMethod) => {
@@ -176,20 +182,6 @@ export function InvoicesView({
     reader.readAsDataURL(file);
   };
 
-  const approveReminder = (inv: Invoice, subject: string, body: string, deadline: string) => {
-    onSaveInvoice({
-      ...inv,
-      activityHistory: [
-        { id: `iact_remind_${Date.now()}`, action: ACTIVITY.reminder, actor: 'dauob', timestamp: new Date().toISOString() },
-        ...(inv.activityHistory ?? []),
-      ],
-    });
-    const reminder = { ...reminderFor(inv, todayIso, inv.currency), deadline };
-    onCreateTasks?.([followUpTask(reminder, t.dauob.card.followUpTask(inv.invoiceNumber, inv.client.name))]);
-    log('reminderApproved', inv.client.name);
-    window.location.href = mailtoHref(inv.client.email, subject, body);
-  };
-
   return (
     <div className="space-y-6">
       {toast && (
@@ -237,10 +229,10 @@ export function InvoicesView({
           onDelete={() => setConfirmDelete(selected)}
           onAttach={(file) => attach(selected, file)}
           onOpenContract={onOpenContract}
-          onApproveReminder={(subject, body, deadline) => approveReminder(selected, subject, body, deadline)}
+          onApproveReminder={(subject, body, deadline, reset) => send.approveReminder(selected, { subject, body, deadline }, reset)}
         />
       ) : (
-        <InvoicesList invoices={invoices} todayIso={todayIso} query={searchQuery} loading={loading} error={error} onOpen={(id) => {
+        <InvoicesList send={send} invoices={invoices} todayIso={todayIso} query={searchQuery} loading={loading} error={error} onOpen={(id) => {
           setSelectedId(id);
           toTop();
         }} onNew={openNew} />
