@@ -17,6 +17,10 @@ const responseSchema = object(
     description: str,
     scopeOfWork: str,
     secondPartyName: str,
+    secondPartyPhone: str,
+    secondPartyEmail: str,
+    secondPartyTaxId: str,
+    secondPartyAddress: str,
     financialTerms: object(
       { totalValue: { type: Type.NUMBER }, currency: str, vatRate: { type: Type.NUMBER }, paymentSchedule: str },
       ['totalValue', 'currency'],
@@ -49,6 +53,7 @@ const systemInstruction = [
   'You draft business contracts for a small business in Saudi Arabia. The first party is the user’s business; the second party is the other side.',
   'Write in the requested language; in Arabic use formal legal Arabic.',
   'Facts: use only what the request gives. Leave secondPartyName and amounts empty or 0 when not stated; never invent names, numbers or addresses.',
+  'When the request gives the second party’s mobile number, email, tax number or address, copy each one exactly into its secondParty field, and do not repeat them in the clauses.',
   'Dates: give startDate and endDate (YYYY-MM-DD) only when the request states them; resolve phrases such as «أول يناير» against today. When a length is stated («لمدة شهرين»), give it as duration and leave endDate empty: the app computes the date.',
   'Payments: when the request states how it is paid, list each payment with its percent (total 100). due is signing, start, end (use end for «عند التسليم» or on completion) or afterDays with days. Otherwise return an empty list.',
   'description: one sentence, at most 300 characters. scopeOfWork: what is delivered and what is excluded.',

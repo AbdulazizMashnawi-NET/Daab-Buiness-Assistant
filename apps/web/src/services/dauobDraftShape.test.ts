@@ -85,3 +85,8 @@ test('a complete payment split becomes the form schedule', () => {
   assert.equal(sanitizeContractDraft({ ...raw, duration: undefined }, options).obligations.length, 0);
   assert.equal(sanitizeContractDraft({ ...raw, payments: [raw.payments[0]] }, options).obligations.length, 0);
 });
+
+test('the other side contact details are kept only when well formed', () => {
+  const draft = sanitizeContractDraft({ title: 'x', secondPartyName: 'جبران', secondPartyPhone: '٠٥٥ ١٢٣ ٤٥٦٧', secondPartyEmail: 'nope', secondPartyTaxId: '123' }, options);
+  assert.deepEqual(draft.secondParty, { name: 'جبران', role: 'client', phone: '0551234567' });
+});

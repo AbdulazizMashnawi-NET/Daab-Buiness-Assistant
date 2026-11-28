@@ -11,6 +11,7 @@ const CASES: Record<string, { prompt: string; months?: number; payments?: boolea
   split: { prompt: 'عقد تصميم موقع لشركة رواد بقيمة 32000 ريال لمدة 3 أشهر، نصف مقدم ونصف عند التسليم', months: 3, payments: true },
   nda: { prompt: 'اتفاقية سرية مع استوديو مدار لمدة سنتين', months: 24 },
   bare: { prompt: 'عقد صيانة لعميل' },
+  contact: { prompt: 'عقد تصميم شعار لجبران المسعودي جواله ٠٥٥١٢٣٤٥٦٧ وبريده client@example.com بقيمة 3000 ريال لمدة شهر', months: 1 },
 };
 
 const today = new Date().toLocaleDateString('en-CA');
@@ -41,6 +42,7 @@ const server = app.listen(0, '127.0.0.1', async () => {
     const percent = pay.reduce((sum: number, o: any) => sum + Number(o.id.split('_')[1]), 0);
     console.log(`start ${d.startDate} end ${d.endDate} | schedule: ${pay.map((o: any) => `${o.id.split('_')[1]}%@${o.dueDate}`).join(', ') || '-'}`);
     console.log(`obligations ${d.obligations.length - pay.length} | clauses: ${d.clauses.map((x: any) => `${x.title} [${x.clauseType}]`).join('؛ ')}`);
+    console.log(`second party: ${JSON.stringify(d.secondParty)}`);
     const checks = {
       endAfterStart: !d.endDate || d.endDate > d.startDate,
       duration: c.months ? Boolean(d.endDate) && monthsBetween(d.startDate, d.endDate) === c.months : true,

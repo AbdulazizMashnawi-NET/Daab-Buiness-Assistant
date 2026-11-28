@@ -78,6 +78,23 @@ export function withOwnerParty(draft: DauobDraft, owner?: Partial<DocumentParty>
   };
 }
 
+/** Arabic-Indic digits to Latin, so «٠٥٥…» is stored like any other number. */
+const latinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+
+/** Contact details the request gave for the other side; anything malformed is left for the user to type. */
+function contactOf(data: Record<string, unknown>) {
+  const phone = latinDigits(text(data.secondPartyPhone, 30)).replace(/[\s()-]/g, '');
+  const email = text(data.secondPartyEmail, 200);
+  const taxId = latinDigits(text(data.secondPartyTaxId, 30)).replace(/\s/g, '');
+  const address = text(data.secondPartyAddress, 300);
+  return {
+    ...(/^\+?\d{9,15}$/.test(phone) ? { phone } : {}),
+    ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? { email } : {}),
+    ...(/^3\d{13}3$/.test(taxId) ? { taxId } : {}),
+    ...(address ? { address } : {}),
+  };
+}
+
 export function sanitizeContractDraft(
   raw: unknown,
   options: { lang: 'en' | 'ar'; today: string; businessName: string },
@@ -108,7 +125,7 @@ export function sanitizeContractDraft(
     scopeOfWork: text(data.scopeOfWork, 4000),
     status: 'draft',
     firstParty: { name: firstName, role: 'vendor' },
-    secondParty: { name: secondName, role: 'client' },
+    secondParty: { name: secondName, role: 'client', ...contactOf(data) },
     financialTerms: {
       totalValue: Number.isFinite(value) && value > 0 ? value : 0,
       currency: /^[A-Z]{3}$/.test(currency) ? currency : 'SAR',
