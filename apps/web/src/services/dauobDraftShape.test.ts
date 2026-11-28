@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sanitizeContractDraft, withOwnerParty } from './dauobDraftShape';
+import { durationMonths } from '../screens/contracts/contractFormModel';
+import { endOfTerm, sanitizeContractDraft, withOwnerParty } from './dauobDraftShape';
 
 const options = { lang: 'ar' as const, today: '2026-11-28', businessName: 'استوديو نور' };
 
@@ -57,4 +58,30 @@ test('the saved owner details replace the first party and its obligations', () =
   assert.equal(owned.obligations[0].responsibleParty, 'استوديو نور');
   assert.equal(owned.obligations[1].responsibleParty, draft.secondParty.name);
   assert.equal(withOwnerParty(draft, { name: '' }), draft);
+});
+
+test('the end date is computed from the stated duration', () => {
+  assert.equal(endOfTerm('2026-11-29', 2, 'month'), '2027-01-29');
+  assert.equal(endOfTerm('2027-01-31', 1, 'month'), '2027-02-28');
+  assert.equal(endOfTerm('2027-01-01', 2, 'year'), '2029-01-01');
+  assert.equal(endOfTerm('2027-01-01', 10, 'day'), '2027-01-11');
+  assert.equal(endOfTerm('2027-01-01', 0, 'month'), null);
+  const draft = sanitizeContractDraft({ title: 'x', duration: { value: 3, unit: 'month' } }, options);
+  assert.equal(durationMonths(draft.startDate, draft.endDate!), 3);
+});
+
+test('a stated end date wins; impossible or backward dates are dropped', () => {
+  const stated = sanitizeContractDraft({ title: 'x', startDate: '2027-01-01', endDate: '2027-03-31', duration: { value: 1, unit: 'year' } }, options);
+  assert.equal(stated.endDate, '2027-03-31');
+  assert.equal(sanitizeContractDraft({ title: 'x', startDate: '2027-02-30' }, options).startDate, options.today);
+  assert.equal(sanitizeContractDraft({ title: 'x', startDate: '2027-05-01', endDate: '2027-01-01' }, options).endDate, null);
+});
+
+test('a complete payment split becomes the form schedule', () => {
+  const raw = { title: 'x', duration: { value: 3, unit: 'month' }, payments: [{ name: 'مقدم', percent: 50, due: 'signing' }, { name: 'عند التسليم', percent: 50, due: 'end' }] };
+  const draft = sanitizeContractDraft(raw, options);
+  assert.deepEqual(draft.obligations.map((o) => [o.id, o.dueDate]), [['pay_50_1', '2026-11-28'], ['pay_50_2', '2027-02-28']]);
+  // Without an end date the second payment cannot be dated, so no half schedule is kept.
+  assert.equal(sanitizeContractDraft({ ...raw, duration: undefined }, options).obligations.length, 0);
+  assert.equal(sanitizeContractDraft({ ...raw, payments: [raw.payments[0]] }, options).obligations.length, 0);
 });

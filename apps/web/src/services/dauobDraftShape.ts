@@ -15,9 +15,46 @@ const record = (v: unknown): Record<string, unknown> => (v && typeof v === 'obje
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const date = (v: unknown): string | null => {
   const s = text(v, 10);
-  return DATE.test(s) && !Number.isNaN(Date.parse(s)) ? s : null;
+  // Round-trip so that impossible days such as 02-30 are rejected, not rolled over.
+  return DATE.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s) ? s : null;
 };
 const list = (v: unknown, max: number): Record<string, unknown>[] => (Array.isArray(v) ? v.slice(0, max).map(record) : []);
+
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+export function shiftDays(start: string, days: number): string {
+  return iso(Date.parse(start) + days * 86_400_000);
+}
+
+/** End of a term: «from 1 Jan for 3 months» ends 1 Apr. Month ends are clamped (31 Jan + 1 → 28 Feb). */
+export function endOfTerm(start: string, value: number, unit: string): string | null {
+  if (!Number.isInteger(value) || value <= 0 || value > 1200) return null;
+  if (unit === 'day') return shiftDays(start, value);
+  if (unit === 'week') return shiftDays(start, value * 7);
+  if (unit !== 'month' && unit !== 'year') return null;
+  const [y, m, d] = start.split('-').map(Number);
+  const months = m - 1 + value * (unit === 'year' ? 12 : 1);
+  const lastDay = new Date(Date.UTC(y, months + 1, 0)).getUTCDate();
+  return iso(Date.UTC(y, months, Math.min(d, lastDay)));
+}
+
+/** Payments as the contract form reads them: dated «pay_<percent>_» obligations of the second party. */
+function paymentRows(v: unknown, start: string, end: string | null, party: string) {
+  const rows = list(v, 12).map((p) => {
+    const percent = Math.round(Number(p.percent) * 100) / 100;
+    const days = Number(p.days);
+    const due =
+      p.due === 'signing' || p.due === 'start' ? start
+      : p.due === 'end' ? end
+      : p.due === 'afterDays' && Number.isInteger(days) && days >= 0 && days <= 3650 ? shiftDays(start, days)
+      : null;
+    return { name: text(p.name, 200), percent, due };
+  });
+  const total = rows.reduce((sum, r) => sum + r.percent, 0);
+  // A partial or undated schedule would look complete in the form: keep only the text then.
+  if (!rows.length || Math.abs(total - 100) > 0.01 || rows.some((r) => !r.name || !(r.percent > 0) || !r.due)) return [];
+  return rows.map((r, i) => ({ id: `pay_${r.percent}_${i + 1}`, description: r.name, responsibleParty: party, dueDate: r.due as string, completed: false }));
+}
 
 export function placeholderParty(lang: 'en' | 'ar', side: 'first' | 'second'): string {
   if (side === 'first') return lang === 'ar' ? 'منشأتك (يرجى المراجعة)' : 'Your business (please review)';
@@ -53,10 +90,16 @@ export function sanitizeContractDraft(
   const currency = text(terms.currency, 10).toUpperCase();
   const type = text(data.contractType, 20) as ContractType;
 
+  const startDate = date(data.startDate) ?? today;
+  const duration = record(data.duration);
+  const stated = date(data.endDate) ?? endOfTerm(startDate, Number(duration.value), String(duration.unit));
+  const endDate = stated && stated > startDate ? stated : null;
+  const payments = paymentRows(data.payments, startDate, endDate, secondName);
+
   return {
     title,
     contractType: CONTRACT_TYPES.includes(type) ? type : 'other',
-    description: text(data.description, 2000),
+    description: text(data.description, 300),
     scopeOfWork: text(data.scopeOfWork, 4000),
     status: 'draft',
     firstParty: { name: firstName, role: 'vendor' },
@@ -67,9 +110,9 @@ export function sanitizeContractDraft(
       vatRate: Number.isFinite(vat) && vat >= 0 && vat <= 100 ? vat : 15,
       paymentSchedule: text(terms.paymentSchedule, 500),
     },
-    startDate: date(data.startDate) ?? today,
-    endDate: date(data.endDate),
-    obligations: list(data.obligations, 20)
+    startDate,
+    endDate,
+    obligations: [...list(data.obligations, 20)
       .map((o) => ({ description: text(o.description, 500), party: o.party, dueDate: date(o.dueDate) }))
       .filter((o) => o.description)
       .map((o, i) => ({
@@ -78,7 +121,7 @@ export function sanitizeContractDraft(
         responsibleParty: o.party === 'second' ? secondName : firstName,
         ...(o.dueDate ? { dueDate: o.dueDate } : {}),
         completed: false,
-      })),
+      })), ...payments],
     clauses: list(data.clauses, 30)
       .map((c) => ({ title: text(c.title, 200), content: text(c.content, 3000), type: c.clauseType as ContractClause['clauseType'] }))
       .filter((c) => c.title && c.content)

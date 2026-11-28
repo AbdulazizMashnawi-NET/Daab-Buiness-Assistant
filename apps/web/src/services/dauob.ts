@@ -1,5 +1,5 @@
 import type { ContractType } from '../types/business';
-import { DRAFT_PROMPT_MAX, placeholderParty, type DauobDraft } from './dauobDraftShape';
+import { DRAFT_PROMPT_MAX, endOfTerm, placeholderParty, type DauobDraft } from './dauobDraftShape';
 
 export interface DauobContractDraftResult {
   draft: DauobDraft;
@@ -24,12 +24,14 @@ export async function organizeContractWithDauob(
     throw new Error(lang === 'ar' ? 'يرجى إدخال وصف الاتفاقية.' : 'Please enter a contract description.');
   }
 
+  const today = new Date().toLocaleDateString('en-CA');
+
   if (options.useAi) {
     // Offline, no route (404) or no API key (503): fall through to the sample draft, which says so.
     const res = await fetch(DAUOB_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: text, lang, businessName: options.businessName }),
+      body: JSON.stringify({ prompt: text, lang, businessName: options.businessName, todayIso: today }),
     }).catch(() => null);
     if (res?.ok) {
       const payload = await res.json();
@@ -60,8 +62,7 @@ export async function organizeContractWithDauob(
     ? 'supply'
     : 'service';
 
-  const today = new Date().toISOString().slice(0, 10);
-  const nextYear = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+  const nextYear = endOfTerm(today, 1, 'year') as string;
 
   return {
     isMock: true,
