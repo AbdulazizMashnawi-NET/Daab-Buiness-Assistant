@@ -49,7 +49,7 @@ export function TasksControls({
   const { t } = useLanguage();
   return (
     <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
-      <div role="group" aria-label={t.tasks.filtersAria} className="flex flex-wrap gap-[var(--space-2)]">
+      <div role="group" aria-label={t.tasks.filtersAria} className="flex flex-wrap gap-[var(--space-2)] max-[599px]:w-full max-[599px]:flex-nowrap max-[599px]:overflow-x-auto max-[599px]:py-1 max-[599px]:[&>*]:shrink-0">
         {/* One filter at a time, like the design: all / linked to contracts / linked to invoices / a category. */}
         <Chip selected={category === 'all' && linkFilter === 'all'} onClick={() => { onCategory('all'); onLinkFilter('all'); }}>
           {t.tasks.filterAll}
@@ -67,14 +67,14 @@ export function TasksControls({
         ))}
       </div>
       {/* Segmented switch (Figma "View switch"): day / week / month */}
-      <div role="group" aria-label={t.tasks.rangeAria} className="flex gap-[var(--space-1)] rounded-pill bg-surface-raised p-[var(--space-1)]">
+      <div role="group" aria-label={t.tasks.rangeAria} className="flex gap-[var(--space-1)] rounded-pill bg-surface-raised p-[var(--space-1)] max-[599px]:w-full">
         {(['day', 'week', 'month'] as TaskRange[]).map((r) => (
           <button
             key={r}
             type="button"
             aria-pressed={range === r}
             onClick={() => onRange(r)}
-            className={`daab-focus-ring inline-flex h-[var(--size-chip)] items-center rounded-pill px-[var(--space-4)] font-body text-[14px] font-medium ${
+            className={`daab-focus-ring inline-flex h-[var(--size-chip)] items-center justify-center rounded-pill px-[var(--space-4)] font-body text-[14px] font-medium max-[599px]:flex-1 ${
               range === r ? 'bg-ink text-surface-raised' : 'text-ink hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]'
             }`}
           >

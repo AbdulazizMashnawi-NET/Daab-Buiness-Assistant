@@ -1,12 +1,14 @@
+import { Button, IconDauob } from '../ui';
+import { ResponsiveModal } from './ResponsiveModal';
+import { createPortal } from 'react-dom';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { formatMoney } from '../utils/format';
 import {
-  Sparkles,
   CheckCircle2,
   X,
   AlertTriangle,
 } from 'lucide-react';
-import { contractStatusLabel } from '../utils/businessLabels';
+import { contractStatusLabel, contractTypeLabel } from '../utils/businessLabels';
 import { useLanguage } from '../context/LanguageContext';
 import { ContractDetail, ContractsList } from '../screens/contracts/ContractsScreens';
 import { ContractForm, type ContractFormMode } from '../screens/contracts/ContractForm';
@@ -88,6 +90,7 @@ export function ContractsView({
   const [form, setForm] = useState<{ mode: ContractFormMode; initial: ContractFormState; startStep: 1 | 2 | 3; key: number } | null>(null);
 
   // Method B: Create with Dauob (natural-language draft builder)
+  const D = t.contractDraft;
   const [dauobOpen, setDauobOpen] = useState(false);
   const [dauobPrompt, setDauobPrompt] = useState('');
   const [dauobLoading, setDauobLoading] = useState(false);
@@ -170,7 +173,7 @@ export function ContractsView({
       setDauobIsMock(res.isMock);
       setDauobNotice(res.notice || null);
     } catch (err: any) {
-      setDauobError(err.message || (isAr ? 'تعذر تنظيم المسودة' : 'Failed to organize draft'));
+      setDauobError(err.message || (D.failed));
     } finally {
       setDauobLoading(false);
     }
@@ -404,103 +407,84 @@ export function ContractsView({
       )}
 
 
-      {/* METHOD B: Create with Dauob (natural-language draft builder) */}
-      {dauobOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75 daab-scrim-in" onClick={() => setDauobOpen(false)} />
-          <div className="daab-dialog-in relative z-10 w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden">
-            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <Sparkles className="w-5 h-5 text-[var(--accent-text)]" />
-                <div>
-                  <h2 className="text-base font-bold text-[var(--text-primary)]">
-                    {isAr ? 'إنشاء عقد مع دؤوب' : 'Create Contract with Dauob'}
-                  </h2>
-                  <p className="text-[0.6875rem] text-[var(--text-muted)]">
-                    {isAr ? 'وضع العرض التوضيحي للواجهة — بانتظار ربط واجهة برمجة دؤوب' : 'Frontend demonstration mode (Agent API pending)'}
-                  </p>
+      {/* Create with Dauob (Figma «17 — حوار: إنشاء عقد مع دؤوب» / M19) */}
+      {createPortal(
+        <ResponsiveModal
+          confirm
+          maxWidthClass="max-w-[560px]"
+          open={dauobOpen}
+          onClose={() => setDauobOpen(false)}
+          titleId="contract-draft-title"
+          title={D.title}
+          closeAriaLabel={t.privacyModal.closeAria}
+          icon={
+            <span aria-hidden="true" className="flex size-[52px] items-center justify-center rounded-pill bg-tint text-on-tint">
+              <IconDauob size={24} />
+            </span>
+          }
+        >
+          <div className="flex flex-col gap-[var(--space-4)]">
+            <p className="font-body text-[14px] leading-[1.8] text-ink-muted">{D.message}</p>
+            <label className="flex flex-col gap-[var(--space-2)]">
+              <span className="font-body text-[13px] font-medium text-ink">{D.label}</span>
+              <textarea
+                rows={4}
+                value={dauobPrompt}
+                onChange={(e) => setDauobPrompt(e.target.value)}
+                placeholder={D.placeholder}
+                className="w-full resize-none rounded-[14px] border border-line bg-surface-raised px-[var(--space-4)] py-[14px] font-body text-[14px] leading-[1.7] text-ink outline-none placeholder:text-ink-muted focus:border-2 focus:border-brand"
+              />
+            </label>
+
+            {dauobError && <p role="alert" className="rounded-field bg-danger-bg px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-danger">{dauobError}</p>}
+
+            {dauobDraft && (
+              <section className="flex flex-col gap-[var(--space-3)] rounded-field bg-surface p-[var(--space-4)]">
+                <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+                  <h3 className="font-display text-[16px] font-semibold text-ink" dir="auto">{dauobDraft.title}</h3>
+                  <span className="rounded-pill bg-tint px-[var(--space-3)] py-[var(--space-1)] font-body text-[12px] font-medium text-on-tint">{D.needsReview}</span>
                 </div>
-              </div>
-              <button type="button" onClick={() => setDauobOpen(false)} className="p-1.5 rounded-lg hover:bg-[var(--bg-surface-alt)]">
-                <X className="w-5 h-5" />
+                {dauobIsMock && <p className="font-body text-[12px] text-ink-muted">{D.mockNote}</p>}
+                <dl className="grid grid-cols-1 gap-x-[var(--space-4)] gap-y-[var(--space-1)] font-body text-[13px] min-[600px]:grid-cols-2">
+                  {[
+                    [D.type, dauobDraft.contractType ? contractTypeLabel(dauobDraft.contractType, lang === 'ar') : '—'],
+                    [D.value, formatMoney(dauobDraft.financialTerms.totalValue, dauobDraft.financialTerms.currency, lang, t.dashboard.currency)],
+                    [D.firstParty, dauobDraft.firstParty.name],
+                    [D.secondParty, dauobDraft.secondParty.name],
+                    [D.dates, `\u2066${dauobDraft.startDate} → ${dauobDraft.endDate}\u2069`],
+                    [D.items, `\u2066${dauobDraft.obligations.length} / ${dauobDraft.clauses.length}\u2069`],
+                  ].map(([term, detail]) => (
+                    <div key={term} className="flex gap-[var(--space-2)]">
+                      <dt className="shrink-0 text-ink-muted">{term}</dt>
+                      <dd className="min-w-0 font-medium text-ink">{detail}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="font-body text-[13px] leading-[1.7] text-ink-muted" dir="auto">{dauobDraft.scopeOfWork}</p>
+                <div className="flex flex-wrap gap-[var(--space-2)] border-t border-line pt-[var(--space-3)]">
+                  <Button onClick={handleSaveDauobDraft}>{D.save}</Button>
+                  <Button variant="secondary" onClick={handleOpenDauobDraftInWizard}>{D.edit}</Button>
+                </div>
+              </section>
+            )}
+
+            <div className="flex flex-col gap-[10px] min-[600px]:flex-row">
+              <button
+                type="button"
+                disabled={!dauobPrompt.trim() || dauobLoading}
+                onClick={() => void handleGenerateDauobDraft()}
+                className="daab-focus-ring inline-flex min-h-[52px] flex-1 items-center justify-center gap-[var(--space-2)] rounded-pill bg-brand px-[var(--space-5)] font-body text-[15px] font-medium text-on-brand disabled:opacity-50"
+              >
+                {dauobLoading && <BandsLoader size={14} className="text-current" />}
+                {D.submit}
+              </button>
+              <button type="button" onClick={() => setDauobOpen(false)} className="daab-focus-ring inline-flex min-h-[52px] flex-1 items-center justify-center rounded-pill border border-ink px-[var(--space-5)] font-body text-[15px] font-medium text-ink">
+                {D.cancel}
               </button>
             </div>
-
-            <div className="p-6 overflow-y-auto space-y-4 text-xs">
-              <div className="space-y-2">
-                <label className="font-semibold text-[var(--text-secondary)] block">
-                  {isAr ? 'صف الاتفاقية بلغة طبيعية:' : 'Describe the agreement in natural language:'}
-                </label>
-                <div className="relative">
-                  <textarea
-                    rows={3}
-                    value={dauobPrompt}
-                    onChange={(e) => setDauobPrompt(e.target.value)}
-                    placeholder={isAr ? 'مثال: عقد استشارات تقنية لمدة سنة بقيمة 80,000 SAR...' : 'Example: 1-year IT consulting agreement for 80,000 SAR with milestone payments...'}
-                    className="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl text-sm outline-none focus:border-[var(--accent)]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={!dauobPrompt.trim() || dauobLoading}
-                  onClick={() => void handleGenerateDauobDraft()}
-                  className="px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] font-semibold disabled:opacity-40 inline-flex items-center gap-2"
-                >
-                  {dauobLoading && <BandsLoader size={14} className="text-current" />}
-                  <span>{isAr ? 'تنظيم المسودة بواسطة دؤوب' : 'Organize Draft with Dauob'}</span>
-                </button>
-              </div>
-
-              {dauobError && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
-                  {dauobError}
-                </div>
-              )}
-
-              {dauobDraft && (
-                <div className="p-4 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--accent)]/30 space-y-3">
-                  {dauobIsMock && (
-                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-sky-500/10 border border-sky-500/30 text-[0.6875rem] text-sky-700 dark:text-sky-300 font-semibold">
-                      <span>{dauobNotice || t.business.demoDataBadge}</span>
-                      <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-[0.625rem] uppercase">{t.business.demoDataBadge}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-[var(--text-primary)]">{dauobDraft.title}</span>
-                    <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-[0.625rem] uppercase">
-                      {isAr ? 'مسودة تتطلب مراجعتك' : 'Draft — Review Required'}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-[0.6875rem]">
-                    <div><span className="text-[var(--text-muted)]">{isAr ? 'النوع:' : 'Type:'}</span> <span className="font-semibold uppercase">{dauobDraft.contractType}</span></div>
-                    <div><span className="text-[var(--text-muted)]">{isAr ? 'القيمة:' : 'Financials:'}</span> <span className="font-display font-bold">{formatMoney(dauobDraft.financialTerms.totalValue, dauobDraft.financialTerms.currency, lang, t.dashboard.currency)}</span></div>
-                    <div><span className="text-[var(--text-muted)]">{isAr ? 'الطرف الأول:' : 'First Party:'}</span> {dauobDraft.firstParty.name}</div>
-                    <div><span className="text-[var(--text-muted)]">{isAr ? 'الطرف الثاني:' : 'Second Party:'}</span> {dauobDraft.secondParty.name}</div>
-                    <div><span className="text-[var(--text-muted)]">{isAr ? 'التواريخ:' : 'Dates:'}</span> <span className="font-mono">{dauobDraft.startDate} → {dauobDraft.endDate}</span></div>
-                    <div><span className="text-[var(--text-muted)]">{isAr ? 'الالتزامات / البنود:' : 'Obligations / Clauses:'}</span> {dauobDraft.obligations.length} / {dauobDraft.clauses.length}</div>
-                  </div>
-                  <p className="text-[0.6875rem] text-[var(--text-secondary)]">{dauobDraft.scopeOfWork}</p>
-                  <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
-                    <button
-                      type="button"
-                      onClick={handleOpenDauobDraftInWizard}
-                      className="px-3.5 py-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] font-semibold"
-                    >
-                      {isAr ? 'تعديل ومراجعة في المعالج' : 'Edit in Wizard'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveDauobDraft}
-                      className="px-4 py-1.5 rounded-xl bg-emerald-600 text-white font-semibold"
-                    >
-                      {isAr ? 'حفظ كمسودة للمراجعة' : 'Save Draft'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
-        </div>
+        </ResponsiveModal>,
+        document.body,
       )}
     </div>
   );

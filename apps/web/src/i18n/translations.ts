@@ -22,6 +22,10 @@ export interface PrivacyPolicyBlock {
 }
 
 export interface Translations {
+  contractDraft: {
+    title: string; message: string; label: string; placeholder: string; submit: string; cancel: string; failed: string;
+    needsReview: string; mockNote: string; type: string; value: string; firstParty: string; secondParty: string; dates: string; items: string; save: string; edit: string;
+  };
   loadingWorkspace: string;
   errorPage: { title: string; body: string; retry: string; reload: string };
   brandName: string;
@@ -1268,6 +1272,20 @@ function arInvoices(n: number): string {
 
 export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en: {
+    contractDraft: {
+      title: 'Draft a contract with Dauob',
+      message: 'Describe the agreement in your own words. Dauob turns it into a draft you review before saving.',
+      label: 'Describe the agreement',
+      placeholder: 'Example: a one-year technical consulting contract worth SAR 80,000',
+      submit: 'Prepare draft',
+      cancel: 'Cancel',
+      failed: 'The draft could not be prepared. Try again.',
+      needsReview: 'Needs your review',
+      mockNote: 'Sample draft: Dauob is not connected yet.',
+      type: 'Type:', value: 'Value:', firstParty: 'First party:', secondParty: 'Second party:', dates: 'Dates:', items: 'Obligations / clauses:',
+      save: 'Save draft',
+      edit: 'Review and edit',
+    },
     loadingWorkspace: 'Loading workspace...',
     errorPage: { title: 'This page didn’t load', body: 'Something stopped the page from finishing. Try again, or reload the page.', retry: 'Try again', reload: 'Reload page' },
     brandName: 'Daab',
@@ -2825,6 +2843,20 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
   },
   ar: {
+    contractDraft: {
+      title: 'إنشاء عقد مع دؤوب',
+      message: 'صف الاتفاقية بكلامك، ويرتّبها دؤوب في مسودة تراجعها قبل الحفظ.',
+      label: 'وصف الاتفاقية',
+      placeholder: 'مثال: عقد استشارات تقنية لمدة سنة بقيمة 80,000 ريال',
+      submit: 'رتّب المسودة',
+      cancel: 'إلغاء',
+      failed: 'تعذّر ترتيب المسودة. حاول مرة أخرى.',
+      needsReview: 'تنتظر مراجعتك',
+      mockNote: 'مسودة تجريبية: دؤوب غير مربوط بعد.',
+      type: 'النوع:', value: 'القيمة:', firstParty: 'الطرف الأول:', secondParty: 'الطرف الثاني:', dates: 'التواريخ:', items: 'الالتزامات / البنود:',
+      save: 'احفظ المسودة',
+      edit: 'راجع وعدّل',
+    },
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
     errorPage: { title: 'تعذّر عرض الصفحة', body: 'حدث خلل أوقف تحميل الصفحة. حاول مرة أخرى، أو أعد تحميلها.', retry: 'حاول مرة أخرى', reload: 'أعد التحميل' },
     brandName: 'دأب',

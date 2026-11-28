@@ -9,8 +9,8 @@ export type QuickAddKind = 'task' | 'contract' | 'invoice' | 'import';
 
 interface QuickAddMenuProps {
   onSelect: (kind: QuickAddKind) => void;
-  /** header: desktop page header · compact: top bar · sheet: phone «+» that opens a bottom sheet (M17) */
-  variant?: 'header' | 'compact' | 'sheet';
+  /** compact: «إضافة» with a dropdown (Figma 15) · sheet: phone «+» that opens a bottom sheet (M17) */
+  variant?: 'compact' | 'sheet';
   className?: string;
 }
 
@@ -21,7 +21,7 @@ const ICONS = { task: ListTodo, contract: FileText, invoice: FileSpreadsheet, im
  * One "Add" button that behaves the same on every page: it opens a menu asking
  * what to add, with a short description under each option so the choices are clear.
  */
-export function QuickAddMenu({ onSelect, variant = 'header', className = '' }: QuickAddMenuProps) {
+export function QuickAddMenu({ onSelect, variant = 'compact', className = '' }: QuickAddMenuProps) {
   const { t } = useLanguage();
   const copy = t.business;
   const [open, setOpen] = useState(false);
@@ -74,39 +74,45 @@ export function QuickAddMenu({ onSelect, variant = 'header', className = '' }: Q
     }
   };
 
-  const triggerClass = {
-    header:
-      'gap-2 px-4 py-2.5 text-[0.875rem] rounded-xl min-h-[44px]',
-    compact:
-      'gap-1.5 px-3.5 py-2 text-[0.75rem] rounded-xl min-h-[44px]',
-    sheet: '',
-  }[variant];
-
-  const renderItem = (kind: QuickAddKind, index: number) => {
-    const Icon = ICONS[kind];
-    const item = copy.quickAddItems[kind];
-    return (
-      <button
-        key={kind}
-        ref={(el) => {
-          itemRefs.current[index] = el;
-        }}
-        type="button"
-        role="menuitem"
-        tabIndex={-1}
-        onClick={() => choose(kind)}
-        className="daab-focus-ring w-full flex items-start gap-3 px-3 py-2.5 rounded-lg text-start hover:bg-[var(--bg-surface-alt)] focus:bg-[var(--bg-surface-alt)] focus:outline-none transition-colors motion-reduce:transition-none"
-      >
-        <span className="mt-0.5 shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--bg-surface-alt)] text-[var(--accent-text)]">
-          <Icon className="w-4 h-4" aria-hidden="true" />
-        </span>
-        <span className="min-w-0">
-          <span className="block text-[0.875rem] font-semibold text-[var(--text-primary)]">{item.title}</span>
-          <span className="block text-[0.75rem] leading-snug text-[var(--text-muted)]">{item.desc}</span>
-        </span>
-      </button>
-    );
-  };
+  // One list for both layouts; in the dropdown the rows are menu items driven by the arrow keys.
+  const list = (menu: boolean) => (
+    <ul role={menu ? 'none' : undefined} className="flex flex-col gap-[var(--space-1)]">
+      {[...CREATE_ITEMS, 'import' as const].map((kind, i) => {
+        const Icon = ICONS[kind];
+        const item = copy.quickAddItems[kind];
+        const isImport = kind === 'import';
+        const badge = i === 0 ? 'bg-surface-raised text-ink' : isImport ? 'bg-sidebar text-on-dark' : 'bg-surface text-ink';
+        return (
+          <li key={kind} role={menu ? 'none' : undefined} className={isImport ? 'mt-[var(--space-2)] border-t border-line pt-[var(--space-2)]' : ''}>
+            <button
+              ref={(el) => {
+                if (menu) itemRefs.current[i] = el;
+              }}
+              type="button"
+              role={menu ? 'menuitem' : undefined}
+              tabIndex={menu ? -1 : undefined}
+              onClick={() => choose(kind)}
+              className={`daab-focus-ring flex w-full items-center gap-[var(--space-3)] rounded-field p-[var(--space-3)] text-start hover:bg-surface focus-visible:bg-surface ${i === 0 ? 'bg-surface' : ''}`}
+            >
+              <span aria-hidden="true" className={`flex size-12 shrink-0 items-center justify-center rounded-pill ${badge}`}>
+                <Icon size={20} strokeWidth={1.6} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-[16px] font-semibold text-ink">{item.title}</span>
+                <span className="block font-body text-[12px] leading-[1.6] text-ink-muted">{item.desc}</span>
+              </span>
+              {isImport && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-tint px-[10px] py-1 font-body text-[12px] font-medium text-on-tint">
+                  <IconDauob size={14} />
+                  {t.ui.nav.dauob}
+                </span>
+              )}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   if (variant === 'sheet') {
     return (
@@ -124,37 +130,7 @@ export function QuickAddMenu({ onSelect, variant = 'header', className = '' }: Q
         </button>
         {createPortal(
           <ResponsiveModal sheet open={open} onClose={() => close(true)} titleId={titleId} title={copy.quickAddTitle} closeAriaLabel={t.privacyModal.closeAria}>
-            <ul className="flex flex-col gap-[var(--space-1)]">
-              {[...CREATE_ITEMS, 'import' as const].map((kind, i) => {
-                const Icon = ICONS[kind];
-                const item = copy.quickAddItems[kind];
-                const isImport = kind === 'import';
-                const badge = i === 0 ? 'bg-surface-raised text-ink' : isImport ? 'bg-sidebar text-on-dark' : 'bg-surface text-ink';
-                return (
-                  <li key={kind} className={isImport ? 'mt-[var(--space-2)] border-t border-line pt-[var(--space-2)]' : ''}>
-                    <button
-                      type="button"
-                      onClick={() => choose(kind)}
-                      className={`daab-focus-ring flex w-full items-center gap-[var(--space-3)] rounded-field p-[var(--space-3)] text-start hover:bg-surface ${i === 0 ? 'bg-surface' : ''}`}
-                    >
-                      <span aria-hidden="true" className={`flex size-12 shrink-0 items-center justify-center rounded-pill ${badge}`}>
-                        <Icon size={20} strokeWidth={1.6} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-display text-[16px] font-semibold text-ink">{item.title}</span>
-                        <span className="block font-body text-[12px] leading-[1.6] text-ink-muted">{item.desc}</span>
-                      </span>
-                      {isImport && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-tint px-[10px] py-1 font-body text-[12px] font-medium text-on-tint">
-                          <IconDauob size={14} />
-                          {t.ui.nav.dauob}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            {list(false)}
           </ResponsiveModal>,
           document.body,
         )}
@@ -172,10 +148,10 @@ export function QuickAddMenu({ onSelect, variant = 'header', className = '' }: Q
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         title={copy.quickAddAria}
-        className={`daab-focus-ring inline-flex items-center justify-center font-semibold whitespace-nowrap bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition-colors motion-reduce:transition-none ${triggerClass}`}
+        className="daab-focus-ring inline-flex min-h-[var(--size-control)] items-center justify-center gap-[var(--space-2)] whitespace-nowrap rounded-pill bg-brand px-[var(--space-5)] font-body text-[14px] font-medium text-on-brand"
       >
         <Plus
-          className={`w-4 h-4 stroke-[2.5] transition-transform motion-reduce:transition-none ${open ? 'rotate-45' : ''}`}
+          className={`size-4 transition-transform motion-reduce:transition-none ${open ? 'rotate-45' : ''}`}
           aria-hidden="true"
         />
         <span>{copy.quickAdd}</span>
@@ -187,17 +163,12 @@ export function QuickAddMenu({ onSelect, variant = 'header', className = '' }: Q
           role="menu"
           aria-labelledby={titleId}
           onKeyDown={onMenuKeyDown}
-          className={`absolute top-full mt-2 end-0 z-40 w-[min(20rem,calc(100vw-2rem))] p-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-lg`}
+          className="daab-dialog-in absolute end-0 top-full z-40 mt-[var(--space-2)] w-[min(420px,calc(100vw-2rem))] rounded-card bg-surface-raised p-[var(--space-3)] shadow-xl ring-1 ring-line"
         >
-          <p
-            id={titleId}
-            className="px-3 pt-1.5 pb-2 text-[0.75rem] font-semibold text-[var(--text-muted)]"
-          >
+          <p id={titleId} className="px-[var(--space-3)] pb-[var(--space-2)] pt-[var(--space-1)] font-body text-[13px] text-ink-muted">
             {copy.quickAddTitle}
           </p>
-          {CREATE_ITEMS.map((kind, i) => renderItem(kind, i))}
-          <div role="separator" className="my-1.5 mx-3 border-t border-[var(--border-subtle)]" />
-          {renderItem('import', CREATE_ITEMS.length)}
+          {list(true)}
         </div>
       )}
     </div>
