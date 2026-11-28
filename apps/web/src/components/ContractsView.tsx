@@ -1,8 +1,8 @@
-import { Button, IconDauob } from '../ui';
+import { IconDauob } from '../ui';
 import { ResponsiveModal } from './ResponsiveModal';
 import { createPortal } from 'react-dom';
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { formatMoney } from '../utils/format';
+import { formatFullDate, formatMoney } from '../utils/format';
 import {
   CheckCircle2,
   X,
@@ -439,6 +439,18 @@ export function ContractsView({
             {dauobError && <p role="alert" className="rounded-field bg-danger-bg px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-danger">{dauobError}</p>}
 
             {dauobDraft && (
+              <button
+                type="button"
+                disabled={!dauobPrompt.trim() || dauobLoading}
+                onClick={() => void handleGenerateDauobDraft()}
+                className="daab-focus-ring inline-flex min-h-[var(--size-control)] items-center gap-[var(--space-2)] self-start rounded-field font-body text-[14px] font-medium text-brand-text hover:underline disabled:opacity-50"
+              >
+                {dauobLoading && <BandsLoader size={14} className="text-current" />}
+                {D.again}
+              </button>
+            )}
+
+            {dauobDraft && (
               <section className="flex flex-col gap-[var(--space-3)] rounded-field bg-surface p-[var(--space-4)]">
                 <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
                   <h3 className="font-display text-[16px] font-semibold text-ink" dir="auto">{dauobDraft.title}</h3>
@@ -451,7 +463,7 @@ export function ContractsView({
                     [D.value, formatMoney(dauobDraft.financialTerms.totalValue, dauobDraft.financialTerms.currency, lang, t.dashboard.currency)],
                     [D.firstParty, dauobDraft.firstParty.name],
                     [D.secondParty, dauobDraft.secondParty.name],
-                    [D.dates, `\u2066${dauobDraft.startDate} → ${dauobDraft.endDate}\u2069`],
+                    [D.dates, dauobDraft.startDate && dauobDraft.endDate ? D.period(formatFullDate(dauobDraft.startDate, lang), formatFullDate(dauobDraft.endDate, lang)) : '—'],
                     [D.items, `\u2066${dauobDraft.obligations.length} / ${dauobDraft.clauses.length}\u2069`],
                   ].map(([term, detail]) => (
                     <div key={term} className="flex gap-[var(--space-2)]">
@@ -461,25 +473,21 @@ export function ContractsView({
                   ))}
                 </dl>
                 <p className="font-body text-[13px] leading-[1.7] text-ink-muted" dir="auto">{dauobDraft.scopeOfWork}</p>
-                <div className="flex flex-wrap gap-[var(--space-2)] border-t border-line pt-[var(--space-3)]">
-                  <Button onClick={handleSaveDauobDraft}>{D.save}</Button>
-                  <Button variant="secondary" onClick={handleOpenDauobDraftInWizard}>{D.edit}</Button>
-                </div>
               </section>
             )}
 
             <div className="flex flex-col gap-[10px] min-[600px]:flex-row">
               <button
                 type="button"
-                disabled={!dauobPrompt.trim() || dauobLoading}
-                onClick={() => void handleGenerateDauobDraft()}
+                disabled={!dauobDraft && (!dauobPrompt.trim() || dauobLoading)}
+                onClick={() => (dauobDraft ? handleSaveDauobDraft() : void handleGenerateDauobDraft())}
                 className="daab-focus-ring inline-flex min-h-[52px] flex-1 items-center justify-center gap-[var(--space-2)] rounded-pill bg-brand px-[var(--space-5)] font-body text-[15px] font-medium text-on-brand disabled:opacity-50"
               >
-                {dauobLoading && <BandsLoader size={14} className="text-current" />}
-                {D.submit}
+                {!dauobDraft && dauobLoading && <BandsLoader size={14} className="text-current" />}
+                {dauobDraft ? D.save : D.submit}
               </button>
-              <button type="button" onClick={() => setDauobOpen(false)} className="daab-focus-ring inline-flex min-h-[52px] flex-1 items-center justify-center rounded-pill border border-ink px-[var(--space-5)] font-body text-[15px] font-medium text-ink">
-                {D.cancel}
+              <button type="button" onClick={() => (dauobDraft ? handleOpenDauobDraftInWizard() : setDauobOpen(false))} className="daab-focus-ring inline-flex min-h-[52px] flex-1 items-center justify-center rounded-pill border border-ink px-[var(--space-5)] font-body text-[15px] font-medium text-ink">
+                {dauobDraft ? D.edit : D.cancel}
               </button>
             </div>
           </div>

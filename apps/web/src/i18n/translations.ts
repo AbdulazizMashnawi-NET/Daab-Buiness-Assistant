@@ -24,7 +24,7 @@ export interface PrivacyPolicyBlock {
 export interface Translations {
   contractDraft: {
     title: string; message: string; label: string; placeholder: string; submit: string; cancel: string; failed: string;
-    needsReview: string; mockNote: string; type: string; value: string; firstParty: string; secondParty: string; dates: string; items: string; save: string; edit: string;
+    needsReview: string; mockNote: string; type: string; value: string; firstParty: string; secondParty: string; dates: string; items: string; save: string; edit: string; again: string; period: (from: string, to: string) => string;
   };
   loadingWorkspace: string;
   errorPage: { title: string; body: string; retry: string; reload: string };
@@ -1285,6 +1285,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       type: 'Type:', value: 'Value:', firstParty: 'First party:', secondParty: 'Second party:', dates: 'Dates:', items: 'Obligations / clauses:',
       save: 'Save draft',
       edit: 'Review and edit',
+      again: 'Prepare it again',
+      period: (from, to) => `${from} to ${to}`,
     },
     loadingWorkspace: 'Loading workspace...',
     errorPage: { title: 'This page didn’t load', body: 'Something stopped the page from finishing. Try again, or reload the page.', retry: 'Try again', reload: 'Reload page' },
@@ -2856,6 +2858,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       type: 'النوع:', value: 'القيمة:', firstParty: 'الطرف الأول:', secondParty: 'الطرف الثاني:', dates: 'التواريخ:', items: 'الالتزامات / البنود:',
       save: 'احفظ المسودة',
       edit: 'راجع وعدّل',
+      again: 'رتّبها من جديد',
+      period: (from, to) => `من ${from} إلى ${to}`,
     },
     loadingWorkspace: 'جاري تحميل مساحة العمل...',
     errorPage: { title: 'تعذّر عرض الصفحة', body: 'حدث خلل أوقف تحميل الصفحة. حاول مرة أخرى، أو أعد تحميلها.', retry: 'حاول مرة أخرى', reload: 'أعد التحميل' },
