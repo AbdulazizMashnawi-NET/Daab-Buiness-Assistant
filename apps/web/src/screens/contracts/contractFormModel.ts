@@ -3,6 +3,8 @@
 // schedule shows up in the contract's timeline without a new database field.
 import type { Contract, ContractClause, ContractObligation, ContractStatus, ContractType, DocumentParty } from '../../types/business';
 import type { TaskInput } from '../../types/task';
+import { isPlaceholderParty } from '../../services/dauobDraftShape';
+import { normalize } from '../dauob/dauobModel';
 
 export interface PartyForm {
   name: string;
@@ -92,8 +94,9 @@ export function formFromContract(c: Partial<Contract> & Pick<Contract, 'title' |
     contractType: c.contractType ?? 'service',
     title: c.title,
     description: c.description ?? '',
-    first: partyForm(c.firstParty),
-    second: partyForm(c.secondParty),
+    // A «please review» placeholder is not a name: leave the field empty so it has to be filled.
+    first: partyForm({ ...c.firstParty, name: isPlaceholderParty(c.firstParty.name) ? '' : c.firstParty.name }),
+    second: partyForm({ ...c.secondParty, name: isPlaceholderParty(c.secondParty.name) ? '' : c.secondParty.name }),
     scope: c.scopeOfWork ?? '',
     firstObligations,
     secondObligations,
@@ -258,4 +261,45 @@ export function renewalForm(f: ContractFormState, todayIso: string, stamp: strin
     secondObligations: f.secondObligations.map(reopen),
     payments: f.payments.map((p, i) => ({ ...p, id: `pay_${p.percent}_${stamp}${i}`, dueDate: months ? addMonths(p.dueDate, months) : p.dueDate })),
   };
+}
+
+/** Splits stored obligations into the payment schedule and the real duties (for the printed contract). */
+export function paymentRowsOf(c: Pick<Contract, 'obligations'>) {
+  const payments: PaymentRow[] = [];
+  const others: ContractObligation[] = [];
+  for (const ob of c.obligations) {
+    const m = ob.id.match(PAY_ID);
+    if (m && ob.dueDate) payments.push({ id: ob.id, name: ob.description, percent: Number(m[1]), dueDate: ob.dueDate });
+    else others.push(ob);
+  }
+  return { payments: payments.sort((a, b) => a.dueDate.localeCompare(b.dueDate)), others };
+}
+
+export const CLAUSE_TEMPLATE_KEYS = ['confidentiality', 'ip', 'termination', 'disputes', 'law'] as const;
+export type ClauseTemplateKey = (typeof CLAUSE_TEMPLATE_KEYS)[number];
+
+// Matched against titles only: a liability clause may well mention termination in its text.
+const TOPICS: Record<ClauseTemplateKey, RegExp> = {
+  confidentiality: /سريه|confidential/,
+  ip: /الملكيه الفكريه|intellectual property/,
+  termination: /انهاء|فسخ|terminat/,
+  disputes: /نزاع|منازع|dispute/,
+  law: /النظام|القانون|governing|\blaw\b/,
+};
+
+/** Suggested clause topics the contract already has, however its clauses are worded. */
+export function coveredTemplates(clauses: ContractClause[]): Set<ClauseTemplateKey> {
+  const covered = new Set<ClauseTemplateKey>();
+  for (const clause of clauses) {
+    if (clause.clauseType === 'confidentiality' || clause.clauseType === 'termination') covered.add(clause.clauseType);
+    const title = normalize(clause.title);
+    for (const key of CLAUSE_TEMPLATE_KEYS) if (TOPICS[key].test(title)) covered.add(key);
+  }
+  return covered;
+}
+
+/** «[يُحدد]» gaps Dauob left for the user: they would otherwise be printed as they are. */
+export function openTerms(f: ContractFormState): number {
+  const all = [f.scope, ...f.clauses.map((c) => c.content), ...f.firstObligations.map((o) => o.description), ...f.secondObligations.map((o) => o.description)];
+  return all.join('\n').match(/\[(يُحدد|يحدد|to be set)\]/gi)?.length ?? 0;
 }

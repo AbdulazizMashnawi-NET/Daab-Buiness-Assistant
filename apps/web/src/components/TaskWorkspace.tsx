@@ -1023,6 +1023,7 @@ export function TaskWorkspace() {
                   />
                 ) : activeView === 'contracts' ? (
                   <ContractsView
+                    send={send.api}
                     contracts={contracts}
                     invoices={invoices}
                     loading={businessLoading}

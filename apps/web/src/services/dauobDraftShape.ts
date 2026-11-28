@@ -61,6 +61,11 @@ export function placeholderParty(lang: 'en' | 'ar', side: 'first' | 'second'): s
   return lang === 'ar' ? 'العميل (يرجى المراجعة)' : 'Client party (please review)';
 }
 
+/** True for the «please review» stand-ins above, in either language. */
+export function isPlaceholderParty(name: string): boolean {
+  return (['ar', 'en'] as const).some((lang) => name === placeholderParty(lang, 'first') || name === placeholderParty(lang, 'second'));
+}
+
 /** The first party is the user: their saved details replace what the draft carries. */
 export function withOwnerParty(draft: DauobDraft, owner?: Partial<DocumentParty> | null): DauobDraft {
   const name = owner?.name?.trim();

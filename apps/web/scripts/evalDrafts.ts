@@ -45,6 +45,7 @@ const server = app.listen(0, '127.0.0.1', async () => {
       endAfterStart: !d.endDate || d.endDate > d.startDate,
       duration: c.months ? Boolean(d.endDate) && monthsBetween(d.startDate, d.endDate) === c.months : true,
       schedule: c.payments ? percent === 100 : true,
+      noScopeClause: !d.clauses.some((x: any) => /نطاق العمل|نطاق الخدمات|scope of work/i.test(x.title)),
       termination: d.clauses.some((x: any) => x.clauseType === 'termination'),
       noDatesInClauses: !d.clauses.some((x: any) => /\d{4}-\d{2}-\d{2}|20\d{2}/.test(x.content)),
     };

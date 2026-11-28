@@ -610,6 +610,22 @@
   }
 }
 
+/* A contract prints only its own document (screens/contracts/ContractDocument), on white in any theme. */
+@media print {
+  body:has(> .daab-contract-doc) {
+    color-scheme: light;
+    background: Canvas !important;
+  }
+  body:has(> .daab-contract-doc) > *:not(.daab-contract-doc) {
+    display: none !important;
+  }
+  body > .daab-contract-doc {
+    display: block !important;
+    color: CanvasText;
+    background: Canvas;
+  }
+}
+
 /* BandsLoader (ui/BandsLoader.tsx): the one endless animation, for work in progress. */
 @keyframes daab-band {
   40% { opacity: 1; }

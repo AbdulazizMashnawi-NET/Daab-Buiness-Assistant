@@ -11,6 +11,9 @@ import { formatDayMonth, formatFullDate, formatMoney, moneyDir } from '../../uti
 import {
   DESCRIPTION_MAX,
   TITLE_MAX,
+  coveredTemplates,
+  CLAUSE_TEMPLATE_KEYS,
+  openTerms,
   dauobChecks,
   durationMonths,
   followUpTasks,
@@ -24,13 +27,13 @@ import {
 } from './contractFormModel';
 
 export type ContractFormMode = 'new' | 'edit' | 'renew';
-export type ContractFormAction = 'activate' | 'approval' | 'draft';
+export type ContractFormAction = 'activate' | 'approval' | 'paper' | 'draft';
 type Step = 1 | 2 | 3;
 
 const TYPES: ContractType[] = ['service', 'consulting', 'supply', 'nda', 'employment', 'partnership', 'other'];
 const CURRENCIES = ['SAR', 'USD', 'EUR', 'AED'];
 const VAT_RATES = [0, 5, 15];
-const ACTION_STATUS: Record<ContractFormAction, ContractStatus> = { activate: 'active', approval: 'under_review', draft: 'draft' };
+const ACTION_STATUS: Record<ContractFormAction, ContractStatus> = { activate: 'active', approval: 'under_review', paper: 'under_review', draft: 'draft' };
 
 export interface ContractFormProps {
   initial: ContractFormState;
@@ -41,7 +44,7 @@ export interface ContractFormProps {
   /** Owner key for the on-device autosave of new contracts (guest or uid). */
   autosaveKey: string | null;
   todayIso: string;
-  onSave: (form: ContractFormState, status: ContractStatus, addFollowUps: boolean) => void;
+  onSave: (form: ContractFormState, status: ContractStatus, addFollowUps: boolean, action: ContractFormAction) => void;
   onCancel: () => void;
   onUpload: () => void;
 }
@@ -203,7 +206,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
     }
     if (chosen === 'activate' && !confirmed) return;
     clearAutosave();
-    onSave(form, ACTION_STATUS[chosen], chosen === 'activate' && offerFollowUps && addFollowUps);
+    onSave(form, ACTION_STATUS[chosen], chosen === 'activate' && offerFollowUps && addFollowUps, chosen);
   };
 
   const setParty = (side: 'first' | 'second', patch: Partial<PartyForm>) => update({ [side]: { ...form[side], ...patch } } as Partial<ContractFormState>);
@@ -215,8 +218,10 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
     [list[i], list[j]] = [list[j], list[i]];
     update({ clauses: list });
   };
-  const usedTemplates = new Set(form.clauses.map((c) => c.title.trim()));
-  const templates = (['confidentiality', 'ip', 'termination', 'disputes', 'law'] as const).filter((k) => !usedTemplates.has(F.clauseTemplates[k].title));
+  const covered = coveredTemplates(form.clauses);
+  const templates = CLAUSE_TEMPLATE_KEYS.filter((k) => !covered.has(k));
+  const gaps = openTerms(form);
+  const needsEmail = action === 'approval' && !form.second.email.trim();
 
   const footerMessage =
     step === 3 ? F.footerReview : showErrors && stepErrorCount(step) > 0 ? F.footerFix(stepErrorCount(step)) : stepErrorCount(step as 1 | 2) === 0 ? F.footerOk : '';
@@ -591,8 +596,8 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
 
               <section aria-labelledby="contract-next-title" className="flex flex-col gap-[var(--space-4)] rounded-card bg-surface-raised p-[var(--space-6)]">
                 <h2 id="contract-next-title" className="font-display text-[20px] font-semibold text-ink">{F.whatNext}</h2>
-                <div role="radiogroup" aria-labelledby="contract-next-title" className="grid grid-cols-1 gap-[var(--space-3)] lg:grid-cols-3">
-                  {(['activate', 'approval', 'draft'] as ContractFormAction[]).map((a) => {
+                <div role="radiogroup" aria-labelledby="contract-next-title" className="grid grid-cols-1 gap-[var(--space-3)] lg:grid-cols-2">
+                  {(['activate', 'approval', 'paper', 'draft'] as ContractFormAction[]).map((a) => {
                     const selected = action === a;
                     return (
                       <button key={a} type="button" role="radio" aria-checked={selected} onClick={() => setAction(a)} className={`daab-focus-ring flex flex-col items-start gap-[var(--space-1)] rounded-[16px] p-[var(--space-4)] text-start ${selected ? 'border-2 border-brand bg-tint text-on-tint' : 'border border-line bg-surface-raised text-ink hover:border-ink-muted'}`}>
@@ -605,6 +610,8 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
                     );
                   })}
                 </div>
+                {needsEmail && <p role="alert" className="font-body text-[13px] text-danger">{F.needEmail}</p>}
+                {gaps > 0 && <p className="rounded-field bg-tint px-[var(--space-4)] py-[var(--space-3)] font-body text-[13px] text-on-tint">{F.openTerms(gaps)}</p>}
                 {action === 'activate' && <Checkbox label={F.confirmCheck} checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />}
               </section>
             </>
@@ -618,7 +625,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
               {step < 3 ? (
                 <Button onClick={next}>{F.next(F.steps[step].title)}</Button>
               ) : (
-                <Button onClick={() => save(action)} disabled={action === 'activate' && !confirmed}>{F.primary[action]}</Button>
+                <Button onClick={() => save(action)} disabled={(action === 'activate' && !confirmed) || needsEmail}>{F.primary[action]}</Button>
               )}
             </div>
           </div>

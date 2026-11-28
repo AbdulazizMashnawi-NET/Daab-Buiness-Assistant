@@ -1,5 +1,6 @@
 // Contracts list (Figma «03 — العقود») and contract details (Figma «04 — تفاصيل العقد»).
 // ContractsView keeps the data, dialogs, wizard and Dauob builder; these components are the new layout.
+import { ContractDocument } from './ContractDocument';
 import { Plus, ChevronLeft, FileText, MoreHorizontal, Paperclip, Upload } from 'lucide-react';
 import { useState, type DragEvent, type ReactNode } from 'react';
 import { justFiledByDauob } from '../../utils/justFiled';
@@ -231,6 +232,8 @@ export interface ContractDetailProps {
   onAddObligation: (text: string) => void;
   onAddClause: (title: string, content: string) => void;
   onAttach: (file: File) => void;
+  onSendForSignature: () => void;
+  onPrintForSignature: () => void;
   onOpenInvoice?: (id: string) => void;
   onAskDauob?: (prompt: string) => void;
 }
@@ -253,7 +256,7 @@ const smallButton =
   'daab-focus-ring inline-flex min-h-[44px] shrink-0 items-center rounded-pill border border-line bg-surface-raised px-[var(--space-4)] font-body text-[14px] font-medium text-ink hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)]';
 
 export function ContractDetail(props: ContractDetailProps) {
-  const { contract: c, invoices, todayIso, onBack, onEdit, onRenew, onDelete, onStatus, onToggleObligation, onAddObligation, onAddClause, onAttach, onOpenInvoice, onAskDauob } = props;
+  const { contract: c, invoices, todayIso, onBack, onEdit, onRenew, onDelete, onStatus, onToggleObligation, onAddObligation, onAddClause, onAttach, onOpenInvoice, onAskDauob, onSendForSignature, onPrintForSignature } = props;
   const { t, lang } = useLanguage();
   const C = t.contractsUi;
   const isAr = lang === 'ar';
@@ -272,6 +275,7 @@ export function ContractDetail(props: ContractDetailProps) {
 
   return (
     <div className="flex flex-col gap-[var(--space-6)]">
+      <ContractDocument contract={c} />
       <nav aria-label={C.breadcrumb} className="flex items-center gap-[var(--space-1)] font-body text-[13px] text-ink-muted">
         <button type="button" onClick={onBack} className="daab-focus-ring -my-3 min-h-[44px] rounded-field hover:text-ink hover:underline">
           {C.breadcrumb}
@@ -293,15 +297,14 @@ export function ContractDetail(props: ContractDetailProps) {
           <p className="font-body text-[15px] text-ink-muted">{C.valueLine(c.secondParty.name, money(c.financialTerms.totalValue))}</p>
         </div>
         <div className="flex flex-wrap gap-[var(--space-2)]">
-          {pdf ? (
+          {pdf && (
             <a href={pdf.dataUrl} download={pdf.name} className={smallButton}>
               {C.downloadPdf}
             </a>
-          ) : (
-            <button type="button" onClick={() => window.print()} className={smallButton}>
-              {C.print}
-            </button>
           )}
+          <button type="button" onClick={() => window.print()} className={smallButton}>
+            {C.print}
+          </button>
           {(c.status === 'active' || c.status === 'completed') && <Button onClick={onRenew}>{C.renew}</Button>}
         </div>
       </header>
@@ -479,7 +482,12 @@ export function ContractDetail(props: ContractDetailProps) {
           <SideCard title={C.manageTitle} labelledBy="contract-manage-title">
             <div className="flex flex-wrap gap-[var(--space-2)]">
               <button type="button" onClick={onEdit} className={smallButton}>{C.edit}</button>
-              {c.status === 'draft' && <button type="button" onClick={() => onStatus('under_review')} className={smallButton}>{C.submitForApproval}</button>}
+              {(c.status === 'draft' || c.status === 'under_review') && (
+                <>
+                  <button type="button" onClick={onSendForSignature} className={smallButton}>{C.sign.send}</button>
+                  <button type="button" onClick={onPrintForSignature} className={smallButton}>{C.sign.print}</button>
+                </>
+              )}
               {(c.status === 'draft' || c.status === 'under_review') && <button type="button" onClick={() => onStatus('active')} className={smallButton}>{C.approve}</button>}
               {c.status === 'active' && <button type="button" onClick={() => onStatus('completed')} className={smallButton}>{C.complete}</button>}
               {c.status !== 'terminated' && (

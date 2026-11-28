@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   addMonths,
   contractFromForm,
+  coveredTemplates,
   dauobChecks,
   durationMonths,
   emptyForm,
@@ -94,4 +95,11 @@ test('renewal: same length in months, starts the day after the old end, payments
   assert.equal(addMonths('2026-01-31', 1), '2026-02-28');
   // No end date: starts today, open-ended.
   assert.deepEqual([renewalForm({ ...filled(), endDate: '' }, TODAY, 'y').startDate, renewalForm({ ...filled(), endDate: '' }, TODAY, 'y').endDate], [TODAY, '']);
+});
+
+test('suggested clauses are hidden when the contract already covers the topic', () => {
+  const titles = ['مدة العقد', 'حقوق الملكية الفكرية', 'السرية وعدم الإفصاح', 'إنهاء العقد', 'المسؤولية وحدودها', 'النظام الحاكم وتسوية النزاعات'];
+  const covered = coveredTemplates(titles.map((title, i) => ({ id: String(i), title, content: 'x' })));
+  assert.deepEqual([...covered].sort(), ['confidentiality', 'disputes', 'ip', 'law', 'termination']);
+  assert.equal(coveredTemplates([{ id: 'a', title: 'المسؤولية', content: 'عند إنهاء العقد' }]).size, 0);
 });

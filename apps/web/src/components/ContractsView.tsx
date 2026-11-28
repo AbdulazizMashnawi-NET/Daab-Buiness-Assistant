@@ -2,7 +2,7 @@ import { IconDauob } from '../ui';
 import { ResponsiveModal } from './ResponsiveModal';
 import { createPortal } from 'react-dom';
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { formatFullDate, formatMoney } from '../utils/format';
+import { formatFullDate, formatMoney, plainMoneyText } from '../utils/format';
 import {
   CheckCircle2,
   X,
@@ -16,7 +16,9 @@ import { contractFromForm, emptyForm, followUpTasks, formFromContract, renewalFo
 import type { TaskInput } from '../types/task';
 import { getTodayIsoDate } from '../types/task';
 import { useDauobDraft } from '../hooks/useDauobDraft';
-import { withOwnerParty } from '../services/dauobDraftShape';
+import { isPlaceholderParty, withOwnerParty } from '../services/dauobDraftShape';
+import type { OutboundSend } from '../hooks/useOutboundSend';
+import { addDays } from '../screens/dauob/dauobModel';
 import type {
   Contract,
   ContractStatus,
@@ -51,6 +53,8 @@ interface ContractsViewProps {
   /** A contract Dauob drafted on its own screen; each new `key` opens it on the form's review step. */
   draftRequest?: { draft: Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'>; key: number } | null;
   onDraftRequestHandled?: () => void;
+  /** Opens approved messages in the mail app and offers the five-second undo. */
+  send?: OutboundSend;
 }
 
 export function ContractsView({
@@ -71,6 +75,7 @@ export function ContractsView({
   onCreateTasks,
   draftRequest = null,
   onDraftRequestHandled,
+  send,
 }: ContractsViewProps) {
   const { lang, t } = useLanguage();
   const isAr = lang === 'ar';
@@ -152,7 +157,53 @@ export function ContractsView({
 
   const ACTION_OF: Partial<Record<ContractStatus, 'activate' | 'approval' | 'draft'>> = { active: 'activate', under_review: 'approval', draft: 'draft' };
 
-  const handleFormSave = (f: ContractFormState, status: ContractStatus, addFollowUps: boolean) => {
+  const saveRef = useRef(onSaveContract);
+  saveRef.current = onSaveContract;
+  const [printId, setPrintId] = useState<string | null>(null);
+
+  // Print once the contract's own page (and so its printable document) is on screen.
+  useEffect(() => {
+    if (!printId || selectedContract?.id !== printId) return;
+    const timer = window.setTimeout(() => {
+      setPrintId(null);
+      window.print();
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [printId, selectedContract]);
+
+  /** Daab has no mailbox: the message opens in the user's mail app and they attach the saved PDF. */
+  const sendForSignature = (contract: Contract, previous: ContractStatus) => {
+    if (!send || !contract.secondParty.email) {
+      openEditWizard(contract);
+      showToast(t.contractsUi.sign.needEmail);
+      return;
+    }
+    const saved = onSaveContract({ ...contract, status: 'under_review' });
+    setSelectedContract(saved);
+    const M = t.contractsUi.sign;
+    const created = onCreateTasks?.([
+      { title: M.followUp(saved.secondParty.name), priority: 'medium', category: 'work', dueDate: addDays(todayIso, 3), dueTime: null, link: { type: 'contract', id: saved.id, label: saved.title.slice(0, 120) } },
+    ]);
+    const money = plainMoneyText(formatMoney(saved.financialTerms.totalValue, saved.financialTerms.currency, lang, t.dashboard.currency));
+    send.openMail({
+      to: saved.secondParty.email,
+      subject: M.subject(saved.title),
+      body: M.body(saved.secondParty.name, saved.title, money, formatFullDate(saved.startDate, lang), saved.firstParty.name),
+    });
+    showToast(M.attachReminder);
+    send.offerUndo(M.opened, () => {
+      send.removeTasks(created);
+      saveRef.current({ ...saved, status: previous });
+    });
+  };
+
+  const printForSignature = (contract: Contract) => {
+    const saved = contract.status === 'under_review' ? contract : onSaveContract({ ...contract, status: 'under_review' });
+    setSelectedContract(saved);
+    setPrintId(saved.id);
+  };
+
+  const handleFormSave = (f: ContractFormState, status: ContractStatus, addFollowUps: boolean, action: 'activate' | 'approval' | 'paper' | 'draft') => {
     const existing = f.id ? contracts.find((c) => c.id === f.id) : undefined;
     const saved = onSaveContract({
       ...contractFromForm(f, status, t.contractForm.scheduleSummary),
@@ -170,6 +221,8 @@ export function ContractsView({
     setSelectedContract(saved);
     window.scrollTo({ top: 0 });
     showToast(t.contractForm.saved[ACTION_OF[status] ?? 'draft'], status === 'active' && existing?.status !== 'active');
+    if (action === 'approval') sendForSignature(saved, existing?.status ?? 'draft');
+    if (action === 'paper') setPrintId(saved.id);
   };
 
   // Method B: Dauob Draft Generator (uses isolated services/dauob.ts)
@@ -222,6 +275,11 @@ export function ContractsView({
   };
 
   const handleStatusChange = (c: Contract, nextStatus: ContractStatus) => {
+    if ((nextStatus === 'active' || nextStatus === 'under_review') && isPlaceholderParty(c.secondParty.name)) {
+      openEditWizard(c);
+      showToast(t.contractsUi.sign.needName);
+      return;
+    }
     const updated = onSaveContract({ ...c, status: nextStatus });
     setSelectedContract(updated);
     showToast(
@@ -327,6 +385,8 @@ export function ContractsView({
           onAddObligation={(text) => handleAddObligationText(text)}
           onAddClause={(clauseTitle, clauseContent) => handleAddClauseText(clauseTitle, clauseContent)}
           onAttach={handleAttachFileToContract}
+          onSendForSignature={() => sendForSignature(selectedContract, selectedContract.status)}
+          onPrintForSignature={() => (isPlaceholderParty(selectedContract.secondParty.name) ? handleStatusChange(selectedContract, 'under_review') : printForSignature(selectedContract))}
           onOpenInvoice={onOpenInvoice}
           onAskDauob={onAskDauob}
         />

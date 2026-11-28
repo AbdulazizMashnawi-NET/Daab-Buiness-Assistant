@@ -373,7 +373,9 @@ export interface Translations {
     clausesCount: (n: number) => string;
     paymentsSummary: (n: number, each: string) => string;
     whatNext: string;
-    actions: Record<'activate' | 'approval' | 'draft', { title: string; body: string }>;
+    actions: Record<'activate' | 'approval' | 'paper' | 'draft', { title: string; body: string }>;
+    needEmail: string;
+    openTerms: (n: number) => string;
     confirmCheck: string;
     readyTitle: string;
     readyBody: string;
@@ -387,8 +389,8 @@ export interface Translations {
     footerReview: string;
     back: string;
     next: (step: string) => string;
-    primary: Record<'activate' | 'approval' | 'draft', string>;
-    saved: Record<'activate' | 'approval' | 'draft', string>;
+    primary: Record<'activate' | 'approval' | 'paper' | 'draft', string>;
+    saved: Record<'activate' | 'approval' | 'paper' | 'draft', string>;
     tasksAdded: (n: number) => string;
   };
   /** Contracts list and details (Figma screens 03 and 04). */
@@ -434,6 +436,18 @@ export interface Translations {
     datesTitle: string;
     contractStart: string;
     contractEnd: string;
+    sign: {
+      send: string; print: string; needEmail: string; needName: string; opened: string; attachReminder: string;
+      subject: (title: string) => string;
+      body: (client: string, title: string, value: string, start: string, from: string) => string;
+      followUp: (client: string) => string;
+    };
+    doc: {
+      parties: string; firstParty: string; secondParty: string; taxId: string; phone: string; email: string; address: string;
+      terms: string; value: string; total: string; start: string; end: string; clauses: string; signatures: string;
+      signName: string; signId: string; signPhone: string; signature: string; signDate: string; stamp: string;
+      vat: (rate: number) => string;
+    };
     obligationsTitle: string;
     addObligation: string;
     addObligationPlaceholder: string;
@@ -1718,9 +1732,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       whatNext: 'What do you want to do with the contract?',
       actions: {
         activate: { title: 'Approve and activate now', body: 'For signed contracts. Dauob starts tracking dates and payments right away.' },
-        approval: { title: 'Send for approval', body: 'Goes to the other party to review and sign.' },
+        approval: { title: 'Send for signature', body: 'Opens a message to the other party in your mail app; attach the PDF.' },
+        paper: { title: 'Print and sign', body: 'Prints the contract with signature lines for both parties.' },
         draft: { title: 'Save as draft', body: 'Finish it later; nothing is sent to anyone.' },
       },
+      needEmail: 'Add the other party’s email to send the contract.',
+      openTerms: (n) => `${n} «[to be set]» gaps are still in the text. Fill them before printing or sending.`,
       confirmCheck: 'I confirm the contract details are correct and the contract is signed by both parties',
       readyTitle: 'Ready for approval',
       readyBody: "I reviewed the contract and found nothing missing. After activation I'll add these to your tasks:",
@@ -1734,11 +1751,25 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       footerReview: 'The button changes with your choice: save as draft or send for approval.',
       back: 'Back',
       next: (step) => `Next: ${step}`,
-      primary: { activate: 'Approve & activate', approval: 'Send for approval', draft: 'Save as draft' },
-      saved: { activate: 'Contract activated.', approval: 'Contract sent for approval.', draft: 'Contract saved as draft.' },
+      primary: { activate: 'Approve & activate', approval: 'Send for signature', paper: 'Save and print', draft: 'Save as draft' },
+      saved: { activate: 'Contract activated.', approval: 'Awaiting the other party’s signature.', paper: 'Saved. Print it and sign.', draft: 'Contract saved as draft.' },
       tasksAdded: (n) => (n === 1 ? 'Added 1 task to your list.' : `Added ${n} tasks to your list.`),
     },
     contractsUi: {
+      sign: {
+        send: 'Send for signature', print: 'Print and sign',
+        needEmail: 'Add the other party’s email first.', needName: 'Add the other party’s name first.',
+        opened: 'The message opened in your mail app', attachReminder: 'Save the contract as PDF and attach it to the message.',
+        subject: (title) => `Contract for signature: ${title}`,
+        body: (client, title, value, start, from) => `Hello ${client},\n\nAttached is «${title}», worth ${value}, starting ${start}. Please review and sign it.\n\nRegards,\n${from}`,
+        followUp: (client) => `Follow up on the signature with ${client}`,
+      },
+      doc: {
+        parties: 'Parties', firstParty: 'First party', secondParty: 'Second party', taxId: 'Tax number', phone: 'Phone', email: 'Email', address: 'Address',
+        terms: 'Value and term', value: 'Value', total: 'Total', start: 'Starts', end: 'Ends', clauses: 'Clauses', signatures: 'Signatures',
+        signName: 'Signatory name', signId: 'ID number', signPhone: 'Mobile', signature: 'Signature', signDate: 'Date', stamp: 'Stamp',
+        vat: (rate) => `VAT ${rate}%`,
+      },
       summary: (total, ending) => `${total === 1 ? '1 contract' : `${total} contracts`}${ending ? ` · ${ending} ending within 30 days` : ''}`,
       newContract: 'New contract',
       createWithDauob: 'Draft with Dauob',
@@ -3336,9 +3367,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       whatNext: 'وش تبي تسوي بالعقد؟',
       actions: {
         activate: { title: 'اعتماد وتفعيل مباشرة', body: 'للعقود الموقّعة. يبدأ دؤوب يتابع التواريخ والدفعات فورًا.' },
-        approval: { title: 'إرسال للاعتماد', body: 'يوصل للطرف الثاني يراجعه ويوقّعه.' },
+        approval: { title: 'إرسال للتوقيع', body: 'يفتح رسالة في بريدك للطرف الثاني، وترفق معها ملف PDF.' },
+        paper: { title: 'اطبع ووقّع', body: 'تطبع العقد بخانات توقيع للطرفين.' },
         draft: { title: 'حفظ كمسودة', body: 'تكمله بعدين، وما يوصل لأحد.' },
       },
+      needEmail: 'أضف بريد الطرف الثاني عشان ترسل له العقد.',
+      openTerms: (n) => `باقي في النص ${n} فراغ «[يُحدد]». عبّها قبل الطباعة أو الإرسال.`,
       confirmCheck: 'أقر إن بيانات العقد صحيحة وإن العقد موقّع من الطرفين',
       readyTitle: 'جاهز للاعتماد',
       readyBody: 'راجعت العقد وما لقيت شي ناقص. بعد التفعيل بضيف لمهامك التالي:',
@@ -3349,14 +3383,28 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       followAdd: 'أضفها لمهامي',
       footerFix: (n) => (n === 1 ? 'باقي حقل واحد يحتاج تصحيح' : n === 2 ? 'باقي حقلين يحتاجون تصحيح' : `باقي ${n} حقول تحتاج تصحيح`),
       footerOk: 'كل الحقول المطلوبة مكتملة',
-      footerReview: 'الزر يتغيّر حسب اختيارك: حفظ المسودة، أو إرسال للاعتماد.',
+      footerReview: 'الزر يتغيّر حسب اختيارك: تفعيل، أو إرسال، أو طباعة، أو حفظ مسودة.',
       back: 'رجوع',
       next: (step) => `التالي: ${step}`,
-      primary: { activate: 'اعتمد وفعّل العقد', approval: 'أرسل للاعتماد', draft: 'احفظ كمسودة' },
-      saved: { activate: 'تم تفعيل العقد.', approval: 'أُرسل العقد للاعتماد.', draft: 'انحفظ العقد كمسودة.' },
+      primary: { activate: 'اعتمد وفعّل العقد', approval: 'أرسل للتوقيع', paper: 'احفظ واطبع', draft: 'احفظ كمسودة' },
+      saved: { activate: 'تم تفعيل العقد.', approval: 'العقد بانتظار توقيع الطرف الثاني.', paper: 'انحفظ العقد. اطبعه ووقّعه.', draft: 'انحفظ العقد كمسودة.' },
       tasksAdded: (n) => (n === 1 ? 'أضفنا مهمة لقائمتك.' : n === 2 ? 'أضفنا مهمتين لقائمتك.' : `أضفنا ${n} مهام لقائمتك.`),
     },
     contractsUi: {
+      sign: {
+        send: 'أرسل للتوقيع', print: 'اطبع ووقّع',
+        needEmail: 'أضف بريد الطرف الثاني أولاً.', needName: 'أضف اسم الطرف الثاني أولاً.',
+        opened: 'انفتحت الرسالة في بريدك', attachReminder: 'احفظ العقد PDF وأرفقه مع الرسالة.',
+        subject: (title) => `عقد للتوقيع: ${title}`,
+        body: (client, title, value, start, from) => `مرحباً ${client}،\n\nمرفق «${title}» بقيمة ${value}، ويبدأ في ${start}. نرجو مراجعته وتوقيعه.\n\nمع التحية،\n${from}`,
+        followUp: (client) => `تابع توقيع ${client} على العقد`,
+      },
+      doc: {
+        parties: 'الطرفان', firstParty: 'الطرف الأول', secondParty: 'الطرف الثاني', taxId: 'الرقم الضريبي', phone: 'الجوال', email: 'البريد', address: 'العنوان',
+        terms: 'القيمة والمدة', value: 'القيمة', total: 'الإجمالي', start: 'تاريخ البدء', end: 'تاريخ الانتهاء', clauses: 'البنود', signatures: 'التوقيعات',
+        signName: 'اسم الموقّع', signId: 'رقم الهوية', signPhone: 'رقم الجوال', signature: 'التوقيع', signDate: 'التاريخ', stamp: 'الختم',
+        vat: (rate) => `ضريبة القيمة المضافة ${rate}%`,
+      },
       summary: (total, ending) => {
         const n = total === 1 ? 'عقد واحد' : total === 2 ? 'عقدين' : total <= 10 ? `${total} عقود` : `${total} عقد`;
         return `${n}${ending ? ` · ${ending} تنتهي خلال 30 يوم` : ''}`;
