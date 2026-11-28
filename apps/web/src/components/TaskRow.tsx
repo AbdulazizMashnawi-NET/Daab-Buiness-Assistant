@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Pencil, Trash2, MoreHorizontal } from 'lucide-react';
+import { ResponsiveModal } from './ResponsiveModal';
 import { useLanguage } from '../context/LanguageContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -49,6 +51,7 @@ export function TaskRow({
 }: TaskRowProps) {
   const { lang, t } = useLanguage();
   const { calendarType, clockFormat } = usePreferences();
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useState(task.title);
   const [draftPriority, setDraftPriority] = useState<TaskPriority>(task.priority);
@@ -230,7 +233,7 @@ export function TaskRow({
     >
       <div className="min-h-0 overflow-hidden">
         <div
-          className={`group relative flex items-center gap-[var(--space-3)] py-[10px] min-[600px]:gap-[var(--space-4)] ${isNew ? 'daab-task-enter' : ''} ${
+          className={`group relative flex items-center gap-[var(--space-3)] py-[10px] max-[599px]:items-start min-[600px]:gap-[var(--space-4)] ${isNew ? 'daab-task-enter' : ''} ${
             pending ? 'opacity-60' : ''
           }`}
         >
@@ -269,7 +272,7 @@ export function TaskRow({
           <div className="relative z-10 flex min-w-0 flex-1 flex-wrap items-center gap-x-[10px] gap-y-[var(--space-1)]">
             <span
               dir="auto"
-              className={`relative inline-block min-w-0 max-w-full break-words font-body text-[15px] font-medium leading-snug transition-colors duration-[var(--dur-fast)] motion-reduce:transition-none ${
+              className={`relative inline-block min-w-0 max-w-full break-words font-body text-[15px] font-medium leading-snug max-[599px]:basis-full max-[599px]:py-[10px] transition-colors duration-[var(--dur-fast)] motion-reduce:transition-none ${
                 displayCompleted ? `text-ink-muted ${!isAnimatingCompletion ? 'line-through decoration-[1.5px]' : ''}` : 'text-ink'
               }`}
             >
@@ -300,15 +303,11 @@ export function TaskRow({
             ) : (
               <span className="rounded-pill bg-line px-[10px] py-[3px] font-body text-[12px] font-medium text-ink">{t.categories[task.category]}</span>
             )}
-            {/* Phones: the date sits with the chips so the title keeps the width. */}
-            {endLabel && (
-              <span className={`font-body text-[12px] font-medium min-[600px]:hidden ${overdue && !displayCompleted ? 'text-danger' : 'text-ink-muted'}`}>{endLabel}</span>
-            )}
           </div>
 
           {endLabel && (
             <span
-              className={`relative z-10 shrink-0 whitespace-nowrap font-body text-[13px] font-medium max-[599px]:hidden ${
+              className={`relative z-10 shrink-0 whitespace-nowrap font-body text-[13px] font-medium max-[599px]:py-[12px] max-[599px]:text-[12px] ${
                 overdue && !displayCompleted ? 'text-danger' : 'text-ink-muted'
               }`}
             >
@@ -316,7 +315,34 @@ export function TaskRow({
             </span>
           )}
 
-          <div className="relative z-10 flex shrink-0 items-center transition-opacity duration-[var(--dur-fast)] motion-reduce:transition-none min-[600px]:opacity-0 min-[600px]:group-hover:opacity-100 min-[600px]:group-focus-within:opacity-100">
+          {/* Phones: edit and delete sit behind «⋯» (Figma M07c). */}
+          <button
+            type="button"
+            onClick={() => setActionsOpen(true)}
+            disabled={pending}
+            aria-haspopup="dialog"
+            aria-label={t.taskRow.actionsAria(task.title)}
+            className="daab-focus-ring relative z-10 -me-[11px] flex size-[44px] shrink-0 items-center justify-center rounded-field text-ink-muted min-[600px]:hidden"
+          >
+            <MoreHorizontal className="size-5" aria-hidden="true" />
+          </button>
+          {createPortal(
+            <ResponsiveModal sheet bare open={actionsOpen} onClose={() => setActionsOpen(false)} titleId={`task-actions-${task.id}`} title={task.title} closeAriaLabel={t.taskRow.cancel}>
+              <div className="flex flex-col gap-[var(--space-1)]">
+                <button type="button" onClick={() => { setActionsOpen(false); startEdit(); }} className="daab-focus-ring flex min-h-[52px] w-full items-center gap-[var(--space-3)] rounded-[14px] bg-surface px-[var(--space-4)] text-start font-body text-[15px] font-medium text-ink">
+                  <Pencil className="size-4" aria-hidden="true" />
+                  {t.taskRow.editTask}
+                </button>
+                <button type="button" onClick={() => { setActionsOpen(false); onDelete(task); }} className="daab-focus-ring flex min-h-[52px] w-full items-center gap-[var(--space-3)] rounded-[14px] bg-surface px-[var(--space-4)] text-start font-body text-[15px] font-medium text-danger">
+                  <Trash2 className="size-4" aria-hidden="true" />
+                  {t.taskRow.deleteTask}
+                </button>
+              </div>
+            </ResponsiveModal>,
+            document.body,
+          )}
+
+          <div className="relative z-10 flex shrink-0 items-center transition-opacity duration-[var(--dur-fast)] motion-reduce:transition-none max-[599px]:hidden min-[600px]:opacity-0 min-[600px]:group-hover:opacity-100 min-[600px]:group-focus-within:opacity-100">
             <button
               type="button"
               onClick={startEdit}

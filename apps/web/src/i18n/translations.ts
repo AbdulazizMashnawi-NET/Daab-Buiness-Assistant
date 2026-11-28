@@ -838,8 +838,19 @@ export interface Translations {
     addBatchBtn: (count: number) => string;
     emptyParseError: string;
     parseFallbackError: string;
+    title: string;
+    hint: string;
+    parsedHint: string;
+    linkLabel: string;
+    noDate: string;
+    noTime: string;
+    cancel: string;
+    priorityShort: Record<'high' | 'medium' | 'low', string>;
   };
   taskRow: {
+    actionsAria: (title: string) => string;
+    editTask: string;
+    deleteTask: string;
     editTitleAria: string;
     editPriorityAria: string;
     editCategoryAria: string;
@@ -2208,27 +2219,38 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       privacyPolicy: 'Privacy Policy',
     },
     composer: {
-      newTaskBtn: 'New operation',
-      closeComposerAria: 'Close operations composer',
-      titleLabel: 'New operation title',
-      placeholder: 'Add an operation, contract, invoice, or paste instructions...',
-      addTask: 'Add operation',
+      newTaskBtn: 'New task',
+      closeComposerAria: 'Close',
+      titleLabel: 'Task title',
+      placeholder: 'Example: send the quote to Rowad Co.',
+      addTask: 'Add task',
       addingTask: 'Adding...',
-      dueDateAria: 'Due date',
-      dueTimeAria: 'Due time',
+      dueDateAria: 'Date',
+      dueTimeAria: 'Time',
       priorityAria: 'Priority',
       categoryAria: 'Category',
-      parsing: 'Extracting operations, contracts, invoices, priorities, and deadlines...',
-      parsedCount: (count) => `Parsed ${count} ${count === 1 ? 'operation' : 'operations'}`,
-      discardAll: 'Discard all',
-      parsedTitleAria: (index) => `Parsed operation ${index} title`,
-      removeDraftAria: (title) => `Remove parsed operation ${title}`,
-      cycleCategoryTitle: 'Click to cycle category',
-      addBatchBtn: (count) => `Add ${count} ${count === 1 ? 'operation' : 'operations'}`,
-      emptyParseError: 'Speak or paste text to extract business operations and tasks.',
-      parseFallbackError: 'Could not parse operations.',
+      parsing: 'Dauob is pulling out the tasks...',
+      parsedCount: (count) => `Dauob found ${count} ${count === 1 ? 'task' : 'tasks'}`,
+      discardAll: 'Discard',
+      parsedTitleAria: (index) => `Task ${index} title`,
+      removeDraftAria: (title) => `Remove ${title}`,
+      cycleCategoryTitle: 'Change category',
+      addBatchBtn: (count) => (count === 1 ? 'Add the task' : `Add ${count} tasks`),
+      emptyParseError: 'Paste a message to pull out its tasks.',
+      parseFallbackError: 'The tasks could not be read. Try again.',
+      title: 'New task',
+      hint: 'Paste a long message and Dauob pulls out its tasks.',
+      parsedHint: 'Check the titles before adding them.',
+      linkLabel: 'Link',
+      noDate: 'Choose a date',
+      noTime: 'Choose a time',
+      cancel: 'Cancel',
+      priorityShort: { high: 'High', medium: 'Medium', low: 'Low' },
     },
     taskRow: {
+      actionsAria: (title) => `Actions for ${title}`,
+      editTask: 'Edit task',
+      deleteTask: 'Delete task',
       editTitleAria: 'Edit operation title',
       editPriorityAria: 'Edit priority',
       editCategoryAria: 'Edit category',
@@ -3789,29 +3811,38 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       privacyPolicy: 'سياسة الخصوصية',
     },
     composer: {
-      newTaskBtn: 'عملية جديدة',
-      closeComposerAria: 'إغلاق نافذة إضافة عملية',
-      titleLabel: 'عنوان العملية أو المهمة الجديدة',
-      placeholder: 'أضف عملية تشغيلية، عقداً، فاتورة، أو أملِ تفاصيل العمليات...',
-      addTask: 'إضافة عملية',
-      addingTask: 'جاري الإضافة...',
-      dueDateAria: 'تاريخ الاستحقاق',
-      dueTimeAria: 'وقت الاستحقاق',
+      newTaskBtn: 'مهمة جديدة',
+      closeComposerAria: 'إغلاق',
+      titleLabel: 'عنوان المهمة',
+      placeholder: 'مثال: إرسال عرض السعر لشركة رواد',
+      addTask: 'أضف المهمة',
+      addingTask: 'جارٍ الإضافة...',
+      dueDateAria: 'التاريخ',
+      dueTimeAria: 'الوقت',
       priorityAria: 'الأولوية',
-      categoryAria: 'الفئة',
-      parsing: 'جاري استخراج العمليات والعقود والفواتير والمواعيد والأولويات...',
-      parsedCount: (count) =>
-        count === 1 ? 'تم استخراج عملية واحدة' : `تم استخراج ${count} عمليات`,
-      discardAll: 'تجاهل الكل',
-      parsedTitleAria: (index) => `عنوان العملية المستخرجة رقم ${index}`,
-      removeDraftAria: (title) => `إزالة العملية ${title}`,
-      cycleCategoryTitle: 'اضغط لتغيير الفئة',
-      addBatchBtn: (count) =>
-        count === 1 ? 'إضافة عملية واحدة' : `إضافة ${count} عمليات`,
-      emptyParseError: 'تحدث أو الصق نصاً لتحليله إلى مهام وعمليات تشغيلية.',
-      parseFallbackError: 'تعذّر تحليل بنود العمليات.',
+      categoryAria: 'التصنيف',
+      parsing: 'دؤوب يستخرج المهام...',
+      parsedCount: (count) => (count === 1 ? 'استخرج دؤوب مهمة' : count === 2 ? 'استخرج دؤوب مهمتين' : count <= 10 ? `استخرج دؤوب ${count} مهام` : `استخرج دؤوب ${count} مهمة`),
+      discardAll: 'تجاهل',
+      parsedTitleAria: (index) => `عنوان المهمة ${index}`,
+      removeDraftAria: (title) => `احذف ${title}`,
+      cycleCategoryTitle: 'غيّر التصنيف',
+      addBatchBtn: (count) => (count === 1 ? 'أضف المهمة' : count === 2 ? 'أضف المهمتين' : count <= 10 ? `أضف ${count} مهام` : `أضف ${count} مهمة`),
+      emptyParseError: 'الصق رسالة لاستخراج مهامها.',
+      parseFallbackError: 'تعذّرت قراءة المهام. حاول مرة أخرى.',
+      title: 'مهمة جديدة',
+      hint: 'ألصق رسالة طويلة ويستخرج دؤوب مهامها.',
+      parsedHint: 'راجع العناوين قبل الإضافة.',
+      linkLabel: 'الربط',
+      noDate: 'اختر التاريخ',
+      noTime: 'اختر الوقت',
+      cancel: 'إلغاء',
+      priorityShort: { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' },
     },
     taskRow: {
+      actionsAria: (title) => `إجراءات ${title}`,
+      editTask: 'عدّل المهمة',
+      deleteTask: 'احذف المهمة',
       editTitleAria: 'تعديل عنوان العملية',
       editPriorityAria: 'تعديل أولوية المهمة',
       editCategoryAria: 'تعديل فئة المهمة',

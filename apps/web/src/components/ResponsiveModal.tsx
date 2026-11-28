@@ -14,6 +14,8 @@ interface ResponsiveModalProps {
   confirm?: boolean;
   /** Figma bottom sheet (M17): large title on the raised surface, no divider. */
   sheet?: boolean;
+  /** A sheet of actions with no visible header (M07c); the title only names the dialog. */
+  bare?: boolean;
   disabled?: boolean;
   maxWidthClass?: string;
   children: ReactNode;
@@ -29,6 +31,7 @@ export function ResponsiveModal({
   eyebrow,
   confirm = false,
   sheet = false,
+  bare = false,
   disabled = false,
   maxWidthClass = 'max-w-lg',
   children,
@@ -94,7 +97,8 @@ export function ResponsiveModal({
     if (!mounted || isClosing) return;
 
     const focusTimer = window.setTimeout(() => {
-      panelRef.current?.focus({ preventScroll: true });
+      // This effect re-runs when the parent re-renders; never pull focus out of a field in use.
+      if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus({ preventScroll: true });
     }, 0);
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -203,7 +207,8 @@ export function ResponsiveModal({
           <span className="w-10 h-1 rounded-full bg-[var(--border-strong)]" />
         </div>
 
-        <div
+        {bare && <h2 id={titleId} className="sr-only">{title}</h2>}
+        {!bare && <div
           className={`flex justify-between gap-4 shrink-0 ${
             sheet
               ? 'items-center px-6 pt-3 pb-1'
@@ -258,7 +263,7 @@ export function ResponsiveModal({
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
-        </div>
+        </div>}
 
         <div className={`overflow-y-auto flex-1 ${sheet ? 'px-5 pt-3 pb-6' : confirm ? 'px-6 min-[600px]:px-7 pt-5 pb-6 min-[600px]:pb-7' : isDocument ? 'px-5 min-[600px]:px-10 pt-1 min-[600px]:pt-2 pb-10' : 'px-5 min-[600px]:px-6 py-5'}`}>
           {confirm && (

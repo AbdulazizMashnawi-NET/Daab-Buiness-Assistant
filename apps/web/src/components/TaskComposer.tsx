@@ -1,16 +1,15 @@
 import {
+  useEffect,
   useState,
   type ClipboardEvent,
   type FormEvent,
   type RefObject,
 } from 'react';
-import {
-  Calendar,
-  Clock,
-  Plus,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
+import { Chip } from '../ui';
+import { formatDayMonth } from '../utils/format';
+import { ResponsiveModal } from './ResponsiveModal';
 import { useLanguage } from '../context/LanguageContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -47,11 +46,54 @@ interface TaskComposerProps {
   linkOptions?: TaskLinkOption[];
 }
 
-const PRIORITY_CLASS: Record<TaskPriority, string> = {
-  high: 'text-red-600 dark:text-red-400',
-  medium: 'text-[var(--accent-text)]',
-  low: 'text-[var(--text-muted)]',
-};
+const PRIORITIES: TaskPriority[] = ['high', 'medium', 'low'];
+const CATEGORIES: TaskCategory[] = ['work', 'finance', 'personal', 'health'];
+
+const FIELD =
+  'h-12 w-full rounded-[14px] border border-line bg-surface-raised px-[var(--space-4)] font-body text-[15px] text-ink outline-none placeholder:text-ink-muted focus:border-2 focus:border-brand';
+const PILL =
+  'daab-focus-ring inline-flex min-h-[52px] flex-1 items-center justify-center gap-[var(--space-2)] rounded-pill px-[var(--space-5)] font-body text-[15px] font-medium disabled:opacity-50';
+
+/** A date or time field that shows the value in words; the native input on top does the picking. */
+function PickerField({ id, type, label, value, display, placeholder, onChange }: {
+  id: string;
+  type: 'date' | 'time';
+  label: string;
+  value: string;
+  display: string | null;
+  placeholder: string;
+  onChange: (value: string) => void;
+}) {
+  const openPicker = (input: HTMLInputElement) => {
+    try {
+      input.showPicker?.();
+    } catch {
+      // Not allowed without a user gesture; typing still works.
+    }
+  };
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-2)]">
+      <label htmlFor={id} className="font-body text-[13px] font-medium text-ink">{label}</label>
+      <div className="relative flex h-12 items-center rounded-[14px] border border-line bg-surface-raised px-[var(--space-4)] focus-within:border-2 focus-within:border-brand">
+        <span aria-hidden="true" className={`whitespace-nowrap font-body text-[15px] ${display ? 'text-ink' : 'text-ink-muted'}`}>{display ?? placeholder}</span>
+        <input
+          id={id}
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onClick={(e) => openPicker(e.currentTarget)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openPicker(e.currentTarget);
+            }
+          }}
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
+        />
+      </div>
+    </div>
+  );
+}
 
 export function TaskComposer({
   open,
@@ -83,14 +125,12 @@ export function TaskComposer({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [savingBatch, setSavingBatch] = useState(false);
 
-  const hasFeedbackContent =
-    parsing ||
-    parsedDrafts.length > 0 ||
-    Boolean(parseError);
-
-  if (!open && !hasFeedbackContent) {
-    return null;
-  }
+  // The dialog mounts after `open` and takes focus itself, so move focus to the title just after.
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 80);
+    return () => window.clearTimeout(timer);
+  }, [open, inputRef]);
 
   const handleTitlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
     if (aiConsent === 'declined') {
@@ -159,16 +199,89 @@ export function TaskComposer({
   };
 
   const todayIso = getTodayIsoDate();
+  const C = t.composer;
+  const showParsed = parsedDrafts.length > 0;
+  const choiceRow = <T extends string>(legend: string, items: T[], selected: T, names: Record<T, string>, pick: (item: T) => void) => (
+    <fieldset className="flex flex-col gap-[var(--space-2)]">
+      <legend className="pb-[var(--space-2)] font-body text-[13px] font-medium text-ink">{legend}</legend>
+      <div className="flex flex-wrap gap-[var(--space-2)]">
+        {items.map((item) => (
+          <Chip key={item} selected={selected === item} onClick={() => pick(item)}>
+            {names[item]}
+          </Chip>
+        ))}
+      </div>
+    </fieldset>
+  );
 
-  return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 sm:p-5 space-y-3.5 transition-colors motion-reduce:transition-none">
-      {open && (
-        <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-          <div className="flex items-center gap-2.5">
-            <div className="flex-1 min-w-0">
-              <label htmlFor="new-task-title" className="sr-only">
-                {t.composer.titleLabel}
-              </label>
+  return createPortal(
+    <ResponsiveModal
+      confirm
+      maxWidthClass="max-w-[500px]"
+      open={open}
+      onClose={onClose}
+      titleId="task-composer-title"
+      title={showParsed ? C.parsedCount(parsedDrafts.length) : C.title}
+      closeAriaLabel={C.closeComposerAria}
+    >
+      <div className="flex flex-col gap-[var(--space-4)]">
+        <p className="font-body text-[14px] leading-[1.7] text-ink-muted">{showParsed ? C.parsedHint : C.hint}</p>
+
+        {parsing && (
+          <div role="status" className="flex items-center gap-[var(--space-3)] rounded-field bg-tint px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-on-tint">
+            <BandsLoader size={16} />
+            <span>{C.parsing}</span>
+          </div>
+        )}
+
+        {(validationError || parseError) && (
+          <p role="alert" className="rounded-field bg-danger-bg px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-danger">{validationError || parseError}</p>
+        )}
+
+        {showParsed ? (
+          <>
+            <ul className="flex flex-col gap-[10px]">
+              {parsedDrafts.map((draft, idx) => {
+                const meta = [t.priorities[draft.priority], formatDueDateLabel(draft.dueDate, todayIso, lang, calendarType), formatDueTimeLabel(draft.dueTime, lang, clockFormat)].filter(Boolean).join(' · ');
+                return (
+                  <li key={`${idx}-${draft.category}`} className="flex flex-col gap-[var(--space-2)] rounded-[14px] bg-surface p-[var(--space-3)]">
+                    <div className="flex items-center gap-[var(--space-2)]">
+                      <input
+                        type="text"
+                        dir="auto"
+                        value={draft.title}
+                        maxLength={TASK_CONSTRAINTS.TITLE_MAX_LENGTH}
+                        onChange={(e) => onUpdateDraft(idx, { title: e.target.value })}
+                        aria-label={C.parsedTitleAria(idx + 1)}
+                        className={FIELD}
+                      />
+                      <button type="button" onClick={() => onRemoveDraft(idx)} aria-label={C.removeDraftAria(draft.title)} className="daab-focus-ring flex size-[44px] shrink-0 items-center justify-center rounded-pill text-ink-muted hover:bg-danger-bg hover:text-danger">
+                        <X className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+                      <Chip selected={false} onClick={() => onCycleDraftCategory(idx)} title={C.cycleCategoryTitle}>
+                        {t.categories[draft.category]}
+                      </Chip>
+                      <span className="font-body text-[12px] text-ink-muted">{meta}</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex flex-col gap-[10px] min-[600px]:flex-row">
+              <button type="button" onClick={handleSaveParsedBatch} disabled={savingBatch} className={`${PILL} bg-brand text-on-brand`}>
+                {savingBatch ? C.addingTask : C.addBatchBtn(parsedDrafts.length)}
+              </button>
+              <button type="button" onClick={onDiscardAllDrafts} className={`${PILL} border border-ink text-ink`}>
+                {C.discardAll}
+              </button>
+            </div>
+          </>
+        ) : (
+          <form onSubmit={handleSubmit} className="flex flex-col gap-[var(--space-3)]" noValidate>
+            <div className="flex flex-col gap-[var(--space-2)]">
+              <label htmlFor="new-task-title" className="font-body text-[13px] font-medium text-ink">{C.titleLabel}</label>
               <input
                 ref={inputRef}
                 id="new-task-title"
@@ -181,211 +294,43 @@ export function TaskComposer({
                   setTitle(e.target.value);
                   if (validationError) setValidationError(null);
                 }}
-                placeholder={t.composer.placeholder}
-                className="daab-focus-ring w-full px-3.5 py-2.5 text-[1rem] sm:text-[0.9375rem] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--accent)] focus:outline-none min-h-[44px]"
+                placeholder={C.placeholder}
+                className={FIELD}
               />
+              {title.length >= 150 && (
+                <span className="self-end font-mono text-[12px] tabular-nums text-ink-muted">
+                  {title.length}/{TASK_CONSTRAINTS.TITLE_MAX_LENGTH}
+                </span>
+              )}
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t.composer.closeComposerAria}
-              className="daab-focus-ring min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)] shrink-0 transition-colors motion-reduce:transition-none"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
+            {choiceRow(C.priorityAria, PRIORITIES, priority, C.priorityShort, setPriority)}
+            {choiceRow(C.categoryAria, CATEGORIES, category, t.categories, setCategory)}
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                id="new-task-priority"
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                aria-label={t.composer.priorityAria}
-                className="daab-focus-ring px-2.5 py-2 text-[1rem] sm:text-[0.75rem] font-medium text-[var(--text-secondary)] bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--accent)] focus:outline-none min-h-[44px]"
-              >
-                <option value="high">{t.priorities.high}</option>
-                <option value="medium">{t.priorities.medium}</option>
-                <option value="low">{t.priorities.low}</option>
-              </select>
+            {(linkOptions.length > 0 || link) && (
+              <div className="flex flex-col gap-[var(--space-2)]">
+                <label htmlFor="new-task-link" className="font-body text-[13px] font-medium text-ink">{C.linkLabel}</label>
+                <TaskLinkSelect id="new-task-link" value={link} options={linkOptions} onChange={setLink} className="w-full" />
+              </div>
+            )}
 
-              <select
-                id="new-task-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as TaskCategory)}
-                aria-label={t.composer.categoryAria}
-                className="daab-focus-ring px-2.5 py-2 text-[1rem] sm:text-[0.75rem] font-medium text-[var(--text-secondary)] bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--accent)] focus:outline-none min-h-[44px]"
-              >
-                <option value="work">{t.categories.work}</option>
-                <option value="personal">{t.categories.personal}</option>
-                <option value="finance">{t.categories.finance}</option>
-                <option value="health">{t.categories.health}</option>
-              </select>
-
-              <TaskLinkSelect id="new-task-link" value={link} options={linkOptions} onChange={setLink} />
-
-              <input
-                id="new-task-due"
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                aria-label={t.composer.dueDateAria}
-                className="daab-focus-ring px-2.5 py-2 text-[1rem] sm:text-[0.75rem] font-mono tabular-nums text-[var(--text-secondary)] bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--accent)] focus:outline-none min-h-[44px]"
-              />
-
-              <input
-                id="new-task-time"
-                type="time"
-                value={dueTime}
-                onChange={(e) => setDueTime(e.target.value)}
-                aria-label={t.composer.dueTimeAria}
-                className="daab-focus-ring px-2.5 py-2 text-[1rem] sm:text-[0.75rem] font-mono tabular-nums text-[var(--text-secondary)] bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--accent)] focus:outline-none min-h-[44px]"
-              />
+            <div className="flex gap-[var(--space-3)]">
+              <PickerField id="new-task-due" type="date" label={C.dueDateAria} value={dueDate} display={dueDate ? formatDayMonth(dueDate, lang) : null} placeholder={C.noDate} onChange={setDueDate} />
+              <PickerField id="new-task-time" type="time" label={C.dueTimeAria} value={dueTime} display={formatDueTimeLabel(dueTime || null, lang, clockFormat)} placeholder={C.noTime} onChange={setDueTime} />
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting || parsing}
-              className="daab-focus-ring inline-flex items-center justify-center gap-2 px-4 py-2 text-[0.875rem] font-semibold text-[var(--accent-fg)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-xl disabled:opacity-60 transition-colors motion-reduce:transition-none whitespace-nowrap shrink-0 min-h-[44px]"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>{submitting ? t.composer.addingTask : t.composer.addTask}</span>
-            </button>
-          </div>
-        </form>
-      )}
-
-      {parsing && (
-        <div
-          role="status"
-          className="p-3.5 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--accent)]/40 flex items-center gap-2.5 text-[0.875rem] text-[var(--accent-text)]"
-        >
-          <BandsLoader size={16} />
-          <span>{t.composer.parsing}</span>
-        </div>
-      )}
-
-      {parsedDrafts.length > 0 && (
-        <div className="p-3.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[0.75rem] font-semibold text-[var(--text-primary)]">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-text)]" aria-hidden="true" />
-              <span>{t.composer.parsedCount(parsedDrafts.length)}</span>
+            <div className="flex flex-col gap-[10px] pt-[var(--space-2)] min-[600px]:flex-row">
+              <button type="submit" disabled={submitting || parsing} className={`${PILL} bg-brand text-on-brand`}>
+                {submitting ? C.addingTask : C.addTask}
+              </button>
+              <button type="button" onClick={onClose} className={`${PILL} border border-ink text-ink`}>
+                {C.cancel}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onDiscardAllDrafts}
-              className="daab-focus-ring px-3 py-1.5 text-[0.75rem] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg min-h-[44px]"
-            >
-              {t.composer.discardAll}
-            </button>
-          </div>
-
-          <ul className="space-y-2">
-            {parsedDrafts.map((draft, idx) => {
-              const dateLabel = formatDueDateLabel(draft.dueDate, todayIso, lang, calendarType);
-              const timeLabel = formatDueTimeLabel(draft.dueTime, lang, clockFormat);
-
-              return (
-                <li
-                  key={`${idx}-${draft.category}`}
-                  className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col gap-2"
-                >
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      dir="auto"
-                      value={draft.title}
-                      maxLength={TASK_CONSTRAINTS.TITLE_MAX_LENGTH}
-                      onChange={(e) => onUpdateDraft(idx, { title: e.target.value })}
-                      aria-label={t.composer.parsedTitleAria(idx + 1)}
-                      className="daab-focus-ring flex-1 min-w-0 px-2.5 py-1.5 text-[1rem] sm:text-[0.875rem] font-medium text-[var(--text-primary)] bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg focus:border-[var(--accent)] focus:outline-none min-h-[44px]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => onRemoveDraft(idx)}
-                      aria-label={t.composer.removeDraftAria(draft.title)}
-                      className="daab-focus-ring min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/60 shrink-0"
-                    >
-                      <X className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 text-[0.75rem]">
-                    <button
-                      type="button"
-                      onClick={() => onCycleDraftCategory(idx)}
-                      title={t.composer.cycleCategoryTitle}
-                      className="daab-focus-ring px-3 py-1.5 rounded-md text-[0.75rem] font-medium bg-[var(--bg-surface-alt)] text-[var(--text-secondary)] min-h-[44px]"
-                    >
-                      {t.categories[draft.category]}
-                    </button>
-                    <span className={`font-medium ${PRIORITY_CLASS[draft.priority]}`}>
-                      {t.priorities[draft.priority]}
-                    </span>
-                    {(dateLabel || timeLabel) && (
-                      <>
-                        <span aria-hidden="true" className="text-[var(--text-muted)]">
-                          ·
-                        </span>
-                        <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[var(--text-muted)]">
-                          {dateLabel && (
-                            <>
-                              <Calendar className="w-3 h-3" aria-hidden="true" />
-                              <span>{dateLabel}</span>
-                            </>
-                          )}
-                          {dateLabel && timeLabel && <span aria-hidden="true">·</span>}
-                          {timeLabel && (
-                            <>
-                              <Clock className="w-3 h-3" aria-hidden="true" />
-                              <span>{timeLabel}</span>
-                            </>
-                          )}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={handleSaveParsedBatch}
-              disabled={savingBatch}
-              className="daab-focus-ring inline-flex items-center gap-2 px-4 py-2 text-[0.75rem] font-semibold text-[var(--accent-fg)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-xl disabled:opacity-60 min-h-[44px] whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {savingBatch
-                  ? t.composer.addingTask
-                  : t.composer.addBatchBtn(parsedDrafts.length)}
-              </span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {(validationError || parseError || title.length >= 150) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-[0.75rem]">
-          {validationError || parseError ? (
-            <span role="alert" className="text-red-600 dark:text-red-400 font-medium">
-              {validationError || parseError}
-            </span>
-          ) : (
-            <span />
-          )}
-          {title.length >= 150 && (
-            <span className="font-mono tabular-nums text-[var(--text-muted)]">
-              {title.length}/{TASK_CONSTRAINTS.TITLE_MAX_LENGTH}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
+          </form>
+        )}
+      </div>
+    </ResponsiveModal>,
+    document.body,
   );
 }

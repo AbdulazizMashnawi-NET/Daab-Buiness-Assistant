@@ -49,7 +49,7 @@ export function TasksControls({
   const { t } = useLanguage();
   return (
     <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
-      <div role="group" aria-label={t.tasks.filtersAria} className="flex flex-wrap gap-[var(--space-2)] max-[599px]:w-full max-[599px]:flex-nowrap max-[599px]:overflow-x-auto max-[599px]:py-1 max-[599px]:[&>*]:shrink-0">
+      <div role="group" aria-label={t.tasks.filtersAria} className="flex flex-wrap gap-[var(--space-2)] max-[599px]:w-full max-[599px]:flex-nowrap max-[599px]:overflow-x-auto max-[599px]:py-1 max-[599px]:[scrollbar-width:none] max-[599px]:[&>*]:shrink-0">
         {/* One filter at a time, like the design: all / linked to contracts / linked to invoices / a category. */}
         <Chip selected={category === 'all' && linkFilter === 'all'} onClick={() => { onCategory('all'); onLinkFilter('all'); }}>
           {t.tasks.filterAll}

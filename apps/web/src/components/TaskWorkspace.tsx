@@ -317,8 +317,6 @@ export function TaskWorkspace() {
   const handleQuickAdd = (kind: QuickAddKind) => {
     setMobileMenuOpen(false);
     if (kind === 'task') {
-      // The composer lives on the Tasks view; elsewhere it would open out of sight.
-      if (pageOpen || !TASK_VIEWS.includes(activeView)) handleSelectView('all');
       handleOpenComposer();
       return;
     }

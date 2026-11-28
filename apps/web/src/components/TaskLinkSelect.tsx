@@ -41,7 +41,7 @@ export function TaskLinkSelect({
         const match = options.find((o) => encode(o.link) === e.target.value);
         onChange(match ? match.link : e.target.value === current && value ? value : null);
       }}
-      className={`daab-focus-ring min-h-[44px] max-w-full rounded-field border border-line bg-surface-raised px-[var(--space-3)] py-[var(--space-2)] font-body text-[14px] text-ink focus:border-brand focus:outline-none ${className}`}
+      className={`h-12 max-w-full rounded-[14px] border border-line bg-surface-raised px-[var(--space-3)] font-body text-[14px] text-ink outline-none focus:border-2 focus:border-brand ${className}`}
     >
       <option value="">{t.tasks.linkNone}</option>
       {orphan && value && <option value={current}>{value.label}</option>}
