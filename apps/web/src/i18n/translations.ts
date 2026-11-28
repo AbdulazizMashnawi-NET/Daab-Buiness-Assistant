@@ -2456,7 +2456,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         limits: "Dauob's limits",
         dauobGroup: 'Dauob & integrations',
         limitsValue: (count) => (count === 1 ? '1 rule' : `${count} rules`),
-        version: 'Daab · version 1.0',
+        version: 'Daab · version 1 alpha',
       },
     },
     privacyModal: {
@@ -4083,7 +4083,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         limits: 'حدود دؤوب',
         dauobGroup: 'دؤوب والتكاملات',
         limitsValue: (count) => (count === 1 ? 'قاعدة وحدة' : count === 2 ? 'قاعدتين' : `${count} قواعد`),
-        version: 'دأب · الإصدار 1.0',
+        version: 'دأب · الإصدار 1 ألفا',
       },
     },
     privacyModal: {

@@ -486,6 +486,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
               {deleting ? t.privacyModal.deletingBtn : guest ? S.danger.clearButton : S.danger.deleteButton}
             </button>
           </section>
+          <p className="text-center font-body text-[12px] text-ink-muted max-[599px]:hidden">{S.phone.version}</p>
         </div>
       </div>
 
