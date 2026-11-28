@@ -31,8 +31,6 @@ import {
   type TaskViewFilter,
 } from '../types/task';
 import { AiConsentModal } from './AiConsentModal';
-import { PrivacyAndAccountModal } from './PrivacyAndAccountModal';
-import { SettingsModal } from './SettingsModal';
 import { TaskComposer } from './TaskComposer';
 import { TaskRow, type TaskCompletionPhase } from './TaskRow';
 import { CompletionAnalyticsCard } from './CompletionAnalyticsCard';
@@ -42,6 +40,8 @@ import { DocumentUploadModal } from './DocumentUploadModal';
 import { QuickAddMenu, type QuickAddKind } from './QuickAddMenu';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { DauobScreen, type ContractDraft } from '../screens/dauob/DauobScreen';
+import { SettingsScreen } from '../screens/settings/SettingsScreen';
+import type { SettingsSection } from '../screens/settings/settingsModel';
 import { isDauobEnabled } from '../services/dauob';
 import { buildHomeModel } from '../screens/home/homeModel';
 import { AppNavigation } from '../shell/AppNavigation';
@@ -120,8 +120,9 @@ export function TaskWorkspace() {
   const [linkFocus, setLinkFocus] = useState<TaskLink | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Settings (Figma 10 / M12) is a page of its own like Dauob; `settingsSection` opens it at a section.
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [privacyAccountOpen, setPrivacyAccountOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<{ section: SettingsSection; key: number } | null>(null);
   const [aiConsentOpen, setAiConsentOpen] = useState(false);
   const [lastDeletedTask, setLastDeletedTask] = useState<Task | null>(null);
   const [restoring, setRestoring] = useState(false);
@@ -148,7 +149,9 @@ export function TaskWorkspace() {
   const [dauobOpen, setDauobOpen] = useState(false);
   // Invoice details / form (M14, M15) fill the phone screen like Dauob: no app header, top bar or FAB.
   const [invoiceSubpage, setInvoiceSubpage] = useState(false);
-  const fullScreenOnPhone = dauobOpen || (activeView === 'invoices' && invoiceSubpage);
+  const fullScreenOnPhone = dauobOpen || settingsOpen || (activeView === 'invoices' && invoiceSubpage);
+  // Dauob and Settings replace the active view while open.
+  const pageOpen = dauobOpen || settingsOpen;
   const [dauobPrompt, setDauobPrompt] = useState<{ text: string; key: number } | null>(null);
   const [contractDraftRequest, setContractDraftRequest] = useState<{ draft: ContractDraft; key: number } | null>(null);
 
@@ -180,7 +183,7 @@ export function TaskWorkspace() {
     return { name: onboardingProfile.businessName || user?.displayName || '', email: user?.email ?? '' };
   }, [contracts, onboardingProfile.businessName, user]);
   useDocumentTitle(
-    dauobOpen ? t.dauob.title : activeView === 'today' ? t.dashboard.pageTitle : TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView],
+    settingsOpen ? t.settings.title : dauobOpen ? t.dauob.title : activeView === 'today' ? t.dashboard.pageTitle : TASK_VIEWS.includes(activeView) ? t.ui.nav.tasks : t.views[activeView],
   );
   // Contracts and invoices a task can be linked to (composer + row editor).
   const linkOptions = useMemo<TaskLinkOption[]>(
@@ -399,6 +402,7 @@ export function TaskWorkspace() {
     prevViewIndexRef.current = nextIdx;
     setActiveView(nextView);
     setDauobOpen(false);
+    setSettingsOpen(false);
     // Reset category + search filters whenever the user switches views
     setCategoryFilter('all');
     setSearchQuery('');
@@ -409,6 +413,14 @@ export function TaskWorkspace() {
   const openDauob = useCallback((prompt?: string) => {
     if (prompt?.trim()) setDauobPrompt({ text: prompt, key: Date.now() });
     setDauobOpen(true);
+    setSettingsOpen(false);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const openSettings = useCallback((section?: SettingsSection) => {
+    setSettingsOpen(true);
+    setDauobOpen(false);
+    setSettingsSection(section ? { section, key: Date.now() } : null);
     window.scrollTo({ top: 0 });
   }, []);
   const askDauob = isDauobEnabled ? openDauob : undefined;
@@ -644,7 +656,7 @@ export function TaskWorkspace() {
         active={activeSection}
         hiddenSections={isDauobEnabled ? [] : ['dauob']}
         onNavigate={(section) => {
-          if (section === 'settings') setSettingsOpen(true);
+          if (section === 'settings') openSettings();
           else if (section === 'dauob') openDauob();
           else if (section === 'home') handleSelectView('today');
           else if (section === 'tasks') handleSelectView('all');
@@ -652,7 +664,7 @@ export function TaskWorkspace() {
         }}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
-        onOpenPrivacyAccount={() => setPrivacyAccountOpen(true)}
+        onOpenPrivacyAccount={() => openSettings('security')}
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
@@ -757,6 +769,10 @@ export function TaskWorkspace() {
               }
             />
 
+            {settingsOpen && (
+              <SettingsScreen ownerKey={ownerKey} initialSection={settingsSection} onBack={() => handleSelectView('today')} />
+            )}
+
             {dauobOpen && (
               <DauobScreen
                 tasks={tasks}
@@ -775,7 +791,7 @@ export function TaskWorkspace() {
               />
             )}
 
-            {!dauobOpen && TASK_VIEWS.includes(activeView) && (
+            {!pageOpen && TASK_VIEWS.includes(activeView) && (
               <>
                 <TasksHeader tasks={tasks} todayIso={getTodayIsoDate()} onNewTask={handleOpenComposer} />
                 <TasksControls
@@ -806,7 +822,7 @@ export function TaskWorkspace() {
               </>
             )}
 
-            {!dauobOpen && activeView === 'today' && (
+            {!pageOpen && activeView === 'today' && (
               <HomeScreen
                 tasks={tasks}
                 contracts={contracts}
@@ -820,7 +836,7 @@ export function TaskWorkspace() {
               />
             )}
 
-            <div className={`grid grid-cols-1 xl:grid-cols-12 gap-4 min-[600px]:gap-6 items-start ${activeView === 'today' || dauobOpen ? 'hidden' : ''}`}>
+            <div className={`grid grid-cols-1 xl:grid-cols-12 gap-4 min-[600px]:gap-6 items-start ${activeView === 'today' || pageOpen ? 'hidden' : ''}`}>
               {/* Contracts (Figma 03/04) use the full width; other views keep the 8 + 4 grid. */}
               <div className={`${activeView === 'contracts' || activeView === 'invoices' ? 'xl:col-span-12' : 'xl:col-span-8'} space-y-4 min-[600px]:space-y-5`}>
                 <TaskComposer
@@ -1376,18 +1392,6 @@ export function TaskWorkspace() {
           setActiveView('invoices');
         }}
         onAskDauob={askDauob}
-      />
-
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        onOpenPrivacyAccount={() => setPrivacyAccountOpen(true)}
-      />
-
-      <PrivacyAndAccountModal
-        open={privacyAccountOpen}
-        mode="account"
-        onClose={() => setPrivacyAccountOpen(false)}
       />
 
       <AiConsentModal

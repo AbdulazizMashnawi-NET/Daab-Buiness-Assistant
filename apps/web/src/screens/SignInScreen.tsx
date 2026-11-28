@@ -2,7 +2,7 @@
 // Email + password (Firebase Auth), Google, and guest mode. Form on the start side, brand panel on the end side.
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { PrivacyAndAccountModal } from '../components/PrivacyAndAccountModal';
+import { PrivacyPolicyModal } from '../components/PrivacyPolicyModal';
 import { TermsModal } from '../components/TermsModal';
 import { useFirebase } from '../context/FirebaseContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -214,7 +214,7 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
       <BrandPanel />
 
       <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
-      <PrivacyAndAccountModal open={privacyOpen} mode="policy" onClose={() => setPrivacyOpen(false)} />
+      <PrivacyPolicyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </div>
   );
 }

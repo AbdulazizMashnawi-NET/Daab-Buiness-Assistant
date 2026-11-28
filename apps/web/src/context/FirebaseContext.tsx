@@ -97,6 +97,8 @@ interface FirebaseContextValue {
   enterGuestMode: () => void;
   exitGuestMode: () => void;
   signOutUser: () => Promise<void>;
+  /** Renames the signed-in user (Firebase Auth profile). */
+  updateDisplayName: (name: string) => Promise<boolean>;
   deleteAccountAndData: () => Promise<{ ok: boolean; error?: string }>;
   clearAuthError: () => void;
 }
@@ -245,6 +247,19 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const updateDisplayName = async (name: string): Promise<boolean> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !name.trim()) return false;
+    try {
+      await updateProfile(currentUser, { displayName: name.trim() });
+      // Auth doesn't notify profile changes; hand React a fresh object so the new name shows.
+      setUser(Object.assign(Object.create(Object.getPrototypeOf(currentUser)), currentUser));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const deleteAccountAndData = async (): Promise<{ ok: boolean; error?: string }> => {
     const currentUser = auth.currentUser;
     if (!currentUser) {
@@ -343,6 +358,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         enterGuestMode,
         exitGuestMode,
         signOutUser,
+        updateDisplayName,
         deleteAccountAndData,
         clearAuthError,
       }}

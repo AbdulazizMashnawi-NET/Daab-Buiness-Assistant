@@ -895,26 +895,67 @@ export interface Translations {
     };
     emptyCopy: Record<TaskViewFilter, { title: string; body: string }>;
   };
-  settingsModal: {
+  /** Settings page (Figma 10 and M12). */
+  settings: {
     title: string;
-    closeAria: string;
-    calendarHeading: string;
-    calendarSubtitle: string;
-    gregorian: string;
-    hijri: string;
-    clockHeading: string;
-    clockSubtitle: string;
-    showClockLabel: string;
-    showSecondsLabel: string;
-    clockFormatLabel: string;
-    format12h: string;
-    format24h: string;
-    appearanceHeading: string;
-    appearanceDescription: string;
-    themeLabel: string;
-    languageLabel: string;
-    privacyAccountLink: string;
-    privacyAccountSubtitle: string;
+    subtitle: string;
+    back: string;
+    save: string;
+    cancel: string;
+    saving: string;
+    saved: string;
+    saveFailed: string;
+    sectionsLabel: string;
+    sections: Record<'account' | 'business' | 'preferences' | 'dauob' | 'notifications' | 'integrations' | 'security', string>;
+    notAvailable: string;
+    account: { ownerRole: string; guestRole: string; nameLabel: string; emailLabel: string; guestHint: string };
+    business: { subtitle: string; nameLabel: string; typeLabel: string; teamLabel: string; notSet: string; deviceNote: string };
+    preferences: {
+      subtitle: string;
+      theme: string;
+      themeHint: string;
+      language: string;
+      /** Each language written in itself (the same in both translations). */
+      languageNames: Record<'ar' | 'en', string>;
+      calendar: string;
+      gregorian: string;
+      hijri: string;
+      clock: string;
+      clockHint: string;
+      format12h: string;
+      format24h: string;
+      showClock: string;
+      showSeconds: string;
+    };
+    notifications: {
+      subtitle: string;
+      note: string;
+      items: Record<'morning' | 'approvals' | 'payments' | 'monthly', { title: string; hint: string }>;
+    };
+    integrations: {
+      subtitle: string;
+      note: string;
+      items: Record<'gmail' | 'calendar' | 'whatsapp' | 'zatca', { name: string; hint: string }>;
+    };
+    security: {
+      subtitle: string;
+      aiTitle: string;
+      aiHint: string;
+      policy: string;
+      policyHint: string;
+      signOut: string;
+      exitGuest: string;
+    };
+    danger: {
+      deleteTitle: string;
+      deleteBody: string;
+      deleteButton: string;
+      deleteConfirmBody: (email: string) => string;
+      clearTitle: string;
+      clearBody: string;
+      clearButton: string;
+    };
+    phone: { limits: string; limitsValue: (count: number) => string; dauobGroup: string; version: string };
   };
   privacyModal: {
     policyTitle: string;
@@ -2213,26 +2254,101 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
       },
     },
-    settingsModal: {
+    settings: {
       title: 'Settings',
-      closeAria: 'Close settings',
-      calendarHeading: 'Calendar type',
-      calendarSubtitle: 'Choose how dates appear on the home page and in operations.',
-      gregorian: 'Gregorian',
-      hijri: 'Hijri',
-      clockHeading: 'Clock',
-      clockSubtitle: 'Customize the live clock on the home page.',
-      showClockLabel: 'Show clock on the home page',
-      showSecondsLabel: 'Show seconds',
-      clockFormatLabel: 'Time format',
-      format12h: '12-hour',
-      format24h: '24-hour',
-      appearanceHeading: 'Appearance and language',
-      appearanceDescription: 'Choose appearance mode and display language.',
-      themeLabel: 'Appearance',
-      languageLabel: 'Language',
-      privacyAccountLink: 'Privacy & Account',
-      privacyAccountSubtitle: 'Privacy policy, delete account',
+      subtitle: 'Your account, your business and Dauob',
+      back: 'Back',
+      save: 'Save changes',
+      cancel: 'Cancel',
+      saving: 'Saving…',
+      saved: 'Changes saved',
+      saveFailed: "Couldn't save your name. Check your connection and try again.",
+      sectionsLabel: 'Settings sections',
+      sections: {
+        account: 'Account',
+        business: 'Business',
+        preferences: 'Preferences',
+        dauob: 'Dauob',
+        notifications: 'Notifications',
+        integrations: 'Integrations',
+        security: 'Privacy & security',
+      },
+      notAvailable: 'Not available yet',
+      account: {
+        ownerRole: 'Account owner',
+        guestRole: 'Your data stays on this device',
+        nameLabel: 'Full name',
+        emailLabel: 'Email',
+        guestHint: 'Sign in to set your name and sync your data across devices.',
+      },
+      business: {
+        subtitle: 'Dauob uses these in your contracts and invoices',
+        nameLabel: 'Business name',
+        typeLabel: 'Line of business',
+        teamLabel: 'Team size',
+        notSet: 'Not set',
+        deviceNote: 'Saved on this device.',
+      },
+      preferences: {
+        subtitle: 'How the app looks and reads',
+        theme: 'Appearance',
+        themeHint: 'Automatic follows your device settings',
+        language: 'Language',
+        languageNames: { ar: 'العربية', en: 'English' },
+        calendar: 'Calendar',
+        gregorian: 'Gregorian',
+        hijri: 'Hijri',
+        clock: 'Time format',
+        clockHint: 'Used for task times and the clock',
+        format12h: '12-hour',
+        format24h: '24-hour',
+        showClock: 'Show the clock',
+        showSeconds: 'Show seconds',
+      },
+      notifications: {
+        subtitle: 'When Dauob gets in touch',
+        note: "Daab doesn't send notifications yet. Alerts appear in the bell inside the app.",
+        items: {
+          morning: { title: 'Morning summary', hint: 'Your tasks and invoices in one message each morning' },
+          approvals: { title: 'Suggestions that need your approval', hint: 'Right away, on your phone and by email' },
+          payments: { title: 'Payment received', hint: 'When a client pays an invoice' },
+          monthly: { title: 'Monthly report', hint: 'On the first day of each month' },
+        },
+      },
+      integrations: {
+        subtitle: 'Services connected to Daab',
+        note: "Connections aren't available yet. Reminders you approve open in your own email app.",
+        items: {
+          gmail: { name: 'Gmail', hint: 'Read client emails and prepare replies' },
+          calendar: { name: 'Google Calendar', hint: 'Sync tasks and meetings' },
+          whatsapp: { name: 'WhatsApp Business', hint: 'Invoice reminders over WhatsApp' },
+          zatca: { name: 'Fatoora (ZATCA)', hint: 'Issue compliant e-invoices' },
+        },
+      },
+      security: {
+        subtitle: 'Your data and how you sign in',
+        aiTitle: 'Voice dictation and smart parsing (Gemini AI)',
+        aiHint: 'Sends what you dictate or type to Google Gemini to pull out tasks. When off, entries are saved as written.',
+        policy: 'Privacy policy',
+        policyHint: 'What Daab stores and why',
+        signOut: 'Sign out',
+        exitGuest: 'Leave guest mode',
+      },
+      danger: {
+        deleteTitle: 'Delete account',
+        deleteBody: "Permanently deletes all your contracts, invoices and Dauob's log. This can't be undone.",
+        deleteButton: 'Delete account',
+        deleteConfirmBody: (email) => `This deletes the account ${email} and everything stored with it. This can't be undone.`,
+        clearTitle: 'Clear guest data',
+        clearBody: "Deletes the tasks, contracts, invoices and documents saved on this device. This can't be undone.",
+        clearButton: 'Clear data',
+      },
+      phone: {
+        limits: "Dauob's limits",
+        dauobGroup: 'Dauob & integrations',
+        limitsValue: (count) => (count === 1 ? '1 rule' : `${count} rules`),
+        version: 'Daab · version 1.0',
+      },
     },
     privacyModal: {
       policyTitle: 'Privacy Policy',
@@ -3679,26 +3795,101 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
       },
     },
-    settingsModal: {
+    settings: {
       title: 'الإعدادات',
-      closeAria: 'إغلاق الإعدادات',
-      calendarHeading: 'نوع التقويم',
-      calendarSubtitle: 'اختر كيفية عرض التواريخ في الصفحة الرئيسية والعمليات.',
-      gregorian: 'ميلادي',
-      hijri: 'هجري',
-      clockHeading: 'الساعة',
-      clockSubtitle: 'تخصيص الساعة المباشرة في الصفحة الرئيسية.',
-      showClockLabel: 'إظهار الساعة في الصفحة الرئيسية',
-      showSecondsLabel: 'إظهار الثواني',
-      clockFormatLabel: 'تنسيق الوقت',
-      format12h: '12 ساعة',
-      format24h: '24 ساعة',
-      appearanceHeading: 'المظهر واللغة',
-      appearanceDescription: 'اختر وضع المظهر ولغة العرض.',
-      themeLabel: 'المظهر',
-      languageLabel: 'اللغة',
-      privacyAccountLink: 'الخصوصية والحساب',
-      privacyAccountSubtitle: 'سياسة الخصوصية، حذف الحساب',
+      subtitle: 'حسابك، نشاطك، ودؤوب',
+      back: 'رجوع',
+      save: 'حفظ التغييرات',
+      cancel: 'إلغاء',
+      saving: 'جارٍ الحفظ…',
+      saved: 'تم حفظ التغييرات',
+      saveFailed: 'ما قدرنا نحفظ الاسم. تأكد من اتصالك وجرّب مرة ثانية.',
+      sectionsLabel: 'أقسام الإعدادات',
+      sections: {
+        account: 'الحساب',
+        business: 'النشاط التجاري',
+        preferences: 'التفضيلات',
+        dauob: 'دؤوب',
+        notifications: 'الإشعارات',
+        integrations: 'التكاملات',
+        security: 'الخصوصية والأمان',
+      },
+      notAvailable: 'غير متاح بعد',
+      account: {
+        ownerRole: 'مالك الحساب',
+        guestRole: 'بياناتك محفوظة على هذا الجهاز',
+        nameLabel: 'الاسم الكامل',
+        emailLabel: 'البريد الإلكتروني',
+        guestHint: 'سجّل دخولك عشان تحدد اسمك وتزامن بياناتك بين أجهزتك.',
+      },
+      business: {
+        subtitle: 'يستخدمها دؤوب في عقودك وفواتيرك',
+        nameLabel: 'اسم النشاط',
+        typeLabel: 'مجال النشاط',
+        teamLabel: 'حجم الفريق',
+        notSet: 'غير محدد',
+        deviceNote: 'محفوظة على هذا الجهاز.',
+      },
+      preferences: {
+        subtitle: 'شكل التطبيق ولغته',
+        theme: 'المظهر',
+        themeHint: 'تلقائي يتبع إعدادات جهازك',
+        language: 'اللغة',
+        languageNames: { ar: 'العربية', en: 'English' },
+        calendar: 'التقويم',
+        gregorian: 'ميلادي',
+        hijri: 'هجري',
+        clock: 'صيغة الوقت',
+        clockHint: 'لأوقات المهام والساعة',
+        format12h: '12 ساعة',
+        format24h: '24 ساعة',
+        showClock: 'إظهار الساعة',
+        showSeconds: 'إظهار الثواني',
+      },
+      notifications: {
+        subtitle: 'متى يتواصل معك دؤوب',
+        note: 'دأب ما يرسل إشعارات حاليًا. التنبيهات تظهر في الجرس داخل التطبيق.',
+        items: {
+          morning: { title: 'ملخص الصباح', hint: 'مهامك وفواتيرك في رسالة وحدة كل صباح' },
+          approvals: { title: 'اقتراحات تحتاج موافقتك', hint: 'فورًا، على الجوال والبريد' },
+          payments: { title: 'دفعة وصلت', hint: 'لما يسدد عميل فاتورة' },
+          monthly: { title: 'تقرير الشهر', hint: 'أول يوم من كل شهر' },
+        },
+      },
+      integrations: {
+        subtitle: 'الخدمات المربوطة بدأب',
+        note: 'الربط بهذه الخدمات غير متاح بعد. التذكيرات اللي توافق عليها تنفتح في تطبيق بريدك.',
+        items: {
+          gmail: { name: 'Gmail', hint: 'قراءة رسائل العملاء وتجهيز الردود' },
+          calendar: { name: 'تقويم Google', hint: 'مزامنة المهام والاجتماعات' },
+          whatsapp: { name: 'واتساب للأعمال', hint: 'تذكيرات الفواتير عبر واتساب' },
+          zatca: { name: 'منصة فاتورة (زاتكا)', hint: 'إصدار فواتير إلكترونية متوافقة' },
+        },
+      },
+      security: {
+        subtitle: 'بياناتك وطريقة دخولك',
+        aiTitle: 'الإملاء الصوتي والتحليل الذكي (Gemini AI)',
+        aiHint: 'يرسل اللي تمليه أو تكتبه إلى Google Gemini لاستخراج المهام. لو أوقفته تنحفظ المدخلات كما كتبتها.',
+        policy: 'سياسة الخصوصية',
+        policyHint: 'وش يحفظ دأب وليش',
+        signOut: 'تسجيل الخروج',
+        exitGuest: 'الخروج من وضع الضيف',
+      },
+      danger: {
+        deleteTitle: 'حذف الحساب',
+        deleteBody: 'يحذف كل العقود والفواتير وسجل دؤوب نهائيًا. ما ينفع تتراجع.',
+        deleteButton: 'حذف الحساب',
+        deleteConfirmBody: (email) => `بيتم حذف الحساب ${email} وكل البيانات المحفوظة معه. ما ينفع تتراجع.`,
+        clearTitle: 'مسح بيانات الضيف',
+        clearBody: 'يمسح المهام والعقود والفواتير والمستندات المحفوظة على هذا الجهاز. ما ينفع تتراجع.',
+        clearButton: 'مسح البيانات',
+      },
+      phone: {
+        limits: 'حدود دؤوب',
+        dauobGroup: 'دؤوب والتكاملات',
+        limitsValue: (count) => (count === 1 ? 'قاعدة وحدة' : count === 2 ? 'قاعدتين' : `${count} قواعد`),
+        version: 'دأب · الإصدار 1.0',
+      },
     },
     privacyModal: {
       policyTitle: 'سياسة الخصوصية',

@@ -1,7 +1,7 @@
 // Public landing page — Figma «00 — صفحة التعريف» (AR) / «EN · 00 — Landing page», light and dark.
 // Layout is authored right-to-left: DOM order follows the reading order, so English mirrors automatically.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { PrivacyAndAccountModal } from '../components/PrivacyAndAccountModal';
+import { PrivacyPolicyModal } from '../components/PrivacyPolicyModal';
 import { TermsModal } from '../components/TermsModal';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
@@ -342,7 +342,7 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
       </div>
 
       <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
-      <PrivacyAndAccountModal open={privacyOpen} mode="policy" onClose={() => setPrivacyOpen(false)} />
+      <PrivacyPolicyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </div>
   );
 }
