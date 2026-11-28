@@ -2768,10 +2768,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     business: {
       importDocument: 'Import Existing Document',
       quickAdd: 'Add',
-      quickAddAria: 'Add an operation, contract, or invoice',
+      quickAddAria: 'Add a task, contract, or invoice',
       quickAddTitle: 'What do you want to add?',
       quickAddItems: {
-        task: { title: 'Operation', desc: 'A task or deadline you want to follow up' },
+        task: { title: 'Task', desc: 'Something or a deadline you want to follow up' },
         contract: { title: 'Contract', desc: 'An agreement with a client or vendor, and its obligations' },
         invoice: { title: 'Invoice', desc: 'Bill a client with line items and VAT' },
         import: { title: 'Import a document', desc: 'Upload a contract or invoice and Daab reads it for you' },
@@ -4392,10 +4392,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     business: {
       importDocument: 'استيراد مستند حالي',
       quickAdd: 'إضافة',
-      quickAddAria: 'إضافة عملية أو عقد أو فاتورة',
+      quickAddAria: 'إضافة مهمة أو عقد أو فاتورة',
       quickAddTitle: 'ماذا تريد أن تضيف؟',
       quickAddItems: {
-        task: { title: 'عملية', desc: 'مهمة أو موعد استحقاق تريد متابعته' },
+        task: { title: 'مهمة', desc: 'عمل أو موعد استحقاق تريد متابعته' },
         contract: { title: 'عقد', desc: 'اتفاقية مع عميل أو مورد والتزاماتها' },
         invoice: { title: 'فاتورة', desc: 'فاتورة لعميل بالبنود وضريبة القيمة المضافة' },
         import: { title: 'استيراد مستند', desc: 'ارفع عقداً أو فاتورة ويستخرج دأب بياناتها' },
