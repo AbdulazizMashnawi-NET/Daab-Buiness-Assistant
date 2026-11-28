@@ -35,6 +35,13 @@ export const IconHome = createIcon('IconHome', [
   'M3 10.5L12 3L21 10.5V20C21 20.2652 20.8946 20.5196 20.7071 20.7071C20.5196 20.8946 20.2652 21 20 21H15V15H9V21H4C3.73478 21 3.48043 20.8946 3.29289 20.7071C3.10536 20.5196 3 20.2652 3 20V10.5Z',
 ]);
 
+/** Theme switch (brand guide). */
+export const IconSun = createIcon('IconSun', [
+  'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z',
+  'M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4',
+]);
+export const IconMoon = createIcon('IconMoon', ['M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z']);
+
 export const IconTasks = createIcon('IconTasks', [
   'M7 3H17C19.2091 3 21 4.79086 21 7V17C21 19.2091 19.2091 21 17 21H7C4.79086 21 3 19.2091 3 17V7C3 4.79086 4.79086 3 7 3Z',
   'M8 12L11 15L16 9',

@@ -1136,7 +1136,7 @@ export function TaskWorkspace() {
                       {[0, 1, 2, 3].map((idx) => (
                         <div
                           key={idx}
-                          className="px-4 py-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-3.5 animate-pulse motion-reduce:animate-none"
+                          className="px-4 py-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-3.5"
                         >
                           <div className="w-5 h-5 rounded-full bg-[var(--bg-surface-alt)] shrink-0" />
                           <div className="flex-1 h-4 bg-[var(--bg-surface-alt)] rounded w-2/3" />

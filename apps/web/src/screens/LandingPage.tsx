@@ -6,7 +6,8 @@ import { TermsModal } from '../components/TermsModal';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { BrandMark, Button, IconCheck, IconDauob, LanguageToggle, Switch } from '../ui';
+import { useScrollReveal } from '../hooks/useScrollReveal';
+import { BrandMark, Button, IconCheck, IconDauob, LanguageToggle, Switch, ThemeToggle } from '../ui';
 
 export interface LandingPageProps {
   onSignIn: () => void;
@@ -16,7 +17,7 @@ export interface LandingPageProps {
 /** Shared section heading: small brand kicker, Alexandria title, optional subtitle. */
 function SectionHeading({ id, kicker, title, subtitle, center = false }: { id: string; kicker: string; title: string; subtitle?: string; center?: boolean }) {
   return (
-    <div className={`flex flex-col gap-[var(--space-3)] ${center ? 'items-center text-center' : ''}`}>
+    <div data-reveal className={`flex flex-col gap-[var(--space-3)] ${center ? 'items-center text-center' : ''}`}>
       <p className="font-body text-[15px] font-medium text-brand-text">{kicker}</p>
       <h2 id={id} className="font-display text-[32px] font-bold leading-tight text-ink lg:text-[44px]">
         {title}
@@ -74,7 +75,7 @@ function ProductShot() {
 
 function FeatureCard({ tone, className = '', children }: { tone: 'raised' | 'brand' | 'dark'; className?: string; children: ReactNode }) {
   const bg = tone === 'brand' ? 'bg-brand' : tone === 'dark' ? 'bg-sidebar' : 'bg-surface-raised';
-  return <div className={`flex min-w-0 flex-col gap-[14px] rounded-[32px] p-[var(--space-8)] lg:p-[36px] ${bg} ${className}`}>{children}</div>;
+  return <div data-reveal className={`flex min-w-0 flex-col gap-[14px] rounded-[32px] p-[var(--space-8)] lg:p-[36px] transition-colors duration-[var(--dur-base)] motion-reduce:transition-none ${bg} ${className}`}>{children}</div>;
 }
 
 function FeatureText({ title, body, tone = 'raised' }: { title: string; body: string; tone?: 'raised' | 'brand' | 'dark' }) {
@@ -98,8 +99,9 @@ const TASK_BARS = [
 ];
 
 export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const L = t.landing;
+  const revealRef = useScrollReveal<HTMLDivElement>(lang);
   const [termsOpen, setTermsOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   useDocumentTitle(L.pageTitle);
@@ -111,7 +113,7 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
   ];
 
   return (
-    <div className="min-h-dvh bg-surface text-ink">
+    <div ref={revealRef} className="min-h-dvh bg-surface text-ink transition-colors duration-[var(--dur-base)] motion-reduce:transition-none">
       <div className="mx-auto flex max-w-[1440px] flex-col gap-[64px] pb-[env(safe-area-inset-bottom)] lg:gap-[96px]">
         {/* Top: nav + hero */}
         <div className="flex flex-col gap-[var(--space-6)] px-[var(--space-4)] pt-[20px] min-[600px]:px-[var(--space-6)]">
@@ -133,6 +135,7 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
               </nav>
             </div>
             <div className="flex items-center gap-[var(--space-1)] min-[600px]:gap-[var(--space-2)]">
+              <ThemeToggle className="max-[599px]:hidden" />
               <LanguageToggle className="max-[599px]:hidden" />
               <Button variant="primary" onClick={onStart}>
                 {L.nav.startFree}
@@ -250,7 +253,7 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
           <SectionHeading id="landing-how-title" kicker={L.how.kicker} title={L.how.title} center />
           <ol className="grid grid-cols-1 gap-[20px] lg:grid-cols-3">
             {L.how.steps.map((step, i) => (
-              <li key={step.title} className="flex flex-col gap-[14px] rounded-[28px] bg-surface-raised p-[var(--space-8)]">
+              <li key={step.title} data-reveal className="flex flex-col gap-[14px] rounded-[28px] bg-surface-raised p-[var(--space-8)] transition-colors duration-[var(--dur-base)] motion-reduce:transition-none">
                 <span
                   aria-hidden="true"
                   className={`flex size-[52px] items-center justify-center rounded-[16px] font-display text-[22px] font-bold ${
@@ -269,7 +272,7 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
         {/* You're in control */}
         <section id="control" aria-labelledby="landing-control-title" className="scroll-mt-6 px-[var(--space-4)] min-[600px]:px-[var(--space-8)] xl:px-[80px]">
           <div className="flex flex-col gap-[40px] lg:flex-row lg:items-center lg:gap-[64px]">
-            <div className="flex min-w-0 flex-1 flex-col gap-[20px]">
+            <div data-reveal className="flex min-w-0 flex-1 flex-col gap-[20px]">
               <p className="font-body text-[15px] font-medium text-brand-text">{L.control.kicker}</p>
               <h2 id="landing-control-title" className="font-display text-[30px] font-bold leading-tight text-ink lg:text-[40px]">
                 {L.control.title}
@@ -286,7 +289,7 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
               </ul>
             </div>
 
-            <div aria-hidden="true" className="flex w-full flex-col rounded-[28px] bg-surface-raised px-[28px] py-[20px] lg:w-[520px] lg:shrink-0">
+            <div data-reveal aria-hidden="true" className="flex w-full flex-col rounded-[28px] bg-surface-raised px-[28px] py-[20px] transition-colors duration-[var(--dur-base)] motion-reduce:transition-none lg:w-[520px] lg:shrink-0">
               <p className="flex items-center gap-[10px] pt-[var(--space-2)] pb-[var(--space-3)] font-display text-[18px] font-semibold text-ink">
                 <IconDauob className="text-brand-text" />
                 {L.control.limitsTitle}
@@ -303,7 +306,7 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
 
         {/* CTA */}
         <section aria-labelledby="landing-cta-title" className="px-[var(--space-4)] min-[600px]:px-[var(--space-8)] xl:px-[80px]">
-          <div className="flex flex-col items-start gap-[var(--space-8)] rounded-[32px] bg-brand px-[var(--space-8)] py-[48px] lg:flex-row lg:items-center lg:justify-between lg:rounded-[40px] lg:px-[64px] lg:py-[56px]">
+          <div data-reveal className="flex flex-col items-start gap-[var(--space-8)] rounded-[32px] bg-brand px-[var(--space-8)] py-[48px] lg:flex-row lg:items-center lg:justify-between lg:rounded-[40px] lg:px-[64px] lg:py-[56px]">
             <div className="flex flex-col gap-[10px] text-on-brand">
               <h2 id="landing-cta-title" className="font-display text-[32px] font-bold leading-tight lg:text-[44px]">
                 {L.cta.title}
@@ -334,7 +337,8 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
               {L.footer.privacy}
             </button>
           </nav>
-          <div className="flex items-center gap-[var(--space-3)]">
+          <div className="flex flex-wrap items-center gap-[var(--space-3)]">
+            <ThemeToggle className="min-[600px]:hidden" />
             <LanguageToggle className="min-[600px]:hidden" />
             <p className="font-body text-[14px] text-ink-muted">{L.footer.copyright(new Date().getFullYear())}</p>
           </div>

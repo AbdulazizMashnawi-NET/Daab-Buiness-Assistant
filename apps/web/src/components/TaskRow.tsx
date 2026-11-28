@@ -224,7 +224,7 @@ export function TaskRow({
   return (
     <li
       ref={rowRef}
-      className={`grid border-b border-line last:border-b-0 transition-[grid-template-rows,opacity] duration-[250ms] ease-[var(--ease-in)] motion-reduce:duration-[100ms] ${
+      className={`grid border-b border-line last:border-b-0 transition-[grid-template-rows,opacity] duration-[var(--dur-exit-base)] ease-[var(--ease-in)] motion-reduce:duration-[100ms] ${
         isCollapsing ? 'grid-rows-[0fr] opacity-0 pointer-events-none' : 'grid-rows-[1fr] opacity-100'
       }`}
     >
@@ -247,7 +247,7 @@ export function TaskRow({
             className="daab-focus-ring daab-no-press group/check relative z-10 -ms-[11px] flex size-[44px] shrink-0 items-center justify-center rounded-field"
           >
             <span
-              className={`flex size-[22px] items-center justify-center rounded-[7px] transition-[background-color,border-color,transform] duration-[180ms] ease-[var(--ease-out)] motion-reduce:transition-none group-hover/check:scale-105 ${
+              className={`flex size-[22px] items-center justify-center rounded-[7px] transition-[background-color,border-color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out)] motion-reduce:transition-none group-hover/check:scale-105 ${
                 isAnimatingCompletion ? 'daab-check-pop' : ''
               } ${displayCompleted ? 'bg-brand text-on-brand' : 'border-[1.5px] border-ink-muted bg-surface-raised group-hover/check:border-brand'}`}
             >
@@ -269,7 +269,7 @@ export function TaskRow({
           <div className="relative z-10 flex min-w-0 flex-1 flex-wrap items-center gap-x-[10px] gap-y-[var(--space-1)]">
             <span
               dir="auto"
-              className={`relative inline-block min-w-0 max-w-full break-words font-body text-[15px] font-medium leading-snug transition-colors duration-[200ms] motion-reduce:transition-none ${
+              className={`relative inline-block min-w-0 max-w-full break-words font-body text-[15px] font-medium leading-snug transition-colors duration-[var(--dur-fast)] motion-reduce:transition-none ${
                 displayCompleted ? `text-ink-muted ${!isAnimatingCompletion ? 'line-through decoration-[1.5px]' : ''}` : 'text-ink'
               }`}
             >
@@ -277,7 +277,7 @@ export function TaskRow({
               {isAnimatingCompletion && (
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-x-0 top-1/2 h-[1.5px] -translate-y-1/2 origin-left bg-current transition-transform duration-[200ms] ease-[var(--ease-out)] motion-reduce:duration-[100ms] rtl:origin-right ${
+                  className={`pointer-events-none absolute inset-x-0 top-1/2 h-[1.5px] -translate-y-1/2 origin-left bg-current transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)] motion-reduce:duration-[100ms] rtl:origin-right ${
                     strikeActive ? 'scale-x-100' : 'scale-x-0'
                   }`}
                 />

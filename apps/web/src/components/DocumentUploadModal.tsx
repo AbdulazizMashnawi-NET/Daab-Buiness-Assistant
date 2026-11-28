@@ -632,7 +632,7 @@ export function DocumentUploadModal({
                 </h3>
               </div>
               <div className="w-64 mx-auto h-2 bg-[var(--bg-surface-alt)] rounded-full overflow-hidden">
-                <div className="h-full bg-[var(--accent)] transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
+                <div className="h-full bg-[var(--accent)] transition-[width] duration-[var(--dur-base)] ease-[var(--ease-out)] motion-reduce:transition-none" style={{ width: `${uploadProgress}%` }} />
               </div>
               <div>
                 <button
@@ -858,8 +858,8 @@ export function DocumentUploadModal({
       {/* Reject Confirmation Dialog */}
       {confirmRejectOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setConfirmRejectOpen(false)} />
-          <div className="relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4 shadow-2xl">
+          <div className="fixed inset-0 bg-slate-950/75 daab-scrim-in" onClick={() => setConfirmRejectOpen(false)} />
+          <div className="daab-dialog-in relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4 shadow-2xl">
             <h3 className="text-sm font-bold text-[var(--text-primary)]">{t.business.importer.rejectBtn}</h3>
             <p className="text-xs text-[var(--text-muted)]">{t.business.importer.rejectConfirm}</p>
             <div className="flex justify-end gap-2">

@@ -697,6 +697,7 @@ export interface Translations {
     /** Label of the language button: the other language, written in that language. */
     otherLanguage: string;
     switchLanguageAria: string;
+    darkModeAria: string;
     nav: {
       ariaLabel: string;
       home: string;
@@ -1000,7 +1001,9 @@ export interface Translations {
   termsModal: {
     title: string;
     closeAria: string;
+    eyebrow: string;
     intro: string;
+    meta: string;
     sections: PolicySectionCopy[];
   };
   validation: {
@@ -2052,6 +2055,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       pageTitle: (page) => (page ? `Daab — ${page}` : 'Daab'),
       otherLanguage: 'العربية',
       switchLanguageAria: 'التبديل إلى العربية',
+      darkModeAria: 'Dark mode',
       nav: {
         ariaLabel: 'Main navigation',
         home: 'Home',
@@ -2564,8 +2568,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       notNowBtn: 'Not now',
     },
     termsModal: {
-      title: 'Terms of Use',
+      title: 'Terms of use',
       closeAria: 'Close Terms of Use',
+      eyebrow: 'TERMS',
+      meta: 'Last updated 28 November 2026 · Operator: <DEVELOPER NAME> · Contact: <PRIVACY EMAIL>',
       intro: 'By using Daab, you agree to these terms governing access to your AI-powered business management platform.',
       sections: [
         {
@@ -3648,6 +3654,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       pageTitle: (page) => (page ? `دأب — ${page}` : 'دأب'),
       otherLanguage: 'English',
       switchLanguageAria: 'Switch to English',
+      darkModeAria: 'الوضع الداكن',
       nav: {
         ariaLabel: 'التنقل الرئيسي',
         home: 'الرئيسية',
@@ -4164,6 +4171,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     termsModal: {
       title: 'شروط الاستخدام',
       closeAria: 'إغلاق شروط الاستخدام',
+      eyebrow: 'TERMS',
+      meta: 'آخر تحديث: 28 نوفمبر 2026 · المشغّل: ⁦<DEVELOPER\u00a0NAME>⁩ · للتواصل: ⁦<PRIVACY\u00a0EMAIL>⁩',
       intro: 'باستخدامك لتطبيق دأب، فإنك توافق على الشروط التالية التي تنظم استخدام منصة إدارة الأعمال المدعومة بالذكاء الاصطناعي.',
       sections: [
         {

@@ -81,7 +81,7 @@ export function CompletionAnalyticsCard({
               cx="50"
               cy="50"
               r={radius}
-              className="text-[var(--accent)] transition-[stroke-dashoffset] duration-500 ease-[var(--ease-out)]"
+              className="text-[var(--accent)] transition-[stroke-dashoffset] duration-[var(--dur-base)] ease-[var(--ease-out)]"
               strokeWidth="8"
               strokeDasharray={circumference}
               strokeDashoffset={strokeDashoffset}
@@ -141,7 +141,7 @@ export function CompletionAnalyticsCard({
               </div>
               <div className="h-1.5 w-full rounded-full bg-[var(--bg-surface-alt)] overflow-hidden">
                 <div
-                  className="h-full rounded-full transition-[width] duration-300 ease-[var(--ease-out)]"
+                  className="h-full rounded-full transition-[width] duration-[var(--dur-base)] ease-[var(--ease-out)]"
                   style={{
                     width: `${item.rate}%`,
                     backgroundColor: `var(--category-${item.category})`,

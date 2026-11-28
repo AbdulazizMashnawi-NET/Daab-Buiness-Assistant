@@ -8,6 +8,8 @@ interface ResponsiveModalProps {
   title: string;
   closeAriaLabel: string;
   icon?: ReactNode;
+  /** Small label above the title. Setting it gives the long-read document layout (Figma 16c / 16d). */
+  eyebrow?: string;
   disabled?: boolean;
   maxWidthClass?: string;
   children: ReactNode;
@@ -20,6 +22,7 @@ export function ResponsiveModal({
   title,
   closeAriaLabel,
   icon,
+  eyebrow,
   disabled = false,
   maxWidthClass = 'max-w-lg',
   children,
@@ -148,12 +151,14 @@ export function ResponsiveModal({
       ? { transform: 'translateY(0)', transition: 'transform var(--dur-base) var(--ease-out)' }
       : undefined;
 
+  const isDocument = Boolean(eyebrow);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end min-[600px]:items-center justify-center p-0 min-[600px]:p-4 min-[600px]:pt-[max(1rem,env(safe-area-inset-top))] min-[600px]:pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
       <div
-        className={`fixed inset-0 bg-slate-950/75 ${
+        className={`fixed inset-0 ${isDocument ? 'bg-[color-mix(in_srgb,var(--sidebar)_60%,transparent)]' : 'bg-slate-950/75'} ${
           isClosing ? 'daab-scrim-out' : 'daab-scrim-in'
         }`}
         onClick={handleRequestClose}
@@ -172,7 +177,7 @@ export function ResponsiveModal({
             setIsSnapping(false);
           }
         }}
-        className={`relative z-10 w-full ${maxWidthClass} bg-[var(--bg-surface)] border-t min-[600px]:border border-[var(--border-subtle)] rounded-t-2xl min-[600px]:rounded-2xl overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col pb-[env(safe-area-inset-bottom)] min-[600px]:pb-0 focus:outline-none ${
+        className={`relative z-10 w-full ${maxWidthClass} ${isDocument ? 'bg-surface-raised rounded-t-[28px] min-[600px]:rounded-[24px]' : 'bg-[var(--bg-surface)] rounded-t-2xl min-[600px]:rounded-2xl'} border-t min-[600px]:border border-[var(--border-subtle)] overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col pb-[env(safe-area-inset-bottom)] min-[600px]:pb-0 focus:outline-none ${
           isClosing ? 'daab-sheet-panel-out' : 'daab-sheet-panel'
         }`}
       >
@@ -191,33 +196,53 @@ export function ResponsiveModal({
         </div>
 
         <div
-          className="px-5 min-[600px]:px-6 py-3.5 min-[600px]:py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 shrink-0"
+          className={`flex justify-between gap-4 shrink-0 ${
+            isDocument
+              ? 'items-start px-5 min-[600px]:px-10 pt-3 pb-3 min-[600px]:pt-9 min-[600px]:pb-2'
+              : 'items-center px-5 min-[600px]:px-6 py-3.5 min-[600px]:py-4 border-b border-[var(--border-subtle)]'
+          }`}
           onTouchStart={(e) => handlePointerDown(e.touches[0].clientY)}
           onTouchMove={(e) => handlePointerMove(e.touches[0].clientY)}
           onTouchEnd={handlePointerEnd}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            {icon}
-            <h2
-              id={titleId}
-              className="text-base font-semibold text-[var(--text-primary)] truncate"
-            >
-              {title}
-            </h2>
-          </div>
+          {isDocument ? (
+            <div className="min-w-0 flex flex-col gap-2 min-[600px]:gap-2.5">
+              <p className="flex items-center gap-1.5 min-[600px]:gap-2 font-mono text-[0.75rem] min-[600px]:text-[0.8125rem] font-medium text-brand-text">
+                {icon}
+                {eyebrow}
+              </p>
+              <h2 id={titleId} className="font-display text-[1.75rem] min-[600px]:text-[2.125rem] font-bold leading-tight text-ink">
+                {title}
+              </h2>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2.5 min-w-0">
+              {icon}
+              <h2
+                id={titleId}
+                className="text-base font-semibold text-[var(--text-primary)] truncate"
+              >
+                {title}
+              </h2>
+            </div>
+          )}
 
           <button
             type="button"
             onClick={handleRequestClose}
             disabled={disabled}
             aria-label={closeAriaLabel}
-            className="daab-focus-ring min-w-[44px] min-h-[44px] -me-2 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)] transition-colors motion-reduce:transition-none"
+            className={`daab-focus-ring min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center transition-colors motion-reduce:transition-none ${
+              isDocument
+                ? 'rounded-full bg-surface text-ink hover:text-brand-text'
+                : '-me-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]'
+            }`}
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="px-5 min-[600px]:px-6 py-5 overflow-y-auto flex-1">
+        <div className={`overflow-y-auto flex-1 ${isDocument ? 'px-5 min-[600px]:px-10 pt-1 min-[600px]:pt-2 pb-10' : 'px-5 min-[600px]:px-6 py-5'}`}>
           {children}
         </div>
       </div>

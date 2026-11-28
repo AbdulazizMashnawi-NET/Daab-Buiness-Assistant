@@ -359,8 +359,8 @@ export function ContractsView({
       {/* Confirmation Dialog for Deleting Contract */}
       {confirmDeleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setConfirmDeleteId(null)} />
-          <div className="relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4 shadow-2xl">
+          <div className="fixed inset-0 bg-slate-950/75 daab-scrim-in" onClick={() => setConfirmDeleteId(null)} />
+          <div className="daab-dialog-in relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4 shadow-2xl">
             <div className="flex items-center gap-2.5 text-rose-600 dark:text-rose-400">
               <AlertTriangle className="w-5 h-5" />
               <h3 className="text-sm font-bold">{isAr ? 'تأكيد حذف العقد' : 'Confirm Contract Deletion'}</h3>
@@ -396,8 +396,8 @@ export function ContractsView({
       {/* Confirmation Dialog for Status Transition */}
       {confirmStatusChange && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setConfirmStatusChange(null)} />
-          <div className="relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4 shadow-2xl">
+          <div className="fixed inset-0 bg-slate-950/75 daab-scrim-in" onClick={() => setConfirmStatusChange(null)} />
+          <div className="daab-dialog-in relative z-10 w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4 shadow-2xl">
             <h3 className="text-sm font-bold text-[var(--text-primary)]">
               {isAr ? 'تأكيد تغيير حالة العقد' : 'Confirm Status Change'}
             </h3>
@@ -429,8 +429,8 @@ export function ContractsView({
       {/* METHOD B: Create with Dauob (NL + Voice Draft Builder) */}
       {dauobOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setDauobOpen(false)} />
-          <div className="relative z-10 w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden">
+          <div className="fixed inset-0 bg-slate-950/75 daab-scrim-in" onClick={() => setDauobOpen(false)} />
+          <div className="daab-dialog-in relative z-10 w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden">
             <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <Sparkles className="w-5 h-5 text-[var(--accent-text)]" />
@@ -465,8 +465,8 @@ export function ContractsView({
                     type="button"
                     onClick={handleVoiceInput}
                     title={isAr ? 'إدخال صوتي' : 'Voice Input'}
-                    className={`absolute end-2.5 bottom-2.5 p-2 rounded-lg transition-colors ${
-                      isListening ? 'bg-rose-500 text-white animate-pulse' : 'bg-[var(--bg-surface-alt)] text-[var(--text-secondary)] hover:text-[var(--accent-text)]'
+                    className={`absolute end-2.5 bottom-2.5 p-2 rounded-lg transition-colors motion-reduce:transition-none ${
+                      isListening ? 'bg-brand text-on-brand daab-breathe' : 'bg-[var(--bg-surface-alt)] text-[var(--text-secondary)] hover:text-[var(--accent-text)]'
                     }`}
                   >
                     <Mic className="w-4 h-4" />

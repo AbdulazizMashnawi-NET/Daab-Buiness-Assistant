@@ -1,3 +1,4 @@
+// Terms of use dialog, opened from the landing page and sign-in (Figma 16d / M18d).
 import { FileText } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ResponsiveModal } from './ResponsiveModal';
@@ -16,24 +17,29 @@ export function TermsModal({ open, onClose }: TermsModalProps) {
       onClose={onClose}
       titleId="terms-modal-title"
       title={t.termsModal.title}
+      eyebrow={t.termsModal.eyebrow}
       closeAriaLabel={t.termsModal.closeAria}
-      icon={
-        <FileText
-          className="w-5 h-5 text-[var(--accent-text)] shrink-0"
-          aria-hidden="true"
-        />
-      }
+      maxWidthClass="max-w-[960px]"
+      icon={<FileText className="size-4 min-[600px]:size-[18px] shrink-0" aria-hidden="true" />}
     >
-      <div className="space-y-5 text-sm text-[var(--text-secondary)] leading-relaxed">
-        <p>{t.termsModal.intro}</p>
+      {/* daab-page: every block rises in reading order (Sunrise + Cascade). */}
+      <div className="daab-page flex flex-col gap-3.5 min-[600px]:gap-4 font-body text-ink-muted">
+        <div data-rise>
+          <p className="text-[1rem] min-[600px]:text-[1.125rem] leading-[1.7]">{t.termsModal.intro}</p>
+        </div>
+        <div data-rise>
+          <p className="min-[600px]:inline-block rounded-2xl min-[600px]:rounded-full bg-surface px-3.5 py-2.5 min-[600px]:py-1.5 text-[0.75rem] min-[600px]:text-[0.8125rem] leading-[1.6]">
+            {t.termsModal.meta}
+          </p>
+        </div>
 
         {t.termsModal.sections.map((section) => (
-          <section key={section.heading} className="space-y-1.5">
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+          <div key={section.heading} data-rise className="flex flex-col gap-3.5 min-[600px]:gap-4 pt-5 min-[600px]:pt-8">
+            <h3 className="font-display text-[1.125rem] min-[600px]:text-[1.25rem] font-bold leading-[1.3] text-ink">
               {section.heading}
             </h3>
-            <p>{section.body}</p>
-          </section>
+            <p className="text-[0.9375rem] min-[600px]:text-[1rem] leading-[1.7]">{section.body}</p>
+          </div>
         ))}
       </div>
     </ResponsiveModal>
