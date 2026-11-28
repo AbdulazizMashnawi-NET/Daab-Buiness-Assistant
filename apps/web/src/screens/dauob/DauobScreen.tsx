@@ -6,7 +6,8 @@ import { useLanguage } from '../../context/LanguageContext';
 import { removeDauobActivity, useDauobActivity, type DauobActivity } from '../../hooks/useDauobActivity';
 import type { OutboundSend } from '../../hooks/useOutboundSend';
 import type { AppLanguage, Translations } from '../../i18n/translations';
-import { organizeContractWithDauob, type DauobContractDraftResult } from '../../services/dauob';
+import { useDauobDraft } from '../../hooks/useDauobDraft';
+import type { DauobContractDraftResult } from '../../services/dauob';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
 import { Button, Chip, IconBack, IconDauob, IconSend } from '../../ui';
@@ -104,6 +105,7 @@ export function DauobScreen({
   const [entries, setEntries] = useState<ChatEntry[]>(() => readChat(ownerKey));
   const [draft, setDraft] = useState('');
   const { entries: activity, log } = useDauobActivity(ownerKey);
+  const { draftContract, consentModal } = useDauobDraft(ownerKey);
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const grewRef = useRef(false);
   const handledPromptRef = useRef<number | null>(null);
@@ -155,7 +157,7 @@ export function DauobScreen({
         const pendingId = newId();
         setEntries((prev) => [...prev, userEntry, { id: pendingId, role: 'dauob', event: 'drafting' }]);
         try {
-          const result = await organizeContractWithDauob(clean, lang);
+          const result = await draftContract(clean, lang);
           setEntries((prev) => prev.map((e) => (e.id === pendingId ? { id: pendingId, role: 'dauob', event: 'draftReady', draft: result.draft, notice: result.notice } : e)));
           log('contractDrafted', result.draft.title);
         } catch {
@@ -172,7 +174,7 @@ export function DauobScreen({
       if (reply.kind === 'monthReport') log('reportPrepared', reply.month);
       if (reply.kind === 'monthContracts') log('contractsSummarized', reply.month);
     },
-    [data, lang, log],
+    [data, lang, log, draftContract],
   );
 
   // A question handed over from another screen is sent once per key.
@@ -360,6 +362,7 @@ export function DauobScreen({
         <LimitsCard ownerKey={ownerKey} />
         <ActivityCard entries={activity} lang={lang} t={t} now={now} />
       </aside>
+      {consentModal}
     </div>
   );
 }

@@ -15,7 +15,7 @@ import { ContractForm, type ContractFormMode } from '../screens/contracts/Contra
 import { contractFromForm, emptyForm, followUpTasks, formFromContract, renewalForm, type ContractFormState, type PartyForm } from '../screens/contracts/contractFormModel';
 import type { TaskInput } from '../types/task';
 import { getTodayIsoDate } from '../types/task';
-import { organizeContractWithDauob } from '../services/dauob';
+import { useDauobDraft } from '../hooks/useDauobDraft';
 import type {
   Contract,
   ContractStatus,
@@ -116,6 +116,7 @@ export function ContractsView({
   const todayIso = getTodayIsoDate();
   const blankOwner: PartyForm = { name: '', taxId: '', email: '', phone: '', address: '' };
   const owner: PartyForm = { ...blankOwner, ...ownerParty };
+  const { draftContract, consentModal } = useDauobDraft(ownerKey);
 
   // Clients you already have contracts with, for the «عميل موجود» picker.
   const existingClients = useMemo(() => {
@@ -176,7 +177,7 @@ export function ContractsView({
     setDauobLoading(true);
     setDauobError(null);
     try {
-      const res = await organizeContractWithDauob(dauobPrompt, lang);
+      const res = await draftContract(dauobPrompt, lang);
       setDauobDraft(res.draft);
       setDauobIsMock(res.isMock);
       setDauobNotice(res.notice || null);
@@ -505,6 +506,7 @@ export function ContractsView({
         </ResponsiveModal>,
         document.body,
       )}
+      {consentModal}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { registerDauobAgent } from './dauobAgent';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -127,6 +128,7 @@ async function callWithRetry<T>(fn: () => Promise<T>, label: string, timeoutMs =
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '15mb' }));
+  registerDauobAgent(app);
 
   app.post('/api/parse-tasks', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY?.trim();

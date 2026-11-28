@@ -1,7 +1,8 @@
-import type { Contract, ContractType } from '../types/business';
+import type { ContractType } from '../types/business';
+import { DRAFT_PROMPT_MAX, placeholderParty, type DauobDraft } from './dauobDraftShape';
 
 export interface DauobContractDraftResult {
-  draft: Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'>;
+  draft: DauobDraft;
   isMock: boolean;
   notice?: string;
 }
@@ -10,32 +11,39 @@ export interface DauobContractDraftResult {
 export const isDauobEnabled =
   import.meta.env.VITE_ENABLE_AGENT !== undefined ? import.meta.env.VITE_ENABLE_AGENT === 'true' : import.meta.env.DEV;
 
-const DAUOB_ENDPOINT =(import.meta as any).env?.VITE_DAUOB_ENDPOINT?.trim?.() || '';
+/** The app's own server (Gemini, temporary) unless VITE_DAUOB_ENDPOINT points elsewhere. */
+const DAUOB_ENDPOINT = (import.meta as any).env?.VITE_DAUOB_ENDPOINT?.trim?.() || '/api/dauob/draft-contract';
 
 export async function organizeContractWithDauob(
   prompt: string,
-  lang: 'en' | 'ar'
+  lang: 'en' | 'ar',
+  options: { useAi: boolean; businessName: string }
 ): Promise<DauobContractDraftResult> {
-  const text = prompt.trim();
+  const text = prompt.trim().slice(0, DRAFT_PROMPT_MAX);
   if (!text) {
     throw new Error(lang === 'ar' ? 'يرجى إدخال وصف الاتفاقية.' : 'Please enter a contract description.');
   }
 
-  if (DAUOB_ENDPOINT) {
+  if (options.useAi) {
+    // Offline, no route (404) or no API key (503): fall through to the sample draft, which says so.
     const res = await fetch(DAUOB_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: text, lang }),
-    });
-    if (!res.ok) {
+      body: JSON.stringify({ prompt: text, lang, businessName: options.businessName }),
+    }).catch(() => null);
+    if (res?.ok) {
+      const payload = await res.json();
+      return { draft: { ...payload.draft, status: 'draft' }, isMock: false };
+    }
+    if (res && res.status !== 404 && res.status !== 503) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || `Dauob endpoint failed (${res.status})`);
     }
-    const payload = await res.json();
-    return { draft: { ...payload.draft, status: 'draft' }, isMock: false };
   }
 
-  // Frontend mock when VITE_DAUOB_ENDPOINT is not configured
+  const firstName = options.businessName.trim() || placeholderParty(lang, 'first');
+
+  // Sample draft: no consent, or the agent is not available.
   await new Promise((r) => window.setTimeout(r, 600));
 
   const amountMatch = text.match(/(\d[\d,]*)\s*(SAR|USD|EUR|ريال|دولار)?/i);
@@ -59,8 +67,8 @@ export async function organizeContractWithDauob(
     isMock: true,
     notice:
       lang === 'ar'
-        ? 'بيانات تجريبية (وضع العرض) — لم يتم الاتصال بخادم دؤوب الفعلي'
-        : 'Demo data — frontend mock (no Dauob backend endpoint configured)',
+        ? 'مسودة تجريبية: لم يُستخدم الذكاء الاصطناعي'
+        : 'Sample draft: no AI was used',
     draft: {
       title: text.length > 60 ? `${text.slice(0, 57)}...` : text,
       contractType: detectedType,
@@ -70,7 +78,7 @@ export async function organizeContractWithDauob(
           ? `نطاق العمل المستخلص من وصفك: ${text}`
           : `Scope structured from your brief: ${text}`,
       status: 'draft',
-      firstParty: { name: 'Daab Technologies Ltd.', role: 'vendor', taxId: '300123456700003' },
+      firstParty: { name: firstName, role: 'vendor' },
       secondParty: {
         name: lang === 'ar' ? 'العميل (يرجى المراجعة)' : 'Client Party (Please Review)',
         role: 'client',
@@ -88,7 +96,7 @@ export async function organizeContractWithDauob(
           id: `dob_1`,
           description:
             lang === 'ar' ? 'تسليم المخرجات المتفق عليها وفق الجدول الزمني' : 'Deliver agreed milestones per schedule',
-          responsibleParty: 'Daab Technologies Ltd.',
+          responsibleParty: firstName,
           dueDate: nextYear,
           completed: false,
         },

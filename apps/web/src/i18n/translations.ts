@@ -1324,7 +1324,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       cancel: 'Cancel',
       failed: 'The draft could not be prepared. Try again.',
       needsReview: 'Needs your review',
-      mockNote: 'Sample draft: Dauob is not connected yet.',
+      mockNote: 'Sample draft: no AI was used.',
       type: 'Type:', value: 'Value:', firstParty: 'First party:', secondParty: 'Second party:', dates: 'Dates:', items: 'Obligations / clauses:',
       save: 'Save draft',
       edit: 'Review and edit',
@@ -2435,7 +2435,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       security: {
         subtitle: 'Your data and how you sign in',
         aiTitle: 'Smart parsing (Gemini AI)',
-        aiHint: 'Sends the text you paste to Google Gemini to pull out tasks. When off, entries are saved as written.',
+        aiHint: 'Sends the text you paste, and your contract requests to Dauob, to Google Gemini. When off, entries are saved as written.',
         policy: 'Privacy policy',
         policyHint: 'What Daab stores and why',
         terms: 'Terms of use',
@@ -2487,8 +2487,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'Your device only (browser storage)',
         },
         {
-          data: 'Text you enter for smart operations parsing',
-          why: 'To extract business operations and deadlines',
+          data: 'Text you enter for smart parsing and contract requests to Dauob',
+          why: 'To extract operations and deadlines, and to draft contracts',
           where: "Sent to Google's Gemini API; not stored by Daab after processing",
         },
         {
@@ -2515,7 +2515,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'Who else handles your data',
           paragraphs: [
             "Google provides sign-in and Cloud Firestore storage for Daab. Google processes your data only on our behalf, to run the app, under data-processing terms that give it protection equal to this policy. Your data is stored in Google's data centers, which may be outside your country.",
-            "When you use smart parsing, the text you enter is sent to Google's Gemini API to extract operations and deadlines.",
+            "When you use smart parsing, the text you enter is sent to Google's Gemini API to extract operations and deadlines. When you ask Dauob to draft a contract, your request and business name are sent to it.",
           ],
         },
         {
@@ -2594,11 +2594,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       clearedGuestDataMsg: 'Local guest data cleared.',
     },
     aiConsentModal: {
-      title: 'Smart operations parsing',
+      title: 'Smart features',
       closeAria: 'Close consent dialog',
-      body: "When you use smart operations parsing, Daab sends your text to our server and Google's Gemini API to extract business operations.",
+      body: "When you use smart parsing or ask Dauob to draft a contract, Daab sends your text (and your business name for a contract) to our server and Google's Gemini API.",
       details:
-        'Daab does not store the text after processing. If you choose Not now, smart parsing stays off and operations are saved as typed. You can change this anytime in Privacy & Account.',
+        'Daab does not store the text after processing. If you choose Not now, entries are saved as typed and Dauob gives a sample draft without AI. You can change this anytime in Privacy & Account.',
       allowBtn: 'Allow',
       notNowBtn: 'Not now',
     },
@@ -2943,7 +2943,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       cancel: 'إلغاء',
       failed: 'تعذّر ترتيب المسودة. حاول مرة أخرى.',
       needsReview: 'تنتظر مراجعتك',
-      mockNote: 'مسودة تجريبية: دؤوب غير مربوط بعد.',
+      mockNote: 'مسودة تجريبية: لم يُستخدم الذكاء الاصطناعي.',
       type: 'النوع:', value: 'القيمة:', firstParty: 'الطرف الأول:', secondParty: 'الطرف الثاني:', dates: 'التواريخ:', items: 'الالتزامات / البنود:',
       save: 'احفظ المسودة',
       edit: 'راجع وعدّل',
@@ -4062,7 +4062,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       security: {
         subtitle: 'بياناتك وطريقة دخولك',
         aiTitle: 'التحليل الذكي (Gemini AI)',
-        aiHint: 'يرسل النص اللي تلصقه إلى Google Gemini لاستخراج المهام. لو أوقفته تنحفظ المدخلات كما كتبتها.',
+        aiHint: 'يرسل النص اللي تلصقه، وطلبات العقود لدؤوب، إلى Google Gemini. لو أوقفته تنحفظ المدخلات كما كتبتها.',
         policy: 'سياسة الخصوصية',
         policyHint: 'وش يحفظ دأب وليش',
         terms: 'شروط الاستخدام',
@@ -4114,8 +4114,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'جهازك فقط (تخزين المتصفح)',
         },
         {
-          data: 'النص الذي تدخله لتحليل العمليات الذكي',
-          why: 'لاستخراج بنود العمليات والالتزامات',
+          data: 'نص التحليل الذكي وطلبات العقود لدؤوب',
+          why: 'لاستخراج بنود العمليات والالتزامات وصياغة العقود',
           where: 'يُرسل إلى Google Gemini API؛ ولا يحتفظ به دأب بعد المعالجة',
         },
         {
@@ -4142,7 +4142,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'الجهات الأخرى التي تعالج بياناتك',
           paragraphs: [
             'توفّر Google تسجيل الدخول وتخزين Cloud Firestore لتطبيق دأب. وتعالج Google بياناتك نيابةً عنا فقط لتشغيل التطبيق وبموجب شروط معالجة بيانات تمنحها حماية مساوية لهذه السياسة. تُحفظ بياناتك في مراكز بيانات Google، والتي قد تكون خارج بلدك.',
-            'عند استخدامك للتحليل الذكي، يُرسل النص الذي تدخله إلى Google Gemini API لاستخراج بنود العمليات.',
+            'عند استخدامك للتحليل الذكي، يُرسل النص الذي تدخله إلى Google Gemini API لاستخراج بنود العمليات. وعند طلب صياغة عقد من دؤوب، يُرسل إليه طلبك واسم منشأتك.',
           ],
         },
         {
@@ -4221,11 +4221,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       clearedGuestDataMsg: 'تم مسح بيانات وضع الضيف المحلية.',
     },
     aiConsentModal: {
-      title: 'تحليل العمليات الذكي',
+      title: 'الميزات الذكية',
       closeAria: 'إغلاق نافذة الموافقة',
-      body: 'عند استخدام التحليل الذكي، يرسل دأب النص إلى خادمنا وGoogle Gemini API لاستخراج بنود العمليات.',
+      body: 'عند استخدام التحليل الذكي أو طلب صياغة عقد من دؤوب، يرسل دأب نصك (ومعه اسم منشأتك في العقود) إلى خادمنا وGoogle Gemini API.',
       details:
-        'لا يحتفظ دأب بالنص بعد إتمام المعالجة. إذا اخترت "ليس الآن"، سيبقى التحليل الذكي متوقفاً وتُحفظ العمليات كما كتبتها. يمكنك تغيير ذلك في أي وقت من الخصوصية والحساب.',
+        'لا يحتفظ دأب بالنص بعد إتمام المعالجة. إذا اخترت "ليس الآن"، تُحفظ مدخلاتك كما كتبتها ويعطيك دؤوب مسودة تجريبية بدون ذكاء اصطناعي. يمكنك تغيير ذلك في أي وقت من الخصوصية والحساب.',
       allowBtn: 'سماح',
       notNowBtn: 'ليس الآن',
     },
