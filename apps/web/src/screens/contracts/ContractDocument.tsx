@@ -57,7 +57,7 @@ export function ContractPaper({ contract: c }: { contract: Contract }) {
   const clause = (cl: (typeof clauses)[number], i: number) => (
     <li key={cl.id} className="pb-3">
       <h3 className="break-after-avoid font-semibold" dir="auto">{i + 1}. {cl.title}</h3>
-      {cl.id === scopeId && <p className="whitespace-pre-wrap" dir="auto"><Filled text={c.scopeOfWork!} /></p>}
+      {cl.id === scopeId && !cl.content.includes(c.scopeOfWork!.trim()) && <p className="whitespace-pre-wrap" dir="auto"><Filled text={c.scopeOfWork!} /></p>}
       <p className="whitespace-pre-wrap" dir="auto"><Filled text={cl.content} /></p>
     </li>
   );
