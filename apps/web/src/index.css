@@ -612,6 +612,8 @@
 
 /* A contract prints only its own document (screens/contracts/ContractDocument), on white in any theme. */
 @media print {
+  /* The root paints the page margins too, so it turns white as well when the app is dark. */
+  html:has(> body > .daab-contract-doc),
   body:has(> .daab-contract-doc) {
     color-scheme: light;
     background: Canvas !important;
@@ -623,6 +625,22 @@
     display: block !important;
     color: CanvasText;
     background: Canvas;
+    page: daab-contract;
+  }
+  .daab-contract-doc p,
+  .daab-contract-doc li {
+    orphans: 3;
+    widows: 3;
+  }
+}
+
+/* A named page: margins and page numbers on every contract page; other printing is unchanged. */
+@page daab-contract {
+  size: A4;
+  margin: 16mm 16mm 18mm;
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+    font-size: 9pt;
   }
 }
 

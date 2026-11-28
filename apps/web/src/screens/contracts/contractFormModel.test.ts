@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   addMonths,
   contractFromForm,
+  contractRef,
   coveredTemplates,
   dauobChecks,
   durationMonths,
@@ -10,6 +11,8 @@ import {
   followUpTasks,
   formFromContract,
   paymentsPercent,
+  scopeClauseId,
+  splitOpenTerms,
   renewalForm,
   stepErrors,
   totals,
@@ -102,4 +105,14 @@ test('suggested clauses are hidden when the contract already covers the topic', 
   const covered = coveredTemplates(titles.map((title, i) => ({ id: String(i), title, content: 'x' })));
   assert.deepEqual([...covered].sort(), ['confidentiality', 'disputes', 'ip', 'law', 'termination']);
   assert.equal(coveredTemplates([{ id: 'a', title: 'المسؤولية', content: 'عند إنهاء العقد' }]).size, 0);
+});
+
+test('the paper contract: open gaps, the scope clause and the reference', () => {
+  assert.deepEqual(splitOpenTerms('خلال [يُحدد] يومًا و[to be set] أيام'), ['خلال ', ' يومًا و', ' أيام']);
+  assert.deepEqual(splitOpenTerms('بلا فراغات'), ['بلا فراغات']);
+  const clause = (id: string, title: string) => ({ id, title, content: '' });
+  assert.equal(scopeClauseId([clause('a', 'السرية'), clause('b', 'نطاق العمل والتسليم')]), 'b');
+  assert.equal(scopeClauseId([clause('a', 'Scope of Services')]), 'a');
+  assert.equal(scopeClauseId([clause('a', 'إنهاء العقد')]), undefined);
+  assert.equal(contractRef({ id: 'con_1764370000abc', createdAt: '2026-11-29T02:00:00.000Z' }), 'CN-2026-00ABC');
 });

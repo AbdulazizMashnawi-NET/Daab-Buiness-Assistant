@@ -447,6 +447,9 @@ export interface Translations {
       terms: string; value: string; total: string; start: string; end: string; clauses: string; signatures: string;
       signName: string; signId: string; signPhone: string; signature: string; signDate: string; stamp: string;
       vat: (rate: number) => string;
+      ref: string; date: string; subject: string; agreed: string; closing: string;
+      payment: string; share: string; amount: string; due: string; scope: string;
+      opening: (weekday: string, date: string) => string;
     };
     obligationsTitle: string;
     addObligation: string;
@@ -1769,6 +1772,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         terms: 'Value and term', value: 'Value', total: 'Total', start: 'Starts', end: 'Ends', clauses: 'Clauses', signatures: 'Signatures',
         signName: 'Signatory name', signId: 'ID number', signPhone: 'Mobile', signature: 'Signature', signDate: 'Date', stamp: 'Stamp',
         vat: (rate) => `VAT ${rate}%`,
+        ref: 'Reference', date: 'Contract date', subject: 'Subject', agreed: 'The two parties, being legally capable, have agreed to the following:',
+        closing: 'This contract was made in two copies, one for each party to act upon.',
+        payment: 'Payment', share: 'Share', amount: 'Amount incl. VAT', due: 'Due date', scope: 'Scope of work',
+        opening: (weekday, date) => `This contract is made on ${weekday}, ${date}, between:`,
       },
       summary: (total, ending) => `${total === 1 ? '1 contract' : `${total} contracts`}${ending ? ` · ${ending} ending within 30 days` : ''}`,
       newContract: 'New contract',
@@ -3404,6 +3411,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         terms: 'القيمة والمدة', value: 'القيمة', total: 'الإجمالي', start: 'تاريخ البدء', end: 'تاريخ الانتهاء', clauses: 'البنود', signatures: 'التوقيعات',
         signName: 'اسم الموقّع', signId: 'رقم الهوية', signPhone: 'رقم الجوال', signature: 'التوقيع', signDate: 'التاريخ', stamp: 'الختم',
         vat: (rate) => `ضريبة القيمة المضافة ${rate}%`,
+        ref: 'رقم العقد', date: 'تاريخ العقد', subject: 'موضوع العقد', agreed: 'وقد اتفق الطرفان، وهما بكامل الأهلية المعتبرة شرعًا ونظامًا، على ما يلي:',
+        closing: 'حُرر هذا العقد من نسختين، تسلّم كل طرف نسخة منهما للعمل بموجبها.',
+        payment: 'الدفعة', share: 'النسبة', amount: 'المبلغ شامل الضريبة', due: 'تاريخ الاستحقاق', scope: 'نطاق العمل',
+        opening: (weekday, date) => `حُرر هذا العقد في يوم ${weekday} الموافق ${date} بين كل من:`,
       },
       summary: (total, ending) => {
         const n = total === 1 ? 'عقد واحد' : total === 2 ? 'عقدين' : total <= 10 ? `${total} عقود` : `${total} عقد`;

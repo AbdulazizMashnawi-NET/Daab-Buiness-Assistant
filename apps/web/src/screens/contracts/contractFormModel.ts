@@ -301,5 +301,22 @@ export function coveredTemplates(clauses: ContractClause[]): Set<ClauseTemplateK
 /** «[يُحدد]» gaps Dauob left for the user: they would otherwise be printed as they are. */
 export function openTerms(f: ContractFormState): number {
   const all = [f.scope, ...f.clauses.map((c) => c.content), ...f.firstObligations.map((o) => o.description), ...f.secondObligations.map((o) => o.description)];
-  return all.join('\n').match(/\[(يُحدد|يحدد|to be set)\]/gi)?.length ?? 0;
+  return all.join('\n').match(OPEN_TERM)?.length ?? 0;
+}
+
+const OPEN_TERM = /\[(?:يُحدد|يحدد|to be set)\]/gi;
+
+/** Text around the open «[يُحدد]» gaps: the paper contract draws a blank line between the parts. */
+export function splitOpenTerms(text: string): string[] {
+  return text.split(OPEN_TERM);
+}
+
+/** The clause that restates the scope of work, so the paper prints one scope heading, not two. */
+export function scopeClauseId(clauses: ContractClause[]): string | undefined {
+  return clauses.find((c) => /نطاق (العمل|الخدم|الاعمال)|scope of (work|services)/.test(normalize(c.title)))?.id;
+}
+
+/** A stable reference for the paper contract, taken from what is already stored. */
+export function contractRef(c: Pick<Contract, 'id' | 'createdAt'>): string {
+  return `CN-${c.createdAt.slice(0, 4)}-${c.id.replace(/[^a-z0-9]/gi, '').slice(-5).toUpperCase()}`;
 }
