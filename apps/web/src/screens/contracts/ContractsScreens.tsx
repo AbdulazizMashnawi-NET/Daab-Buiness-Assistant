@@ -1,6 +1,6 @@
 // Contracts list (Figma «03 — العقود») and contract details (Figma «04 — تفاصيل العقد»).
 // ContractsView keeps the data, dialogs, wizard and Dauob builder; these components are the new layout.
-import { ChevronLeft, FileText, MoreHorizontal, Paperclip, Upload } from 'lucide-react';
+import { Plus, ChevronLeft, FileText, MoreHorizontal, Paperclip, Upload } from 'lucide-react';
 import { useState, type DragEvent, type ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Contract, ContractStatus, Invoice } from '../../types/business';
@@ -77,8 +77,8 @@ export function ContractsList({ contracts, todayIso, loading, error, onOpen, onN
 
   return (
     <div className="flex flex-col gap-[var(--space-6)]">
-      <header className="flex flex-wrap items-end justify-between gap-[var(--space-4)]">
-        <div className="flex flex-col gap-[6px]">
+      <header className="relative flex flex-wrap items-end justify-between gap-[var(--space-4)]">
+        <div className="flex flex-col gap-[6px] max-[599px]:pe-14">
           <h1 className="font-display text-[28px] font-bold leading-tight text-ink min-[600px]:text-[32px]">{t.ui.nav.contracts}</h1>
           <p className="font-body text-[15px] text-ink-muted">{C.summary(counts.all, counts.expiring)}</p>
         </div>
@@ -86,8 +86,13 @@ export function ContractsList({ contracts, todayIso, loading, error, onOpen, onN
           <Button variant="secondary" icon={<IconDauob size={20} />} onClick={onDauob}>
             {C.createWithDauob}
           </Button>
-          <Button onClick={onNew}>{C.newContract}</Button>
+          <span className="hidden min-[600px]:block">
+            <Button onClick={onNew}>{C.newContract}</Button>
+          </span>
         </div>
+        <button type="button" onClick={onNew} aria-label={C.newContract} className="daab-focus-ring absolute end-0 top-0 flex size-[44px] shrink-0 items-center justify-center rounded-pill bg-brand text-on-brand min-[600px]:hidden">
+          <Plus size={22} aria-hidden="true" />
+        </button>
       </header>
 
       {/* Drop zone: dropping or choosing a file opens the document import flow (Dauob extracts the fields). */}
@@ -99,7 +104,7 @@ export function ContractsList({ contracts, todayIso, loading, error, onOpen, onN
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`flex flex-col items-start gap-[var(--space-4)] rounded-card border-2 border-dashed p-[var(--space-6)] transition-colors motion-reduce:transition-none min-[600px]:flex-row min-[600px]:items-center ${
+        className={`relative flex items-center gap-[var(--space-3)] rounded-card border-2 border-dashed p-[var(--space-4)] transition-colors motion-reduce:transition-none min-[600px]:gap-[var(--space-4)] min-[600px]:p-[var(--space-6)] ${
           dragging ? 'border-brand bg-tint' : 'border-ink-muted/50 bg-surface'
         }`}
       >
@@ -107,12 +112,21 @@ export function ContractsList({ contracts, todayIso, loading, error, onOpen, onN
           <Upload size={22} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-1)]">
-          <p className="font-display text-[17px] font-semibold text-ink">{C.dropTitle}</p>
-          <p className="font-body text-[13px] text-ink-muted">{C.dropHint}</p>
+          <p className="font-display text-[17px] font-semibold text-ink">
+            <span className="min-[600px]:hidden">{C.dropTitlePhone}</span>
+            <span className="max-[599px]:hidden">{C.dropTitle}</span>
+          </p>
+          <p className="font-body text-[13px] text-ink-muted">
+            <span className="min-[600px]:hidden">{C.dropHintPhone}</span>
+            <span className="max-[599px]:hidden">{C.dropHint}</span>
+          </p>
         </div>
-        <Button variant="secondary" onClick={onUpload}>
-          {C.chooseFile}
-        </Button>
+        <button type="button" onClick={onUpload} aria-label={C.chooseFile} className="daab-focus-ring absolute inset-0 rounded-card min-[600px]:hidden" />
+        <span className="max-[599px]:hidden">
+          <Button variant="secondary" onClick={onUpload}>
+            {C.chooseFile}
+          </Button>
+        </span>
       </section>
 
       <div role="group" aria-label={C.columns.status} className="flex flex-wrap gap-[var(--space-2)]">
@@ -127,7 +141,7 @@ export function ContractsList({ contracts, todayIso, loading, error, onOpen, onN
 
       {error && <p role="alert" className="rounded-field bg-danger-bg px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-danger">{error}</p>}
 
-      <section aria-label={t.business.contracts.title} className="rounded-card bg-surface-raised p-[var(--space-4)] min-[600px]:p-[var(--space-6)]">
+      <section aria-label={t.business.contracts.title} className="rounded-card min-[600px]:bg-surface-raised min-[600px]:p-[var(--space-6)]">
         <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_44px] gap-[var(--space-4)] border-b border-line pb-[var(--space-3)] font-body text-[13px] text-ink-muted lg:grid">
           <span>{C.columns.client}</span>
           <span>{C.columns.type}</span>
@@ -137,14 +151,14 @@ export function ContractsList({ contracts, todayIso, loading, error, onOpen, onN
           <span />
         </div>
         {loading && contracts.length === 0 ? null : rows.length === 0 ? (
-          <p className="py-[var(--space-6)] font-body text-[15px] text-ink-muted">{contracts.length ? C.emptyFiltered : C.empty}</p>
+          <p className="py-[var(--space-6)] font-body text-[15px] text-ink-muted max-[599px]:px-[var(--space-4)]">{contracts.length ? C.emptyFiltered : C.empty}</p>
         ) : (
-          <ul>
+          <ul className="max-[599px]:flex max-[599px]:flex-col max-[599px]:gap-[var(--space-3)]">
             {shown.map((c) => {
               const d = daysToEnd(c, todayIso);
               const ending = isEndingSoon(c, todayIso);
               return (
-                <li key={c.id} className="border-b border-line last:border-b-0">
+                <li key={c.id} className="border-line max-[599px]:rounded-card max-[599px]:bg-surface-raised max-[599px]:px-[18px] max-[599px]:py-[var(--space-1)] min-[600px]:border-b min-[600px]:last:border-b-0">
                   <button
                     type="button"
                     onClick={() => onOpen(c.id)}
@@ -157,24 +171,25 @@ export function ContractsList({ contracts, todayIso, loading, error, onOpen, onN
                       </span>
                       <span className="flex min-w-0 flex-col">
                         <span className="truncate font-body text-[15px] font-medium text-ink" dir="auto">{c.secondParty.name}</span>
-                        <span className="truncate font-body text-[12px] text-ink-muted">{c.contractType ? contractTypeLabel(c.contractType, lang === 'ar') : ''}</span>
+                        <span className="truncate font-body text-[12px] text-ink-muted min-[600px]:hidden" dir="auto">{c.title}</span>
+                        <span className="truncate font-body text-[12px] text-ink-muted max-[599px]:hidden">{c.contractType ? contractTypeLabel(c.contractType, lang === 'ar') : ''}</span>
                       </span>
                     </span>
-                    <span className="col-span-2 row-start-2 truncate font-body text-[14px] text-ink lg:col-span-1 lg:row-start-auto" dir="auto">{c.title}</span>
+                    <span className="col-span-2 row-start-2 truncate font-body text-[14px] text-ink max-[599px]:hidden lg:col-span-1 lg:row-start-auto" dir="auto">{c.title}</span>
                     <span className="hidden font-display text-[15px] font-semibold text-ink lg:block">
                       <span dir={moneyDir(lang)}>{formatMoney(c.financialTerms.totalValue, c.financialTerms.currency, lang, t.dashboard.currency)}</span>
                     </span>
                     <span className={`hidden font-body text-[14px] lg:block ${ending ? 'text-brand-text' : 'text-ink'}`}>
                       {c.endDate ? fullDate(c.endDate, lang) : C.noEnd}
                     </span>
-                    <span className="row-start-1 justify-self-end lg:row-start-auto lg:justify-self-start">
+                    <span className="col-start-2 row-start-1 justify-self-end lg:col-start-auto lg:row-start-auto lg:justify-self-start">
                       <ContractStatusBadge contract={c} todayIso={todayIso} />
                     </span>
                     <span aria-hidden="true" className="hidden size-[44px] items-center justify-center text-ink-muted lg:flex">
                       <MoreHorizontal size={20} />
                     </span>
                     {/* Phone: value and end date on one line */}
-                    <span className="col-span-2 flex flex-wrap items-center gap-x-[var(--space-3)] font-body text-[13px] text-ink-muted lg:hidden">
+                    <span className="col-span-2 flex flex-wrap items-center justify-between gap-x-[var(--space-3)] font-body text-[13px] text-ink-muted max-[599px]:border-t max-[599px]:border-line max-[599px]:pt-[var(--space-3)] min-[600px]:justify-start lg:hidden">
                       <span className="font-display font-semibold text-ink" dir={moneyDir(lang)}>{formatMoney(c.financialTerms.totalValue, c.financialTerms.currency, lang, t.dashboard.currency)}</span>
                       {c.endDate && <span className={ending ? 'text-brand-text' : ''}>{d !== null && d >= 0 ? C.endsIn(d) : fullDate(c.endDate, lang)}</span>}
                     </span>

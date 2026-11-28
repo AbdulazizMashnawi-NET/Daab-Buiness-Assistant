@@ -12,6 +12,8 @@ interface ResponsiveModalProps {
   eyebrow?: string;
   /** Short confirmation (Figma 16a / 16b, M18a / M18b): icon badge and close, then the title. */
   confirm?: boolean;
+  /** Figma bottom sheet (M17): large title on the raised surface, no divider. */
+  sheet?: boolean;
   disabled?: boolean;
   maxWidthClass?: string;
   children: ReactNode;
@@ -26,6 +28,7 @@ export function ResponsiveModal({
   icon,
   eyebrow,
   confirm = false,
+  sheet = false,
   disabled = false,
   maxWidthClass = 'max-w-lg',
   children,
@@ -156,7 +159,7 @@ export function ResponsiveModal({
 
   const isDocument = Boolean(eyebrow);
   // Document and confirmation layouts share the Figma surface, scrim and round close button.
-  const isFigma = isDocument || confirm;
+  const isFigma = isDocument || confirm || sheet;
 
   return (
     <div
@@ -182,7 +185,7 @@ export function ResponsiveModal({
             setIsSnapping(false);
           }
         }}
-        className={`relative z-10 w-full ${maxWidthClass} ${isFigma ? 'bg-surface-raised rounded-t-[28px] min-[600px]:rounded-[24px]' : 'bg-[var(--bg-surface)] rounded-t-2xl min-[600px]:rounded-2xl'} border-t min-[600px]:border ${confirm ? 'border-transparent dark:border-line' : 'border-[var(--border-subtle)]'} overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col pb-[env(safe-area-inset-bottom)] min-[600px]:pb-0 focus:outline-none ${
+        className={`relative z-10 w-full ${maxWidthClass} ${isFigma ? 'bg-surface-raised rounded-t-[28px] min-[600px]:rounded-[24px]' : 'bg-[var(--bg-surface)] rounded-t-2xl min-[600px]:rounded-2xl'} border-t min-[600px]:border ${confirm || sheet ? 'border-transparent dark:border-line' : 'border-[var(--border-subtle)]'} overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col pb-[env(safe-area-inset-bottom)] min-[600px]:pb-0 focus:outline-none ${
           isClosing ? 'daab-sheet-panel-out' : 'daab-sheet-panel'
         }`}
       >
@@ -202,7 +205,9 @@ export function ResponsiveModal({
 
         <div
           className={`flex justify-between gap-4 shrink-0 ${
-            confirm
+            sheet
+              ? 'items-center px-6 pt-3 pb-1'
+              : confirm
               ? 'items-start px-6 min-[600px]:px-7 pt-3 min-[600px]:pt-7'
               : isDocument
               ? 'items-start px-5 min-[600px]:px-10 pt-3 pb-3 min-[600px]:pt-9 min-[600px]:pb-2'
@@ -212,7 +217,11 @@ export function ResponsiveModal({
           onTouchMove={(e) => handlePointerMove(e.touches[0].clientY)}
           onTouchEnd={handlePointerEnd}
         >
-          {confirm ? (
+          {sheet ? (
+            <h2 id={titleId} className="min-w-0 font-display text-[1.375rem] font-bold leading-[1.5] text-ink">
+              {title}
+            </h2>
+          ) : confirm ? (
             <span className="flex shrink-0">{icon}</span>
           ) : isDocument ? (
             <div className="min-w-0 flex flex-col gap-2 min-[600px]:gap-2.5">
@@ -251,7 +260,7 @@ export function ResponsiveModal({
           </button>
         </div>
 
-        <div className={`overflow-y-auto flex-1 ${confirm ? 'px-6 min-[600px]:px-7 pt-5 pb-6 min-[600px]:pb-7' : isDocument ? 'px-5 min-[600px]:px-10 pt-1 min-[600px]:pt-2 pb-10' : 'px-5 min-[600px]:px-6 py-5'}`}>
+        <div className={`overflow-y-auto flex-1 ${sheet ? 'px-5 pt-3 pb-6' : confirm ? 'px-6 min-[600px]:px-7 pt-5 pb-6 min-[600px]:pb-7' : isDocument ? 'px-5 min-[600px]:px-10 pt-1 min-[600px]:pt-2 pb-10' : 'px-5 min-[600px]:px-6 py-5'}`}>
           {confirm && (
             <h2 id={titleId} className="pb-2 font-display text-[1.375rem] font-bold leading-[1.35] text-ink">
               {title}

@@ -190,7 +190,7 @@ export function DauobScreen({
       {/* Conversation. On phones it fills the screen (M11); from 600px it sits in a raised card (06). */}
       <section
         aria-labelledby="dauob-title"
-        className="flex min-w-0 flex-col gap-[14px] min-[600px]:gap-[var(--space-5)] min-[600px]:rounded-card min-[600px]:bg-surface-raised min-[600px]:px-[var(--space-6)] min-[600px]:py-[var(--space-6)] lg:px-[28px] xl:col-span-8"
+        className="flex min-w-0 flex-col gap-[14px] min-[600px]:gap-[var(--space-5)] min-[600px]:rounded-card min-[600px]:bg-surface-raised min-[600px]:px-[var(--space-6)] min-[600px]:py-[var(--space-6)] lg:px-[28px] xl:col-span-8 xl:min-h-[calc(100dvh-148px)]"
       >
         <header className="flex items-center gap-[10px] border-b border-line pb-[var(--space-3)] min-[600px]:gap-[var(--space-3)] min-[600px]:pb-[var(--space-4)]">
           <button
@@ -214,7 +214,7 @@ export function DauobScreen({
           </div>
         </header>
 
-        <div role="log" aria-label={D.conversationLabel} aria-live="polite" className="flex flex-col gap-[14px] min-[600px]:gap-[var(--space-5)]">
+        <div role="log" aria-label={D.conversationLabel} aria-live="polite" className="flex flex-col gap-[14px] min-[600px]:gap-[var(--space-5)] xl:flex-1">
           <DauobBubble>
             <p>{D.greeting(t.dashboard.greeting(periodOfDay(now), firstName), greeting.decisions, greeting.overdue)}</p>
           </DauobBubble>

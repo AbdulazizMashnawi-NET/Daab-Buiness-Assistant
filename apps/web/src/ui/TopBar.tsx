@@ -60,7 +60,7 @@ export function TopBar({
     <div className={`flex items-center justify-between gap-[var(--space-3)] ${className}`}>
       <div
         role="search"
-        className="flex h-[var(--size-control)] w-full max-w-[360px] min-w-0 items-center gap-[var(--space-2)] rounded-pill bg-surface-raised px-[var(--space-4)] focus-within:shadow-[inset_0_0_0_2px_var(--brand)]"
+        className="flex h-[var(--size-control)] w-full max-w-[360px] max-[599px]:max-w-none min-w-0 items-center gap-[var(--space-2)] rounded-pill bg-surface-raised px-[var(--space-4)] focus-within:shadow-[inset_0_0_0_2px_var(--brand)]"
       >
         <IconSearch size={20} className="text-ink" />
         <label htmlFor={searchId} className="sr-only">
@@ -76,7 +76,8 @@ export function TopBar({
         />
       </div>
 
-      <div className="flex shrink-0 items-center gap-[var(--space-3)]">
+      {/* Phones: bell and Dauob live in the Home header and the tab bar instead. */}
+      <div className="flex shrink-0 items-center gap-[var(--space-3)] max-[599px]:hidden">
         {actions && <div className="hidden items-center gap-[var(--space-2)] lg:flex">{actions}</div>}
         <div ref={wrapRef} className="relative">
           <IconButton

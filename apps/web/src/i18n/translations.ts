@@ -394,6 +394,8 @@ export interface Translations {
     createWithDauob: string;
     dropTitle: string;
     dropHint: string;
+    dropTitlePhone: string;
+    dropHintPhone: string;
     chooseFile: string;
     filters: Record<'all' | 'active' | 'expiring' | 'draft' | 'under_review' | 'completed' | 'terminated', string>;
     columns: { client: string; type: string; value: string; ends: string; status: string; actions: string };
@@ -1679,6 +1681,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       createWithDauob: 'Draft with Dauob',
       dropTitle: 'Drop a contract here and Dauob will read and file it',
       dropHint: 'PDF or a clear photo up to 20 MB. You get a summary of the parties, amounts and dates.',
+      dropTitlePhone: 'Upload a contract',
+      dropHintPhone: 'Take a photo or choose a file and Dauob files it',
       chooseFile: 'Choose file',
       filters: { all: 'All', active: 'Active', expiring: 'Ending soon', draft: 'Draft', under_review: 'In review', completed: 'Completed', terminated: 'Terminated' },
       columns: { client: 'Client', type: 'Contract', value: 'Value', ends: 'Ends', status: 'Status', actions: 'Actions' },
@@ -3236,6 +3240,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       createWithDauob: 'صياغة مع دؤوب',
       dropTitle: 'اسحب العقد هنا ودؤوب يقرأه ويصنّفه لك',
       dropHint: 'ملف PDF أو صورة واضحة حتى 20 ميجا، ويطلع لك ملخص بالأطراف والمبالغ والتواريخ',
+      dropTitlePhone: 'ارفع عقد',
+      dropHintPhone: 'صوّره أو اختر ملف، ودؤوب يرتّبه',
       chooseFile: 'اختر ملف',
       filters: { all: 'الكل', active: 'سارية', expiring: 'تنتهي قريبًا', draft: 'مسودة', under_review: 'قيد المراجعة', completed: 'مكتملة', terminated: 'منتهية' },
       columns: { client: 'العميل', type: 'العقد', value: 'القيمة', ends: 'ينتهي في', status: 'الحالة', actions: 'الإجراءات' },

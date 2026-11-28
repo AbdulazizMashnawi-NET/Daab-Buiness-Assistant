@@ -1,13 +1,16 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { FileSpreadsheet, FileText, ListTodo, Plus, Upload } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { IconDauob } from '../ui';
+import { ResponsiveModal } from './ResponsiveModal';
 
 export type QuickAddKind = 'task' | 'contract' | 'invoice' | 'import';
 
 interface QuickAddMenuProps {
   onSelect: (kind: QuickAddKind) => void;
-  /** header: desktop page header · compact: top bar · fab: floating mobile button (menu opens upward) */
-  variant?: 'header' | 'compact' | 'fab';
+  /** header: desktop page header · compact: top bar · sheet: phone «+» that opens a bottom sheet (M17) */
+  variant?: 'header' | 'compact' | 'sheet';
   className?: string;
 }
 
@@ -29,14 +32,14 @@ export function QuickAddMenu({ onSelect, variant = 'header', className = '' }: Q
   const titleId = useId();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || variant === 'sheet') return;
     itemRefs.current[0]?.focus();
     const onPointer = (e: MouseEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', onPointer);
     return () => document.removeEventListener('mousedown', onPointer);
-  }, [open]);
+  }, [open, variant]);
 
   const close = (restoreFocus: boolean) => {
     setOpen(false);
@@ -76,11 +79,8 @@ export function QuickAddMenu({ onSelect, variant = 'header', className = '' }: Q
       'gap-2 px-4 py-2.5 text-[0.875rem] rounded-xl min-h-[44px]',
     compact:
       'gap-1.5 px-3.5 py-2 text-[0.75rem] rounded-xl min-h-[44px]',
-    fab: 'gap-2 h-14 px-5 text-[0.9375rem] rounded-2xl shadow-lg',
+    sheet: '',
   }[variant];
-
-  const menuPosition =
-    variant === 'fab' ? 'bottom-full mb-2 end-0' : 'top-full mt-2 end-0';
 
   const renderItem = (kind: QuickAddKind, index: number) => {
     const Icon = ICONS[kind];
@@ -108,8 +108,62 @@ export function QuickAddMenu({ onSelect, variant = 'header', className = '' }: Q
     );
   };
 
+  if (variant === 'sheet') {
+    return (
+      <div className={`shrink-0 ${className}`}>
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={copy.quickAdd}
+          className="daab-focus-ring flex size-[var(--size-control)] items-center justify-center rounded-pill bg-brand text-on-brand"
+        >
+          <Plus size={22} aria-hidden="true" />
+        </button>
+        {createPortal(
+          <ResponsiveModal sheet open={open} onClose={() => close(true)} titleId={titleId} title={copy.quickAddTitle} closeAriaLabel={t.privacyModal.closeAria}>
+            <ul className="flex flex-col gap-[var(--space-1)]">
+              {[...CREATE_ITEMS, 'import' as const].map((kind, i) => {
+                const Icon = ICONS[kind];
+                const item = copy.quickAddItems[kind];
+                const isImport = kind === 'import';
+                const badge = i === 0 ? 'bg-surface-raised text-ink' : isImport ? 'bg-sidebar text-on-dark' : 'bg-surface text-ink';
+                return (
+                  <li key={kind} className={isImport ? 'mt-[var(--space-2)] border-t border-line pt-[var(--space-2)]' : ''}>
+                    <button
+                      type="button"
+                      onClick={() => choose(kind)}
+                      className={`daab-focus-ring flex w-full items-center gap-[var(--space-3)] rounded-field p-[var(--space-3)] text-start hover:bg-surface ${i === 0 ? 'bg-surface' : ''}`}
+                    >
+                      <span aria-hidden="true" className={`flex size-12 shrink-0 items-center justify-center rounded-pill ${badge}`}>
+                        <Icon size={20} strokeWidth={1.6} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-display text-[16px] font-semibold text-ink">{item.title}</span>
+                        <span className="block font-body text-[12px] leading-[1.6] text-ink-muted">{item.desc}</span>
+                      </span>
+                      {isImport && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-tint px-[10px] py-1 font-body text-[12px] font-medium text-on-tint">
+                          <IconDauob size={14} />
+                          {t.ui.nav.dauob}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </ResponsiveModal>,
+          document.body,
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div ref={rootRef} className={`${variant === 'fab' ? '' : 'relative '}shrink-0 ${className}`}>
+    <div ref={rootRef} className={`relative shrink-0 ${className}`}>
       <button
         ref={triggerRef}
         type="button"
@@ -121,7 +175,7 @@ export function QuickAddMenu({ onSelect, variant = 'header', className = '' }: Q
         className={`daab-focus-ring inline-flex items-center justify-center font-semibold whitespace-nowrap bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] transition-colors motion-reduce:transition-none ${triggerClass}`}
       >
         <Plus
-          className={`${variant === 'fab' ? 'w-5 h-5' : 'w-4 h-4'} stroke-[2.5] transition-transform motion-reduce:transition-none ${open ? 'rotate-45' : ''}`}
+          className={`w-4 h-4 stroke-[2.5] transition-transform motion-reduce:transition-none ${open ? 'rotate-45' : ''}`}
           aria-hidden="true"
         />
         <span>{copy.quickAdd}</span>
@@ -133,7 +187,7 @@ export function QuickAddMenu({ onSelect, variant = 'header', className = '' }: Q
           role="menu"
           aria-labelledby={titleId}
           onKeyDown={onMenuKeyDown}
-          className={`absolute ${menuPosition} z-40 w-[min(20rem,calc(100vw-2rem))] p-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-lg`}
+          className={`absolute top-full mt-2 end-0 z-40 w-[min(20rem,calc(100vw-2rem))] p-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-lg`}
         >
           <p
             id={titleId}

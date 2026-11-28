@@ -377,22 +377,25 @@ export function HomeScreen(props: HomeScreenProps) {
 
   return (
     <div className="flex flex-col gap-[var(--space-6)]">
-      <div className="flex flex-col gap-[6px]">
+      <div className="flex flex-col gap-[6px] max-[599px]:hidden">
         <h1 className="font-display text-[28px] font-bold leading-tight text-ink min-[600px]:text-[36px]">{D.greeting(periodOfDay(now), firstName)}</h1>
         <p className="font-body text-[15px] text-ink-muted">{D.summary(model.tasksToday, model.overdueCount, model.contractsEndingSoon)}</p>
       </div>
 
       {searchQuery.trim() && <SearchResults query={searchQuery} {...props} />}
 
-      <div className="grid grid-cols-1 gap-[var(--space-4)] min-[600px]:grid-cols-2 min-[1400px]:grid-cols-4">
-        <MetricCard label={D.tasks.label} value={formatNumber(model.tasksToday)} note={model.urgentToday ? D.tasks.urgent(model.urgentToday) : D.tasks.noneUrgent} noteTone={model.urgentToday ? 'brand' : 'muted'} />
+      {/* Phones (Figma 09): the unpaid card first and full width, then tasks and income side by side. */}
+      <div className="grid grid-cols-2 gap-[var(--space-3)] min-[600px]:gap-[var(--space-4)] min-[1400px]:grid-cols-4">
+        <MetricCard label={D.tasks.label} value={formatNumber(model.tasksToday)} note={model.urgentToday ? D.tasks.urgent(model.urgentToday) : D.tasks.noneUrgent} noteTone={model.urgentToday ? 'brand' : 'muted'} className="max-[599px]:p-[18px]" />
         <MetricCard
+          className="max-[599px]:hidden"
           label={D.contracts.label}
           value={formatNumber(model.contractsEndingSoon)}
           note={model.nearestContractDays === null ? D.contracts.none : D.contracts.nearest(model.nearestContractDays)}
           noteTone={model.nearestContractDays === null ? 'muted' : 'brand'}
         />
         <MetricCard
+          className="max-[599px]:p-[18px]"
           label={D.income.label}
           value={<span dir={moneyDir(lang)}>{money(model.monthIncome)}</span>}
           note={model.incomeChangePct === null ? D.income.noComparison : D.income.vsLastMonth(model.incomeChangePct)}
@@ -400,13 +403,14 @@ export function HomeScreen(props: HomeScreenProps) {
         />
         <MetricCard
           tone="dark"
+          className="max-[599px]:order-first max-[599px]:col-span-2"
           label={D.unpaid.label}
           value={<span dir={moneyDir(lang)}>{money(model.unpaidTotal)}</span>}
           note={model.unpaidCount ? D.unpaid.note(model.unpaidCount, model.overdueCount) : D.unpaid.none}
         />
       </div>
 
-      <div className="flex flex-col gap-[var(--space-4)] xl:flex-row">
+      <div className="flex flex-col gap-[var(--space-4)] max-[599px]:flex-col-reverse xl:flex-row">
         <IncomeChart model={model} />
         <SuggestionsCard suggestions={model.suggestions} currency={model.currency} onEdit={onOpenInvoice} />
       </div>

@@ -1,5 +1,6 @@
 // Tasks screen pieces — Figma «02 — المهام». TaskWorkspace keeps owning task state (composer, undo,
 // completion animation); these components only lay it out the way the design does.
+import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { CategoryFilter, Task, TaskCategory, TaskLink } from '../../types/task';
@@ -15,12 +16,17 @@ export function TasksHeader({ tasks, todayIso, onNewTask }: { tasks: Task[]; tod
   const week = tasks.filter((task) => task.dueDate !== null && task.dueDate >= start && task.dueDate <= end).length;
   const overdue = tasks.filter((task) => !task.completed && task.dueDate !== null && task.dueDate < todayIso).length;
   return (
-    <header className="flex flex-wrap items-end justify-between gap-[var(--space-4)]">
-      <div className="flex flex-col gap-[6px]">
+    <header className="flex items-start justify-between gap-[var(--space-4)] min-[600px]:items-end">
+      <div className="flex min-w-0 flex-col gap-[6px]">
         <h1 className="font-display text-[28px] font-bold leading-tight text-ink min-[600px]:text-[32px]">{t.ui.nav.tasks}</h1>
         <p className="font-body text-[15px] text-ink-muted">{t.tasks.summary(week, overdue)}</p>
       </div>
-      <Button onClick={onNewTask}>{t.tasks.newTask}</Button>
+      <span className="hidden shrink-0 min-[600px]:block">
+        <Button onClick={onNewTask}>{t.tasks.newTask}</Button>
+      </span>
+      <button type="button" onClick={onNewTask} aria-label={t.tasks.newTask} className="daab-focus-ring flex size-[44px] shrink-0 items-center justify-center rounded-pill bg-brand text-on-brand min-[600px]:hidden">
+        <Plus size={22} aria-hidden="true" />
+      </button>
     </header>
   );
 }
@@ -170,6 +176,7 @@ export function TasksSidePanel({
           {week.map((day, i) => {
             const selected = range === 'day' && day.iso === selectedDay;
             const isToday = day.iso === todayIso;
+            const filled = selected || (isToday && range !== 'day');
             return (
               <button
                 key={day.iso}
@@ -179,15 +186,15 @@ export function TasksSidePanel({
                 aria-label={T.dayAria(`${weekday(day.date)} ${formatDayMonth(day.iso, lang)}`, day.open)}
                 aria-current={isToday ? 'date' : undefined}
                 className={`daab-focus-ring mx-auto flex h-[84px] w-full max-w-[40px] flex-col items-center justify-center gap-[6px] rounded-pill ${
-                  selected ? 'bg-brand text-on-brand' : isToday ? 'ring-2 ring-brand ring-inset text-ink' : 'text-ink hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)]'
+                  filled ? 'bg-brand text-on-brand' : isToday ? 'ring-2 ring-brand ring-inset text-ink' : 'text-ink hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)]'
                 }`}
               >
-                <span className={`font-body text-[12px] ${selected ? 'text-on-brand' : 'text-ink-muted'}`}>{T.weekdayLetters[i]}</span>
+                <span className={`font-body text-[12px] ${filled ? 'text-on-brand' : 'text-ink-muted'}`}>{T.weekdayLetters[i]}</span>
                 <span className="font-display text-[16px] font-semibold">{day.date.getDate()}</span>
                 <span
                   aria-hidden="true"
                   className={`size-[6px] rounded-pill ${
-                    day.open ? (selected ? 'bg-on-brand' : 'bg-brand') : day.done ? 'bg-ink-muted' : 'bg-transparent'
+                    day.open ? (filled ? 'bg-on-brand' : 'bg-brand') : day.done ? 'bg-ink-muted' : 'bg-transparent'
                   }`}
                 />
               </button>

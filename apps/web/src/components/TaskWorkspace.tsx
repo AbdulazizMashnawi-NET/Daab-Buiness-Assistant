@@ -42,6 +42,8 @@ import type { SettingsSection } from '../screens/settings/settingsModel';
 import { isDauobEnabled } from '../services/dauob';
 import { isoDay } from '../screens/home/homeModel';
 import { AppNavigation } from '../shell/AppNavigation';
+import { PhoneTabBar } from '../shell/PhoneTabBar';
+import { PhoneHomeHeader } from '../screens/home/PhoneHomeHeader';
 import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
 import { buildNotifications, buildView, pruneState } from '../screens/notifications/notificationsModel';
 import { useNotificationState } from '../hooks/useNotificationState';
@@ -656,25 +658,28 @@ export function TaskWorkspace() {
 
   const liveClock = formatLiveClockParts(now, lang, clockFormat, showSeconds);
   const compactClock = formatLiveClockParts(now, lang, clockFormat, showSeconds);
+  const navigateSection = (section: AppSection) => {
+    if (section === 'settings') openSettings();
+    else if (section === 'dauob') openDauob();
+    else if (section === 'home') handleSelectView('today');
+    else if (section === 'tasks') handleSelectView('all');
+    else handleSelectView(section);
+  };
+  const accountName = guestActive ? t.header.guestName : user?.displayName || user?.email || t.header.accountFallback;
+
   return (
     <div className="min-h-dvh bg-surface text-ink flex transition-colors motion-reduce:transition-none">
       <AppNavigation
         active={activeSection}
         hiddenSections={isDauobEnabled ? [] : ['dauob']}
-        onNavigate={(section) => {
-          if (section === 'settings') openSettings();
-          else if (section === 'dauob') openDauob();
-          else if (section === 'home') handleSelectView('today');
-          else if (section === 'tasks') handleSelectView('all');
-          else handleSelectView(section);
-        }}
+        onNavigate={navigateSection}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         onOpenPrivacyAccount={() => openSettings('security')}
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className={`lg:hidden ${fullScreenOnPhone ? 'max-[599px]:hidden' : ''}`}>
+        <div className="max-[599px]:hidden lg:hidden">
         <div className="flex items-center justify-between gap-2 px-4 py-2.5 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] border-b border-line bg-surface">
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -691,21 +696,28 @@ export function TaskWorkspace() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <QuickAddMenu
-              variant="compact"
-              className="hidden min-[600px]:block"
-              onSelect={handleQuickAdd}
-            />
+            <QuickAddMenu variant="compact" onSelect={handleQuickAdd} />
           </div>
         </div>
         </div>
 
         <main
-          className={`flex-1 px-4 sm:px-8 py-4 sm:py-7 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] min-[600px]:pb-[max(2rem,env(safe-area-inset-bottom))] ${
+          className={`flex-1 px-4 sm:px-8 py-4 sm:py-7 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pb-[max(7.5rem,calc(env(safe-area-inset-bottom)+6.5rem))] min-[600px]:pb-[max(2rem,env(safe-area-inset-bottom))] ${
             fullScreenOnPhone ? 'max-[599px]:pt-[max(1.5rem,env(safe-area-inset-top))]' : ''
           }`}
         >
           <div className="daab-page max-w-[1400px] mx-auto space-y-4 min-[600px]:space-y-6">
+            {!pageOpen && activeView === 'today' && (
+              <PhoneHomeHeader
+                firstName={firstName}
+                initial={Array.from(accountName.trim())[0] ?? ''}
+                hasUnread={unreadNotifications > 0}
+                onOpenNotifications={openNotifications}
+                onOpenAccount={() => openSettings()}
+                quickAdd={<QuickAddMenu variant="sheet" onSelect={handleQuickAdd} />}
+              />
+            )}
+
             <TopBar
               className={fullScreenOnPhone ? 'max-[599px]:hidden' : ''}
               searchValue={searchQuery}
@@ -1326,11 +1338,7 @@ export function TaskWorkspace() {
       </div>
 
       {!composerOpen && !fullScreenOnPhone && (
-        <QuickAddMenu
-          variant="fab"
-          className="min-[600px]:hidden fixed bottom-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] [inset-inline-end:max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] z-30"
-          onSelect={handleQuickAdd}
-        />
+        <PhoneTabBar active={activeSection} hiddenSections={isDauobEnabled ? [] : ['dauob']} onNavigate={navigateSection} />
       )}
 
       <DocumentUploadModal

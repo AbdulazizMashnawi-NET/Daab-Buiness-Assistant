@@ -158,9 +158,9 @@ export function InvoicesList({ invoices, todayIso, query = '', loading = false, 
             <p className="font-body text-[14px] text-ink-muted">{I.collectionNone}</p>
           ) : (
             <>
-              <p className="font-display text-[min(32px,13cqi)] font-bold leading-tight text-ink" dir="ltr">
+              <p className="font-display text-[min(32px,13cqi)] font-bold leading-tight text-ink">
                 <span className="sr-only">{I.collectionRate}: </span>
-                {summary.collectionRate}%
+                <bdi dir="ltr">{summary.collectionRate}%</bdi>
               </p>
               <div
                 role="progressbar"
