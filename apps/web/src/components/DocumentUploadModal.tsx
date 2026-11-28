@@ -422,6 +422,7 @@ export function DocumentUploadModal({
   const toolButton =
     'daab-focus-ring flex size-[44px] shrink-0 items-center justify-center rounded-pill text-ink transition-colors hover:bg-surface-raised disabled:opacity-30 motion-reduce:transition-none';
   const previewPage = analysisResult?.pages[previewPageIndex];
+  const fieldLabel = (f: AnalyzedField) => I.fieldLabels[reviewKind][f.key] ?? f.label;
 
   return (
     <>
@@ -606,7 +607,7 @@ export function DocumentUploadModal({
           {step === 'review' && analysisResult && (
             <>
               {analysisResult.isMock && (
-                <p className="rounded-field bg-tint px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-on-tint">{I.demoNotice}</p>
+                <p className="rounded-field bg-surface px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-ink-muted">{I.demoNotice}</p>
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
@@ -675,7 +676,7 @@ export function DocumentUploadModal({
                         key={field.key}
                         label={
                           <span className="flex items-center gap-[var(--space-2)]">
-                            {field.label}
+                            {fieldLabel(field)}
                             {(isMissing || isLow) && (
                               <span className={`rounded-pill px-[var(--space-2)] text-[12px] ${isMissing ? 'bg-danger-bg text-danger' : 'bg-tint text-on-tint'}`}>
                                 {isMissing ? I.missing : I.lowConfidence(Math.round(field.confidence * 100))}
@@ -698,7 +699,7 @@ export function DocumentUploadModal({
                       {I.dauobExplainTitle}
                     </p>
                     <p className="font-body text-[14px] leading-[1.7]">
-                      {uncertainOrMissingFields.length === 0 ? I.allClear : I.checkFields(uncertainOrMissingFields.map((f) => f.label))}
+                      {uncertainOrMissingFields.length === 0 ? I.allClear : I.checkFields(uncertainOrMissingFields.map(fieldLabel))}
                     </p>
                     {onAskDauob && (
                       <Button variant="secondary" onClick={() => onAskDauob(I.dauobQuery(String(getFieldVal('titleOrNumber', ''))))}>

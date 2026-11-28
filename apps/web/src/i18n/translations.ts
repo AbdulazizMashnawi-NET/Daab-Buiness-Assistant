@@ -1234,6 +1234,7 @@ export interface Translations {
       askDauob: string;
       dauobQuery: (name: string) => string;
       saved: string;
+      fieldLabels: { contract: Record<string, string>; invoice: Record<string, string> };
     };
   };
   /** Notifications page (Figma 14 / M16). */
@@ -2864,6 +2865,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         askDauob: 'Ask Dauob',
         dauobQuery: (name) => `Explain the extracted fields for the document "${name}"`,
         saved: 'Saved as a draft',
+        fieldLabels: {
+          contract: { titleOrNumber: 'Contract title', firstParty: 'First party', secondParty: 'Second party', totalValue: 'Contract value', currency: 'Currency', startDate: 'Start date', endDate: 'End date' },
+          invoice: { titleOrNumber: 'Invoice number', firstParty: 'Seller', secondParty: 'Customer', clientTaxId: 'Customer tax ID', totalValue: 'Total amount', currency: 'Currency', startDate: 'Issue date', endDate: 'Due date' },
+        },
       },
     },
     notifications: {
@@ -4484,6 +4489,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         askDauob: 'اسأل دؤوب',
         dauobQuery: (name) => `اشرح لي الحقول المستخرجة من المستند "${name}"`,
         saved: 'حُفظ المستند كمسودة',
+        fieldLabels: {
+          contract: { titleOrNumber: 'عنوان العقد', firstParty: 'الطرف الأول', secondParty: 'الطرف الثاني', totalValue: 'قيمة العقد', currency: 'العملة', startDate: 'تاريخ البداية', endDate: 'تاريخ النهاية' },
+          invoice: { titleOrNumber: 'رقم الفاتورة', firstParty: 'البائع', secondParty: 'العميل', clientTaxId: 'الرقم الضريبي للعميل', totalValue: 'المبلغ الإجمالي', currency: 'العملة', startDate: 'تاريخ الإصدار', endDate: 'تاريخ الاستحقاق' },
+        },
       },
     },
     notifications: {
