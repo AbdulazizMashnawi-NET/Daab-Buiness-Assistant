@@ -1076,7 +1076,7 @@ export interface Translations {
       activeValue: (amount: string) => string;
       endingLine: (title: string, party: string, days: number) => string;
       noneEnding: string;
-      drafting: string;
+      drafting: string; offline: string;
       draftReady: (title: string) => string;
       draftFailed: string;
       openDraft: string;
@@ -2473,7 +2473,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       security: {
         subtitle: 'Your data and how you sign in',
         aiTitle: 'Smart parsing (Gemini AI)',
-        aiHint: 'Sends the text you paste, and your contract requests to Dauob, to Google Gemini. When off, entries are saved as written.',
+        aiHint: 'Sends the text you paste, your messages to Dauob, and the records it looks up to answer them, to Google Gemini. When off, entries are saved as written and Dauob gives basic replies.',
         policy: 'Privacy policy',
         policyHint: 'What Daab stores and why',
         terms: 'Terms of use',
@@ -2506,7 +2506,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'Daab collects only what it needs to manage your business operations and workflows, and you can delete all of it from inside the app.',
       policyMeta:
-        'Last updated 28 November 2026 · Operator: <DEVELOPER NAME> · Contact: <PRIVACY EMAIL>',
+        'Last updated 29 November 2026 · Operator: <DEVELOPER NAME> · Contact: <PRIVACY EMAIL>',
       collectTableHeaders: ['Data', 'Why', 'Where it lives'],
       collectTableRows: [
         {
@@ -2525,8 +2525,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'Your device only (browser storage)',
         },
         {
-          data: 'Text you enter for smart parsing and contract requests to Dauob',
-          why: 'To extract operations and deadlines, and to draft contracts',
+          data: 'Text you enter for smart parsing, your messages and contract requests to Dauob, and what Dauob looks up to answer you: invoice numbers, client names, contract and task titles, amounts, dates and statuses',
+          why: 'To extract operations and deadlines, answer your questions and draft contracts',
           where: "Sent to Google's Gemini API; not stored by Daab after processing",
         },
         {
@@ -2553,7 +2553,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'Who else handles your data',
           paragraphs: [
             "Google provides sign-in and Cloud Firestore storage for Daab. Google processes your data only on our behalf, to run the app, under data-processing terms that give it protection equal to this policy. Your data is stored in Google's data centers, which may be outside your country.",
-            "When you use smart parsing, the text you enter is sent to Google's Gemini API to extract operations and deadlines. When you ask Dauob to draft a contract, your request and business name are sent to it.",
+            "When you use smart parsing, the text you enter is sent to Google's Gemini API to extract operations and deadlines. When you ask Dauob to draft a contract, your request and business name are sent to it. When you chat with Dauob, your recent messages are sent with the parts of your records it needs to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses. Email addresses, phone numbers, tax numbers, addresses, notes and attachments are not sent from your records.",
           ],
         },
         {
@@ -2634,9 +2634,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     aiConsentModal: {
       title: 'Smart features',
       closeAria: 'Close consent dialog',
-      body: "When you use smart parsing or ask Dauob to draft a contract, Daab sends your text (and your business name for a contract) to our server and Google's Gemini API.",
+      body: "When you use smart parsing or Dauob, Daab sends your text to our server and Google's Gemini API. A contract request includes your business name. To answer a chat question, Dauob also sends what it looks up: invoice numbers, client names, contract and task titles, amounts, dates and statuses, never contact details, notes or attachments.",
       details:
-        'Daab does not store the text after processing. If you choose Not now, entries are saved as typed and Dauob gives a sample draft without AI. You can change this anytime in Privacy & Account.',
+        'Dauob only reads; it changes nothing. Daab does not store what is sent after processing. If you choose Not now, entries are saved as typed, Dauob gives basic replies and a sample draft without AI. You can change this anytime in Privacy & Account.',
       allowBtn: 'Allow',
       notNowBtn: 'Not now',
     },
@@ -2718,6 +2718,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         endingLine: (title, party, days) => `${title} · ${party} · ends in ${days === 1 ? '1 day' : `${days} days`}`,
         noneEnding: 'No contracts end in the next 30 days.',
         drafting: 'Drafting the contract…',
+        offline: 'Dauob’s AI did not answer, so this is the basic reply.',
         draftReady: (title) => `I drafted «${title}». Review it before you save:`,
         draftFailed: "I couldn't draft that contract. Try describing it again.",
         openDraft: 'Review the draft',
@@ -4121,7 +4122,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       security: {
         subtitle: 'بياناتك وطريقة دخولك',
         aiTitle: 'التحليل الذكي (Gemini AI)',
-        aiHint: 'يرسل النص اللي تلصقه، وطلبات العقود لدؤوب، إلى Google Gemini. لو أوقفته تنحفظ المدخلات كما كتبتها.',
+        aiHint: 'يرسل النص اللي تلصقه، ورسائلك لدؤوب، والسجلات اللي يرجع لها عشان يرد، إلى Google Gemini. لو أوقفته تنحفظ المدخلات كما كتبتها ويرد دؤوب ردود أساسية.',
         policy: 'سياسة الخصوصية',
         policyHint: 'وش يحفظ دأب وليش',
         terms: 'شروط الاستخدام',
@@ -4154,7 +4155,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'يجمع دأب فقط ما يحتاجه لإدارة عملياتك وسير أعمالك، ويمكنك حذف كل ذلك من داخل التطبيق.',
       policyMeta:
-        'آخر تحديث: 28 نوفمبر 2026 · المشغّل: ⁦<DEVELOPER NAME>⁩ · للتواصل: ⁦<PRIVACY EMAIL>⁩',
+        'آخر تحديث: 29 نوفمبر 2026 · المشغّل: ⁦<DEVELOPER NAME>⁩ · للتواصل: ⁦<PRIVACY EMAIL>⁩',
       collectTableHeaders: ['البيانات', 'السبب', 'مكان الحفظ'],
       collectTableRows: [
         {
@@ -4173,8 +4174,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'جهازك فقط (تخزين المتصفح)',
         },
         {
-          data: 'نص التحليل الذكي وطلبات العقود لدؤوب',
-          why: 'لاستخراج بنود العمليات والالتزامات وصياغة العقود',
+          data: 'نص التحليل الذكي، ورسائلك وطلبات العقود لدؤوب، وما يرجع له دؤوب للرد عليك: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات',
+          why: 'لاستخراج بنود العمليات والالتزامات والإجابة عن أسئلتك وصياغة العقود',
           where: 'يُرسل إلى Google Gemini API؛ ولا يحتفظ به دأب بعد المعالجة',
         },
         {
@@ -4201,7 +4202,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'الجهات الأخرى التي تعالج بياناتك',
           paragraphs: [
             'توفّر Google تسجيل الدخول وتخزين Cloud Firestore لتطبيق دأب. وتعالج Google بياناتك نيابةً عنا فقط لتشغيل التطبيق وبموجب شروط معالجة بيانات تمنحها حماية مساوية لهذه السياسة. تُحفظ بياناتك في مراكز بيانات Google، والتي قد تكون خارج بلدك.',
-            'عند استخدامك للتحليل الذكي، يُرسل النص الذي تدخله إلى Google Gemini API لاستخراج بنود العمليات. وعند طلب صياغة عقد من دؤوب، يُرسل إليه طلبك واسم منشأتك.',
+            'عند استخدامك للتحليل الذكي، يُرسل النص الذي تدخله إلى Google Gemini API لاستخراج بنود العمليات. وعند طلب صياغة عقد من دؤوب، يُرسل إليه طلبك واسم منشأتك. وعند محادثة دؤوب، تُرسل رسائلك الأخيرة ومعها ما يحتاجه من سجلاتك للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات. ولا يُرسل من سجلاتك البريد أو الجوال أو الرقم الضريبي أو العنوان أو الملاحظات أو المرفقات.',
           ],
         },
         {
@@ -4282,9 +4283,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     aiConsentModal: {
       title: 'الميزات الذكية',
       closeAria: 'إغلاق نافذة الموافقة',
-      body: 'عند استخدام التحليل الذكي أو طلب صياغة عقد من دؤوب، يرسل دأب نصك (ومعه اسم منشأتك في العقود) إلى خادمنا وGoogle Gemini API.',
+      body: 'عند استخدام التحليل الذكي أو دؤوب، يرسل دأب نصك إلى خادمنا وGoogle Gemini API، ومعه اسم منشأتك في طلبات العقود. وللرد على سؤالك في المحادثة يرسل دؤوب أيضًا ما يرجع له: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات، دون بيانات التواصل أو الملاحظات أو المرفقات.',
       details:
-        'لا يحتفظ دأب بالنص بعد إتمام المعالجة. إذا اخترت "ليس الآن"، تُحفظ مدخلاتك كما كتبتها ويعطيك دؤوب مسودة تجريبية بدون ذكاء اصطناعي. يمكنك تغيير ذلك في أي وقت من الخصوصية والحساب.',
+        'دؤوب يقرأ فقط ولا يغيّر شيئًا. ولا يحتفظ دأب بما يُرسل بعد إتمام المعالجة. إذا اخترت "ليس الآن"، تُحفظ مدخلاتك كما كتبتها ويعطيك دؤوب ردودًا أساسية ومسودة تجريبية بدون ذكاء اصطناعي. يمكنك تغيير ذلك في أي وقت من الخصوصية والحساب.',
       allowBtn: 'سماح',
       notNowBtn: 'ليس الآن',
     },
@@ -4366,6 +4367,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         endingLine: (title, party, days) => `${title} · ${party} · ينتهي بعد ${arDays(days)}`,
         noneEnding: 'ما فيه عقود تنتهي خلال 30 يوم.',
         drafting: 'جاري صياغة العقد…',
+        offline: 'الذكاء الاصطناعي ما رد، وهذا الرد الأساسي.',
         draftReady: (title) => `صغت لك «${title}». راجعه قبل ما تحفظه:`,
         draftFailed: 'ما قدرت أصيغ العقد. جرّب توصفه مرة ثانية.',
         openDraft: 'راجع المسودة',

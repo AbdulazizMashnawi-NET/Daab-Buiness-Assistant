@@ -1,5 +1,6 @@
 // Dauob screen (Figma «06 — دؤوب», phone «M11 — دؤوب»): a conversation with the agent beside its limits
-// and activity log. Dauob answers from the user's real records (see dauobModel.ts); nothing is sent
+// and activity log. Typed questions go to the read-only Gemini agent (services/dauobChat) once allowed,
+// and to the rules in dauobModel.ts otherwise or when it fails. Nothing is sent to anyone
 // without approval: an approved reminder opens in the user's own email app and adds a follow-up task.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
@@ -7,6 +8,8 @@ import { removeDauobActivity, useDauobActivity, type DauobActivity } from '../..
 import type { OutboundSend } from '../../hooks/useOutboundSend';
 import type { AppLanguage, Translations } from '../../i18n/translations';
 import { useDauobDraft } from '../../hooks/useDauobDraft';
+import { useOnboardingProfile } from '../../hooks/useOnboardingProfile';
+import { askDauob, type ChatTurn } from '../../services/dauobChat';
 import type { DauobContractDraftResult } from '../../services/dauob';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
@@ -15,7 +18,7 @@ import { LimitsCard } from './LimitsCard';
 import { contractTypeLabel } from '../../utils/businessLabels';
 import { formatDayMonth, formatMoney, formatMonth, formatTime, moneyDir } from '../../utils/format';
 import { isoDay, periodOfDay } from '../home/homeModel';
-import { addDays, answer, buildGreeting, followUpTask, mailtoHref, type DauobReply, type ReminderDraft } from './dauobModel';
+import { addDays, answer, buildGreeting, followUpTask, isPlainReminder, mailtoHref, type DauobReply, type ReminderDraft } from './dauobModel';
 
 export type ContractDraft = DauobContractDraftResult['draft'];
 
@@ -31,7 +34,10 @@ interface ReminderCardState {
 
 type ChatEntry =
   | { id: string; role: 'user'; text: string }
-  | { id: string; role: 'dauob'; reply: DauobReply; card?: ReminderCardState }
+  | { id: string; role: 'dauob'; reply: DauobReply; card?: ReminderCardState; offline?: boolean }
+  /** The agent's own words; `question` is kept so the next one has context. */
+  | { id: string; role: 'dauob'; ai: string; question: string }
+  | { id: string; role: 'dauob'; event: 'thinking' }
   | { id: string; role: 'dauob'; event: 'reminderApproved'; deadline: string; followUp: string; at: string }
   | { id: string; role: 'dauob'; event: 'reminderDismissed' }
   | { id: string; role: 'dauob'; event: 'drafting' }
@@ -62,8 +68,8 @@ function readChat(owner: string | null): ChatEntry[] {
   try {
     const raw = window.sessionStorage.getItem(chatKey(owner));
     const parsed = raw ? JSON.parse(raw) : [];
-    // A contract still drafting when the page closed will never finish: drop it.
-    return Array.isArray(parsed) ? parsed.filter((e: ChatEntry) => !('event' in e && e.event === 'drafting')) : [];
+    // Work still running when the page closed will never finish: drop it.
+    return Array.isArray(parsed) ? parsed.filter((e: ChatEntry) => !('event' in e && (e.event === 'drafting' || e.event === 'thinking'))) : [];
   } catch {
     return [];
   }
@@ -105,7 +111,10 @@ export function DauobScreen({
   const [entries, setEntries] = useState<ChatEntry[]>(() => readChat(ownerKey));
   const [draft, setDraft] = useState('');
   const { entries: activity, log } = useDauobActivity(ownerKey);
-  const { draftContract, consentModal } = useDauobDraft(ownerKey);
+  const { draftContract, ensureConsent, consentModal } = useDauobDraft(ownerKey);
+  const { profile } = useOnboardingProfile(ownerKey);
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const grewRef = useRef(false);
   const handledPromptRef = useRef<number | null>(null);
@@ -146,7 +155,7 @@ export function DauobScreen({
     setEntries((prev) => prev.map((e) => (e.id === id ? patch(e) : e)));
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, { local = false }: { local?: boolean } = {}) => {
       const clean = text.trim();
       if (!clean) return;
       setDraft('');
@@ -166,15 +175,46 @@ export function DauobScreen({
         return;
       }
 
-      const dauobEntry: ChatEntry =
-        reply.kind === 'reminder'
-          ? { id: newId(), role: 'dauob', reply, card: { status: 'pending', deadline: reply.reminder.deadline } }
-          : { id: newId(), role: 'dauob', reply };
-      setEntries((prev) => [...prev, userEntry, dauobEntry]);
-      if (reply.kind === 'monthReport') log('reportPrepared', reply.month);
-      if (reply.kind === 'monthContracts') log('contractsSummarized', reply.month);
+      const entryFor = (r: DauobReply, offline?: boolean): ChatEntry =>
+        r.kind === 'reminder'
+          ? { id: newId(), role: 'dauob', reply: r, offline, card: { status: 'pending', deadline: r.reminder.deadline } }
+          : { id: newId(), role: 'dauob', reply: r, offline };
+      const answerLocally = (added: ChatEntry[], replacing?: string, offline?: boolean) => {
+        setEntries((prev) => [...prev.filter((e) => e.id !== replacing), ...added, entryFor(reply, offline)]);
+        if (reply.kind === 'monthReport') log('reportPrepared', reply.month);
+        if (reply.kind === 'monthContracts') log('contractsSummarized', reply.month);
+      };
+
+      // The suggestion chips and a plain «remind them» keep their exact local answer and card.
+      if (local || isPlainReminder(clean, data.invoices)) {
+        answerLocally([userEntry]);
+        return;
+      }
+
+      const pendingId = newId();
+      setEntries((prev) => [...prev, userEntry, { id: pendingId, role: 'dauob', event: 'thinking' }]);
+      if (!(await ensureConsent())) {
+        answerLocally([], pendingId);
+        return;
+      }
+      const history = entriesRef.current.flatMap((e): ChatTurn[] =>
+        'ai' in e ? [{ role: 'user', text: e.question }, { role: 'model', text: e.ai }] : [],
+      );
+      const result = await askDauob(clean, history, data, {
+        lang,
+        rules: { maxDiscount: profile.maxDiscount, remindInvoices: profile.rules.remindInvoices },
+      });
+      if (!result) {
+        answerLocally([], pendingId, true);
+        return;
+      }
+      const added: ChatEntry[] = [{ id: pendingId, role: 'dauob', ai: result.reply, question: clean }];
+      if (result.reminder) {
+        added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
+      }
+      setEntries((prev) => prev.flatMap((e) => (e.id === pendingId ? added : [e])));
     },
-    [data, lang, log, draftContract],
+    [data, lang, log, draftContract, ensureConsent, profile.maxDiscount, profile.rules.remindInvoices],
   );
 
   // A question handed over from another screen is sent once per key.
@@ -212,11 +252,11 @@ export function DauobScreen({
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    void send(draft);
+    if (!drafting) void send(draft);
   };
 
   const suggestions = [D.suggestions.report(formatMonth(now, lang)), D.suggestions.dueThisWeek, D.suggestions.contracts];
-  const drafting = entries.some((e) => 'event' in e && e.event === 'drafting');
+  const drafting = entries.some((e) => 'event' in e && (e.event === 'drafting' || e.event === 'thinking'));
 
   return (
     <div className="grid grid-cols-1 items-start gap-[var(--space-4)] xl:grid-cols-12">
@@ -254,8 +294,21 @@ export function DauobScreen({
 
           {entries.map((entry) => {
             if (entry.role === 'user') return <UserBubble key={entry.id} label={D.youSaid} text={entry.text} />;
+            if ('ai' in entry) {
+              return (
+                <DauobBubble key={entry.id}>
+                  <p className="whitespace-pre-wrap break-words" dir="auto">{entry.ai}</p>
+                </DauobBubble>
+              );
+            }
             if ('event' in entry) {
               switch (entry.event) {
+                case 'thinking':
+                  return (
+                    <DauobBubble key={entry.id}>
+                      <p className="text-ink-muted" role="status">{D.thinking}</p>
+                    </DauobBubble>
+                  );
                 case 'drafting':
                   return (
                     <DauobBubble key={entry.id}>
@@ -292,6 +345,7 @@ export function DauobScreen({
               const card = entry.card;
               return (
                 <DauobBubble key={entry.id} wide>
+                  {entry.offline && <OfflineNote />}
                   <p>{D.reply.reminder(reply.reminder.invoiceNumber, reply.reminder.client, reply.reminder.daysOverdue, money(reply.reminder.amount, reply.reminder.currency))}</p>
                   <ReminderCard
                     reminder={reply.reminder}
@@ -308,6 +362,7 @@ export function DauobScreen({
             }
             return (
               <DauobBubble key={entry.id}>
+                {entry.offline && <OfflineNote />}
                 <ReplyText reply={reply} lang={lang} t={t} money={money} />
               </DauobBubble>
             );
@@ -319,7 +374,7 @@ export function DauobScreen({
         <div role="group" aria-label={D.suggestionsLabel} className="flex flex-wrap gap-[var(--space-2)] pt-[var(--space-2)]">
           {suggestions.map((s, i) => (
             // Phones show two suggestions (M11): the "due this week" one is left out.
-            <Chip key={s} onClick={() => void send(s)} disabled={drafting} className={`max-w-full disabled:opacity-50 ${i === 1 ? 'max-[599px]:hidden' : ''}`}>
+            <Chip key={s} onClick={() => void send(s, { local: true })} disabled={drafting} className={`max-w-full disabled:opacity-50 ${i === 1 ? 'max-[599px]:hidden' : ''}`}>
               <span className="truncate">{s}</span>
             </Chip>
           ))}
@@ -410,6 +465,11 @@ function DauobBubble({ children, wide = false }: { children: ReactNode; wide?: b
       </div>
     </div>
   );
+}
+
+function OfflineNote() {
+  const { t } = useLanguage();
+  return <p className="font-body text-[12px] text-ink-muted">{t.dauob.reply.offline}</p>;
 }
 
 function UserBubble({ label, text }: { label: string; text: string }) {

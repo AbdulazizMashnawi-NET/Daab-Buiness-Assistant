@@ -1,0 +1,184 @@
+// Dauob's tools, run in the browser over the records the client already holds (guest mode included).
+// Only the fields picked here ever leave the device: numbers, client names, titles, amounts, dates and
+// statuses. Never email, phone, tax number, address, notes or attachments.
+import type { Contract, Invoice } from '../types/business';
+import { buildHomeModel, daysBetween, invoiceRemaining, isOpenInvoice, isoDay, primaryCurrency } from '../screens/home/homeModel';
+import { normalize, reminderFor, type DauobData, type ReminderDraft } from '../screens/dauob/dauobModel';
+import { DAUOB_CHAT_LIMITS, isDauobTool } from './dauobPolicy';
+
+export interface DauobToolResult {
+  response: Record<string, unknown>;
+  /** A reminder the app should show as a card waiting for approval. */
+  reminder?: ReminderDraft;
+}
+
+/** Free text may hold contact details someone typed into a title: strip them. */
+export function safeText(text: string): string {
+  return text
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '…')
+    .replace(/\+?[\d٠-٩](?:[ -]?[\d٠-٩]){8,}/g, '…')
+    .slice(0, 120);
+}
+
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+const isOverdue = (inv: Invoice, today: string) => isOpenInvoice(inv) && (inv.status === 'overdue' || (daysBetween(today, inv.dueDate) ?? 0) < 0);
+const named = (name: string, query: string) => !query || normalize(name).includes(normalize(query));
+
+function invoiceRow(inv: Invoice, today: string) {
+  return {
+    number: inv.invoiceNumber,
+    client: safeText(inv.client.name),
+    status: isOverdue(inv, today) ? 'overdue' : inv.status,
+    daysOverdue: isOverdue(inv, today) ? Math.max(1, -(daysBetween(today, inv.dueDate) ?? 0)) : 0,
+    total: inv.total,
+    remaining: invoiceRemaining(inv),
+    currency: inv.currency,
+    issueDate: inv.issueDate,
+    dueDate: inv.dueDate,
+  };
+}
+
+function contractRow(c: Contract, today: string) {
+  return {
+    title: safeText(c.title),
+    client: safeText(c.secondParty.name),
+    status: c.status,
+    value: c.financialTerms.totalValue,
+    currency: c.financialTerms.currency,
+    startDate: c.startDate,
+    endDate: c.endDate ?? null,
+    daysToEnd: daysBetween(today, c.endDate ?? null),
+  };
+}
+
+const sumByCurrency = <T,>(rows: T[], currency: (r: T) => string, amount: (r: T) => number) => {
+  const sums: Record<string, number> = {};
+  for (const r of rows) sums[currency(r)] = Math.round(((sums[currency(r)] ?? 0) + amount(r)) * 100) / 100;
+  return sums;
+};
+
+function list<T>(rows: T[]) {
+  return { count: rows.length, rows: rows.slice(0, DAUOB_CHAT_LIMITS.rows) };
+}
+
+function findInvoice(invoices: Invoice[], number: string): Invoice | undefined {
+  const digits = number.replace(/\D/g, '');
+  return invoices.find((inv) => inv.invoiceNumber === number) ?? (digits ? invoices.find((inv) => inv.invoiceNumber.replace(/\D/g, '') === digits) : undefined);
+}
+
+export function runDauobTool(name: string, args: Record<string, unknown>, data: DauobData, now: Date): DauobToolResult {
+  if (!isDauobTool(name)) return { response: { error: 'Unknown tool.' } };
+  const today = isoDay(now);
+  const { invoices, contracts, tasks } = data;
+
+  switch (name) {
+    case 'get_overview': {
+      const open = invoices.filter(isOpenInvoice);
+      const overdue = open.filter((inv) => isOverdue(inv, today));
+      return {
+        response: {
+          openInvoices: open.length,
+          outstanding: sumByCurrency(open, (i) => i.currency, invoiceRemaining),
+          overdueInvoices: overdue.length,
+          overdueAmount: sumByCurrency(overdue, (i) => i.currency, invoiceRemaining),
+          activeContracts: contracts.filter((c) => c.status === 'active').length,
+          draftContracts: contracts.filter((c) => c.status === 'draft').length,
+          openTasks: tasks.filter((t) => !t.completed).length,
+          overdueTasks: tasks.filter((t) => !t.completed && t.dueDate !== null && t.dueDate < today).length,
+        },
+      };
+    }
+    case 'list_invoices': {
+      const status = str(args.status) || 'all';
+      const within = typeof args.dueWithinDays === 'number' ? args.dueWithinDays : null;
+      const found = invoices
+        .filter((inv) => named(inv.client.name, str(args.client)))
+        .filter((inv) =>
+          status === 'all' ? true : status === 'open' ? isOpenInvoice(inv) : status === 'overdue' ? isOverdue(inv, today) : inv.status === status,
+        )
+        .filter((inv) => {
+          if (within === null) return true;
+          const days = daysBetween(today, inv.dueDate);
+          return isOpenInvoice(inv) && days !== null && days >= 0 && days <= within;
+        })
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      const rows = list(found.map((inv) => invoiceRow(inv, today)));
+      return {
+        response: {
+          ...rows,
+          total: sumByCurrency(found, (i) => i.currency, (i) => i.total),
+          remaining: sumByCurrency(found.filter(isOpenInvoice), (i) => i.currency, invoiceRemaining),
+        },
+      };
+    }
+    case 'get_invoice': {
+      const inv = findInvoice(invoices, str(args.number));
+      if (!inv) return { response: { error: 'No invoice with that number.' } };
+      return {
+        response: {
+          ...invoiceRow(inv, today),
+          paid: inv.amountPaid ?? 0,
+          payments: inv.paymentHistory.slice(0, DAUOB_CHAT_LIMITS.rows).map((p) => ({ amount: p.amount, date: p.date })),
+        },
+      };
+    }
+    case 'list_contracts': {
+      const status = str(args.status) || 'all';
+      const within = typeof args.endingWithinDays === 'number' ? args.endingWithinDays : null;
+      const found = contracts
+        .filter((c) => named(c.secondParty.name, str(args.client)))
+        .filter((c) => status === 'all' || c.status === status)
+        .filter((c) => {
+          if (within === null) return true;
+          const days = daysBetween(today, c.endDate ?? null);
+          return days !== null && days >= 0 && days <= within;
+        })
+        .sort((a, b) => (a.endDate ?? '9999').localeCompare(b.endDate ?? '9999'));
+      return {
+        response: {
+          ...list(found.map((c) => contractRow(c, today))),
+          value: sumByCurrency(found, (c) => c.financialTerms.currency, (c) => c.financialTerms.totalValue || 0),
+        },
+      };
+    }
+    case 'list_tasks': {
+      const filter = str(args.filter) || 'open';
+      const found = tasks
+        .filter((t) =>
+          filter === 'completed'
+            ? t.completed
+            : !t.completed && (filter === 'today' ? t.dueDate === today : filter === 'overdue' ? t.dueDate !== null && t.dueDate < today : true),
+        )
+        .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
+      return { response: list(found.map((t) => ({ title: safeText(t.title), dueDate: t.dueDate, priority: t.priority, completed: t.completed }))) };
+    }
+    case 'month_report': {
+      const current = today.slice(0, 7);
+      const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(str(args.month)) ? str(args.month) : current;
+      const [y, m] = month.split('-').map(Number);
+      // A past month is reported as it stood on its last day.
+      const model = buildHomeModel(tasks, contracts, invoices, month === current ? now : new Date(y, m, 0, 12));
+      return {
+        response: {
+          month,
+          currency: model.currency || primaryCurrency(invoices),
+          collected: model.monthIncome,
+          changeFromPreviousPct: model.incomeChangePct,
+          invoicesIssuedThisMonth: model.monthInvoices.total,
+          ofThoseIssuedNowPaid: model.monthInvoices.paid,
+          stillOpen: model.monthInvoices.remainingCount,
+          stillOpenAmount: model.monthInvoices.remainingAmount,
+        },
+      };
+    }
+    case 'show_reminder': {
+      const inv = findInvoice(invoices, str(args.number));
+      if (!inv) return { response: { shown: false, reason: 'No invoice with that number.' } };
+      if (!isOverdue(inv, today)) return { response: { shown: false, reason: 'The invoice is not overdue.', invoice: invoiceRow(inv, today) } };
+      return {
+        response: { shown: true, note: 'The draft is on screen and waits for the owner’s approval. Nothing was sent.' },
+        reminder: reminderFor(inv, today, primaryCurrency(invoices)),
+      };
+    }
+  }
+}

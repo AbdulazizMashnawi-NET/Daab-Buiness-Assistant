@@ -1,5 +1,5 @@
-// Contract drafting with Dauob: asks for the AI consent the first time, then sends only the typed
-// request and the business name. Without consent the local sample draft is returned instead.
+// Dauob's AI features: asks for the consent the first time. Drafting sends only the typed request and
+// the business name; without consent the local sample draft is returned instead.
 import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AiConsentModal } from '../components/AiConsentModal';
@@ -20,18 +20,21 @@ export function useDauobDraft(ownerKey: string | null) {
     resolveRef.current = null;
   };
 
+  const ensureConsent = useCallback(
+    async () =>
+      aiConsent === 'unset'
+        ? new Promise<boolean>((resolve) => {
+            resolveRef.current = resolve;
+            setAsking(true);
+          })
+        : aiConsent === 'granted',
+    [aiConsent],
+  );
+
   const draftContract = useCallback(
-    async (prompt: string, lang: 'en' | 'ar') => {
-      const useAi =
-        aiConsent === 'unset'
-          ? await new Promise<boolean>((resolve) => {
-              resolveRef.current = resolve;
-              setAsking(true);
-            })
-          : aiConsent === 'granted';
-      return organizeContractWithDauob(prompt, lang, { useAi, businessName: profile.businessName });
-    },
-    [aiConsent, profile.businessName],
+    async (prompt: string, lang: 'en' | 'ar') =>
+      organizeContractWithDauob(prompt, lang, { useAi: await ensureConsent(), businessName: profile.businessName }),
+    [ensureConsent, profile.businessName],
   );
 
   // Portalled when it opens, so it sits above a dialog that is already open (the contract draft one).
@@ -39,5 +42,5 @@ export function useDauobDraft(ownerKey: string | null) {
     ? createPortal(<AiConsentModal open onAllow={() => decide(true)} onDecline={() => decide(false)} />, document.body)
     : null;
 
-  return { draftContract, consentModal };
+  return { draftContract, ensureConsent, consentModal };
 }

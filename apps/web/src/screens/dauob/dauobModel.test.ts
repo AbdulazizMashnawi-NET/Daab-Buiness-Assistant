@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../../fixtures/demo/businessDemo';
-import { addDays, answer, buildGreeting, detectIntent, findMentionedInvoice, followUpTask, mailtoHref, normalize, REMINDER_GRACE_DAYS } from './dauobModel';
+import { addDays, answer, buildGreeting, detectIntent, findMentionedInvoice, followUpTask, isPlainReminder, mailtoHref, normalize, REMINDER_GRACE_DAYS } from './dauobModel';
 import { isoDay } from '../home/homeModel';
 
 const NOW = new Date(2026, 10, 26, 10, 0);
@@ -31,6 +31,14 @@ test('findMentionedInvoice matches by number or client name', () => {
   assert.equal(findMentionedInvoice('وش صار مع مؤسسة النخبة؟', data.invoices)?.invoiceNumber, '#1042');
   assert.equal(findMentionedInvoice('what about 1045', data.invoices)?.invoiceNumber, '#1045');
   assert.equal(findMentionedInvoice('nothing here', data.invoices), null);
+});
+
+test('only a bare yes or a reminder for a named invoice skips the agent', () => {
+  assert.ok(isPlainReminder('إيه', data.invoices));
+  assert.ok(isPlainReminder('ذكّر مؤسسة النخبة بالفاتورة 1042', data.invoices));
+  assert.ok(!isPlainReminder('وش صار مع مؤسسة النخبة؟', data.invoices));
+  assert.ok(!isPlainReminder('طيب كم باقي لي عند العملاء', data.invoices));
+  assert.ok(!isPlainReminder('وش الفواتير المتأخرة؟', data.invoices));
 });
 
 test('greeting counts open decisions and overdue invoices', () => {

@@ -7,7 +7,9 @@ const CALENDAR_STORAGE_KEY = 'daab-calendar-type';
 const CLOCK_FORMAT_STORAGE_KEY = 'daab-clock-format';
 const SHOW_CLOCK_STORAGE_KEY = 'daab-show-clock';
 const SHOW_SECONDS_STORAGE_KEY = 'daab-show-seconds';
-const AI_CONSENT_STORAGE_KEY = 'daab-ai-consent';
+// v2: the Dauob chat also sends records to Gemini, so an older «allow» is asked again.
+const AI_CONSENT_STORAGE_KEY = 'daab-ai-consent-v2';
+const OLD_AI_CONSENT_STORAGE_KEY = 'daab-ai-consent';
 
 interface PreferencesContextValue {
   calendarType: CalendarType;
@@ -83,6 +85,8 @@ function getInitialAiConsent(): AiConsentState {
     if (saved === 'granted' || saved === 'declined') {
       return saved;
     }
+    // A refusal stays a refusal.
+    if (window.localStorage.getItem(OLD_AI_CONSENT_STORAGE_KEY) === 'declined') return 'declined';
   } catch {
     // Ignore storage access failures
   }

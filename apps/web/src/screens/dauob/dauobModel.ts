@@ -103,6 +103,13 @@ export function detectIntent(text: string): DauobIntent {
   return 'help';
 }
 
+/** A bare yes, or a reminder asked for a named invoice: no AI is needed to draft the card. */
+export function isPlainReminder(text: string, invoices: Invoice[]): boolean {
+  const q = normalize(text);
+  if (YES.test(q) && q.split(' ').length <= 2) return true;
+  return /(ذكر|تذكير|\bremind|\bchase\b)/.test(q) && detectIntent(text) === 'reminder' && findMentionedInvoice(text, invoices) !== null;
+}
+
 /** The invoice the text names, by its number's digits («1042») or by client name («مؤسسة النخبة»). */
 export function findMentionedInvoice(text: string, invoices: Invoice[]): Invoice | null {
   const q = normalize(text);
