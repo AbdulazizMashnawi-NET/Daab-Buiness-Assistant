@@ -14,6 +14,10 @@ struct IntroView: View {
 
     init(onFinish: @escaping (Exit) -> Void) {
         self.onFinish = onFinish
+        #if DEBUG
+        // Screenshot runs: `-daab.debug.introPage 2` opens on that page.
+        _page = State(initialValue: min(max(UserDefaults.standard.integer(forKey: "daab.debug.introPage"), 0), pageCount - 1))
+        #endif
     }
 
     var body: some View {

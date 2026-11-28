@@ -1,0 +1,63 @@
+# Builds the iPhone app, runs it in the simulator and saves screenshots of each screen
+# (Arabic and English, light and dark) as a downloadable artifact. Lets the app be checked
+# without a Mac. Run it from the Actions tab, or it runs on pull requests that touch apps/ios.
+name: iOS screenshots
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['apps/ios/**', '.github/workflows/ios-screenshots.yml']
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen
+        working-directory: apps/ios
+
+      - name: Pick and boot an iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = [d for runtime, ds in json.load(sys.stdin)["devices"].items() if "iOS" in runtime for d in ds]
+          phones = [d for d in devices if d["name"].startswith("iPhone") and "Pro" not in d["name"] and "Plus" not in d["name"]] or [d for d in devices if d["name"].startswith("iPhone")]
+          print(phones[-1]["udid"])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+
+      - name: Build for the simulator
+        working-directory: apps/ios
+        run: |
+          xcodebuild build -project Daab.xcodeproj -scheme Daab -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | xcpretty || exit ${PIPESTATUS[0]}
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Daab.app
+
+      - name: Take screenshots
+        run: |
+          mkdir -p shots
+          shoot() { # name, wait seconds, launch arguments…
+            local name=$1 wait=$2; shift 2
+            xcrun simctl terminate "$UDID" app.daab.ios 2>/dev/null || true
+            xcrun simctl launch "$UDID" app.daab.ios -daab.hasSeenIntro NO "$@" > /dev/null
+            sleep "$wait"
+            xcrun simctl io "$UDID" screenshot "shots/$name.png" > /dev/null
+          }
+          for lang in ar en; do
+            for look in light dark; do
+              common="-daab.language $lang -daab.appearance $look"
+              shoot "$lang-$look-0-splash" 4 $common -daab.debug.holdSplash YES
+              for page in 0 1 2; do
+                shoot "$lang-$look-$((page + 1))-intro-$((page + 1))" 5 $common -daab.debug.introPage $page
+              done
+            done
+          done
+          ls -l shots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: shots

@@ -50,6 +50,10 @@ struct SplashView: View {
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : DaabMotion.standard(0.4)) { shown = true }
             // Let the entrance finish and be read, then hand over. There is no startup work to wait for yet.
             try? await Task.sleep(for: .milliseconds(900))
+            #if DEBUG
+            // Screenshot runs: `-daab.debug.holdSplash YES` keeps the splash on screen.
+            if UserDefaults.standard.bool(forKey: "daab.debug.holdSplash") { return }
+            #endif
             onFinish()
         }
     }
