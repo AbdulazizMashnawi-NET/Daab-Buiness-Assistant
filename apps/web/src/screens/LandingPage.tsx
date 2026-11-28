@@ -157,7 +157,7 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
                 <span aria-hidden="true" className="size-2 rounded-pill bg-brand" />
                 {L.hero.kicker}
               </p>
-              <h1 id="landing-hero-title" className="font-display text-[40px] font-bold leading-[1.25] min-[600px]:text-[52px] xl:text-[64px]">
+              <h1 id="landing-hero-title" className="font-display text-[40px] font-bold leading-[1.25] rtl:leading-[1.5] min-[600px]:text-[52px] xl:text-[64px]">
                 <span className="block text-on-dark">{L.hero.titleLine1}</span>
                 <span className="block text-brand">{L.hero.titleLine2}</span>
               </h1>
