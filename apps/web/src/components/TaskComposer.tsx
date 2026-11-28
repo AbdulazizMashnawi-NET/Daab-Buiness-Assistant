@@ -8,7 +8,6 @@ import {
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Chip } from '../ui';
-import { formatDayMonth } from '../utils/format';
 import { ResponsiveModal } from './ResponsiveModal';
 import { useLanguage } from '../context/LanguageContext';
 import { usePreferences } from '../context/PreferencesContext';
@@ -23,7 +22,8 @@ import {
   type TaskPriority,
   type TaskLink,
 } from '../types/task';
-import { TaskLinkSelect, type TaskLinkOption } from './TaskLinkSelect';
+import type { TaskLinkOption } from './TaskLinkSelect';
+import { TASK_FIELD, TASK_PILL, TaskFormFields } from './TaskFormFields';
 import { BandsLoader } from '../ui/BandsLoader';
 
 interface TaskComposerProps {
@@ -44,55 +44,6 @@ interface TaskComposerProps {
   onClearParseError: () => void;
   /** Contracts and invoices the new task can be linked to. */
   linkOptions?: TaskLinkOption[];
-}
-
-const PRIORITIES: TaskPriority[] = ['high', 'medium', 'low'];
-const CATEGORIES: TaskCategory[] = ['work', 'finance', 'personal', 'health'];
-
-const FIELD =
-  'h-12 w-full rounded-[14px] border border-line bg-surface-raised px-[var(--space-4)] font-body text-[15px] text-ink outline-none placeholder:text-ink-muted focus:border-2 focus:border-brand';
-const PILL =
-  'daab-focus-ring inline-flex min-h-[52px] flex-1 items-center justify-center gap-[var(--space-2)] rounded-pill px-[var(--space-5)] font-body text-[15px] font-medium disabled:opacity-50';
-
-/** A date or time field that shows the value in words; the native input on top does the picking. */
-function PickerField({ id, type, label, value, display, placeholder, onChange }: {
-  id: string;
-  type: 'date' | 'time';
-  label: string;
-  value: string;
-  display: string | null;
-  placeholder: string;
-  onChange: (value: string) => void;
-}) {
-  const openPicker = (input: HTMLInputElement) => {
-    try {
-      input.showPicker?.();
-    } catch {
-      // Not allowed without a user gesture; typing still works.
-    }
-  };
-  return (
-    <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-2)]">
-      <label htmlFor={id} className="font-body text-[13px] font-medium text-ink">{label}</label>
-      <div className="relative flex h-12 items-center rounded-[14px] border border-line bg-surface-raised px-[var(--space-4)] focus-within:border-2 focus-within:border-brand">
-        <span aria-hidden="true" className={`whitespace-nowrap font-body text-[15px] ${display ? 'text-ink' : 'text-ink-muted'}`}>{display ?? placeholder}</span>
-        <input
-          id={id}
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onClick={(e) => openPicker(e.currentTarget)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              openPicker(e.currentTarget);
-            }
-          }}
-          className="absolute inset-0 size-full cursor-pointer opacity-0"
-        />
-      </div>
-    </div>
-  );
 }
 
 export function TaskComposer({
@@ -201,19 +152,6 @@ export function TaskComposer({
   const todayIso = getTodayIsoDate();
   const C = t.composer;
   const showParsed = parsedDrafts.length > 0;
-  const choiceRow = <T extends string>(legend: string, items: T[], selected: T, names: Record<T, string>, pick: (item: T) => void) => (
-    <fieldset className="flex flex-col gap-[var(--space-2)]">
-      <legend className="pb-[var(--space-2)] font-body text-[13px] font-medium text-ink">{legend}</legend>
-      <div className="flex flex-wrap gap-[var(--space-2)]">
-        {items.map((item) => (
-          <Chip key={item} selected={selected === item} onClick={() => pick(item)}>
-            {names[item]}
-          </Chip>
-        ))}
-      </div>
-    </fieldset>
-  );
-
   return createPortal(
     <ResponsiveModal
       confirm
@@ -253,7 +191,7 @@ export function TaskComposer({
                         maxLength={TASK_CONSTRAINTS.TITLE_MAX_LENGTH}
                         onChange={(e) => onUpdateDraft(idx, { title: e.target.value })}
                         aria-label={C.parsedTitleAria(idx + 1)}
-                        className={FIELD}
+                        className={TASK_FIELD}
                       />
                       <button type="button" onClick={() => onRemoveDraft(idx)} aria-label={C.removeDraftAria(draft.title)} className="daab-focus-ring flex size-[44px] shrink-0 items-center justify-center rounded-pill text-ink-muted hover:bg-danger-bg hover:text-danger">
                         <X className="size-4" aria-hidden="true" />
@@ -270,60 +208,40 @@ export function TaskComposer({
               })}
             </ul>
             <div className="flex flex-col gap-[10px] min-[600px]:flex-row">
-              <button type="button" onClick={handleSaveParsedBatch} disabled={savingBatch} className={`${PILL} bg-brand text-on-brand`}>
+              <button type="button" onClick={handleSaveParsedBatch} disabled={savingBatch} className={`${TASK_PILL} bg-brand text-on-brand`}>
                 {savingBatch ? C.addingTask : C.addBatchBtn(parsedDrafts.length)}
               </button>
-              <button type="button" onClick={onDiscardAllDrafts} className={`${PILL} border border-ink text-ink`}>
+              <button type="button" onClick={onDiscardAllDrafts} className={`${TASK_PILL} border border-ink text-ink`}>
                 {C.discardAll}
               </button>
             </div>
           </>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-[var(--space-3)]" noValidate>
-            <div className="flex flex-col gap-[var(--space-2)]">
-              <label htmlFor="new-task-title" className="font-body text-[13px] font-medium text-ink">{C.titleLabel}</label>
-              <input
-                ref={inputRef}
-                id="new-task-title"
-                type="text"
-                dir="auto"
-                value={title}
-                maxLength={TASK_CONSTRAINTS.TITLE_MAX_LENGTH}
-                onPaste={handleTitlePaste}
-                onChange={(e) => {
-                  setTitle(e.target.value);
+            <TaskFormFields
+              idPrefix="new-task"
+              values={{ title, priority, category, link, dueDate, dueTime }}
+              onChange={(patch) => {
+                if (patch.title !== undefined) {
+                  setTitle(patch.title);
                   if (validationError) setValidationError(null);
-                }}
-                placeholder={C.placeholder}
-                className={FIELD}
-              />
-              {title.length >= 150 && (
-                <span className="self-end font-mono text-[12px] tabular-nums text-ink-muted">
-                  {title.length}/{TASK_CONSTRAINTS.TITLE_MAX_LENGTH}
-                </span>
-              )}
-            </div>
-
-            {choiceRow(C.priorityAria, PRIORITIES, priority, C.priorityShort, setPriority)}
-            {choiceRow(C.categoryAria, CATEGORIES, category, t.categories, setCategory)}
-
-            {(linkOptions.length > 0 || link) && (
-              <div className="flex flex-col gap-[var(--space-2)]">
-                <label htmlFor="new-task-link" className="font-body text-[13px] font-medium text-ink">{C.linkLabel}</label>
-                <TaskLinkSelect id="new-task-link" value={link} options={linkOptions} onChange={setLink} className="w-full" />
-              </div>
-            )}
-
-            <div className="flex gap-[var(--space-3)]">
-              <PickerField id="new-task-due" type="date" label={C.dueDateAria} value={dueDate} display={dueDate ? formatDayMonth(dueDate, lang) : null} placeholder={C.noDate} onChange={setDueDate} />
-              <PickerField id="new-task-time" type="time" label={C.dueTimeAria} value={dueTime} display={formatDueTimeLabel(dueTime || null, lang, clockFormat)} placeholder={C.noTime} onChange={setDueTime} />
-            </div>
+                }
+                if (patch.priority) setPriority(patch.priority);
+                if (patch.category) setCategory(patch.category);
+                if (patch.link !== undefined) setLink(patch.link);
+                if (patch.dueDate !== undefined) setDueDate(patch.dueDate);
+                if (patch.dueTime !== undefined) setDueTime(patch.dueTime);
+              }}
+              linkOptions={linkOptions}
+              inputRef={inputRef}
+              onTitlePaste={handleTitlePaste}
+            />
 
             <div className="flex flex-col gap-[10px] pt-[var(--space-2)] min-[600px]:flex-row">
-              <button type="submit" disabled={submitting || parsing} className={`${PILL} bg-brand text-on-brand`}>
+              <button type="submit" disabled={submitting || parsing} className={`${TASK_PILL} bg-brand text-on-brand`}>
                 {submitting ? C.addingTask : C.addTask}
               </button>
-              <button type="button" onClick={onClose} className={`${PILL} border border-ink text-ink`}>
+              <button type="button" onClick={onClose} className={`${TASK_PILL} border border-ink text-ink`}>
                 {C.cancel}
               </button>
             </div>

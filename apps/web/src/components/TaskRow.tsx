@@ -9,7 +9,6 @@ import {
   formatDueTimeLabel,
   getTodayIsoDate,
   isOverdue,
-  TASK_CONSTRAINTS,
   validateTaskInput,
   type Task,
   type TaskCategory,
@@ -17,7 +16,8 @@ import {
   type TaskLink,
   type TaskPriority,
 } from '../types/task';
-import { TaskLinkSelect, type TaskLinkOption } from './TaskLinkSelect';
+import type { TaskLinkOption } from './TaskLinkSelect';
+import { TASK_PILL, TaskFormFields } from './TaskFormFields';
 
 export type TaskCompletionPhase = 'holding' | 'collapsing';
 
@@ -122,96 +122,6 @@ export function TaskRow({
     }
   };
 
-  if (editing) {
-    return (
-      <li ref={rowRef} className="border-b border-line last:border-b-0">
-        <div className="my-[var(--space-2)] rounded-field border-2 border-brand bg-surface-raised p-[var(--space-4)]">
-          <form onSubmit={handleSave} className="space-y-3" noValidate>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-              <input
-                type="text"
-                dir="auto"
-                value={draftTitle}
-                maxLength={TASK_CONSTRAINTS.TITLE_MAX_LENGTH}
-                onChange={(e) => {
-                  setDraftTitle(e.target.value);
-                  if (editError) setEditError(null);
-                }}
-                aria-label={t.taskRow.editTitleAria}
-                autoFocus
-                className="daab-focus-ring flex-1 min-w-0 rounded-field border border-line bg-surface-raised px-[var(--space-3)] py-[var(--space-2)] font-body text-[15px] text-ink focus:border-brand focus:outline-none min-h-[44px]"
-              />
-
-              <select
-                value={draftPriority}
-                onChange={(e) => setDraftPriority(e.target.value as TaskPriority)}
-                aria-label={t.taskRow.editPriorityAria}
-                className="daab-focus-ring rounded-field border border-line bg-surface-raised px-[var(--space-3)] py-[var(--space-2)] font-body text-[14px] text-ink focus:border-brand focus:outline-none min-h-[44px]"
-              >
-                <option value="high">{t.priorities.high}</option>
-                <option value="medium">{t.priorities.medium}</option>
-                <option value="low">{t.priorities.low}</option>
-              </select>
-
-              <select
-                value={draftCategory}
-                onChange={(e) => setDraftCategory(e.target.value as TaskCategory)}
-                aria-label={t.taskRow.editCategoryAria}
-                className="daab-focus-ring rounded-field border border-line bg-surface-raised px-[var(--space-3)] py-[var(--space-2)] font-body text-[14px] text-ink focus:border-brand focus:outline-none min-h-[44px]"
-              >
-                <option value="work">{t.categories.work}</option>
-                <option value="finance">{t.categories.finance}</option>
-                <option value="health">{t.categories.health}</option>
-                <option value="personal">{t.categories.personal}</option>
-              </select>
-
-              <input
-                type="date"
-                value={draftDueDate}
-                onChange={(e) => setDraftDueDate(e.target.value)}
-                aria-label={t.taskRow.editDueDateAria}
-                className="daab-focus-ring rounded-field border border-line bg-surface-raised px-[var(--space-3)] py-[var(--space-2)] font-body text-[14px] tabular-nums text-ink focus:border-brand focus:outline-none min-h-[44px]"
-              />
-
-              <input
-                type="time"
-                value={draftDueTime}
-                onChange={(e) => setDraftDueTime(e.target.value)}
-                aria-label={t.taskRow.editDueTimeAria}
-                className="daab-focus-ring rounded-field border border-line bg-surface-raised px-[var(--space-3)] py-[var(--space-2)] font-body text-[14px] tabular-nums text-ink focus:border-brand focus:outline-none min-h-[44px]"
-              />
-
-              <TaskLinkSelect value={draftLink} options={linkOptions} onChange={setDraftLink} />
-            </div>
-
-            <div className="flex items-center justify-between gap-3">
-              <div className="font-body text-[13px] font-medium text-danger">
-                {editError || ''}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={cancelEdit}
-                  disabled={saving}
-                  className="daab-focus-ring inline-flex min-h-[44px] shrink-0 items-center rounded-pill border border-line bg-surface-raised px-[var(--space-4)] font-body text-[14px] font-medium text-ink whitespace-nowrap"
-                >
-                  {t.taskRow.cancel}
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="daab-focus-ring inline-flex min-h-[44px] shrink-0 items-center rounded-pill bg-brand px-[var(--space-5)] font-body text-[14px] font-medium text-on-brand disabled:opacity-60 whitespace-nowrap"
-                >
-                  {saving ? t.taskRow.saving : t.taskRow.saveChanges}
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-      </li>
-    );
-  }
-
   // End-side label, as in Figma: done / relative overdue / time today / date.
   const offset = task.dueDate ? Math.round((Date.parse(task.dueDate) - Date.parse(todayIso)) / 86_400_000) : null;
   const endLabel = displayCompleted
@@ -313,6 +223,40 @@ export function TaskRow({
             >
               {endLabel}
             </span>
+          )}
+
+          {createPortal(
+            <ResponsiveModal confirm maxWidthClass="max-w-[500px]" open={editing} onClose={cancelEdit} disabled={saving} titleId={`task-edit-${task.id}`} title={t.taskRow.editTask} closeAriaLabel={t.composer.closeComposerAria}>
+              <form onSubmit={handleSave} className="flex flex-col gap-[var(--space-3)]" noValidate>
+                <TaskFormFields
+                  idPrefix={`edit-task-${task.id}`}
+                  autoFocus
+                  values={{ title: draftTitle, priority: draftPriority, category: draftCategory, link: draftLink, dueDate: draftDueDate, dueTime: draftDueTime }}
+                  onChange={(patch) => {
+                    if (patch.title !== undefined) {
+                      setDraftTitle(patch.title);
+                      if (editError) setEditError(null);
+                    }
+                    if (patch.priority) setDraftPriority(patch.priority);
+                    if (patch.category) setDraftCategory(patch.category);
+                    if (patch.link !== undefined) setDraftLink(patch.link);
+                    if (patch.dueDate !== undefined) setDraftDueDate(patch.dueDate);
+                    if (patch.dueTime !== undefined) setDraftDueTime(patch.dueTime);
+                  }}
+                  linkOptions={linkOptions}
+                />
+                {editError && <p role="alert" className="rounded-field bg-danger-bg px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-danger">{editError}</p>}
+                <div className="flex flex-col gap-[10px] pt-[var(--space-2)] min-[600px]:flex-row">
+                  <button type="submit" disabled={saving} className={`${TASK_PILL} bg-brand text-on-brand`}>
+                    {saving ? t.taskRow.saving : t.taskRow.saveChanges}
+                  </button>
+                  <button type="button" onClick={cancelEdit} disabled={saving} className={`${TASK_PILL} border border-ink text-ink`}>
+                    {t.taskRow.cancel}
+                  </button>
+                </div>
+              </form>
+            </ResponsiveModal>,
+            document.body,
           )}
 
           {/* Phones: edit and delete sit behind «⋯» (Figma M07c). */}
