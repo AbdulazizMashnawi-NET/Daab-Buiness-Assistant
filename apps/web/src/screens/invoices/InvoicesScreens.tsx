@@ -6,7 +6,8 @@ import { ResponsiveModal } from '../../components/ResponsiveModal';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Invoice } from '../../types/business';
 import { Badge, Button, Chip, IconDauob } from '../../ui';
-import { formatDayMonth, formatMoney, formatMonth, moneyDir } from '../../utils/format';
+import { formatDayMonth, formatMoney, formatMonth, moneyDir, plainMoneyText } from '../../utils/format';
+import { mailtoHref } from '../dauob/dauobModel';
 import { invoiceRemaining } from '../home/homeModel';
 import { daysOverdue, filterInvoices, invoiceBucket, paidOn, reminderQueue, summarizeInvoices, type InvoiceFilter } from './invoicesModel';
 
@@ -303,11 +304,11 @@ function ReminderDialog({ queue, todayIso, onClose, onEdit }: { queue: Invoice[]
   const approve = async () => {
     if (!current) return;
     if (current.client.email) {
-      window.location.href = `mailto:${encodeURIComponent(current.client.email)}?subject=${encodeURIComponent(S.emailSubject(current.invoiceNumber))}&body=${encodeURIComponent(text)}`;
+      window.location.href = mailtoHref(current.client.email, S.emailSubject(current.invoiceNumber), text);
       return;
     }
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(plainMoneyText(text));
       setCopied(true);
     } catch {
       setCopied(false);

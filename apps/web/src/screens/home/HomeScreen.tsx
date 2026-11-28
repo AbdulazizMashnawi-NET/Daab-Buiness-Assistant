@@ -6,7 +6,8 @@ import type { AppLanguage, Translations } from '../../i18n/translations';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
 import { Badge, IconDauob, MetricCard } from '../../ui';
-import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, moneyDir } from '../../utils/format';
+import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, moneyDir, plainMoneyText } from '../../utils/format';
+import { mailtoHref } from '../dauob/dauobModel';
 import { buildHomeModel, periodOfDay, type AttentionItem, type ReminderSuggestion } from './homeModel';
 
 export interface HomeScreenProps {
@@ -126,12 +127,11 @@ function SuggestionsCard({ suggestions, currency, onEdit }: { suggestions: Remin
     if (!current) return;
     if (current.clientEmail) {
       // Opens the user's own mail app with the draft; nothing is sent from Daab.
-      const href = `mailto:${encodeURIComponent(current.clientEmail)}?subject=${encodeURIComponent(S.emailSubject(current.invoiceNumber))}&body=${encodeURIComponent(draft)}`;
-      window.location.href = href;
+      window.location.href = mailtoHref(current.clientEmail, S.emailSubject(current.invoiceNumber), draft);
       return;
     }
     try {
-      await navigator.clipboard.writeText(draft);
+      await navigator.clipboard.writeText(plainMoneyText(draft));
       setCopiedId(current.invoiceId);
     } catch {
       setCopiedId(null);
