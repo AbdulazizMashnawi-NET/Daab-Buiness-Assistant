@@ -20,7 +20,8 @@ const PDI = '⁩';
  * text. Other currencies keep their label: «12,400 دولار» / «USD 12,400».
  */
 function money(num: string, currency: string, lang: AppLanguage, labels: Record<string, string>): string {
-  if (currency === 'SAR') return `${LRI}${RIYAL_SIGN} ${num}${PDI}`;
+  // No-break space: the symbol must never end a line with its number on the next one.
+  if (currency === 'SAR') return `${LRI}${RIYAL_SIGN} ${num}${PDI}`;
   const unit = labels[currency] ?? currency;
   return lang === 'ar' ? `${num} ${unit}` : `${unit} ${num}`;
 }

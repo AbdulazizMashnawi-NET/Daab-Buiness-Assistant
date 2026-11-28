@@ -3,7 +3,8 @@ import test from 'node:test';
 import { formatMoney, formatMoneyExact, plainMoneyText } from './format';
 
 const labels = { USD: 'USD' };
-const sar = '⁦⃁ 4,200⁩';
+// Isolate, riyal symbol, no-break space (so the pair never wraps apart), number.
+const sar = `${String.fromCharCode(0x2066, 0x20c1, 0xa0)}4,200${String.fromCharCode(0x2069)}`;
 
 test('SAR amounts use the riyal symbol, left of the number, in both languages', () => {
   assert.equal(formatMoney(4200, 'SAR', 'ar', labels), sar);
