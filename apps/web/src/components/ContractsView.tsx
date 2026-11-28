@@ -4,7 +4,6 @@ import {
   Sparkles,
   CheckCircle2,
   X,
-  Mic,
   AlertTriangle,
 } from 'lucide-react';
 import { contractStatusLabel } from '../utils/businessLabels';
@@ -88,14 +87,13 @@ export function ContractsView({
 
   const [form, setForm] = useState<{ mode: ContractFormMode; initial: ContractFormState; startStep: 1 | 2 | 3; key: number } | null>(null);
 
-  // Method B: Create with Dauob (NL + Voice Draft Builder)
+  // Method B: Create with Dauob (natural-language draft builder)
   const [dauobOpen, setDauobOpen] = useState(false);
   const [dauobPrompt, setDauobPrompt] = useState('');
   const [dauobLoading, setDauobLoading] = useState(false);
   const [dauobError, setDauobError] = useState<string | null>(null);
   const [dauobNotice, setDauobNotice] = useState<string | null>(null);
   const [dauobIsMock, setDauobIsMock] = useState(false);
-  const [isListening, setIsListening] = useState(false);
   const [dauobDraft, setDauobDraft] = useState<Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> | null>(null);
 
 
@@ -176,26 +174,6 @@ export function ContractsView({
     } finally {
       setDauobLoading(false);
     }
-  };
-
-  const handleVoiceInput = () => {
-    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRec) {
-      showToast(isAr ? 'الإدخال الصوتي غير مدعوم في هذا المتصفح' : 'Voice recognition is not supported in this browser.');
-      return;
-    }
-    const recognition = new SpeechRec();
-    recognition.lang = isAr ? 'ar-SA' : 'en-US';
-    recognition.interimResults = false;
-    setIsListening(true);
-    recognition.onresult = (event: any) => {
-      const transcript = event.results?.[0]?.[0]?.transcript || '';
-      setDauobPrompt((prev) => (prev ? `${prev} ${transcript}` : transcript));
-      setIsListening(false);
-    };
-    recognition.onerror = () => setIsListening(false);
-    recognition.onend = () => setIsListening(false);
-    recognition.start();
   };
 
   // Open a Dauob draft on the review step so the user can check it and adjust it.
@@ -426,7 +404,7 @@ export function ContractsView({
       )}
 
 
-      {/* METHOD B: Create with Dauob (NL + Voice Draft Builder) */}
+      {/* METHOD B: Create with Dauob (natural-language draft builder) */}
       {dauobOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-950/75 daab-scrim-in" onClick={() => setDauobOpen(false)} />
@@ -451,7 +429,7 @@ export function ContractsView({
             <div className="p-6 overflow-y-auto space-y-4 text-xs">
               <div className="space-y-2">
                 <label className="font-semibold text-[var(--text-secondary)] block">
-                  {isAr ? 'صف الاتفاقية بلغة طبيعية أو عبر الصوت:' : 'Describe the agreement in natural language or by voice:'}
+                  {isAr ? 'صف الاتفاقية بلغة طبيعية:' : 'Describe the agreement in natural language:'}
                 </label>
                 <div className="relative">
                   <textarea
@@ -459,18 +437,8 @@ export function ContractsView({
                     value={dauobPrompt}
                     onChange={(e) => setDauobPrompt(e.target.value)}
                     placeholder={isAr ? 'مثال: عقد استشارات تقنية لمدة سنة بقيمة 80,000 SAR...' : 'Example: 1-year IT consulting agreement for 80,000 SAR with milestone payments...'}
-                    className="w-full px-3 py-2.5 pe-12 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl text-sm outline-none focus:border-[var(--accent)]"
+                    className="w-full px-3 py-2.5 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl text-sm outline-none focus:border-[var(--accent)]"
                   />
-                  <button
-                    type="button"
-                    onClick={handleVoiceInput}
-                    title={isAr ? 'إدخال صوتي' : 'Voice Input'}
-                    className={`absolute end-2.5 bottom-2.5 p-2 rounded-lg transition-colors motion-reduce:transition-none ${
-                      isListening ? 'bg-brand text-on-brand daab-breathe' : 'bg-[var(--bg-surface-alt)] text-[var(--text-secondary)] hover:text-[var(--accent-text)]'
-                    }`}
-                  >
-                    <Mic className="w-4 h-4" />
-                  </button>
                 </div>
                 <button
                   type="button"

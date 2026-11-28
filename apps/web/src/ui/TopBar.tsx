@@ -16,7 +16,7 @@ export interface TopBarProps {
   onOpenNotifications?: () => void;
   /** The Notifications page is showing: the bell is drawn filled (Figma 14). */
   notificationsActive?: boolean;
-  /** Extra actions shown before the bell on large screens (e.g. dictation, quick add). */
+  /** Extra actions shown before the bell on large screens (e.g. quick add). */
   actions?: ReactNode;
   className?: string;
 }

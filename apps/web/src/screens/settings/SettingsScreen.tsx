@@ -6,6 +6,7 @@ import { ChevronRight, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PrivacyPolicyModal } from '../../components/PrivacyPolicyModal';
+import { TermsModal } from '../../components/TermsModal';
 import { useFirebase } from '../../context/FirebaseContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { usePreferences } from '../../context/PreferencesContext';
@@ -68,6 +69,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
   const [phoneSection, setPhoneSection] = useState<SettingsSection | null>(null);
   const [activeSection, setActiveSection] = useState<SettingsSection>('account');
   const [policyOpen, setPolicyOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [confirm, setConfirm] = useState<'delete' | 'clear' | 'exitGuest' | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -451,6 +453,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
                 />
               </PrefRow>
               <RowButton title={S.security.policy} hint={S.security.policyHint} onClick={() => setPolicyOpen(true)} />
+              <RowButton title={S.security.terms} hint={S.security.termsHint} onClick={() => setTermsOpen(true)} />
               <button
                 type="button"
                 onClick={signOut}
@@ -486,6 +489,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
       </div>
 
       <PrivacyPolicyModal open={policyOpen} onClose={() => setPolicyOpen(false)} />
+      <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
       <ConfirmDialog
         open={confirm === 'delete'}
         title={S.danger.deleteTitle}
@@ -511,6 +515,8 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
         title={t.header.guestExitConfirmTitle}
         body={t.header.guestExitConfirmBody}
         confirmLabel={t.header.guestExitConfirmAction}
+        destructive={false}
+        icon={<LogOut size={26} className="rtl:-scale-x-100" />}
         cancelLabel={S.cancel}
         closeAriaLabel={t.privacyModal.closeAria}
         onConfirm={() => {

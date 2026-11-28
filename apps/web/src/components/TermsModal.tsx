@@ -1,4 +1,4 @@
-// Terms of use dialog, opened from the landing page and sign-in (Figma 16d / M18d).
+// Terms of use dialog, opened from the landing page, sign-in and Settings (Figma 16d / M18d).
 import { FileText } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ResponsiveModal } from './ResponsiveModal';

@@ -138,7 +138,8 @@ export function AppNavigation({ active, onNavigate, hiddenSections, mobileOpen, 
         confirmLabel={t.header.guestExitConfirmAction}
         cancelLabel={t.header.cancel}
         closeAriaLabel={t.privacyModal.closeAria}
-        destructive
+        destructive={false}
+        icon={<LogOut size={26} className="rtl:-scale-x-100" />}
         onConfirm={() => {
           setConfirmGuestExit(false);
           onCloseMobile();

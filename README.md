@@ -20,7 +20,7 @@
 ### Tasks
 - Categories (work, personal, finance, health), priorities, due dates and times.
 - Views: Home (today), Upcoming, All, Completed, plus category filters and search.
-- AI task parsing from free text and voice dictation (Gemini).
+- AI task parsing from free text (Gemini).
 - Completion animations, undo, and daily progress.
 
 ### Contracts
@@ -97,7 +97,7 @@ Without `GEMINI_API_KEY` everything works except the AI features.
 
 | Variable | Where | Purpose |
 |---|---|---|
-| `GEMINI_API_KEY` | server | Required for AI task parsing, voice transcription and document extraction |
+| `GEMINI_API_KEY` | server | Required for AI task parsing and document extraction |
 | `PORT` | server | Server port (default `3000`) |
 | `VITE_ENABLE_AGENT` | client | Show or hide the header AI agent button (`true` / `false`). On in development, off in production |
 | `VITE_DAUOB_ENDPOINT` | client | Backend for the Dauob contract-drafting assistant. When unset, the app uses clearly labelled demo drafts |

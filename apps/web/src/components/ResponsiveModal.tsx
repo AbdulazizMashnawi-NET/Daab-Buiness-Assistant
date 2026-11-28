@@ -10,6 +10,8 @@ interface ResponsiveModalProps {
   icon?: ReactNode;
   /** Small label above the title. Setting it gives the long-read document layout (Figma 16c / 16d). */
   eyebrow?: string;
+  /** Short confirmation (Figma 16a / 16b, M18a / M18b): icon badge and close, then the title. */
+  confirm?: boolean;
   disabled?: boolean;
   maxWidthClass?: string;
   children: ReactNode;
@@ -23,6 +25,7 @@ export function ResponsiveModal({
   closeAriaLabel,
   icon,
   eyebrow,
+  confirm = false,
   disabled = false,
   maxWidthClass = 'max-w-lg',
   children,
@@ -152,13 +155,15 @@ export function ResponsiveModal({
       : undefined;
 
   const isDocument = Boolean(eyebrow);
+  // Document and confirmation layouts share the Figma surface, scrim and round close button.
+  const isFigma = isDocument || confirm;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-end min-[600px]:items-center justify-center p-0 min-[600px]:p-4 min-[600px]:pt-[max(1rem,env(safe-area-inset-top))] min-[600px]:pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
       <div
-        className={`fixed inset-0 ${isDocument ? 'bg-[color-mix(in_srgb,var(--sidebar)_60%,transparent)]' : 'bg-slate-950/75'} ${
+        className={`fixed inset-0 ${isFigma ? 'bg-[color-mix(in_srgb,var(--sidebar)_60%,transparent)]' : 'bg-slate-950/75'} ${
           isClosing ? 'daab-scrim-out' : 'daab-scrim-in'
         }`}
         onClick={handleRequestClose}
@@ -177,7 +182,7 @@ export function ResponsiveModal({
             setIsSnapping(false);
           }
         }}
-        className={`relative z-10 w-full ${maxWidthClass} ${isDocument ? 'bg-surface-raised rounded-t-[28px] min-[600px]:rounded-[24px]' : 'bg-[var(--bg-surface)] rounded-t-2xl min-[600px]:rounded-2xl'} border-t min-[600px]:border border-[var(--border-subtle)] overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col pb-[env(safe-area-inset-bottom)] min-[600px]:pb-0 focus:outline-none ${
+        className={`relative z-10 w-full ${maxWidthClass} ${isFigma ? 'bg-surface-raised rounded-t-[28px] min-[600px]:rounded-[24px]' : 'bg-[var(--bg-surface)] rounded-t-2xl min-[600px]:rounded-2xl'} border-t min-[600px]:border ${confirm ? 'border-transparent dark:border-line' : 'border-[var(--border-subtle)]'} overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col pb-[env(safe-area-inset-bottom)] min-[600px]:pb-0 focus:outline-none ${
           isClosing ? 'daab-sheet-panel-out' : 'daab-sheet-panel'
         }`}
       >
@@ -197,7 +202,9 @@ export function ResponsiveModal({
 
         <div
           className={`flex justify-between gap-4 shrink-0 ${
-            isDocument
+            confirm
+              ? 'items-start px-6 min-[600px]:px-7 pt-3 min-[600px]:pt-7'
+              : isDocument
               ? 'items-start px-5 min-[600px]:px-10 pt-3 pb-3 min-[600px]:pt-9 min-[600px]:pb-2'
               : 'items-center px-5 min-[600px]:px-6 py-3.5 min-[600px]:py-4 border-b border-[var(--border-subtle)]'
           }`}
@@ -205,7 +212,9 @@ export function ResponsiveModal({
           onTouchMove={(e) => handlePointerMove(e.touches[0].clientY)}
           onTouchEnd={handlePointerEnd}
         >
-          {isDocument ? (
+          {confirm ? (
+            <span className="flex shrink-0">{icon}</span>
+          ) : isDocument ? (
             <div className="min-w-0 flex flex-col gap-2 min-[600px]:gap-2.5">
               <p className="flex items-center gap-1.5 min-[600px]:gap-2 font-mono text-[0.75rem] min-[600px]:text-[0.8125rem] font-medium text-brand-text">
                 {icon}
@@ -233,7 +242,7 @@ export function ResponsiveModal({
             disabled={disabled}
             aria-label={closeAriaLabel}
             className={`daab-focus-ring min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center transition-colors motion-reduce:transition-none ${
-              isDocument
+              isFigma
                 ? 'rounded-full bg-surface text-ink hover:text-brand-text'
                 : '-me-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-alt)]'
             }`}
@@ -242,7 +251,12 @@ export function ResponsiveModal({
           </button>
         </div>
 
-        <div className={`overflow-y-auto flex-1 ${isDocument ? 'px-5 min-[600px]:px-10 pt-1 min-[600px]:pt-2 pb-10' : 'px-5 min-[600px]:px-6 py-5'}`}>
+        <div className={`overflow-y-auto flex-1 ${confirm ? 'px-6 min-[600px]:px-7 pt-5 pb-6 min-[600px]:pb-7' : isDocument ? 'px-5 min-[600px]:px-10 pt-1 min-[600px]:pt-2 pb-10' : 'px-5 min-[600px]:px-6 py-5'}`}>
+          {confirm && (
+            <h2 id={titleId} className="pb-2 font-display text-[1.375rem] font-bold leading-[1.35] text-ink">
+              {title}
+            </h2>
+          )}
           {children}
         </div>
       </div>

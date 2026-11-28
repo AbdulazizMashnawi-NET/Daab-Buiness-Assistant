@@ -5,18 +5,15 @@ import {
   Inbox,
   Info,
   Menu,
-  Mic,
   Plus,
   RotateCcw,
   Search,
-  Square,
   X,
 } from 'lucide-react';
 import { useFirebase } from '../context/FirebaseContext';
 import { useLanguage } from '../context/LanguageContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useTasks } from '../hooks/useTasks';
-import { useVoiceDictation } from '../hooks/useVoiceDictation';
 import { parseTasksWithAI } from '../services/taskParser';
 import {
   formatDueDateLabel,
@@ -62,9 +59,7 @@ import { useOnboardingProfile } from '../hooks/useOnboardingProfile';
 const VIEW_ORDER: TaskViewFilter[] = ['today', 'upcoming', 'all', 'completed', 'contracts', 'invoices'];
 const CELEBRATION_STORAGE_KEY = 'daab-celebration-date';
 
-type PendingAiAction =
-  | { type: 'voice' }
-  | { type: 'parse'; text: string; onDeclineFallback?: () => void };
+type PendingAiAction = { text: string; onDeclineFallback?: () => void };
 
 export function TaskWorkspace() {
   const { user, isGuest, exitGuestMode } = useFirebase();
@@ -284,7 +279,7 @@ export function TaskWorkspace() {
           onDeclineFallback?.();
           return;
         }
-        pendingAiActionRef.current = { type: 'parse', text: rawText, onDeclineFallback };
+        pendingAiActionRef.current = { text: rawText, onDeclineFallback };
         setAiConsentOpen(true);
         return;
       }
@@ -293,36 +288,13 @@ export function TaskWorkspace() {
     [aiConsent, executeSmartParse]
   );
 
-  const voice = useVoiceDictation((captured) => {
-    void executeSmartParse(captured);
-  });
-
-  const handleToggleVoice = () => {
-    setParseError(null);
-    voice.clearError();
-    if (voice.listening) {
-      voice.stopListening();
-      return;
-    }
-    if (aiConsent !== 'granted') {
-      pendingAiActionRef.current = { type: 'voice' };
-      setAiConsentOpen(true);
-      return;
-    }
-    voice.startListening();
-  };
-
   const handleAllowAiConsent = () => {
     setAiConsent('granted');
     setAiConsentOpen(false);
     const pending = pendingAiActionRef.current;
     pendingAiActionRef.current = null;
     if (!pending) return;
-    if (pending.type === 'voice') {
-      voice.startListening();
-    } else if (pending.type === 'parse') {
-      void executeSmartParse(pending.text);
-    }
+    void executeSmartParse(pending.text);
   };
 
   const handleDeclineAiConsent = () => {
@@ -330,9 +302,7 @@ export function TaskWorkspace() {
     setAiConsentOpen(false);
     const pending = pendingAiActionRef.current;
     pendingAiActionRef.current = null;
-    if (pending?.type === 'parse') {
-      pending.onDeclineFallback?.();
-    }
+    pending?.onDeclineFallback?.();
   };
 
   const handleOpenComposer = () => {
@@ -686,13 +656,6 @@ export function TaskWorkspace() {
 
   const liveClock = formatLiveClockParts(now, lang, clockFormat, showSeconds);
   const compactClock = formatLiveClockParts(now, lang, clockFormat, showSeconds);
-  const voiceDeclined = aiConsent === 'declined';
-  const micLabel = voice.listening
-    ? t.composer.stopVoiceInput
-    : voiceDeclined
-      ? t.composer.voiceDisabledHint
-      : t.header.dictateTask;
-
   return (
     <div className="min-h-dvh bg-surface text-ink flex transition-colors motion-reduce:transition-none">
       <AppNavigation
@@ -728,27 +691,6 @@ export function TaskWorkspace() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleToggleVoice}
-              disabled={parsing || voice.transcribing}
-              aria-label={micLabel}
-              title={micLabel}
-              className={`daab-focus-ring w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border transition-colors motion-reduce:transition-none shrink-0 ${
-                voice.listening
-                  ? 'bg-rose-600 border-rose-600 text-white'
-                  : voiceDeclined
-                    ? 'bg-[var(--bg-surface-alt)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-surface-alt)] border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {voice.listening ? (
-                <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-              ) : (
-                <Mic className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
-
             <QuickAddMenu
               variant="compact"
               className="hidden min-[600px]:block"
@@ -772,40 +714,7 @@ export function TaskWorkspace() {
               hasUnread={unreadNotifications > 0}
               onOpenNotifications={openNotifications}
               notificationsActive={notificationsOpen}
-              actions={
-                <>
-                <div className="relative shrink-0">
-                  {voice.listening && (
-                    <span
-                      aria-hidden="true"
-                      className="mic-pulse-ring absolute inset-0 rounded-xl bg-rose-500/40 pointer-events-none"
-                    />
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleToggleVoice}
-                    disabled={parsing || voice.transcribing}
-                    aria-label={micLabel}
-                    title={micLabel}
-                    className={`daab-focus-ring relative z-10 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border transition-colors motion-reduce:transition-none ${
-                      voice.listening
-                        ? 'bg-rose-600 border-rose-600 text-white'
-                        : voiceDeclined
-                          ? 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                          : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-                    }`}
-                  >
-                    {voice.listening ? (
-                      <Square className="w-4 h-4 fill-current" aria-hidden="true" />
-                    ) : (
-                      <Mic className="w-4 h-4" aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-
-                  <QuickAddMenu variant="compact" onSelect={handleQuickAdd} />
-                </>
-              }
+              actions={<QuickAddMenu variant="compact" onSelect={handleQuickAdd} />}
             />
 
             {notificationsOpen && (
@@ -903,17 +812,6 @@ export function TaskWorkspace() {
                   onAddTasksBatch={handleAddTasksBatch}
                   inputRef={composerInputRef}
                   defaultDueDate={TASK_VIEWS.includes(activeView) && taskRange === 'day' ? selectedDay : null}
-                  voice={{
-                    supported: voice.supported,
-                    language: voice.language,
-                    mode: voice.mode,
-                    listening: voice.listening,
-                    transcribing: voice.transcribing,
-                    transcript: voice.transcript,
-                    error: voice.error,
-                    onToggleVoice: handleToggleVoice,
-                    onStopListening: voice.stopListening,
-                  }}
                   parsing={parsing}
                   parseError={parseError}
                   parsedDrafts={parsedDrafts}

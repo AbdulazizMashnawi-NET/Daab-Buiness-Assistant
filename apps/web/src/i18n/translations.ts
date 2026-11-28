@@ -778,7 +778,6 @@ export interface Translations {
     guestExitConfirmBody: string;
     guestExitConfirmAction: string;
     cancel: string;
-    dictateTask: string;
     summaryCounts: (active: number, completed: number) => string;
   };
   views: Record<TaskViewFilter, string>;
@@ -818,27 +817,12 @@ export interface Translations {
     closeComposerAria: string;
     titleLabel: string;
     placeholder: string;
-    voiceLabel: string;
-    stopLabel: string;
-    voiceInput: string;
-    stopVoiceInput: string;
-    voiceDisabledHint: string;
-    startVoiceAria: (langLabel: string) => string;
-    stopVoiceAria: string;
-    voiceUnavailableAria: string;
-    dictateTooltip: (langLabel: string) => string;
     addTask: string;
     addingTask: string;
     dueDateAria: string;
     dueTimeAria: string;
     priorityAria: string;
     categoryAria: string;
-    listeningSpeech: (langLabel: string) => string;
-    recordingFallback: (langLabel: string) => string;
-    listeningHintEn: string;
-    listeningHintAr: string;
-    doneAndParse: string;
-    transcribing: string;
     parsing: string;
     parsedCount: (count: number) => string;
     discardAll: string;
@@ -948,6 +932,8 @@ export interface Translations {
       aiHint: string;
       policy: string;
       policyHint: string;
+      terms: string;
+      termsHint: string;
       signOut: string;
       exitGuest: string;
     };
@@ -964,6 +950,7 @@ export interface Translations {
   };
   privacyModal: {
     policyTitle: string;
+    eyebrow: string;
     accountTitle: string;
     closeAria: string;
     viewPolicyBtn: string;
@@ -1015,16 +1002,6 @@ export interface Translations {
     invalidCategory: string;
     invalidDate: string;
     invalidTime: string;
-  };
-  voiceErrors: {
-    permissionDenied: string;
-    noMicrophone: string;
-    noSpeech: string;
-    micInUse: string;
-    unsupported: string;
-    startFailed: string;
-    recorderStopped: string;
-    generic: string;
   };
   /** Dauob screen (Figma 06 and M11). */
   dauob: {
@@ -2139,7 +2116,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         'Your local business operations and data are stored only on this device in guest mode. Leaving guest mode and clearing or resetting browser data will lose local data unless you sign in to sync.',
       guestExitConfirmAction: 'Exit guest mode',
       cancel: 'Cancel',
-      dictateTask: 'Dictate operation',
       summaryCounts: (active, completed) => `${active} active · ${completed} completed`,
     },
     views: {
@@ -2190,7 +2166,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       subtitle:
         'Coordinate operational workflows, track business obligations with Dauob AI assistant, and keep operations synced securely across all your devices.',
       bullets: [
-        'Dauob AI assistant for natural language and voice interaction',
+        'Dauob AI assistant for natural language interaction',
         'Manage contracts, invoices, deadlines, and operational workflows',
         'Private business records tied strictly to your account',
       ],
@@ -2211,30 +2187,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       newTaskBtn: 'New operation',
       closeComposerAria: 'Close operations composer',
       titleLabel: 'New operation title',
-      placeholder: 'Add an operation, contract, invoice, or dictate instructions...',
-      voiceLabel: 'Voice',
-      stopLabel: 'Stop',
-      voiceInput: 'Voice input',
-      stopVoiceInput: 'Stop voice input',
-      voiceDisabledHint: 'Voice input and smart parsing are off. Enable them in Privacy & Account.',
-      startVoiceAria: (langLabel) => `Start ${langLabel} voice input`,
-      stopVoiceAria: 'Stop voice recording and parse operations',
-      voiceUnavailableAria: 'Voice input unavailable in this browser',
-      dictateTooltip: (langLabel) => `Voice input (${langLabel})`,
+      placeholder: 'Add an operation, contract, invoice, or paste instructions...',
       addTask: 'Add operation',
       addingTask: 'Adding...',
       dueDateAria: 'Due date',
       dueTimeAria: 'Due time',
       priorityAria: 'Priority',
       categoryAria: 'Category',
-      listeningSpeech: (langLabel) => `Listening (${langLabel})`,
-      recordingFallback: (langLabel) => `Recording (${langLabel}) — tap Done & Parse when finished`,
-      listeningHintEn:
-        'Speak naturally... e.g. "Review vendor contract by tomorrow 10 AM and pay cloud invoice"',
-      listeningHintAr:
-        'تحدث الآن... مثلاً: مراجعة مسودة عقد التوريد غداً الساعة 10 صباحاً وسداد فاتورة الخدمات السحابية',
-      doneAndParse: 'Done & Parse',
-      transcribing: 'Transcribing voice recording...',
       parsing: 'Extracting operations, contracts, invoices, priorities, and deadlines...',
       parsedCount: (count) => `Parsed ${count} ${count === 1 ? 'operation' : 'operations'}`,
       discardAll: 'Discard all',
@@ -2297,7 +2256,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       emptyCopy: {
         all: {
           title: 'Your business workspace is empty',
-          body: 'Add your first operation, contract, or invoice, or use voice input.',
+          body: 'Add your first operation, contract, or invoice.',
         },
         today: {
           title: 'Nothing scheduled for today',
@@ -2394,10 +2353,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       security: {
         subtitle: 'Your data and how you sign in',
-        aiTitle: 'Voice dictation and smart parsing (Gemini AI)',
-        aiHint: 'Sends what you dictate or type to Google Gemini to pull out tasks. When off, entries are saved as written.',
+        aiTitle: 'Smart parsing (Gemini AI)',
+        aiHint: 'Sends the text you paste to Google Gemini to pull out tasks. When off, entries are saved as written.',
         policy: 'Privacy policy',
         policyHint: 'What Daab stores and why',
+        terms: 'Terms of use',
+        termsHint: 'The rules for using Daab',
         signOut: 'Sign out',
         exitGuest: 'Leave guest mode',
       },
@@ -2419,13 +2380,14 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     privacyModal: {
       policyTitle: 'Privacy Policy',
+      eyebrow: 'PRIVACY',
       accountTitle: 'Privacy & Account',
       closeAria: 'Close dialog',
       viewPolicyBtn: 'Privacy Policy',
       policyIntro:
         'Daab collects only what it needs to manage your business operations and workflows, and you can delete all of it from inside the app.',
       policyMeta:
-        'Last updated: November 24, 2026. Operated by <DEVELOPER NAME>. Contact: <PRIVACY EMAIL>.',
+        'Last updated 28 November 2026 · Operator: <DEVELOPER NAME> · Contact: <PRIVACY EMAIL>',
       collectTableHeaders: ['Data', 'Why', 'Where it lives'],
       collectTableRows: [
         {
@@ -2444,12 +2406,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'Your device only (browser storage)',
         },
         {
-          data: 'Voice dictation audio (only if you use it)',
-          why: 'To turn speech into text',
-          where: 'See "Voice dictation" below',
-        },
-        {
-          data: 'Text or audio you dictate or enter for smart operations parsing',
+          data: 'Text you enter for smart operations parsing',
           why: 'To extract business operations and deadlines',
           where: "Sent to Google's Gemini API; not stored by Daab after processing",
         },
@@ -2477,7 +2434,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'Who else handles your data',
           paragraphs: [
             "Google provides sign-in and Cloud Firestore storage for Daab. Google processes your data only on our behalf, to run the app, under data-processing terms that give it protection equal to this policy. Your data is stored in Google's data centers, which may be outside your country.",
-            "When you use voice dictation or smart parsing, the audio or text you enter is sent to Google's Gemini API to extract operations and deadlines.",
+            "When you use smart parsing, the text you enter is sent to Google's Gemini API to extract operations and deadlines.",
           ],
         },
         {
@@ -2500,7 +2457,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           bullets: [
             'Delete any operation or entry, or all operations, at any time.',
             'Delete your account in Settings → Privacy & Account → Delete my account and data. It needs no email or call.',
-            'Withdraw consent by turning off voice & smart operations parsing in Privacy & Account, signing out and removing Daab from the third-party connections in your Google Account, or turning off microphone access in your browser or device settings.',
+            'Withdraw consent by turning off smart parsing in Privacy & Account, or signing out and removing Daab from the third-party connections in your Google Account.',
             'Ask for a copy of your data or a correction by emailing <PRIVACY EMAIL>.',
           ],
         },
@@ -2509,13 +2466,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'Guest mode',
           paragraphs: [
             'In guest mode, your business operations are saved only in this browser on this device. They are never sent to us or to Cloud Firestore, and they are lost if you clear site data or select "Clear local guest data".',
-          ],
-        },
-        {
-          id: 'voice',
-          heading: 'Voice dictation',
-          paragraphs: [
-            "Voice dictation is optional and asks for microphone permission. Depending on your browser, speech is converted to text by your browser's built-in speech recognition, or Daab sends a short audio recording to our server, which forwards it to Google's Gemini API to transcribe it. The audio is not kept after transcription. You can use Daab without voice by typing your entries.",
           ],
         },
         {
@@ -2538,10 +2488,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: ['<PRIVACY EMAIL>'],
         },
       ],
-      aiConsentHeading: 'Voice & smart operations parsing (Gemini AI)',
+      aiConsentHeading: 'Smart operations parsing (Gemini AI)',
       aiConsentDescription:
-        "Allow Daab to send dictated audio or pasted/dictated text to Google's Gemini API to extract business operations and tasks. Turn off at any time to keep entries saved as typed.",
-      aiConsentToggleAria: 'Toggle voice and smart operations parsing with Gemini AI',
+        "Allow Daab to send pasted text to Google's Gemini API to extract business operations and tasks. Turn off at any time to keep entries saved as typed.",
+      aiConsentToggleAria: 'Toggle smart operations parsing with Gemini AI',
       aiConsentOnLabel: 'Allowed',
       aiConsentOffLabel: 'Off (entries saved as typed)',
       dangerTitle: 'Permanent account deletion',
@@ -2563,11 +2513,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       clearedGuestDataMsg: 'Local guest data cleared.',
     },
     aiConsentModal: {
-      title: 'Voice & smart operations parsing',
+      title: 'Smart operations parsing',
       closeAria: 'Close consent dialog',
-      body: "When you use voice dictation or smart operations parsing, Daab sends your audio recording (when browser speech recognition isn't used) or text to our server and Google's Gemini API to transcribe speech and extract business operations.",
+      body: "When you use smart operations parsing, Daab sends your text to our server and Google's Gemini API to extract business operations.",
       details:
-        'Daab does not store the audio or parsing payload after processing. If you choose Not now, voice input and smart parsing stay off and operations are saved as typed. You can change this anytime in Privacy & Account.',
+        'Daab does not store the text after processing. If you choose Not now, smart parsing stays off and operations are saved as typed. You can change this anytime in Privacy & Account.',
       allowBtn: 'Allow',
       notNowBtn: 'Not now',
     },
@@ -2603,17 +2553,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       invalidCategory: 'Please select a valid category.',
       invalidDate: 'Due date must use YYYY-MM-DD format.',
       invalidTime: 'Due time must use HH:MM 24-hour format.',
-    },
-    voiceErrors: {
-      permissionDenied:
-        'Microphone permission was denied. Allow microphone access in your browser settings to dictate tasks.',
-      noMicrophone: 'No microphone was detected. Connect a microphone and try again.',
-      noSpeech: 'No speech was detected. Try speaking closer to your microphone.',
-      micInUse: 'Your microphone is currently in use by another app. Close it and try again.',
-      unsupported: 'Voice input is not supported in this browser. Try Chrome, Edge, or Safari.',
-      startFailed: 'Could not start microphone dictation. Please try again.',
-      recorderStopped: 'Audio recording stopped unexpectedly. Please try again.',
-      generic: 'Voice dictation stopped unexpectedly. Please try again.',
     },
     dauob: {
       title: 'Dauob',
@@ -3740,7 +3679,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         'البيانات في وضع الضيف محفوظة على هذا الجهاز فقط. الخروج قد يؤدي إلى فقدان بياناتك المحلية ما لم تسجّل الدخول للمزامنة.',
       guestExitConfirmAction: 'الخروج من وضع الضيف',
       cancel: 'إلغاء',
-      dictateTask: 'إملاء عملية بالصوت',
       summaryCounts: (active, completed) => `${active} نشطة · ${completed} منجزة`,
     },
     views: {
@@ -3791,7 +3729,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       subtitle:
         'نظّم سير العمليات التشغيلية، وتابع الالتزامات مع المساعد الذكي دؤوب، وحافظ على مزامنة بيانات أعمالك بأمان عبر جميع أجهزتك.',
       bullets: [
-        'المساعد الذكي دؤوب للتفاعل الصوتي والنصي باللغة الطبيعية',
+        'المساعد الذكي دؤوب للتفاعل النصي باللغة الطبيعية',
         'متابعة العقود والفواتير ومواعيد الاستحقاق والالتزامات',
         'سجلات أعمال خاصة ومحمية مرتبطة بحسابك فقط',
       ],
@@ -3813,29 +3751,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       closeComposerAria: 'إغلاق نافذة إضافة عملية',
       titleLabel: 'عنوان العملية أو المهمة الجديدة',
       placeholder: 'أضف عملية تشغيلية، عقداً، فاتورة، أو أملِ تفاصيل العمليات...',
-      voiceLabel: 'صوت',
-      stopLabel: 'إيقاف',
-      voiceInput: 'إدخال صوتي',
-      stopVoiceInput: 'إيقاف الإدخال الصوتي',
-      voiceDisabledHint: 'الإدخال الصوتي والتحليل الذكي متوقفان. يمكنك تفعيلهما من الخصوصية والحساب.',
-      startVoiceAria: (langLabel) => `إدخال صوتي (${langLabel})`,
-      stopVoiceAria: 'إيقاف التسجيل الصوتي وتحليل العمليات',
-      voiceUnavailableAria: 'الإدخال الصوتي غير متاح في هذا المتصفح',
-      dictateTooltip: (langLabel) => `إدخال صوتي (${langLabel})`,
       addTask: 'إضافة عملية',
       addingTask: 'جاري الإضافة...',
       dueDateAria: 'تاريخ الاستحقاق',
       dueTimeAria: 'وقت الاستحقاق',
       priorityAria: 'الأولوية',
       categoryAria: 'الفئة',
-      listeningSpeech: (langLabel) => `جاري الاستماع (${langLabel})`,
-      recordingFallback: (langLabel) => `جاري التسجيل (${langLabel}) — اضغط إنهاء وتحليل عند الانتهاء`,
-      listeningHintEn:
-        'Speak naturally... e.g. "Tomorrow at 10 AM send report to Fahad and pay electricity bill"',
-      listeningHintAr:
-        'تحدث الآن... مثلاً: مراجعة مسودة عقد التوريد غداً الساعة 10 صباحاً وسداد فاتورة الخدمات السحابية',
-      doneAndParse: 'إنهاء وتحليل',
-      transcribing: 'جاري تحويل الصوت إلى نص...',
       parsing: 'جاري استخراج العمليات والعقود والفواتير والمواعيد والأولويات...',
       parsedCount: (count) =>
         count === 1 ? 'تم استخراج عملية واحدة' : `تم استخراج ${count} عمليات`,
@@ -3900,7 +3821,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       emptyCopy: {
         all: {
           title: 'مساحة إدارة أعمالك فارغة',
-          body: 'أضف مهمتك التشغيلية الأولى، أو سجّل عقداً أو فاتورة، أو استخدم الإدخال الصوتي.',
+          body: 'أضف مهمتك التشغيلية الأولى، أو سجّل عقداً أو فاتورة.',
         },
         today: {
           title: 'لا توجد التزامات مجدولة لليوم',
@@ -3997,10 +3918,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       security: {
         subtitle: 'بياناتك وطريقة دخولك',
-        aiTitle: 'الإملاء الصوتي والتحليل الذكي (Gemini AI)',
-        aiHint: 'يرسل اللي تمليه أو تكتبه إلى Google Gemini لاستخراج المهام. لو أوقفته تنحفظ المدخلات كما كتبتها.',
+        aiTitle: 'التحليل الذكي (Gemini AI)',
+        aiHint: 'يرسل النص اللي تلصقه إلى Google Gemini لاستخراج المهام. لو أوقفته تنحفظ المدخلات كما كتبتها.',
         policy: 'سياسة الخصوصية',
         policyHint: 'وش يحفظ دأب وليش',
+        terms: 'شروط الاستخدام',
+        termsHint: 'قواعد استخدام دأب',
         signOut: 'تسجيل الخروج',
         exitGuest: 'الخروج من وضع الضيف',
       },
@@ -4022,13 +3945,14 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     privacyModal: {
       policyTitle: 'سياسة الخصوصية',
+      eyebrow: 'PRIVACY',
       accountTitle: 'الخصوصية والحساب',
       closeAria: 'إغلاق النافذة',
       viewPolicyBtn: 'سياسة الخصوصية',
       policyIntro:
         'يجمع دأب فقط ما يحتاجه لإدارة عملياتك وسير أعمالك، ويمكنك حذف كل ذلك من داخل التطبيق.',
       policyMeta:
-        'آخر تحديث: 24 نوفمبر 2026. المشغّل: <DEVELOPER NAME>. للتواصل: <PRIVACY EMAIL>.',
+        'آخر تحديث: 28 نوفمبر 2026 · المشغّل: ⁦<DEVELOPER NAME>⁩ · للتواصل: ⁦<PRIVACY EMAIL>⁩',
       collectTableHeaders: ['البيانات', 'السبب', 'مكان الحفظ'],
       collectTableRows: [
         {
@@ -4047,12 +3971,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'جهازك فقط (تخزين المتصفح)',
         },
         {
-          data: 'صوت الإملاء الصوتي (فقط عند استخدامه)',
-          why: 'لتحويل الكلام إلى نص',
-          where: 'راجع قسم "الإملاء الصوتي" أدناه',
-        },
-        {
-          data: 'النص أو الصوت الذي تمليه أو تدخله لتحليل العمليات الذكي',
+          data: 'النص الذي تدخله لتحليل العمليات الذكي',
           why: 'لاستخراج بنود العمليات والالتزامات',
           where: 'يُرسل إلى Google Gemini API؛ ولا يحتفظ به دأب بعد المعالجة',
         },
@@ -4080,7 +3999,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'الجهات الأخرى التي تعالج بياناتك',
           paragraphs: [
             'توفّر Google تسجيل الدخول وتخزين Cloud Firestore لتطبيق دأب. وتعالج Google بياناتك نيابةً عنا فقط لتشغيل التطبيق وبموجب شروط معالجة بيانات تمنحها حماية مساوية لهذه السياسة. تُحفظ بياناتك في مراكز بيانات Google، والتي قد تكون خارج بلدك.',
-            'عند استخدامك للإملاء الصوتي أو التحليل الذكي، يُرسل الصوت أو النص الذي تدخله إلى Google Gemini API لاستخراج بنود العمليات.',
+            'عند استخدامك للتحليل الذكي، يُرسل النص الذي تدخله إلى Google Gemini API لاستخراج بنود العمليات.',
           ],
         },
         {
@@ -4103,8 +4022,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           bullets: [
             'حذف أي عملية أو بند، أو جميع العمليات، في أي وقت.',
             'حذف حسابك من الإعدادات ← الخصوصية والحساب ← حذف حسابي وبياناتي، دون الحاجة إلى بريد إلكتروني أو اتصال.',
-            'سحب الموافقة عبر إيقاف الإملاء الصوتي والتحليل الذكي في الخصوصية والحساب، أو تسجيل الخروج وإزالة دأب من الاتصالات التابعة لجهات خارجية في حساب Google، أو إيقاف إذن الميكروفون في إعدادات المتصفح أو الجهاز.',
-            'طلب نسخة من بياناتك أو تصحيحها عبر مراسلة <PRIVACY EMAIL>.',
+            'سحب الموافقة عبر إيقاف التحليل الذكي في الخصوصية والحساب، أو تسجيل الخروج وإزالة دأب من الاتصالات الخارجية في حسابك على Google.',
+            'طلب نسخة من بياناتك أو تصحيحها عبر مراسلة ⁦<PRIVACY EMAIL>⁩.',
           ],
         },
         {
@@ -4112,13 +4031,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'وضع الضيف',
           paragraphs: [
             'في وضع الضيف، تُحفظ بياناتك في هذا المتصفح على هذا الجهاز فقط. ولا تُرسل إلينا أو إلى Cloud Firestore مطلقاً، وتُفقد إذا مسحت بيانات الموقع أو اخترت "مسح بيانات الضيف المحلية".',
-          ],
-        },
-        {
-          id: 'voice',
-          heading: 'الإملاء الصوتي',
-          paragraphs: [
-            'الإملاء الصوتي اختياري ويطلب إذن الميكروفون. وحسب متصفحك، يتم تحويل الكلام إلى نص عبر ميزة التعرّف على الكلام المدمجة في المتصفح، أو يرسل دأب تسجيلاً صوتياً قصيراً إلى خادمنا الذي يمرّره إلى Google Gemini API لتحويله إلى نص. ولا يُحتفظ بالصوت بعد انتهاء التحويل. ويمكنك استخدام دأب دون صوت عبر كتابة مدخلاتك.',
           ],
         },
         {
@@ -4138,13 +4050,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         {
           id: 'contact',
           heading: 'التواصل',
-          paragraphs: ['<PRIVACY EMAIL>'],
+          paragraphs: ['⁦<PRIVACY EMAIL>⁩'],
         },
       ],
-      aiConsentHeading: 'الإملاء الصوتي وتحليل العمليات الذكي (Gemini AI)',
+      aiConsentHeading: 'تحليل العمليات الذكي (Gemini AI)',
       aiConsentDescription:
-        'اسمح لدأب بإرسال الصوت المُملى أو النص المدخل إلى Google Gemini API لاستخراج بنود العمليات والمهام. يمكنك الإيقاف في أي وقت ليتم الحفظ كما يُكتب فقط.',
-      aiConsentToggleAria: 'تفعيل أو إيقاف الإملاء الصوتي وتحليل العمليات الذكي عبر Gemini AI',
+        'اسمح لدأب بإرسال النص المدخل إلى Google Gemini API لاستخراج بنود العمليات والمهام. يمكنك الإيقاف في أي وقت ليتم الحفظ كما يُكتب فقط.',
+      aiConsentToggleAria: 'تفعيل أو إيقاف تحليل العمليات الذكي عبر Gemini AI',
       aiConsentOnLabel: 'مسموح',
       aiConsentOffLabel: 'متوقف (تُحفظ المدخلات كما تُكتب)',
       dangerTitle: 'حذف نهائي للحساب',
@@ -4166,11 +4078,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       clearedGuestDataMsg: 'تم مسح بيانات وضع الضيف المحلية.',
     },
     aiConsentModal: {
-      title: 'الإملاء الصوتي وتحليل العمليات الذكي',
+      title: 'تحليل العمليات الذكي',
       closeAria: 'إغلاق نافذة الموافقة',
-      body: 'عند استخدام الإملاء الصوتي أو التحليل الذكي، يرسل دأب التسجيل الصوتي أو النص إلى خادمنا وGoogle Gemini API لتحويل الكلام واستخراج العمليات والالتزامات.',
+      body: 'عند استخدام التحليل الذكي، يرسل دأب النص إلى خادمنا وGoogle Gemini API لاستخراج بنود العمليات.',
       details:
-        'لا يحتفظ دأب بالصوت أو نص التحليل بعد إتمام المعالجة. إذا اخترت "ليس الآن"، سيبقى الإدخال الصوتي والتحليل الذكي متوقفين وتُحفظ العمليات كما تكتبها. يمكنك تغيير هذا الخيار في أي وقت من الخصوصية والحساب.',
+        'لا يحتفظ دأب بالنص بعد إتمام المعالجة. إذا اخترت "ليس الآن"، سيبقى التحليل الذكي متوقفاً وتُحفظ العمليات كما كتبتها. يمكنك تغيير ذلك في أي وقت من الخصوصية والحساب.',
       allowBtn: 'سماح',
       notNowBtn: 'ليس الآن',
     },
@@ -4206,17 +4118,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       invalidCategory: 'يرجى اختيار فئة صالحة.',
       invalidDate: 'يجب أن يكون التاريخ بصيغة YYYY-MM-DD.',
       invalidTime: 'يجب أن يكون الوقت بصيغة HH:MM (24 ساعة).',
-    },
-    voiceErrors: {
-      permissionDenied:
-        'تم رفض إذن الميكروفون. اسمح بالوصول إلى الميكروفون في إعدادات المتصفح للإملاء الصوتي.',
-      noMicrophone: 'لم يتم العثور على ميكروفون. وصّل ميكروفوناً وحاول مرة أخرى.',
-      noSpeech: 'لم يتم التقاط أي حديث. تحدّث بالقرب من الميكروفون وحاول مجدداً.',
-      micInUse: 'الميكروفون مستخدم حالياً بواسطة تطبيق آخر. أغلقه وحاول مجدداً.',
-      unsupported: 'الإدخال الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو Edge أو Safari.',
-      startFailed: 'تعذّر بدء الإملاء الصوتي. يرجى المحاولة مرة أخرى.',
-      recorderStopped: 'توقف تسجيل الصوت بشكل غير متوقع. يرجى المحاولة مرة أخرى.',
-      generic: 'توقف الإملاء الصوتي بشكل غير متوقع. يرجى المحاولة مرة أخرى.',
     },
     dauob: {
       title: 'دؤوب',

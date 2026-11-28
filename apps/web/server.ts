@@ -75,17 +75,6 @@ function sanitizeParsedTasks(raw: unknown): ParsedTaskDto[] {
   return sanitized;
 }
 
-const ALLOWED_AUDIO_MIMES = new Set([
-  'audio/webm',
-  'audio/mp4',
-  'audio/ogg',
-  'audio/wav',
-  'audio/mpeg',
-  'audio/mp3',
-  'audio/aac',
-  'audio/flac',
-]);
-
 function isTransientGeminiError(message: string): boolean {
   return (
     message.includes('503') ||
@@ -139,95 +128,6 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '15mb' }));
 
-  app.post('/api/transcribe-audio', async (req, res) => {
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
-    if (!apiKey) {
-      res.status(503).json({
-        error: 'Gemini API key is not configured. Add GEMINI_API_KEY in Settings > Secrets.',
-      });
-      return;
-    }
-
-    const body = (req.body ?? {}) as {
-      audioBase64?: unknown;
-      mimeType?: unknown;
-      language?: unknown;
-    };
-
-    const audioBase64 = typeof body.audioBase64 === 'string' ? body.audioBase64.trim() : '';
-    if (!audioBase64) {
-      res.status(400).json({ error: 'No audio recording was provided.' });
-      return;
-    }
-    if (audioBase64.length > 14_000_000) {
-      res.status(400).json({ error: 'Audio recording is too large. Please keep dictation under 2 minutes.' });
-      return;
-    }
-
-    const rawMime = typeof body.mimeType === 'string' ? body.mimeType.split(';')[0].trim().toLowerCase() : 'audio/webm';
-    const mimeType = ALLOWED_AUDIO_MIMES.has(rawMime) ? rawMime : 'audio/webm';
-    const language = body.language === 'ar-SA' ? 'Arabic (العربية)' : 'English';
-
-    try {
-      const ai = new GoogleGenAI({
-        apiKey,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'daab-server',
-          },
-        },
-      });
-
-      const response = await callWithRetry(
-        () =>
-          ai.models.generateContent({
-            model: 'gemini-3.5-transcribe',
-            contents: {
-              parts: [
-                {
-                  inlineData: {
-                    mimeType,
-                    data: audioBase64,
-                  },
-                },
-                {
-                  text: `Transcribe this spoken voice note accurately in ${language}. Return only the spoken words as plain text, with no extra commentary or quotation marks.`,
-                },
-              ],
-            },
-          }),
-        'Audio transcription',
-        20_000
-      );
-
-      const transcript = (response.text ?? '').trim();
-      if (!transcript) {
-        res.status(422).json({
-          error: 'No speech could be heard in the recording. Please speak closer to your microphone and try again.',
-        });
-        return;
-      }
-
-      res.json({ transcript });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to transcribe audio with Gemini.';
-      console.error('Gemini transcribe-audio error:', message);
-      if (message.includes('PERMISSION_DENIED') || message.includes('API_KEY_INVALID')) {
-        res.status(403).json({
-          error: 'Gemini API key error. Please check your GEMINI_API_KEY in Settings > Secrets.',
-        });
-        return;
-      }
-      if (message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) {
-        res.status(429).json({
-          error: 'AI transcription rate limit reached. Please wait a moment and try again.',
-        });
-        return;
-      }
-      res.status(502).json({ error: `Audio transcription failed: ${message}` });
-    }
-  });
-
   app.post('/api/parse-tasks', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey) {
@@ -245,7 +145,7 @@ async function startServer() {
 
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     if (!text) {
-      res.status(400).json({ error: 'Please provide text or voice transcript to parse.' });
+      res.status(400).json({ error: 'Please provide text to parse.' });
       return;
     }
     if (text.length > 5000) {
@@ -278,7 +178,7 @@ async function startServer() {
       const parseConfig = {
         systemInstruction:
           'You are an executive bilingual (Arabic and English) task extraction assistant. ' +
-          'Split messy paragraphs, emails, or spoken voice transcripts into distinct, actionable tasks. ' +
+          'Split messy paragraphs, or emails into distinct, actionable tasks. ' +
           'Rules:\n' +
           '1. title: Clean, concise actionable task title in the SAME language as that clause (Arabic or English). Remove scheduling/urgency filler words (like "لازم", "بكره الصباح", "I need to", "tomorrow at 10 AM", "urgent") when captured in priority/dueDate/dueTime. Max 200 characters.\n' +
           '2. priority: "high" for urgency/must-do words (لازم، ضروري، عاجل، فوراً، مهم، urgent, asap, deadline, critical, must), "low" for optional/later cues (لاحقاً، لو في وقت، maybe, someday, optional, low priority), otherwise "medium".\n' +
@@ -325,7 +225,7 @@ async function startServer() {
         },
       };
 
-      const contents = `Current local date: ${todayIso} (${dayOfWeek}).\n\nParse the following text or voice transcript into structured tasks:\n"""\n${text}\n"""`;
+      const contents = `Current local date: ${todayIso} (${dayOfWeek}).\n\nParse the following text into structured tasks:\n"""\n${text}\n"""`;
 
       let response;
       try {
