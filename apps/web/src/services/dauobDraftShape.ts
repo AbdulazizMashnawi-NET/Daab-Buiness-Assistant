@@ -291,6 +291,21 @@ export function applyDraftPatch(draft: DauobDraft, raw: unknown, change: string)
     }
   }
 
+  // The model often changes the figure and leaves the old one written in the text.
+  const [was, now] = [draft.financialTerms.totalValue, next.financialTerms.totalValue];
+  if (was >= 100 && now !== was) {
+    const old = new RegExp(`(?<![\\d.,])(${was}|${was.toLocaleString('en-US')})(?![.,]?\\d)`, 'g');
+    const fresh = (s: string) => s.replace(old, now.toLocaleString('en-US'));
+    next.description = next.description && fresh(next.description);
+    next.scopeOfWork = next.scopeOfWork && fresh(next.scopeOfWork);
+    next.clauses = next.clauses.map((c) => {
+      const content = fresh(c.content);
+      if (content === c.content) return c;
+      changed.add('clauses');
+      return { ...c, content };
+    });
+  }
+
   return { draft: next, changed: [...changed] };
 }
 

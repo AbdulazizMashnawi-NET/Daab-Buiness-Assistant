@@ -122,3 +122,13 @@ test('an edit changes only what it names, and the schedule follows the dates', (
   assert.deepEqual(applyDraftPatch(draft, {}, 'غيّر').changed, []);
   assert.deepEqual(applyDraftPatch(draft, { title: 'عقد فيديو' }, 'غير العنوان').changed, ['title']);
 });
+
+test('a new amount also replaces the old one written in the clauses', () => {
+  const draft = sanitizeContractDraft(
+    { title: 'عقد', financialTerms: { totalValue: 3000 }, clauses: [{ title: 'المقابل', content: 'مبلغ 3,000 ريال، ورقم 13000 يبقى، و3000.' }] },
+    { lang: 'ar', today: '2026-11-01', businessName: 'استوديو' },
+  );
+  const { draft: next, changed } = applyDraftPatch(draft, { totalValue: 3500 }, 'خل المبلغ 3500');
+  assert.equal(next.clauses[0].content, 'مبلغ 3,500 ريال، ورقم 13000 يبقى، و3,500.');
+  assert.deepEqual(changed.sort(), ['clauses', 'value']);
+});

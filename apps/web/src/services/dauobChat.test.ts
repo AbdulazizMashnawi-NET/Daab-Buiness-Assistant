@@ -90,7 +90,9 @@ test('«due within» finds upcoming invoices even when the model also asks for o
 
 test('draft_contract hands the request to the screen and an empty one does nothing', async () => {
   let n = 0;
-  const result = await ask(async () => (n++ === 0 ? call('draft_contract', { request: 'عقد صيانة لشركة رواد', ourRole: 'buyer' }) : say('أجهزها لك.')));
+  const model = async () => (n++ % 2 === 0 ? call('draft_contract', { request: 'عقد صيانة لشركة رواد', ourRole: 'buyer' }) : say('أجهزها لك.'));
+  assert.equal((await ask(model, 'محمد، 3000 ريال'))?.draftRequest, undefined);
+  const result = await ask(model, 'هو ينفذ وأنا أدفع');
   assert.equal(result?.draftRequest, 'عقد صيانة لشركة رواد');
   assert.equal(result?.draftRole, 'buyer');
   assert.equal(runDauobTool('draft_contract', { request: 'عقد' }, data, NOW).draftRequest, undefined);
@@ -100,7 +102,7 @@ test('draft_contract hands the request to the screen and an empty one does nothi
 test('a reply that claims a card without calling the tool is sent back, then dropped', async () => {
   const claim = say('تم تعديل المسودة، راجع البطاقة المحدثة.');
   let n = 0;
-  const fixed = await ask(async () => [claim, call('draft_contract', { request: 'عقد بمبلغ 4500', ourRole: 'provider' }), claim][n++]);
+  const fixed = await ask(async () => [claim, call('draft_contract', { request: 'عقد بمبلغ 4500', ourRole: 'provider' }), claim][n++], 'أنا اللي أنفذه');
   assert.equal(fixed?.draftRequest, 'عقد بمبلغ 4500');
   assert.equal(await ask(async () => claim), null);
 });
@@ -110,7 +112,7 @@ test('a new draft for the open draft’s party becomes an edit of it', async () 
     let n = 0;
     return async () => (n++ === 0 ? call('draft_contract', { request: 'عقد تصوير مع سعيد', ourRole: 'buyer' }) : say('تمام.'));
   };
-  const open = (message: string) => askDauob(message, [], data, { lang: 'ar', rules, now: NOW, openParty: 'سعيد', fetchFn: via(model()) });
+  const open = (message: string) => askDauob(message, [{ role: 'user', text: 'أنا أدفع' }], data, { lang: 'ar', rules, now: NOW, openParty: 'سعيد', fetchFn: via(model()) });
   const edited = await open('احذف بند السرية');
   assert.equal(edited?.draftEdit, 'احذف بند السرية');
   assert.equal(edited?.draftRequest, undefined);

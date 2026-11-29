@@ -12,6 +12,9 @@ const CLAIMS_CARD =
   /(?:تم|جهزت|جهّزت|عدلت|عدّلت|حدثت|حدّثت|أضفت|اضفت|ضفت)[^.\n]{0,40}(?:مسود|بطاق|تعديل|تحديث)|راجع البطاق|\b(?:prepared|updated|changed|added)\b[^.\n]{0,40}\b(?:draft|card)\b/i;
 const CALL_THE_TOOL = 'Nothing was shown or changed: you did not call a tool. Call draft_contract, edit_draft or show_reminder now, or say what you still need.';
 
+// The owner's own words must say who performs the work: the model has guessed it when they did not.
+const SAYS_WHO = /(^|\s)(و?[أا]نا|هو|هم|احنا|إحنا)(\s|$)|[أا]دفع|يدفع|ندفع|[أا]نفذ|بنفذ|ينفذ|[أا]سوي|بسوي|يسوي|بركب|[أا]ركب|يركب|\b(i|we|they|he|she)\b/i;
+
 export interface ChatTurn {
   role: 'user' | 'model';
   text: string;
@@ -98,7 +101,11 @@ export async function askDauob(
       contents.push(payload.content!, {
         role: 'user',
         parts: calls.map(({ functionCall }) => {
-          const result = runDauobTool(functionCall.name, functionCall.args ?? {}, data, now);
+          const unsaid =
+            functionCall.name === 'draft_contract' && ![...history.filter((h) => h.role === 'user').map((h) => h.text), message].some((s) => SAYS_WHO.test(s));
+          const result = unsaid
+            ? { response: { started: false, reason: 'The owner has not said who performs the work and gets paid. Ask him.' } }
+            : runDauobTool(functionCall.name, functionCall.args ?? {}, data, now);
           reminder = result.reminder ?? reminder;
           draftRequest = result.draftRequest ?? draftRequest;
           draftRole = result.draftRole ?? draftRole;
