@@ -5,7 +5,7 @@
 import { FunctionCallingConfigMode, GoogleGenAI, Type, type FunctionDeclaration, type Schema } from '@google/genai';
 import type { Express } from 'express';
 import type { ChatContent, ChatResponse } from './src/services/dauobChat';
-import { DAUOB_CHAT_LIMITS, dauobSystemInstruction, isDauobTool } from './src/services/dauobPolicy';
+import { ANSWER_TOOL, DAUOB_CHAT_LIMITS, dauobSystemInstruction, isDauobTool } from './src/services/dauobPolicy';
 import { CLAUSE_TYPES, CONTRACT_TYPES, DRAFT_PROMPT_MAX, sanitizeContractDraft, type DraftRole } from './src/services/dauobDraftShape';
 
 // Cheap, quick and the steadiest in the 2026-11-29 comparison; the older lite model backs it up.
@@ -114,6 +114,7 @@ const chatTools: FunctionDeclaration[] = [
   tool('set_appearance', 'Changes the app’s theme or language at once.', { theme: oneOf('light', 'dark', 'system'), language: oneOf('ar', 'en') }),
   tool('save_draft_contract', 'Proposes saving the open draft as a contract.'),
   tool('open_screen', 'Offers to open a screen, or one invoice (by number) or contract (by title or client).', { screen: oneOf('home', 'tasks', 'contracts', 'invoices', 'settings'), record: str }, ['screen']),
+  tool(ANSWER_TOOL, 'Your answer to the owner, with the next suggestions.', { reply: str, suggestions: { type: Type.ARRAY, items: str, minItems: '3', maxItems: '3' } }, ['reply', 'suggestions']),
   tool('show_reminder', 'Shows a payment reminder draft for an overdue invoice, waiting for approval.', { number: str }, ['number']),
 ];
 
@@ -138,13 +139,19 @@ const geminiChat =
       config: {
         systemInstruction,
         tools: [{ functionDeclarations: chatTools }],
-        toolConfig: { functionCallingConfig: { mode: allowTools ? FunctionCallingConfigMode.AUTO : FunctionCallingConfigMode.NONE } },
+        // Every turn ends in a function call, so the answer and its suggestions always come together.
+        toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.ANY, ...(allowTools ? {} : { allowedFunctionNames: [ANSWER_TOOL] }) } },
       },
     });
     return response.candidates?.[0]?.content as ChatContent | undefined;
   };
 
 const PART_KEYS = new Set(['text', 'thought', 'thoughtSignature', 'functionCall', 'functionResponse']);
+
+const isCallable = (name: unknown) => name === ANSWER_TOOL || isDauobTool(name);
+
+const threeShort = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((s): s is string => typeof s === 'string' && s.trim().length > 0 && s.length <= 48).slice(0, 3) : [];
 
 /** The browser sends the whole conversation back each round, so its shape and size are checked. */
 export function validContents(value: unknown): value is ChatContent[] {
@@ -161,8 +168,8 @@ export function validContents(value: unknown): value is ChatContent[] {
           typeof p === 'object' &&
           Object.keys(p).every((k) => PART_KEYS.has(k)) &&
           (p.text === undefined || typeof p.text === 'string') &&
-          (p.functionCall === undefined || isDauobTool(p.functionCall?.name)) &&
-          (p.functionResponse === undefined || isDauobTool(p.functionResponse?.name)),
+          (p.functionCall === undefined || isCallable(p.functionCall?.name)) &&
+          (p.functionResponse === undefined || isCallable(p.functionResponse?.name)),
       ),
   );
 }
@@ -192,8 +199,15 @@ export async function chatRound(body: unknown, callModel: ChatModel): Promise<{ 
       const content = await callModel({ model, contents, systemInstruction, allowTools });
       const parts = content?.parts ?? [];
       const calls = parts.filter((p) => p.functionCall);
+      // An answer alone ends the turn; beside other calls it is premature and goes back with them.
+      if (calls.length && calls.every((p) => p.functionCall.name === ANSWER_TOOL)) {
+        const args = calls[calls.length - 1].functionCall.args ?? {};
+        const reply = String(args.reply ?? '').replace(/\*\*/g, '').trim();
+        if (!reply) throw new Error('The model returned no text.');
+        return { status: 200, body: { reply: reply.slice(0, DAUOB_CHAT_LIMITS.reply), suggestions: threeShort(args.suggestions) } };
+      }
       if (calls.length) {
-        if (!allowTools || calls.length > DAUOB_CHAT_LIMITS.callsPerStep || !calls.every((p) => isDauobTool(p.functionCall.name))) {
+        if (!allowTools || calls.length > DAUOB_CHAT_LIMITS.callsPerStep || !calls.every((p) => isCallable(p.functionCall.name))) {
           throw new Error('The model asked for a call that is not allowed.');
         }
         return { status: 200, body: { content: content!, model } };
@@ -293,7 +307,7 @@ export function registerDauobAgent(app: Express) {
       return;
     }
     const raw = (await generateJson(apiKey, MODELS, context, suggestInstruction(lang === 'en' ? 'en' : 'ar'), suggestSchema)) as { suggestions?: unknown } | undefined;
-    const suggestions = Array.isArray(raw?.suggestions) ? raw.suggestions.filter((s): s is string => typeof s === 'string' && s.trim().length > 0 && s.length <= 48).slice(0, 3) : [];
+    const suggestions = threeShort(raw?.suggestions);
     if (suggestions.length) res.json({ suggestions });
     else res.status(502).json({ error: 'No suggestions.' });
   });

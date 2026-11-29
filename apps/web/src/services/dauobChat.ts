@@ -48,6 +48,7 @@ export interface ChatContent {
 
 export interface ChatResponse {
   reply?: string;
+  suggestions?: string[];
   content?: ChatContent;
   model?: string;
 }
@@ -59,6 +60,7 @@ export interface DauobChatResult {
   draftRole?: DraftRole;
   draftEdit?: string;
   actions?: DauobAction[];
+  suggestions?: string[];
 }
 
 export async function askDauob(
@@ -84,11 +86,11 @@ export async function askDauob(
   let retried = false;
   const actions: DauobAction[] = [];
   /** A «new draft» for the same other party while one is open is a change to it, whatever the model called. */
-  const done = (reply: string): DauobChatResult => {
+  const done = (reply: string, suggestions?: string[]): DauobChatResult => {
     const again = draftRequest && options.openParty && draftRequest.includes(options.openParty) && !/عقد[اً]* (جديد|ثاني|آخر|اخر)|new contract/i.test(message);
     return again
-      ? { reply, reminder, draftEdit: message, actions }
-      : { reply, reminder, draftRequest, draftRole, draftEdit, actions };
+      ? { reply, reminder, draftEdit: message, actions, suggestions }
+      : { reply, reminder, draftRequest, draftRole, draftEdit, actions, suggestions };
   };
 
   try {
@@ -110,7 +112,7 @@ export async function askDauob(
       const payload = (await res.json()) as ChatResponse;
       if (typeof payload.reply === 'string' && payload.reply.trim()) {
         const reply = payload.reply.trim();
-        if (reminder || draftRequest || draftEdit || actions.length || !CLAIMS_CARD.test(reply)) return done(reply);
+        if (reminder || draftRequest || draftEdit || actions.length || !CLAIMS_CARD.test(reply)) return done(reply, payload.suggestions);
         if (nudged) return null;
         nudged = true;
         contents.push({ role: 'model', parts: [{ text: reply }] }, { role: 'user', parts: [{ text: CALL_THE_TOOL }] });

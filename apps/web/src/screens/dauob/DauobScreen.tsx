@@ -47,7 +47,7 @@ type ChatEntry =
   | { id: string; role: 'dauob'; reply: DauobReply; card?: ReminderCardState; offline?: boolean }
   /** The agent's own words; `question` is kept so the next one has context. */
   /** `hidden` when a draft card speaks for itself: the words are kept for context only. */
-  | { id: string; role: 'dauob'; ai: string; question: string; hidden?: boolean }
+  | { id: string; role: 'dauob'; ai: string; question: string; hidden?: boolean; suggestions?: string[] }
   | { id: string; role: 'dauob'; event: 'thinking' }
   | { id: string; role: 'dauob'; event: 'reminderApproved'; deadline: string; followUp: string; at: string }
   | { id: string; role: 'dauob'; event: 'reminderDismissed' }
@@ -251,7 +251,7 @@ export function DauobScreen({
       }
       const editing = result.draftEdit && open ? open : undefined;
       const added: ChatEntry[] = [
-        { id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing || result.actions?.length) },
+        { id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing || result.actions?.length), suggestions: result.suggestions },
       ];
       if (result.reminder) {
         added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
@@ -294,31 +294,24 @@ export function DauobScreen({
     void send(initialPrompt.text);
   }, [initialPrompt, send]);
 
-  // Quick replies are written again after every turn (and for an empty conversation) once AI is allowed;
-  // the three starters stand in without it or when it fails.
+  // The agent sends its quick replies with each answer. Only an empty conversation asks for them on their
+  // own, once per list of records; otherwise the three starters stand in.
   const { aiConsent } = usePreferences();
   const busy = entries.some((e) => 'event' in e && (e.event === 'drafting' || e.event === 'thinking'));
-  const turn = `${store.activeId}:${entries.length}:${entries[entries.length - 1]?.id ?? ''}`;
-  const [generated, setGenerated] = useState<{ turn: string; list: string[] | null } | null>(null);
+  const empty = entries.length === 0;
+  const [opening, setOpening] = useState<{ key: string; list: string[] | null } | null>(null);
+  const openingKey = `${lang}:${isoDay(now)}:${invoices.length}:${tasks.length}:${contracts.length}`;
   const dataRef = useRef(data);
   dataRef.current = data;
 
   useEffect(() => {
-    if (aiConsent !== 'granted' || busy) return;
+    if (aiConsent !== 'granted' || !empty || opening?.key === openingKey) return;
     const stop = new AbortController();
-    const transcript = (storeRef.current.sessions.find((s) => s.id === storeRef.current.activeId)?.entries ?? []).flatMap((e): string[] => {
-      if (e.role === 'user') return [`owner: ${e.text}`];
-      if ('ai' in e) return [`Dauob: ${e.ai}`];
-      if ('event' in e && e.event === 'action') return [`Dauob showed a card (${e.action.type}) that is ${e.status}`];
-      if ('event' in e && e.event === 'draftReady') return [`Dauob showed the contract draft «${e.draft.title}»`];
-      if ('reply' in e) return [`Dauob answered from the records (${e.reply.kind})`];
-      return [];
-    });
-    void suggestReplies(transcript, dataRef.current, { lang, signal: stop.signal }).then((list) => {
-      if (!stop.signal.aborted) setGenerated({ turn, list });
+    void suggestReplies([], dataRef.current, { lang, signal: stop.signal }).then((list) => {
+      if (!stop.signal.aborted) setOpening({ key: openingKey, list });
     });
     return () => stop.abort();
-  }, [turn, busy, aiConsent, lang]);
+  }, [aiConsent, empty, openingKey, opening?.key, lang]);
 
   const reminderBody = (r: ReminderDraft, card: ReminderCardState) =>
     card.body ?? D.card.body(r.invoiceNumber, money(r.amount, r.currency), formatDayMonth(r.dueDate, lang), formatDayMonth(card.deadline, lang));
@@ -398,9 +391,12 @@ export function DauobScreen({
   const headerButton = 'daab-focus-ring inline-flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-pill bg-surface-raised text-ink min-[600px]:bg-surface xl:hidden';
   const drafting = busy;
   const starters = [D.suggestions.report(formatMonth(now, lang)), D.suggestions.dueThisWeek, D.suggestions.contracts];
-  // While the new ones are on the way nothing stale is offered.
-  const writing = aiConsent === 'granted' && (busy || generated?.turn !== turn);
-  const suggestions = writing ? [] : aiConsent === 'granted' ? (generated?.list ?? starters) : starters;
+  const last = entries[entries.length - 1];
+  const answered = [...entries].reverse().find((e) => e.role === 'user' || 'ai' in e);
+  const fromAgent = answered && 'ai' in answered ? answered.suggestions : undefined;
+  // While an answer is on the way nothing stale is offered.
+  const writing = busy || (aiConsent === 'granted' && !last && opening?.key !== openingKey);
+  const suggestions = writing ? [] : (!last ? opening?.list : fromAgent?.length ? fromAgent : null) ?? starters;
 
   return (
     <div className="flex h-[calc(100dvh-var(--dauob-chrome))] min-h-[420px] gap-[var(--space-4)] [--dauob-chrome:3.5rem] min-[600px]:[--dauob-chrome:224px] lg:[--dauob-chrome:148px]">

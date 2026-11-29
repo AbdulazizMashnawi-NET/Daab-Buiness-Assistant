@@ -140,3 +140,14 @@ test('a due date or VAT the owner never mentioned is not accepted from the model
   assert.deepEqual((await ask(model(), 'لشركة رواد شعار 100 بعد اسبوعين'))?.actions, []);
   assert.equal((await ask(model(), 'لشركة رواد شعار 100 بعد اسبوعين مع الضريبة'))?.actions?.length, 1);
 });
+
+test('the answer call carries the words and the suggestions in one request', async () => {
+  let requests = 0;
+  const result = await ask(async () => {
+    requests += 1;
+    return call('answer', { reply: 'عندك **فاتورتين**.', suggestions: ['أ', 'ب', 'ج'] });
+  });
+  assert.equal(requests, 1);
+  assert.equal(result?.reply, 'عندك فاتورتين.');
+  assert.deepEqual(result?.suggestions, ['أ', 'ب', 'ج']);
+});
