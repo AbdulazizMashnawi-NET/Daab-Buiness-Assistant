@@ -13,6 +13,7 @@ import {
   buildTimeline,
   daysToEnd,
   durationMonths,
+  shortTermDays,
   filterCounts,
   flaggedClauseIds,
   initialOf,
@@ -269,6 +270,7 @@ export function ContractDetail(props: ContractDetailProps) {
   const ending = isEndingSoon(c, todayIso);
   const flagged = flaggedClauseIds(c.clauses);
   const months = durationMonths(c);
+  const shortDays = shortTermDays(c.startDate, c.endDate);
   const timeline = buildTimeline(c, todayIso, { start: C.contractStart, end: C.contractEnd });
   const linkedInvoices = invoices.filter((inv) => inv.relatedContractId === c.id || c.relatedInvoiceIds.includes(inv.id));
   const pdf = c.attachments.find((a) => a.dataUrl && /pdf/i.test(a.mimeType));
@@ -390,7 +392,7 @@ export function ContractDetail(props: ContractDetailProps) {
               {[
                 [C.secondParty, c.secondParty.name],
                 [C.value, c.financialTerms.paymentSchedule ? C.valueWithSchedule(money(c.financialTerms.totalValue), c.financialTerms.paymentSchedule) : money(c.financialTerms.totalValue)],
-                ...(months ? [[C.duration, C.months(months)]] : []),
+                ...(months ? [[C.duration, shortDays ? C.days(shortDays) : C.months(months)]] : []),
                 [C.fromTo, c.endDate ? `${formatDayMonth(c.startDate, lang)} – ${fullDate(c.endDate, lang)}` : fullDate(c.startDate, lang)],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-start justify-between gap-[var(--space-4)] border-b border-line py-[var(--space-3)] last:border-b-0">

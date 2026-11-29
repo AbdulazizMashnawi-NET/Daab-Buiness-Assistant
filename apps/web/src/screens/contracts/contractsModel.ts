@@ -40,6 +40,13 @@ export function sortContracts(contracts: Contract[], todayIso: string): Contract
   );
 }
 
+/** Days of a term shorter than a month, which months would round up to «one month». */
+export function shortTermDays(start: string, end: string | null | undefined): number | null {
+  if (!start || !end) return null;
+  const days = Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000);
+  return days > 0 && days < 28 ? days : null;
+}
+
 /** Whole months between start and end (rounded), or null when open-ended. */
 export function durationMonths(c: Contract): number | null {
   if (!c.endDate) return null;

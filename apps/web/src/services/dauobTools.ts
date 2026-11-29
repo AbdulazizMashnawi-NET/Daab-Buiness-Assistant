@@ -4,6 +4,7 @@
 import type { Contract, Invoice } from '../types/business';
 import { buildHomeModel, daysBetween, invoiceRemaining, isOpenInvoice, isoDay, primaryCurrency } from '../screens/home/homeModel';
 import { normalize, reminderFor, type DauobData, type ReminderDraft } from '../screens/dauob/dauobModel';
+import type { DraftRole } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, isDauobTool } from './dauobPolicy';
 
 export interface DauobToolResult {
@@ -12,6 +13,9 @@ export interface DauobToolResult {
   reminder?: ReminderDraft;
   /** A contract request the app should draft; the draft waits for the owner's review. */
   draftRequest?: string;
+  draftRole?: DraftRole;
+  /** A change the app should make to the open draft. */
+  draftEdit?: string;
 }
 
 /** Free text may hold contact details someone typed into a title: strip them. */
@@ -179,7 +183,16 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
     case 'draft_contract': {
       const request = str(args.request);
       if (!request) return { response: { started: false, reason: 'The request is empty.' } };
-      return { response: { started: true, note: 'The app is preparing the draft as a card in this chat for the owner to review. Nothing is saved.' }, draftRequest: request };
+      const role = str(args.ourRole);
+      if (role !== 'provider' && role !== 'buyer') {
+        return { response: { started: false, reason: 'Ask the owner who performs the work and gets paid: him or the other party.' } };
+      }
+      return { response: { started: true, note: 'The app is preparing the draft as a card in this chat for the owner to review. Nothing is saved.' }, draftRequest: request, draftRole: role };
+    }
+    case 'edit_draft': {
+      const change = str(args.change);
+      if (!change) return { response: { started: false, reason: 'The change is empty.' } };
+      return { response: { started: true, note: 'The app is changing the draft card in this chat. Nothing is saved.' }, draftEdit: change };
     }
     case 'show_reminder': {
       const inv = findInvoice(invoices, str(args.number));

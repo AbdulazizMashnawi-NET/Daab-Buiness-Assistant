@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { durationMonths } from '../screens/contracts/contractFormModel';
-import { endOfTerm, sanitizeContractDraft, withOwnerParty } from './dauobDraftShape';
+import { applyDraftPatch, draftForEditing, endOfTerm, sanitizeContractDraft, withOwnerParty } from './dauobDraftShape';
 
 const options = { lang: 'ar' as const, today: '2026-11-28', businessName: 'استوديو نور' };
 
@@ -89,4 +89,36 @@ test('a complete payment split becomes the form schedule', () => {
 test('the other side contact details are kept only when well formed', () => {
   const draft = sanitizeContractDraft({ title: 'x', secondPartyName: 'جبران', secondPartyPhone: '٠٥٥ ١٢٣ ٤٥٦٧', secondPartyEmail: 'nope', secondPartyTaxId: '123' }, options);
   assert.deepEqual(draft.secondParty, { name: 'جبران', role: 'client', phone: '0551234567' });
+});
+
+test('an edit changes only what it names, and the schedule follows the dates', () => {
+  const draft = sanitizeContractDraft(
+    {
+      title: 'عقد تصوير', secondPartyName: 'سعيد', secondPartyPhone: '0512345678', financialTerms: { totalValue: 3000 },
+      startDate: '2026-11-01', endDate: '2026-11-04', payments: [{ name: 'الدفعة', percent: 100, due: 'end' }],
+      clauses: [{ title: 'السرية', content: 'نص السرية' }, { title: 'الرسوم', content: 'المبلغ 3000' }],
+    },
+    { lang: 'ar', today: '2026-11-01', businessName: 'استوديو', role: 'buyer' },
+  );
+  assert.equal(draft.firstParty.role, 'client');
+  assert.equal(draft.obligations[0].responsibleParty, 'استوديو');
+  assert.doesNotMatch(JSON.stringify(draftForEditing(draft)), /0512345678/);
+
+  const { draft: next, changed } = applyDraftPatch(draft, {
+    totalValue: 4000, endDate: '2026-11-10', secondParty: { email: 'a@example.com' },
+    clauses: [{ op: 'replace', id: 'dcl_2', content: 'المبلغ 4000' }, { op: 'add', title: 'الضمان', content: 'ستة أشهر' }],
+    // Not asked for, so dropped.
+    title: 'عنوان آخر',
+    scopeOfWork: 'تم تعديل المبلغ',
+  }, 'خل المبلغ 4000 والنهاية 10 نوفمبر وأضف بريده وزد ضمان');
+  assert.equal(next.title, draft.title);
+  assert.equal(next.scopeOfWork, draft.scopeOfWork);
+  assert.deepEqual(changed.sort(), ['clauses', 'dates', 'parties', 'value']);
+  assert.deepEqual(next.clauses[0], draft.clauses[0]);
+  assert.deepEqual(next.clauses.map((c) => c.content), ['نص السرية', 'المبلغ 4000', 'ستة أشهر']);
+  assert.equal(next.secondParty.phone, '0512345678');
+  assert.equal(next.secondParty.email, 'a@example.com');
+  assert.equal(next.obligations[0].dueDate, '2026-11-10');
+  assert.deepEqual(applyDraftPatch(draft, {}, 'غيّر').changed, []);
+  assert.deepEqual(applyDraftPatch(draft, { title: 'عقد فيديو' }, 'غير العنوان').changed, ['title']);
 });

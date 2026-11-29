@@ -10,7 +10,8 @@ import type { AppLanguage, Translations } from '../../i18n/translations';
 import { useDauobDraft } from '../../hooks/useDauobDraft';
 import { useOnboardingProfile } from '../../hooks/useOnboardingProfile';
 import { askDauob, type ChatTurn } from '../../services/dauobChat';
-import type { DauobContractDraftResult } from '../../services/dauob';
+import { editContractWithDauob, type DauobContractDraftResult } from '../../services/dauob';
+import { draftSummary, type DraftChange, type DraftRole } from '../../services/dauobDraftShape';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
 import { Button, Chip, IconBack, IconDauob, IconSend } from '../../ui';
@@ -20,7 +21,8 @@ import { formatDayMonth, formatMoney, formatMonth, formatTime, moneyDir } from '
 import { isoDay, periodOfDay } from '../home/homeModel';
 import { addDays, answer, buildGreeting, followUpTask, isPlainReminder, mailtoHref, type DauobReply, type ReminderDraft } from './dauobModel';
 
-export type ContractDraft = DauobContractDraftResult['draft'];
+/** `dauobCardId` ties the draft to its chat card, so saving it locks that card. */
+export type ContractDraft = DauobContractDraftResult['draft'] & { dauobCardId?: string };
 
 type CardStatus = 'pending' | 'editing' | 'approved' | 'dismissed';
 
@@ -36,13 +38,14 @@ type ChatEntry =
   | { id: string; role: 'user'; text: string }
   | { id: string; role: 'dauob'; reply: DauobReply; card?: ReminderCardState; offline?: boolean }
   /** The agent's own words; `question` is kept so the next one has context. */
-  /** With `draftRequest` the draft card speaks for itself: the words are kept for context only. */
-  | { id: string; role: 'dauob'; ai: string; question: string; draftRequest?: string }
+  /** `hidden` when a draft card speaks for itself: the words are kept for context only. */
+  | { id: string; role: 'dauob'; ai: string; question: string; hidden?: boolean }
   | { id: string; role: 'dauob'; event: 'thinking' }
   | { id: string; role: 'dauob'; event: 'reminderApproved'; deadline: string; followUp: string; at: string }
   | { id: string; role: 'dauob'; event: 'reminderDismissed' }
   | { id: string; role: 'dauob'; event: 'drafting' }
-  | { id: string; role: 'dauob'; event: 'draftReady'; draft: ContractDraft; notice?: string }
+  | { id: string; role: 'dauob'; event: 'draftReady'; draft: ContractDraft; notice?: string; changed?: DraftChange[]; saved?: boolean }
+  | { id: string; role: 'dauob'; event: 'editFailed' }
   | { id: string; role: 'dauob'; event: 'draftFailed' };
 
 export interface DauobScreenProps {
@@ -77,6 +80,18 @@ function readChat(owner: string | null): ChatEntry[] {
 }
 
 const CHAT_CHANGED_EVENT = 'daab-dauob-chat-changed';
+
+/** Once a draft is saved as a contract, its card can no longer be changed from the chat. */
+export function lockDraftCard(owner: string | null, cardId: string) {
+  if (!owner) return;
+  const next = readChat(owner).map((e) => (e.id === cardId && 'event' in e && e.event === 'draftReady' ? { ...e, saved: true } : e));
+  try {
+    window.sessionStorage.setItem(chatKey(owner), JSON.stringify(next));
+  } catch {
+    return;
+  }
+  window.dispatchEvent(new Event(CHAT_CHANGED_EVENT));
+}
 
 /** Puts a sent reminder back to waiting. Works on the stored chat, since undo may follow leaving the page. */
 function revertReminder(owner: string | null, entryId: string, eventId: string) {
@@ -164,9 +179,9 @@ export function DauobScreen({
       const userEntry: ChatEntry = { id: newId(), role: 'user', text: clean };
 
       /** Replaces the `pendingId` entry with the finished draft card. */
-      const runDraft = async (request: string, pendingId: string) => {
+      const runDraft = async (request: string, pendingId: string, role?: DraftRole) => {
         try {
-          const result = await draftContract(request, lang);
+          const result = await draftContract(request, lang, role);
           setEntries((prev) => prev.map((e) => (e.id === pendingId ? { id: pendingId, role: 'dauob', event: 'draftReady', draft: result.draft, notice: result.notice } : e)));
           log('contractDrafted', result.draft.title);
         } catch {
@@ -209,19 +224,25 @@ export function DauobScreen({
         answerLocally([], pendingId);
         return;
       }
+      const drafts = entriesRef.current.flatMap((e) => ('event' in e && e.event === 'draftReady' ? [e] : []));
+      const lastDraft = drafts[drafts.length - 1];
+      const open = lastDraft && !lastDraft.saved ? lastDraft : undefined;
       const history = entriesRef.current.flatMap((e): ChatTurn[] =>
         'ai' in e ? [{ role: 'user', text: e.question }, { role: 'model', text: e.ai }] : [],
       );
       const result = await askDauob(clean, history, data, {
         lang,
         rules: { maxDiscount: profile.maxDiscount, remindInvoices: profile.rules.remindInvoices },
-        lastDraft: entriesRef.current.flatMap((e) => ('ai' in e && e.draftRequest ? [e.draftRequest] : [])).pop(),
+        openDraft: open && draftSummary(open.draft),
+        openParty: open?.draft.secondParty.name,
+        draftSaved: lastDraft?.saved,
       });
       if (!result) {
         answerLocally([], pendingId, true);
         return;
       }
-      const added: ChatEntry[] = [{ id: pendingId, role: 'dauob', ai: result.reply, question: clean, draftRequest: result.draftRequest }];
+      const editing = result.draftEdit && open ? open : undefined;
+      const added: ChatEntry[] = [{ id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing) }];
       if (result.reminder) {
         added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
       }
@@ -229,7 +250,21 @@ export function DauobScreen({
       if (draftId) added.push({ id: draftId, role: 'dauob', event: 'drafting' });
       setEntries((prev) => prev.flatMap((e) => (e.id === pendingId ? added : [e])));
       logSummary();
-      if (draftId) await runDraft(result.draftRequest!, draftId);
+      if (draftId) await runDraft(result.draftRequest!, draftId, result.draftRole);
+      else if (editing) {
+        // The same card is changed and moved to the end of the chat.
+        const waiting = newId();
+        setEntries((prev) => [...prev, { id: waiting, role: 'dauob', event: 'drafting' }]);
+        try {
+          const { draft: next, changed } = await editContractWithDauob(editing.draft, result.draftEdit!);
+          setEntries((prev) => [
+            ...prev.filter((e) => e.id !== waiting && e.id !== editing.id),
+            { ...editing, draft: next, changed },
+          ]);
+        } catch {
+          setEntries((prev) => prev.map((e) => (e.id === waiting ? { id: waiting, role: 'dauob', event: 'editFailed' } : e)));
+        }
+      }
     },
     [data, lang, log, draftContract, ensureConsent, profile.maxDiscount, profile.rules.remindInvoices],
   );
@@ -312,7 +347,7 @@ export function DauobScreen({
           {entries.map((entry) => {
             if (entry.role === 'user') return <UserBubble key={entry.id} label={D.youSaid} text={entry.text} />;
             if ('ai' in entry) {
-              if (entry.draftRequest) return null;
+              if (entry.hidden) return null;
               return (
                 <DauobBubble key={entry.id}>
                   <p className="whitespace-pre-wrap break-words" dir="auto">{entry.ai}</p>
@@ -333,6 +368,8 @@ export function DauobScreen({
                       <p className="text-ink-muted" role="status">{D.reply.drafting}</p>
                     </DauobBubble>
                   );
+                case 'editFailed':
+                  return <DauobBubble key={entry.id}><p>{D.reply.editFailed}</p></DauobBubble>;
                 case 'draftFailed':
                   return <DauobBubble key={entry.id}><p>{D.reply.draftFailed}</p></DauobBubble>;
                 case 'reminderDismissed':
@@ -352,8 +389,8 @@ export function DauobScreen({
                 case 'draftReady':
                   return (
                     <DauobBubble key={entry.id} wide>
-                      <p>{D.reply.draftReady(entry.draft.title)}</p>
-                      <ContractDraftCard draft={entry.draft} notice={entry.notice} money={money} onOpen={() => onOpenContractDraft(entry.draft)} />
+                      <p>{entry.changed ? D.reply.draftEdited(entry.changed.map((c) => D.reply.changeNames[c]).join('، ')) : D.reply.draftReady(entry.draft.title)}</p>
+                      <ContractDraftCard draft={entry.draft} notice={entry.notice} money={money} saved={entry.saved} onOpen={() => onOpenContractDraft({ ...entry.draft, dauobCardId: entry.id })} />
                     </DauobBubble>
                   );
               }
@@ -642,18 +679,25 @@ function ReminderCard({ reminder, card, body, onOpenInvoice, onEdit, onChange, o
   );
 }
 
-function ContractDraftCard({ draft, notice, money, onOpen }: { draft: ContractDraft; notice?: string; money: (n: number, c: string) => string; onOpen: () => void }) {
+function ContractDraftCard({ draft, notice, money, saved, onOpen }: { draft: ContractDraft; notice?: string; money: (n: number, c: string) => string; saved?: boolean; onOpen: () => void }) {
   const { lang, t } = useLanguage();
   return (
     <div className="daab-build flex flex-col gap-[10px] rounded-[16px] bg-surface p-[var(--space-4)] min-[600px]:border min-[600px]:border-line min-[600px]:bg-surface-raised">
-      <span className="self-start rounded-pill bg-tint px-[var(--space-2)] py-[2px] font-body text-[11px] font-medium text-on-tint">{t.dauob.card.awaiting}</span>
+      <span className={`self-start rounded-pill px-[var(--space-2)] py-[2px] font-body text-[11px] font-medium ${saved ? 'bg-success-bg text-success' : 'bg-tint text-on-tint'}`}>
+        {saved ? t.dauob.card.saved : t.dauob.card.awaiting}
+      </span>
       <p className="font-display text-[length:var(--text-size-body)] font-semibold text-ink">{draft.title}</p>
+      <p className="font-body text-[13px] text-ink-muted">{draft.firstParty.role === 'client' ? t.dauob.card.theyPerform : t.dauob.card.youPerform}</p>
       <p className="font-body text-[13px] text-ink-muted">
         {contractTypeLabel(draft.contractType ?? 'other', lang === 'ar')} · {draft.secondParty.name} ·{' '}
         <span dir={moneyDir(lang)}>{money(draft.financialTerms.totalValue, draft.financialTerms.currency)}</span>
       </p>
       {notice && <p className="font-body text-[12px] text-ink-muted">{notice}</p>}
-      <Button variant="dark" onClick={onOpen} className="self-start">{t.dauob.reply.openDraft}</Button>
+      {saved ? (
+        <p className="font-body text-[12px] text-ink-muted">{t.dauob.card.savedHint}</p>
+      ) : (
+        <Button variant="dark" onClick={onOpen} className="self-start">{t.dauob.reply.openDraft}</Button>
+      )}
     </div>
   );
 }

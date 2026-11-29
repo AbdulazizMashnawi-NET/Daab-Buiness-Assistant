@@ -3,13 +3,14 @@
 // to the rule-based answer.
 import { isoDay } from '../screens/home/homeModel';
 import type { DauobData, ReminderDraft } from '../screens/dauob/dauobModel';
+import type { DraftRole } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, type DauobRules } from './dauobPolicy';
 import { runDauobTool } from './dauobTools';
 
 // The lighter model sometimes says it changed a draft without calling the tool: checked here, not trusted.
 const CLAIMS_CARD =
   /(?:تم|جهزت|جهّزت|عدلت|عدّلت|حدثت|حدّثت|أضفت|اضفت|ضفت)[^.\n]{0,40}(?:مسود|بطاق|تعديل|تحديث)|راجع البطاق|\b(?:prepared|updated|changed|added)\b[^.\n]{0,40}\b(?:draft|card)\b/i;
-const CALL_THE_TOOL = 'No card was shown: you did not call a tool. Call draft_contract or show_reminder now, or say what you still need.';
+const CALL_THE_TOOL = 'Nothing was shown or changed: you did not call a tool. Call draft_contract, edit_draft or show_reminder now, or say what you still need.';
 
 export interface ChatTurn {
   role: 'user' | 'model';
@@ -32,13 +33,15 @@ export interface DauobChatResult {
   reply: string;
   reminder?: ReminderDraft;
   draftRequest?: string;
+  draftRole?: DraftRole;
+  draftEdit?: string;
 }
 
 export async function askDauob(
   message: string,
   history: ChatTurn[],
   data: DauobData,
-  options: { lang: 'ar' | 'en'; rules: DauobRules; lastDraft?: string; now?: Date; endpoint?: string; fetchFn?: typeof fetch },
+  options: { lang: 'ar' | 'en'; rules: DauobRules; openDraft?: string; openParty?: string; draftSaved?: boolean; now?: Date; endpoint?: string; fetchFn?: typeof fetch },
 ): Promise<DauobChatResult | null> {
   if (message.length > DAUOB_CHAT_LIMITS.message) return null;
   const now = options.now ?? new Date();
@@ -51,7 +54,17 @@ export async function askDauob(
   let model: string | undefined;
   let reminder: ReminderDraft | undefined;
   let draftRequest: string | undefined;
+  let draftRole: DraftRole | undefined;
+  let draftEdit: string | undefined;
   let nudged = false;
+  let retried = false;
+  /** A «new draft» for the same other party while one is open is a change to it, whatever the model called. */
+  const done = (reply: string): DauobChatResult => {
+    const again = draftRequest && options.openParty && draftRequest.includes(options.openParty) && !/عقد[اً]* (جديد|ثاني|آخر|اخر)|new contract/i.test(message);
+    return again
+      ? { reply, reminder, draftEdit: message }
+      : { reply, reminder, draftRequest, draftRole, draftEdit };
+  };
 
   try {
     // One request per tool round, plus the one that carries the answer.
@@ -59,14 +72,20 @@ export async function askDauob(
       const res = await fetchFn(options.endpoint ?? '/api/dauob/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents, lang: options.lang, todayIso: isoDay(now), rules: options.rules, lastDraft: options.lastDraft, model }),
+        body: JSON.stringify({ contents, lang: options.lang, todayIso: isoDay(now), rules: options.rules, openDraft: options.openDraft, draftSaved: options.draftSaved, model }),
         signal,
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        // The model is sometimes busy: one more try before the basic reply.
+        if (res.status !== 502 || retried) return null;
+        retried = true;
+        step -= 1;
+        continue;
+      }
       const payload = (await res.json()) as ChatResponse;
       if (typeof payload.reply === 'string' && payload.reply.trim()) {
         const reply = payload.reply.trim();
-        if (reminder || draftRequest || !CLAIMS_CARD.test(reply)) return { reply, reminder, draftRequest };
+        if (reminder || draftRequest || draftEdit || !CLAIMS_CARD.test(reply)) return done(reply);
         if (nudged) return null;
         nudged = true;
         contents.push({ role: 'model', parts: [{ text: reply }] }, { role: 'user', parts: [{ text: CALL_THE_TOOL }] });
@@ -82,6 +101,8 @@ export async function askDauob(
           const result = runDauobTool(functionCall.name, functionCall.args ?? {}, data, now);
           reminder = result.reminder ?? reminder;
           draftRequest = result.draftRequest ?? draftRequest;
+          draftRole = result.draftRole ?? draftRole;
+          draftEdit = result.draftEdit ?? draftEdit;
           return { functionResponse: { ...(functionCall.id ? { id: functionCall.id } : {}), name: functionCall.name, response: result.response } };
         }),
       });

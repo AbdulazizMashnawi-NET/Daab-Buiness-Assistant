@@ -17,6 +17,7 @@ import type { TaskInput } from '../types/task';
 import { getTodayIsoDate } from '../types/task';
 import { useDauobDraft } from '../hooks/useDauobDraft';
 import { isPlaceholderParty, withOwnerParty } from '../services/dauobDraftShape';
+import { lockDraftCard, type ContractDraft } from '../screens/dauob/DauobScreen';
 import type { OutboundSend } from '../hooks/useOutboundSend';
 import { addDays } from '../screens/dauob/dauobModel';
 import type {
@@ -99,7 +100,7 @@ export function ContractsView({
     nextStatus: ContractStatus;
   } | null>(null);
 
-  const [form, setForm] = useState<{ mode: ContractFormMode; initial: ContractFormState; startStep: 1 | 2 | 3; key: number } | null>(null);
+  const [form, setForm] = useState<{ mode: ContractFormMode; initial: ContractFormState; startStep: 1 | 2 | 3; key: number; dauobCardId?: string } | null>(null);
 
   // Method B: Create with Dauob (natural-language draft builder)
   const D = t.contractDraft;
@@ -217,6 +218,7 @@ export function ContractsView({
       const tasks = followUpTasks(f, todayIso, { first: F.followFirst, payment: F.followPayment, renewal: F.followRenewal });
       if (tasks.length) void onCreateTasks(tasks.map((task) => ({ ...task, link })));
     }
+    if (form?.dauobCardId) lockDraftCard(ownerKey, form.dauobCardId);
     setForm(null);
     setSelectedContract(saved);
     window.scrollTo({ top: 0 });
@@ -247,7 +249,7 @@ export function ContractsView({
   const openDraftInForm = (contract: Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'>) => {
     const draft = formFromContract(withOwnerParty(contract, ownerParty));
     setSelectedContract(null);
-    setForm({ mode: 'new', startStep: 3, key: Date.now(), initial: { ...draft, id: undefined, status: undefined, first: draft.first.name ? draft.first : owner } });
+    setForm({ mode: 'new', startStep: 3, key: Date.now(), dauobCardId: (contract as ContractDraft).dauobCardId, initial: { ...draft, id: undefined, status: undefined, first: draft.first.name ? draft.first : owner } });
   };
 
   const handleOpenDauobDraftInWizard = () => {

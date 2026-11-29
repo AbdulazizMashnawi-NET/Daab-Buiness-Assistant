@@ -432,6 +432,7 @@ export interface Translations {
     valueWithSchedule: (value: string, schedule: string) => string;
     duration: string;
     months: (n: number) => string;
+    days: (n: number) => string;
     fromTo: string;
     datesTitle: string;
     contractStart: string;
@@ -1076,7 +1077,9 @@ export interface Translations {
       activeValue: (amount: string) => string;
       endingLine: (title: string, party: string, days: number) => string;
       noneEnding: string;
-      drafting: string; offline: string; safety: string;
+      drafting: string; offline: string; safety: string; editFailed: string;
+      draftEdited: (parts: string) => string;
+      changeNames: Record<'title' | 'description' | 'scope' | 'parties' | 'value' | 'dates' | 'payments' | 'obligations' | 'clauses', string>;
       draftReady: (title: string) => string;
       draftFailed: string;
       openDraft: string;
@@ -1085,7 +1088,7 @@ export interface Translations {
       reminderDismissed: string;
     };
     card: {
-      awaiting: string;
+      awaiting: string; saved: string; savedHint: string; youPerform: string; theyPerform: string;
       emailTo: (client: string) => string;
       subject: (invoiceNumber: string) => string;
       body: (invoiceNumber: string, amount: string, dueDate: string, deadline: string) => string;
@@ -1814,6 +1817,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       valueWithSchedule: (value, schedule) => `${value} · ${schedule}`,
       duration: 'Duration',
       months: (n) => (n === 1 ? '1 month' : `${n} months`),
+      days: (n) => (n === 1 ? '1 day' : `${n} days`),
       fromTo: 'From – to',
       datesTitle: 'Key dates',
       contractStart: 'Contract start',
@@ -2553,7 +2557,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'Who else handles your data',
           paragraphs: [
             "Google provides sign-in and Cloud Firestore storage for Daab. Google processes your data only on our behalf, to run the app, under data-processing terms that give it protection equal to this policy. Your data is stored in Google's data centers, which may be outside your country.",
-            "When you use smart parsing, the text you enter is sent to Google's Gemini API to extract operations and deadlines. When you ask Dauob to draft a contract, your request and business name are sent to it. When you chat with Dauob, your recent messages are sent with the parts of your records it needs to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses. Email addresses, phone numbers, tax numbers, addresses, notes and attachments are not sent from your records.",
+            "When you use smart parsing, the text you enter is sent to Google's Gemini API to extract operations and deadlines. When you ask Dauob to draft a contract, your request and business name are sent to it, and when you ask it to change a draft, the draft’s text is sent without contact details. When you chat with Dauob, your recent messages are sent with the parts of your records it needs to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses. Email addresses, phone numbers, tax numbers, addresses, notes and attachments are not sent from your records.",
           ],
         },
         {
@@ -2634,7 +2638,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     aiConsentModal: {
       title: 'Smart features',
       closeAria: 'Close consent dialog',
-      body: "When you use smart parsing or Dauob, Daab sends your text to our server and Google's Gemini API. A contract request includes your business name. To answer a chat question, Dauob also sends what it looks up: invoice numbers, client names, contract and task titles, amounts, dates and statuses, never contact details, notes or attachments.",
+      body: "When you use smart parsing or Dauob, Daab sends your text to our server and Google's Gemini API. A contract request includes your business name, and changing a draft sends its text without contact details. To answer a chat question, Dauob also sends what it looks up: invoice numbers, client names, contract and task titles, amounts, dates and statuses, never contact details, notes or attachments.",
       details:
         'Dauob only reads; it changes nothing. Daab does not store what is sent after processing. If you choose Not now, entries are saved as typed, Dauob gives basic replies and a sample draft without AI. You can change this anytime in Privacy & Account.',
       allowBtn: 'Allow',
@@ -2718,6 +2722,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         endingLine: (title, party, days) => `${title} · ${party} · ends in ${days === 1 ? '1 day' : `${days} days`}`,
         noneEnding: 'No contracts end in the next 30 days.',
         drafting: 'Drafting the contract…',
+        editFailed: 'I couldn’t change the draft. Say exactly what to change.',
+        draftEdited: (parts) => `I changed the same draft: ${parts}. Review it before you save:`,
+        changeNames: { title: 'title', description: 'description', scope: 'scope', parties: 'parties', value: 'value', dates: 'dates', payments: 'payments', obligations: 'obligations', clauses: 'clauses' },
         offline: 'Dauob’s AI did not answer, so this is the basic reply.',
         safety: 'I am sorry you feel this way, and you do not have to face it alone. If you are in danger now, call 911 or the ambulance on 997. Talk to someone close to you or a mental health specialist today.',
         draftReady: (title) => `I drafted «${title}». Review it before you save:`,
@@ -2730,6 +2737,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       card: {
         awaiting: 'Awaiting your approval',
+        saved: 'Saved', savedHint: 'Edit it from the Contracts screen.', youPerform: 'You do the work and get paid', theyPerform: 'The other party does the work and you pay',
         emailTo: (client) => `Email draft · to ${client}`,
         subject: (invoiceNumber) => `Reminder: invoice ${invoiceNumber}`,
         body: (invoiceNumber, amount, dueDate, deadline) =>
@@ -3458,6 +3466,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       valueWithSchedule: (value, schedule) => `${value} · ${schedule}`,
       duration: 'المدة',
       months: (n) => (n === 1 ? 'شهر واحد' : n === 2 ? 'شهرين' : n <= 10 ? `${n} أشهر` : `${n} شهرًا`),
+      days: (n) => arDays(n),
       fromTo: 'من – إلى',
       datesTitle: 'تواريخ مهمة',
       contractStart: 'بداية العقد',
@@ -4203,7 +4212,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'الجهات الأخرى التي تعالج بياناتك',
           paragraphs: [
             'توفّر Google تسجيل الدخول وتخزين Cloud Firestore لتطبيق دأب. وتعالج Google بياناتك نيابةً عنا فقط لتشغيل التطبيق وبموجب شروط معالجة بيانات تمنحها حماية مساوية لهذه السياسة. تُحفظ بياناتك في مراكز بيانات Google، والتي قد تكون خارج بلدك.',
-            'عند استخدامك للتحليل الذكي، يُرسل النص الذي تدخله إلى Google Gemini API لاستخراج بنود العمليات. وعند طلب صياغة عقد من دؤوب، يُرسل إليه طلبك واسم منشأتك. وعند محادثة دؤوب، تُرسل رسائلك الأخيرة ومعها ما يحتاجه من سجلاتك للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات. ولا يُرسل من سجلاتك البريد أو الجوال أو الرقم الضريبي أو العنوان أو الملاحظات أو المرفقات.',
+            'عند استخدامك للتحليل الذكي، يُرسل النص الذي تدخله إلى Google Gemini API لاستخراج بنود العمليات. وعند طلب صياغة عقد من دؤوب، يُرسل إليه طلبك واسم منشأتك، وعند طلب تعديل مسودة يُرسل نصها دون بيانات التواصل. وعند محادثة دؤوب، تُرسل رسائلك الأخيرة ومعها ما يحتاجه من سجلاتك للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات. ولا يُرسل من سجلاتك البريد أو الجوال أو الرقم الضريبي أو العنوان أو الملاحظات أو المرفقات.',
           ],
         },
         {
@@ -4284,7 +4293,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     aiConsentModal: {
       title: 'الميزات الذكية',
       closeAria: 'إغلاق نافذة الموافقة',
-      body: 'عند استخدام التحليل الذكي أو دؤوب، يرسل دأب نصك إلى خادمنا وGoogle Gemini API، ومعه اسم منشأتك في طلبات العقود. وللرد على سؤالك في المحادثة يرسل دؤوب أيضًا ما يرجع له: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات، دون بيانات التواصل أو الملاحظات أو المرفقات.',
+      body: 'عند استخدام التحليل الذكي أو دؤوب، يرسل دأب نصك إلى خادمنا وGoogle Gemini API، ومعه اسم منشأتك في طلبات العقود، ونص المسودة دون بيانات التواصل عند طلب تعديلها. وللرد على سؤالك في المحادثة يرسل دؤوب أيضًا ما يرجع له: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات، دون بيانات التواصل أو الملاحظات أو المرفقات.',
       details:
         'دؤوب يقرأ فقط ولا يغيّر شيئًا. ولا يحتفظ دأب بما يُرسل بعد إتمام المعالجة. إذا اخترت "ليس الآن"، تُحفظ مدخلاتك كما كتبتها ويعطيك دؤوب ردودًا أساسية ومسودة تجريبية بدون ذكاء اصطناعي. يمكنك تغيير ذلك في أي وقت من الخصوصية والحساب.',
       allowBtn: 'سماح',
@@ -4368,6 +4377,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         endingLine: (title, party, days) => `${title} · ${party} · ينتهي بعد ${arDays(days)}`,
         noneEnding: 'ما فيه عقود تنتهي خلال 30 يوم.',
         drafting: 'جاري صياغة العقد…',
+        editFailed: 'ما قدرت أعدل المسودة. قل لي بالضبط وش تبي أغيّر.',
+        draftEdited: (parts) => `عدلت نفس المسودة: ${parts}. راجعها قبل ما تحفظها:`,
+        changeNames: { title: 'العنوان', description: 'الوصف', scope: 'نطاق العمل', parties: 'بيانات الأطراف', value: 'المبلغ', dates: 'التواريخ', payments: 'الدفعات', obligations: 'الالتزامات', clauses: 'البنود' },
         offline: 'الذكاء الاصطناعي ما رد، وهذا الرد الأساسي.',
         safety: 'يعز علي إنك تحس كذا، وما أنت مضطر تشيله لحالك. إذا أنت في خطر الحين اتصل على 911 أو الإسعاف 997. وكلّم اليوم أحد قريب منك أو مختص نفسي.',
         draftReady: (title) => `صغت لك «${title}». راجعه قبل ما تحفظه:`,
@@ -4380,6 +4392,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       card: {
         awaiting: 'ينتظر موافقتك',
+        saved: 'محفوظ', savedHint: 'التعديل عليه من شاشة العقود.', youPerform: 'أنت تنفذ الشغل وتستلم المبلغ', theyPerform: 'الطرف الثاني ينفذ الشغل وأنت تدفع',
         emailTo: (client) => `مسودة بريد · إلى ${client}`,
         subject: (invoiceNumber) => `تذكير بالفاتورة ⁦${invoiceNumber}⁩`,
         body: (invoiceNumber, amount, dueDate, deadline) =>

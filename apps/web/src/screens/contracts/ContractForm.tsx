@@ -25,6 +25,7 @@ import {
   type FieldKey,
   type PartyForm,
 } from './contractFormModel';
+import { shortTermDays } from './contractsModel';
 
 export type ContractFormMode = 'new' | 'edit' | 'renew';
 export type ContractFormAction = 'activate' | 'approval' | 'paper' | 'draft';
@@ -181,7 +182,8 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
   const money = (n: number) => formatMoney(n, form.currency, lang, t.dashboard.currency);
   const sums = totals(form);
   const months = durationMonths(form.startDate, form.endDate);
-  const monthsText = months ? t.contractsUi.months(months) : '—';
+  const shortDays = shortTermDays(form.startDate, form.endDate);
+  const monthsText = shortDays ? t.contractsUi.days(shortDays) : months ? t.contractsUi.months(months) : '—';
   const checks = dauobChecks(form);
   const typeName = contractTypeLabel(form.contractType, lang === 'ar');
   const followUps = followUpTasks(form, todayIso, { first: F.followFirst, payment: F.followPayment, renewal: F.followRenewal });

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { AiConsentModal } from '../components/AiConsentModal';
 import { usePreferences } from '../context/PreferencesContext';
 import { organizeContractWithDauob } from '../services/dauob';
+import type { DraftRole } from '../services/dauobDraftShape';
 import { useOnboardingProfile } from './useOnboardingProfile';
 
 export function useDauobDraft(ownerKey: string | null) {
@@ -32,8 +33,8 @@ export function useDauobDraft(ownerKey: string | null) {
   );
 
   const draftContract = useCallback(
-    async (prompt: string, lang: 'en' | 'ar') =>
-      organizeContractWithDauob(prompt, lang, { useAi: await ensureConsent(), businessName: profile.businessName }),
+    async (prompt: string, lang: 'en' | 'ar', role?: DraftRole) =>
+      organizeContractWithDauob(prompt, lang, { useAi: await ensureConsent(), businessName: profile.businessName, role }),
     [ensureConsent, profile.businessName],
   );
 

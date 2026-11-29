@@ -1,5 +1,5 @@
 import type { ContractType } from '../types/business';
-import { DRAFT_PROMPT_MAX, endOfTerm, placeholderParty, type DauobDraft } from './dauobDraftShape';
+import { applyDraftPatch, draftForEditing, DRAFT_PROMPT_MAX, endOfTerm, placeholderParty, type DauobDraft, type DraftRole } from './dauobDraftShape';
 
 export interface DauobContractDraftResult {
   draft: DauobDraft;
@@ -17,7 +17,7 @@ const DAUOB_ENDPOINT = (import.meta as any).env?.VITE_DAUOB_ENDPOINT?.trim?.() |
 export async function organizeContractWithDauob(
   prompt: string,
   lang: 'en' | 'ar',
-  options: { useAi: boolean; businessName: string }
+  options: { useAi: boolean; businessName: string; role?: DraftRole }
 ): Promise<DauobContractDraftResult> {
   const text = prompt.trim().slice(0, DRAFT_PROMPT_MAX);
   if (!text) {
@@ -31,7 +31,7 @@ export async function organizeContractWithDauob(
     const res = await fetch(DAUOB_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: text, lang, businessName: options.businessName, todayIso: today }),
+      body: JSON.stringify({ prompt: text, lang, businessName: options.businessName, todayIso: today, role: options.role }),
     }).catch(() => null);
     if (res?.ok) {
       const payload = await res.json();
@@ -133,4 +133,17 @@ export async function organizeContractWithDauob(
       relatedInvoiceIds: [],
     },
   };
+}
+
+/** Asks for the changes and applies them to this draft; throws when nothing could be changed. */
+export async function editContractWithDauob(draft: DauobDraft, change: string) {
+  const res = await fetch('/api/dauob/edit-contract', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ draft: draftForEditing(draft), change, todayIso: new Date().toLocaleDateString('en-CA') }),
+  });
+  if (!res.ok) throw new Error(`Dauob edit failed (${res.status})`);
+  const result = applyDraftPatch(draft, (await res.json()).patch, change);
+  if (!result.changed.length) throw new Error('Nothing changed.');
+  return result;
 }

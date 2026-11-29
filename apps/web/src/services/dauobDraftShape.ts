@@ -6,6 +6,8 @@ import type { Contract, ContractClause, ContractType, DocumentParty } from '../t
 export type DauobDraft = Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'>;
 
 export const DRAFT_PROMPT_MAX = 2000;
+/** Who performs the work: the user (`provider`) or the other party (`buyer`: the user pays). */
+export type DraftRole = 'provider' | 'buyer';
 export const CONTRACT_TYPES: ContractType[] = ['service', 'consulting', 'supply', 'nda', 'employment', 'partnership', 'other'];
 export const CLAUSE_TYPES: NonNullable<ContractClause['clauseType']>[] = ['payment', 'confidentiality', 'termination', 'warranty', 'liability', 'general'];
 
@@ -97,7 +99,7 @@ function contactOf(data: Record<string, unknown>) {
 
 export function sanitizeContractDraft(
   raw: unknown,
-  options: { lang: 'en' | 'ar'; today: string; businessName: string },
+  options: { lang: 'en' | 'ar'; today: string; businessName: string; role?: DraftRole },
 ): DauobDraft {
   const data = record(raw);
   const title = text(data.title, 200);
@@ -116,7 +118,8 @@ export function sanitizeContractDraft(
   const duration = record(data.duration);
   const stated = date(data.endDate) ?? endOfTerm(startDate, Number(duration.value), String(duration.unit));
   const endDate = stated && stated > startDate ? stated : null;
-  const payments = paymentRows(data.payments, startDate, endDate, secondName);
+  const buying = options.role === 'buyer';
+  const payments = paymentRows(data.payments, startDate, endDate, buying ? firstName : secondName);
 
   return {
     title,
@@ -124,8 +127,8 @@ export function sanitizeContractDraft(
     description: text(data.description, 300),
     scopeOfWork: text(data.scopeOfWork, 4000),
     status: 'draft',
-    firstParty: { name: firstName, role: 'vendor' },
-    secondParty: { name: secondName, role: 'client', ...contactOf(data) },
+    firstParty: { name: firstName, role: buying ? 'client' : 'vendor' },
+    secondParty: { name: secondName, role: buying ? 'vendor' : 'client', ...contactOf(data) },
     financialTerms: {
       totalValue: Number.isFinite(value) && value > 0 ? value : 0,
       currency: /^[A-Z]{3}$/.test(currency) ? currency : 'SAR',
@@ -156,4 +159,170 @@ export function sanitizeContractDraft(
     attachments: [],
     relatedInvoiceIds: [],
   };
+}
+
+export type DraftChange = 'title' | 'description' | 'scope' | 'parties' | 'value' | 'dates' | 'payments' | 'obligations' | 'clauses';
+
+const daysApart = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+const isPayment = (o: { id: string }) => o.id.startsWith('pay_');
+
+/** Words the owner's request must hold before an edit may rewrite these parts. */
+const ASKED: Record<string, RegExp> = {
+  title: /عنوان|مسمى العقد|اسم العقد|title/i,
+  description: /وصف|موضوع|description|subject/i,
+  scopeOfWork: /نطاق|scope/i,
+  obligations: /التزام|الالتزام|واجبات|obligation|dut/i,
+  payments: /دفع|قسط|أقساط|اقساط|مقدم|عربون|payment|instal|upfront/i,
+};
+
+/**
+ * The model tends to rewrite parts nobody asked about. Those are dropped, except a description or scope
+ * that quotes the old amount and now quotes the new one.
+ */
+function onlyAsked(draft: DauobDraft, patch: Record<string, unknown>, change: string) {
+  const oldValue = draft.financialTerms.totalValue;
+  const newValue = Number(patch.totalValue);
+  const plain = (s: unknown) => latinDigits(text(s, 4000)).replace(/,/g, '');
+  const kept = { ...patch };
+  for (const [key, words] of Object.entries(ASKED)) {
+    if (words.test(change)) continue;
+    const before = key === 'description' ? draft.description : key === 'scopeOfWork' ? draft.scopeOfWork : undefined;
+    const followsValue = oldValue > 0 && newValue > 0 && newValue !== oldValue && plain(before).includes(String(oldValue)) && plain(kept[key]).includes(String(newValue));
+    if (!followsValue) delete kept[key];
+  }
+  return kept;
+}
+
+/**
+ * Applies the model's changes to a draft. Only what the patch names moves; everything else stays exactly
+ * as it was, so an edit can never silently rewrite the rest of the contract.
+ */
+export function applyDraftPatch(draft: DauobDraft, raw: unknown, change: string): { draft: DauobDraft; changed: DraftChange[] } {
+  const patch = onlyAsked(draft, record(raw), change);
+  const changed = new Set<DraftChange>();
+  const next: DauobDraft = structuredClone(draft);
+  const set = (key: DraftChange, before: unknown, after: unknown, apply: () => void) => {
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    apply();
+    changed.add(key);
+  };
+
+  const title = text(patch.title, 200);
+  if (title) set('title', next.title, title, () => (next.title = title));
+  const description = text(patch.description, 300);
+  if (description) set('description', next.description, description, () => (next.description = description));
+  const scope = text(patch.scopeOfWork, 4000);
+  if (scope) set('scope', next.scopeOfWork, scope, () => (next.scopeOfWork = scope));
+
+  for (const side of ['firstParty', 'secondParty'] as const) {
+    const p = record(patch[side]);
+    const name = text(p.name, 200);
+    const contacts = contactOf({ secondPartyPhone: p.phone, secondPartyEmail: p.email, secondPartyTaxId: p.taxId, secondPartyAddress: p.address });
+    const before = next[side];
+    const after = { ...before, ...contacts, ...(name ? { name } : {}) };
+    set('parties', before, after, () => {
+      next[side] = after;
+      if (name) next.obligations = next.obligations.map((o) => (o.responsibleParty === before.name ? { ...o, responsibleParty: name } : o));
+    });
+  }
+
+  const terms = { ...next.financialTerms };
+  const value = Number(patch.totalValue);
+  if (patch.totalValue !== undefined && Number.isFinite(value) && value >= 0) terms.totalValue = value;
+  const vat = Number(patch.vatRate);
+  if (patch.vatRate !== undefined && Number.isFinite(vat) && vat >= 0 && vat <= 100) terms.vatRate = vat;
+  set('value', next.financialTerms, terms, () => (next.financialTerms = terms));
+
+  const start = date(patch.startDate) ?? draft.startDate;
+  const duration = record(patch.duration);
+  const shifted = start !== draft.startDate && draft.endDate ? shiftDays(start, daysApart(draft.startDate, draft.endDate)) : (draft.endDate ?? null);
+  const asked = date(patch.endDate) ?? endOfTerm(start, Number(duration.value), String(duration.unit)) ?? shifted;
+  const end = asked && asked > start ? asked : shifted;
+  set('dates', [draft.startDate, draft.endDate ?? null], [start, end], () => {
+    next.startDate = start;
+    next.endDate = end;
+  });
+
+  const payer = draft.obligations.find(isPayment)?.responsibleParty;
+  const oldPayer = payer === draft.firstParty.name ? next.firstParty.name : next.secondParty.name;
+  const payments = paymentRows(patch.payments, next.startDate, next.endDate ?? null, oldPayer);
+  if (payments.length) {
+    set('payments', next.obligations.filter(isPayment), payments, () => (next.obligations = [...next.obligations.filter((o) => !isPayment(o)), ...payments]));
+  } else if (changed.has('dates')) {
+    // The schedule moves with the dates.
+    next.obligations = next.obligations.map((o) => {
+      if (!isPayment(o) || !o.dueDate) return o;
+      const due =
+        o.dueDate === draft.endDate && next.endDate ? next.endDate : shiftDays(o.dueDate, daysApart(draft.startDate, next.startDate));
+      return { ...o, dueDate: due };
+    });
+  }
+
+  if (Array.isArray(patch.obligations)) {
+    const duties = list(patch.obligations, 20)
+      .map((o) => ({ description: text(o.description, 500), party: o.party, dueDate: date(o.dueDate) }))
+      .filter((o) => o.description)
+      .map((o, i) => ({
+        id: `dob_${i + 1}`,
+        description: o.description,
+        responsibleParty: o.party === 'second' ? next.secondParty.name : next.firstParty.name,
+        ...(o.dueDate ? { dueDate: o.dueDate } : {}),
+        completed: false,
+      }));
+    set('obligations', next.obligations.filter((o) => !isPayment(o)), duties, () => (next.obligations = [...duties, ...next.obligations.filter(isPayment)]));
+  }
+
+  let added = next.clauses.length;
+  for (const op of list(patch.clauses, 30)) {
+    const index = next.clauses.findIndex((c) => c.id === op.id);
+    const clauseTitle = text(op.title, 200);
+    const content = text(op.content, 3000);
+    if (op.op === 'remove' && index >= 0) {
+      next.clauses.splice(index, 1);
+      changed.add('clauses');
+    } else if (op.op === 'replace' && index >= 0 && (clauseTitle || content)) {
+      const before = next.clauses[index];
+      const after = { ...before, title: clauseTitle || before.title, content: content || before.content };
+      set('clauses', before, after, () => (next.clauses[index] = after));
+    } else if (op.op === 'add' && clauseTitle && content && next.clauses.length < 30) {
+      added += 1;
+      next.clauses.push({ id: `dcl_new_${added}`, title: clauseTitle, content, clauseType: 'general' });
+      changed.add('clauses');
+    }
+  }
+
+  return { draft: next, changed: [...changed] };
+}
+
+/** The draft as sent for editing: names and terms, without anyone's contact details. */
+export function draftForEditing(draft: DauobDraft) {
+  return {
+    title: draft.title,
+    description: draft.description,
+    scopeOfWork: draft.scopeOfWork,
+    firstParty: { name: draft.firstParty.name },
+    secondParty: { name: draft.secondParty.name },
+    totalValue: draft.financialTerms.totalValue,
+    vatRate: draft.financialTerms.vatRate,
+    startDate: draft.startDate,
+    endDate: draft.endDate,
+    payments: draft.obligations.filter(isPayment).map((o) => ({ name: o.description, percent: Number(o.id.split('_')[1]), dueDate: o.dueDate })),
+    obligations: draft.obligations
+      .filter((o) => !isPayment(o))
+      .map((o) => ({ description: o.description, party: o.responsibleParty === draft.secondParty.name ? 'second' : 'first', dueDate: o.dueDate })),
+    clauses: draft.clauses.map((c) => ({ id: c.id, title: c.title, content: c.content })),
+  };
+}
+
+/** A short account of the open draft for the chat model. */
+export function draftSummary(draft: DauobDraft): string {
+  const t = draft.financialTerms;
+  return [
+    `title «${draft.title}»`,
+    `owner «${draft.firstParty.name}» (${draft.firstParty.role === 'client' ? 'pays' : 'performs the work'})`,
+    `other party «${draft.secondParty.name}»`,
+    `value ${t.totalValue} ${t.currency}`,
+    `from ${draft.startDate} to ${draft.endDate ?? 'open'}`,
+    `clauses: ${draft.clauses.map((c) => c.title).join('، ')}`,
+  ].join('; ');
 }
