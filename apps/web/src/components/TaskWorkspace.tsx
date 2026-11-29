@@ -709,6 +709,8 @@ export function TaskWorkspace() {
         saveInvoice(action.type === 'recordPayment' ? invoiceWithPayment(invoice, action.amount, today) : { ...invoice, dueDate: action.dueDate });
         return { undo: () => send.api.saveInvoice(invoice) };
       }
+      case 'appearance':
+        return null; // Applied by the Dauob screen itself.
       case 'saveDraft': {
         if (!draft) return null;
         const { dauobCardId: _card, ...contract } = draft;

@@ -22,9 +22,11 @@ export type DauobAction =
   | { type: 'recordPayment'; invoiceId: string; number: string; client: string; amount: number; currency: string; remainingAfter: number }
   | { type: 'setInvoiceDue'; invoiceId: string; number: string; client: string; dueDate: string }
   | { type: 'saveDraft' }
+  /** Display preferences: applied at once, since asking again undoes them. */
+  | { type: 'appearance'; theme?: 'light' | 'dark' | 'system'; language?: 'ar' | 'en' }
   | { type: 'open'; screen: DauobScreenName; id?: string; label?: string };
 
-export const ACTION_TOOLS = ['create_task', 'update_task', 'create_invoice', 'record_payment', 'set_invoice_due', 'save_draft_contract', 'open_screen'] as const;
+export const ACTION_TOOLS = ['create_task', 'update_task', 'create_invoice', 'record_payment', 'set_invoice_due', 'save_draft_contract', 'open_screen', 'set_appearance'] as const;
 export type ActionTool = (typeof ACTION_TOOLS)[number];
 export const isActionTool = (name: string): name is ActionTool => (ACTION_TOOLS as readonly string[]).includes(name);
 
@@ -128,6 +130,12 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
       if (!inv) return { error: 'No invoice with that number. Ask which invoice.' };
       if (!dueDate || dueDate < inv.issueDate) return { error: 'Ask for a due date on or after the issue date.' };
       return { action: { type: 'setInvoiceDue', invoiceId: inv.id, number: inv.invoiceNumber, client: inv.client.name, dueDate } };
+    }
+    case 'set_appearance': {
+      const theme = (['light', 'dark', 'system'] as const).find((v) => v === args.theme);
+      const language = (['ar', 'en'] as const).find((v) => v === args.language);
+      if (!theme && !language) return { error: 'Ask which theme or language he wants.' };
+      return { action: { type: 'appearance', theme, language } };
     }
     case 'save_draft_contract':
       return { action: { type: 'saveDraft' } };

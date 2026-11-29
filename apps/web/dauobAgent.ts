@@ -111,6 +111,7 @@ const chatTools: FunctionDeclaration[] = [
   ),
   tool('record_payment', 'Proposes recording money the owner already received for an invoice.', { number: str, amount: num, full: { type: Type.BOOLEAN, description: 'True when the owner said the whole remaining amount was received.' } }, ['number']),
   tool('set_invoice_due', 'Proposes a new due date for an invoice.', { number: str, dueDate: str }, ['number', 'dueDate']),
+  tool('set_appearance', 'Changes the app’s theme or language at once.', { theme: oneOf('light', 'dark', 'system'), language: oneOf('ar', 'en') }),
   tool('save_draft_contract', 'Proposes saving the open draft as a contract.'),
   tool('open_screen', 'Offers to open a screen, or one invoice (by number) or contract (by title or client).', { screen: oneOf('home', 'tasks', 'contracts', 'invoices', 'settings'), record: str }, ['screen']),
   tool('show_reminder', 'Shows a payment reminder draft for an overdue invoice, waiting for approval.', { number: str }, ['number']),

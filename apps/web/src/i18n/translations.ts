@@ -1061,7 +1061,9 @@ export interface Translations {
     suggestionsLabel: string;
     actions: {
       approve: string; go: string; done: string; createTask: string; completeTask: string; updateTask: string; reopen: string;
-      paidInFull: string; saveDraft: string; saveDraftHint: string;
+      paidInFull: string; saveDraft: string; saveDraftHint: string; appearance: string;
+      themes: Record<'light' | 'dark' | 'system', string>;
+      languages: Record<'ar' | 'en', string>;
       createInvoice: (client: string) => string;
       recordPayment: (number: string) => string;
       setDue: (number: string) => string;
@@ -2722,6 +2724,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       suggestionsLabel: 'Suggestions',
       actions: {
         approve: 'Approve', go: 'Open', done: 'Done by Dauob', createTask: 'New task', completeTask: 'Complete task', updateTask: 'Change task', reopen: 'Reopen it',
+        appearance: 'Display changed', themes: { light: 'Light theme', dark: 'Dark theme', system: 'Follows the device' }, languages: { ar: 'Arabic', en: 'English' },
         paidInFull: 'Paid in full', saveDraft: 'Save the contract', saveDraftHint: 'Saved as a draft; edit it from the Contracts screen.',
         createInvoice: (client) => `New invoice for ${client}`,
         recordPayment: (number) => `Record a payment received for ${number}`,
@@ -4402,6 +4405,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       suggestionsLabel: 'اقتراحات',
       actions: {
         approve: 'اعتمد', go: 'افتح', done: 'نفّذها دؤوب', createTask: 'مهمة جديدة', completeTask: 'إنهاء مهمة', updateTask: 'تعديل مهمة', reopen: 'إعادة فتحها',
+        appearance: 'تغيّر العرض', themes: { light: 'المظهر الفاتح', dark: 'المظهر الداكن', system: 'حسب الجهاز' }, languages: { ar: 'العربية', en: 'الإنجليزية' },
         paidInFull: 'تسدد بالكامل', saveDraft: 'حفظ العقد', saveDraftHint: 'ينحفظ مسودة، وتعدله من شاشة العقود.',
         createInvoice: (client) => `فاتورة جديدة لـ${client}`,
         recordPayment: (number) => `تسجيل دفعة مستلمة للفاتورة ⁦${number}⁩`,

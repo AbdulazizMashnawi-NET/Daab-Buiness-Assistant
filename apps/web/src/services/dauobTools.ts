@@ -81,7 +81,8 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
   if (isActionTool(name)) {
     const planned = planAction(name, args, data, now);
     if (!planned.action) return { response: { shown: false, reason: planned.error } };
-    return { response: { shown: true, note: 'A card is on screen and waits for the owner. Nothing has changed yet.' }, action: planned.action };
+    const note = planned.action.type === 'appearance' ? 'Applied.' : 'A card is on screen and waits for the owner. Nothing has changed yet.';
+    return { response: { shown: true, note }, action: planned.action };
   }
   const today = isoDay(now);
   const { invoices, contracts, tasks } = data;

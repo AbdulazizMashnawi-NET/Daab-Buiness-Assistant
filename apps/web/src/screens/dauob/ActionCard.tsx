@@ -49,6 +49,10 @@ export function ActionCard({ action, status, onApprove, onDismiss }: { action: D
       title = A.saveDraft;
       lines = [A.saveDraftHint];
       break;
+    case 'appearance':
+      title = A.appearance;
+      lines = [action.theme ? A.themes[action.theme] : '', action.language ? A.languages[action.language] : ''];
+      break;
     case 'open':
       title = A.open(action.label ?? t.dauob.actions.screens[action.screen]);
       break;

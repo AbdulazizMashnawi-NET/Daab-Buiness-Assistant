@@ -11,6 +11,7 @@ import { useDauobDraft } from '../../hooks/useDauobDraft';
 import { useOnboardingProfile } from '../../hooks/useOnboardingProfile';
 import { askDauob, suggestReplies, type ChatTurn } from '../../services/dauobChat';
 import { usePreferences } from '../../context/PreferencesContext';
+import { useTheme } from '../../context/ThemeContext';
 import { editContractWithDauob, type DauobContractDraftResult } from '../../services/dauob';
 import { draftSummary, type DraftChange, type DraftRole } from '../../services/dauobDraftShape';
 import type { Contract, Invoice } from '../../types/business';
@@ -121,7 +122,8 @@ export function DauobScreen({
   onAct,
   outbound,
 }: DauobScreenProps) {
-  const { lang, t } = useLanguage();
+  const { lang, setLang, t } = useLanguage();
+  const { setTheme } = useTheme();
   const D = t.dauob;
   const money = useCallback((n: number, currency: string) => formatMoney(n, currency, lang, t.dashboard.currency), [lang, t.dashboard.currency]);
 
@@ -254,7 +256,14 @@ export function DauobScreen({
       if (result.reminder) {
         added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
       }
-      for (const action of result.actions ?? []) added.push({ id: newId(), role: 'dauob', event: 'action', action, status: 'pending' });
+      for (const action of result.actions ?? []) {
+        // A display preference changes nothing in the records, so it is applied without a card to approve.
+        if (action.type === 'appearance') {
+          if (action.theme) setTheme(action.theme);
+          if (action.language) setLang(action.language);
+        }
+        added.push({ id: newId(), role: 'dauob', event: 'action', action, status: action.type === 'appearance' ? 'done' : 'pending' });
+      }
       const draftId = result.draftRequest ? newId() : null;
       if (draftId) added.push({ id: draftId, role: 'dauob', event: 'drafting' });
       setEntries((prev) => prev.flatMap((e) => (e.id === pendingId ? added : [e])));
