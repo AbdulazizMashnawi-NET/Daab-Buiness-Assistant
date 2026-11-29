@@ -6,6 +6,7 @@ import { FunctionCallingConfigMode, GoogleGenAI, Type, type FunctionDeclaration,
 import type { Express } from 'express';
 import type { ChatContent, ChatResponse } from './src/services/dauobChat';
 import { ANSWER_TOOL, DAUOB_CHAT_LIMITS, dauobSystemInstruction, isDauobTool } from './src/services/dauobPolicy';
+import type { DauobDisplay } from './src/services/dauobActions';
 import { CLAUSE_TYPES, CONTRACT_TYPES, DRAFT_PROMPT_MAX, sanitizeContractDraft, type DraftRole } from './src/services/dauobDraftShape';
 
 // Cheap, quick and the steadiest in the 2026-11-29 comparison; the older lite model backs it up.
@@ -174,9 +175,17 @@ export function validContents(value: unknown): value is ChatContent[] {
   );
 }
 
+/** Only the known values reach the system instruction. */
+function validDisplay(value: any): DauobDisplay | undefined {
+  const theme = (['light', 'dark', 'system'] as const).find((v) => v === value?.theme);
+  const resolvedTheme = (['light', 'dark'] as const).find((v) => v === value?.resolvedTheme);
+  const language = (['ar', 'en'] as const).find((v) => v === value?.language);
+  return theme && resolvedTheme && language ? { theme, resolvedTheme, language } : undefined;
+}
+
 /** One round: the model either asks for tools or answers. */
 export async function chatRound(body: unknown, callModel: ChatModel): Promise<{ status: number; body: ChatResponse | { error: string } }> {
-  const { contents, lang, todayIso, rules, openDraft, draftSaved, model: preferred } = (body ?? {}) as Record<string, any>;
+  const { contents, lang, todayIso, rules, openDraft, draftSaved, display, model: preferred } = (body ?? {}) as Record<string, any>;
   const lastText = Array.isArray(contents) ? contents.filter((c) => c?.role === 'user').flatMap((c) => c.parts ?? []).filter((p) => p?.text).pop()?.text : '';
   if (!validContents(contents) || typeof lastText !== 'string' || lastText.length > DAUOB_CHAT_LIMITS.message) {
     return { status: 400, body: { error: 'Invalid conversation.' } };
@@ -187,6 +196,7 @@ export async function chatRound(body: unknown, callModel: ChatModel): Promise<{ 
     today: /^\d{4}-\d{2}-\d{2}$/.test(todayIso) ? todayIso : new Date().toLocaleDateString('en-CA'),
     openDraft: typeof openDraft === 'string' ? openDraft.slice(0, DAUOB_CHAT_LIMITS.draft) : undefined,
     draftSaved: draftSaved === true,
+    display: validDisplay(display),
     rules: { maxDiscount: [5, 10, 15].includes(rules?.maxDiscount) ? rules.maxDiscount : 0, remindInvoices: rules?.remindInvoices !== false },
   });
   const rounds = contents.filter((c) => c.parts.some((p) => p.functionCall)).length;

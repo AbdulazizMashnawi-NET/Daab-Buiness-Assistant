@@ -9,6 +9,15 @@ import { addDays, emptyInvoiceForm, invoiceFromForm, nextInvoiceNumber } from '.
 
 export type DauobScreenName = 'home' | 'tasks' | 'contracts' | 'invoices' | 'settings';
 
+/** What the app shows now, so a change to the same thing is refused. */
+export interface DauobDisplay {
+  /** The saved preference; `system` follows the device. */
+  theme: 'light' | 'dark' | 'system';
+  /** What is on screen. */
+  resolvedTheme: 'light' | 'dark';
+  language: 'ar' | 'en';
+}
+
 export interface ActionItem {
   description: string;
   quantity: number;
@@ -69,7 +78,7 @@ function linkTo(wanted: string, data: DauobData): TaskInput['link'] {
 }
 
 /** Checks a proposed action. An error goes back to the model so it asks the owner. */
-export function planAction(name: ActionTool, args: Record<string, unknown>, data: DauobData, now: Date): Planned {
+export function planAction(name: ActionTool, args: Record<string, unknown>, data: DauobData, now: Date, display?: DauobDisplay): Planned {
   const today = isoDay(now);
   switch (name) {
     case 'create_task': {
@@ -135,7 +144,14 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
       const theme = (['light', 'dark', 'system'] as const).find((v) => v === args.theme);
       const language = (['ar', 'en'] as const).find((v) => v === args.language);
       if (!theme && !language) return { error: 'Ask which theme or language he wants.' };
-      return { action: { type: 'appearance', theme, language } };
+      // Only what would change is applied: light or dark already on screen counts as no change, even when it
+      // comes from the device setting.
+      const newTheme = theme && display && theme === (theme === 'system' ? display.theme : display.resolvedTheme) ? undefined : theme;
+      const newLanguage = language === display?.language ? undefined : language;
+      if (!newTheme && !newLanguage) {
+        return { error: 'The app is already like that; nothing changed. Tell him in one short sentence that it already is, and do not call set_appearance again.' };
+      }
+      return { action: { type: 'appearance', theme: newTheme, language: newLanguage } };
     }
     case 'save_draft_contract':
       return { action: { type: 'saveDraft' } };

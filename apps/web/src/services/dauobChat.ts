@@ -3,7 +3,7 @@
 // to the rule-based answer.
 import { isoDay } from '../screens/home/homeModel';
 import type { DauobData, ReminderDraft } from '../screens/dauob/dauobModel';
-import type { DauobAction } from './dauobActions';
+import type { DauobAction, DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, type DauobRules } from './dauobPolicy';
 import { runDauobTool } from './dauobTools';
@@ -67,7 +67,7 @@ export async function askDauob(
   message: string,
   history: ChatTurn[],
   data: DauobData,
-  options: { lang: 'ar' | 'en'; rules: DauobRules; openDraft?: string; openParty?: string; draftSaved?: boolean; now?: Date; endpoint?: string; fetchFn?: typeof fetch },
+  options: { lang: 'ar' | 'en'; rules: DauobRules; openDraft?: string; openParty?: string; draftSaved?: boolean; display?: DauobDisplay; now?: Date; endpoint?: string; fetchFn?: typeof fetch },
 ): Promise<DauobChatResult | null> {
   if (message.length > DAUOB_CHAT_LIMITS.message) return null;
   const now = options.now ?? new Date();
@@ -99,7 +99,7 @@ export async function askDauob(
       const res = await fetchFn(options.endpoint ?? '/api/dauob/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents, lang: options.lang, todayIso: isoDay(now), rules: options.rules, openDraft: options.openDraft, draftSaved: options.draftSaved, model }),
+        body: JSON.stringify({ contents, lang: options.lang, todayIso: isoDay(now), rules: options.rules, openDraft: options.openDraft, draftSaved: options.draftSaved, display: options.display, model }),
         signal,
       });
       if (!res.ok) {
@@ -128,7 +128,7 @@ export async function askDauob(
           const reason = notSaid(functionCall.name, history, message);
           const result = reason
             ? { response: { shown: false, started: false, reason } }
-            : runDauobTool(functionCall.name, functionCall.args ?? {}, data, now);
+            : runDauobTool(functionCall.name, functionCall.args ?? {}, data, now, options.display);
           reminder = result.reminder ?? reminder;
           draftRequest = result.draftRequest ?? draftRequest;
           draftRole = result.draftRole ?? draftRole;

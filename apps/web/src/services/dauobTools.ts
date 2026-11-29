@@ -4,7 +4,7 @@
 import type { Contract, Invoice } from '../types/business';
 import { buildHomeModel, daysBetween, invoiceRemaining, isOpenInvoice, isoDay, primaryCurrency } from '../screens/home/homeModel';
 import { normalize, reminderFor, type DauobData, type ReminderDraft } from '../screens/dauob/dauobModel';
-import { isActionTool, planAction, type DauobAction } from './dauobActions';
+import { isActionTool, planAction, type DauobAction, type DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, isDauobTool } from './dauobPolicy';
 
@@ -76,12 +76,12 @@ function findInvoice(invoices: Invoice[], number: string): Invoice | undefined {
   return invoices.find((inv) => inv.invoiceNumber === number) ?? (digits ? invoices.find((inv) => inv.invoiceNumber.replace(/\D/g, '') === digits) : undefined);
 }
 
-export function runDauobTool(name: string, args: Record<string, unknown>, data: DauobData, now: Date): DauobToolResult {
+export function runDauobTool(name: string, args: Record<string, unknown>, data: DauobData, now: Date, display?: DauobDisplay): DauobToolResult {
   if (!isDauobTool(name)) return { response: { error: 'Unknown tool.' } };
   if (isActionTool(name)) {
-    const planned = planAction(name, args, data, now);
+    const planned = planAction(name, args, data, now, display);
     if (!planned.action) return { response: { shown: false, reason: planned.error } };
-    const note = planned.action.type === 'appearance' ? 'Applied.' : 'A card is on screen and waits for the owner. Nothing has changed yet.';
+    const note = planned.action.type === 'appearance' ? 'Applied just now: it was different before. Say you changed it.' : 'A card is on screen and waits for the owner. Nothing has changed yet.';
     return { response: { shown: true, note }, action: planned.action };
   }
   const today = isoDay(now);

@@ -123,7 +123,7 @@ export function DauobScreen({
   outbound,
 }: DauobScreenProps) {
   const { lang, setLang, t } = useLanguage();
-  const { setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const D = t.dauob;
   const money = useCallback((n: number, currency: string) => formatMoney(n, currency, lang, t.dashboard.currency), [lang, t.dashboard.currency]);
 
@@ -244,6 +244,7 @@ export function DauobScreen({
         openDraft: open && draftSummary(open.draft),
         openParty: open?.draft.secondParty.name,
         draftSaved: lastDraft?.saved,
+        display: { theme, resolvedTheme, language: lang },
       });
       if (!result) {
         answerLocally([], pendingId, true);
@@ -284,7 +285,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, log, draftContract, ensureConsent, setEntriesFor, profile.maxDiscount, profile.rules.remindInvoices],
+    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.maxDiscount, profile.rules.remindInvoices],
   );
 
   // A question handed over from another screen is sent once per key.

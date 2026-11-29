@@ -44,3 +44,18 @@ test('recording a payment closes the invoice only when nothing remains', () => {
   assert.equal(invoiceWithPayment(inv, action.amount, '2026-11-26').status, 'paid');
   assert.equal(invoiceWithPayment(inv, 100, '2026-11-26').status, 'partially_paid');
 });
+
+test('a display change to what is already shown is refused, and only the part that differs is applied', () => {
+  const dark = { theme: 'dark', resolvedTheme: 'dark', language: 'ar' } as const;
+  const followsDevice = { theme: 'system', resolvedTheme: 'dark', language: 'ar' } as const;
+  const set = (args: Record<string, unknown>, display: Parameters<typeof planAction>[4]) => planAction('set_appearance', args, data, NOW, display);
+
+  assert.ok(set({ theme: 'dark' }, dark).error);
+  assert.ok(set({ language: 'ar' }, dark).error);
+  assert.ok(set({ theme: 'dark', language: 'ar' }, dark).error);
+  assert.ok(set({ theme: 'dark' }, followsDevice).error);
+  assert.ok(set({ theme: 'system' }, followsDevice).error);
+  assert.deepEqual(set({ theme: 'light' }, dark).action, { type: 'appearance', theme: 'light', language: undefined });
+  assert.deepEqual(set({ theme: 'system' }, dark).action, { type: 'appearance', theme: 'system', language: undefined });
+  assert.deepEqual(set({ theme: 'dark', language: 'en' }, dark).action, { type: 'appearance', theme: undefined, language: 'en' });
+});
