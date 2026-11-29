@@ -1,152 +1,134 @@
 <div align="center">
 
-<img src="apps/web/public/brand/icon-192.png" width="120" alt="دأب" />
+<img src="apps/web/public/brand/icon-192.png" width="120" alt="Daab" />
 
-</div>
+# Daab: AI business manager, Arabic-first
 
-<div dir="rtl" align="center">
+Tasks, contracts and invoices in one place, with an assistant (Dauob) that suggests while you approve. A web app in Arabic and English.
 
-# دأب (Daab) — مدير أعمالك بالعربي أولًا
+Persistent in your work, diligent with your tasks
 
-مهامك وعقودك وفواتيرك في مكان واحد، مع مساعد (دؤوب) يقترح وأنت تعتمد. تطبيق ويب، بالعربية والإنجليزية.
+<a href="https://claude.ai/artifact/TauaoU5UQ54CkrjskBCTB9"><img src="https://img.shields.io/badge/Daab_Brand_Guide-Open-EA5A1E?style=for-the-badge&labelColor=111111" alt="Open the Daab Brand Guide" /></a>
 
-دأب في عملك، دؤوب لمهامك
-
-<a href="https://claude.ai/artifact/TauaoU5UQ54CkrjskBCTB9"><img src="https://img.shields.io/badge/Daab_Brand_Guide-Open-EA5A1E?style=for-the-badge&labelColor=111111" alt="افتح دليل هوية دأب" /></a>
-<br/>
-<a href="https://claude.ai/artifact/TauaoU5UQ54CkrjskBCTB9"><strong>افتح دليل هوية دأب</strong></a>
-
-الحالة: نسخة ألفا، ليست جاهزة للإنتاج بعد.
+Status: alpha version, not production-ready yet.
 
 </div>
 
 ---
 
-<div dir="rtl">
+## Screens
 
-## الواجهة
-
-هذه شاشات التصميم من Figma ببيانات توضيحية، وليست لقطات من التطبيق الفعلي. بعض التفاصيل فيها لم تُنفّذ بعد، مثل إرسال الرسائل من داخل دأب، وقراءة ملف العقد المسحوب، وفتح الفاتورة من جهة العميل. انظر قسم «ما لم يُنفّذ بعد».
-
-</div>
+These are Figma design screens with example data, not captures of the running app. Some details are not implemented yet, such as sending messages from inside Daab, reading a dropped contract file, and tracking that a client has opened an invoice. See "Not implemented yet".
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/01-home-light.png" width="100%" alt="الرئيسية (فاتح)" /><br/>الرئيسية (فاتح)</td>
-<td width="50%"><img src="docs/screenshots/02-home-dark.png" width="100%" alt="الرئيسية (داكن)" /><br/>الرئيسية (داكن)</td>
+<td width="50%"><img src="docs/screenshots/01-home-light.png" width="100%" alt="Home (light)" /><br/>Home (light)</td>
+<td width="50%"><img src="docs/screenshots/02-home-dark.png" width="100%" alt="Home (dark)" /><br/>Home (dark)</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/03-home-en.png" width="100%" alt="Home in English" /><br/>Home in English (LTR)</td>
-<td width="50%"><img src="docs/screenshots/04-tasks.png" width="100%" alt="المهام" /><br/>المهام</td>
+<td width="50%"><img src="docs/screenshots/03-tasks.png" width="100%" alt="Tasks" /><br/>Tasks</td>
+<td width="50%"><img src="docs/screenshots/04-extracted-tasks.png" width="100%" alt="Extracted tasks to review" /><br/>Extracted tasks to review</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/05-dauob-tasks.png" width="100%" alt="مهام استخرجها دؤوب للمراجعة" /><br/>مهام استخرجها دؤوب للمراجعة</td>
-<td width="50%"><img src="docs/screenshots/06-contracts.png" width="100%" alt="العقود" /><br/>العقود (قراءة الملف المسحوب في التطبيق تجريبية حاليًا)</td>
+<td width="50%"><img src="docs/screenshots/05-contracts.png" width="100%" alt="Contracts" /><br/>Contracts (reading a dropped file is a demo in the app today)</td>
+<td width="50%"><img src="docs/screenshots/06-contract-details.png" width="100%" alt="Contract details" /><br/>Contract details (design; some elements are not implemented)</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/07-contract-details.png" width="100%" alt="تفاصيل العقد" /><br/>تفاصيل العقد (تصميم؛ بعض عناصره لم تُنفّذ)</td>
-<td width="50%"><img src="docs/screenshots/08-dauob-contract-draft.png" width="100%" alt="مسودة عقد من دؤوب" /><br/>مسودة عقد من دؤوب</td>
+<td width="50%"><img src="docs/screenshots/07-contract-draft.png" width="100%" alt="Contract draft by Dauob" /><br/>Contract draft by Dauob</td>
+<td width="50%"><img src="docs/screenshots/08-invoices.png" width="100%" alt="Invoices" /><br/>Invoices</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/09-invoices.png" width="100%" alt="الفواتير" /><br/>الفواتير</td>
-<td width="50%"><img src="docs/screenshots/10-invoice-details.png" width="100%" alt="تفاصيل الفاتورة" /><br/>تفاصيل الفاتورة</td>
+<td width="50%"><img src="docs/screenshots/09-invoice-details.png" width="100%" alt="Invoice details" /><br/>Invoice details (design; sending goes through your mail app, and client-opened history is not implemented)</td>
+<td width="50%"><img src="docs/screenshots/10-dauob.png" width="100%" alt="Dauob chat" /><br/>Dauob chat (design; Daab does not send, your mail app does)</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/11-dauob.png" width="100%" alt="محادثة دؤوب" /><br/>محادثة دؤوب (الإرسال الفعلي يتم من بريدك، لا من دأب)</td>
-<td width="50%"><img src="docs/screenshots/12-sign-in.png" width="100%" alt="تسجيل الدخول" /><br/>تسجيل الدخول</td>
+<td width="50%"><img src="docs/screenshots/11-dauob-conversations.png" width="100%" alt="Dauob conversations" /><br/>Dauob conversations</td>
+<td width="50%"><img src="docs/screenshots/12-sign-in.png" width="100%" alt="Sign in" /><br/>Sign in</td>
 </tr>
 </table>
 
 ---
 
-<div dir="rtl">
+## What Daab does
 
-## ماذا يفعل دأب
+### Home
 
-### الرئيسية
+- Summary cards.
+- Search across invoices, contracts and tasks.
+- Income chart for the last 6 months.
+- Invoices paid during the month.
+- "Needs your attention" list.
+- Suggestion cards from Dauob for overdue invoices. When you approve, your mail app opens with the draft, or the draft is copied if the client has no email address.
 
-- بطاقات ملخص.
-- بحث في الفواتير والعقود والمهام.
-- مخطط الدخل لآخر 6 أشهر.
-- الفواتير المدفوعة خلال الشهر.
-- قائمة «تحتاج انتباهك».
-- بطاقات اقتراحات من دؤوب للفواتير المتأخرة. عند الموافقة يفتح تطبيق البريد لديك المسودة، أو تُنسخ المسودة إذا لم يكن للعميل بريد إلكتروني.
+### Tasks
 
-### المهام
+- Add tasks, with categories, priorities and due dates.
+- Views: All, Upcoming, Completed.
+- Undo.
+- Convert free text into tasks with AI (Gemini on the server). Without a key, an error appears.
 
-- إضافة المهام، مع تصنيفات وأولويات وتواريخ استحقاق.
-- عروض: الكل، القادمة، المكتملة.
-- التراجع عن الإجراء.
-- تحويل النص الحر إلى مهام بالذكاء الاصطناعي (Gemini على الخادم). بدون مفتاح يظهر خطأ.
+### Contracts
 
-### العقود
+- Step-by-step creation wizard.
+- Contract statuses, and warnings when a contract is nearing its end.
+- Obligations list, and attachments saved within the record.
+- Print the contract or save it as PDF through the browser print dialog.
+- "Send for signature" changes the status, adds a task, and opens your mail app.
+- No electronic signature.
 
-- معالج إنشاء خطوة بخطوة.
-- حالات للعقد، وتحذيرات عند اقتراب انتهائه.
-- قائمة التزامات، ومرفقات تُحفظ داخل السجل.
-- طباعة العقد أو حفظه بصيغة PDF عبر نافذة الطباعة في المتصفح.
-- «إرسال للتوقيع» يغيّر الحالة، ويضيف مهمة، ويفتح تطبيق البريد.
-- لا يوجد توقيع إلكتروني.
+### Invoices
 
-### الفواتير
+- Invoice items, VAT at 15% by default, and discounts.
+- Partial payments, which are record-keeping only and do not move any money.
+- Linking an invoice to a contract.
+- Print the invoice or save it as PDF through the browser.
+- QR code for ZATCA phase 1 only, without sending invoices to ZATCA.
+- Sending and reminders open your mail app.
 
-- بنود الفاتورة، وضريبة القيمة المضافة 15% افتراضيًا، والخصومات.
-- دفعات جزئية، وهي تسجيل فقط ولا تحرك أي أموال.
-- ربط الفاتورة بالعقد.
-- طباعة الفاتورة أو حفظها بصيغة PDF عبر المتصفح.
-- رمز QR لمرحلة ZATCA الأولى فقط، دون إرسال الفواتير إلى ZATCA.
-- الإرسال والتذكيرات يفتحان تطبيق البريد.
+### Dauob
 
-### دؤوب
+- Chat that reads your records: overview, invoices, contracts, tasks, and the monthly report. It does not read contract clauses.
+- Writes and edits contract drafts.
+- Suggests: creating or updating a task, creating an invoice, recording a payment, changing an invoice's due date, and saving a draft. Nothing is saved before you approve.
+- Changes the theme and language directly when you ask.
+- Does not delete, send, sign or pay.
+- Asks for your approval before sending data to AI.
+- Conversations and the activity log are saved on the device only.
+- Without a Gemini key: a basic offline reply, and a placeholder draft that is clearly labelled as a placeholder.
+- Hidden in production builds unless `VITE_ENABLE_AGENT=true` is set.
+- Temporary agent, not the final version.
 
-- محادثة تقرأ سجلاتك: النظرة العامة، والفواتير، والعقود، والمهام، وتقرير الشهر. لا يطّلع على بنود العقود.
-- يكتب مسودات العقود ويعدّلها.
-- يقترح: إنشاء مهمة أو تحديثها، وإنشاء فاتورة، وتسجيل دفعة، وتغيير تاريخ استحقاق فاتورة، وحفظ مسودة. لا يُحفظ شيء قبل موافقتك.
-- يغيّر المظهر واللغة مباشرة عند الطلب.
-- لا يحذف، ولا يرسل، ولا يوقّع، ولا يدفع.
-- يطلب موافقتك قبل إرسال البيانات إلى الذكاء الاصطناعي.
-- المحادثات وسجل النشاط تُحفظ على الجهاز فقط.
-- بدون مفتاح Gemini: رد أساسي دون اتصال، ومسودة توضيحية تُعرض بوضوح على أنها توضيحية.
-- مخفي في نسخ الإنتاج ما لم يُضبط `VITE_ENABLE_AGENT=true`.
-- وكيل مؤقت، وليس النسخة النهائية.
+### Everywhere
 
-### في كل مكان
+- Arabic interface right-to-left, English left-to-right.
+- Light and dark themes, and a layout suited to phones.
+- Respects the reduced-motion preference (`prefers-reduced-motion`).
+- Notifications derived from your records.
+- Welcome screen for new users.
 
-- واجهة عربية من اليمين إلى اليسار، وإنجليزية من اليسار إلى اليمين.
-- وضع فاتح وداكن، وتخطيط مناسب للهاتف.
-- احترام تفضيل تقليل الحركة (`prefers-reduced-motion`).
-- إشعارات مشتقة من سجلاتك.
-- شاشة تعريف للمستخدم الجديد.
+### Accounts and data
 
-### الحسابات والبيانات
-
-- **وضع الضيف:** البيانات تُحفظ في localStorage الخاص بالمتصفح.
-- **تسجيل الدخول بحساب Google.**
-- **تسجيل الدخول بالبريد وكلمة المرور:** موجود في الكود، ويجب تفعيله في Firebase.
-- عند تسجيل الدخول تُحفظ المهام والعقود والفواتير وأرشيف المستندات في Cloud Firestore، وتسمح القواعد في `firebase/firestore.rules` لكل مالك بالوصول إلى وثائقه فقط.
-- المحادثات، وحالة قراءة الإشعارات، والتهيئة، والمظهر، واللغة، والتفضيلات تبقى على الجهاز حتى عند تسجيل الدخول.
-- `firebase-config.json` هو إعداد Firebase للويب، وهو علني بطبيعته. قيّد المفتاح بنطاقاتك.
+- **Guest mode:** data is saved in the browser's localStorage.
+- **Sign in with Google account.**
+- **Sign in with email and password:** present in the code, and must be enabled in Firebase.
+- When signed in, tasks, contracts, invoices and the document archive are saved in Cloud Firestore. The rules in `firebase/firestore.rules` allow each owner to access only their own documents.
+- Conversations, notification read state, setup, theme, language and preferences stay on the device even when signed in.
+- `firebase-config.json` is the Firebase web configuration, which is public by nature. Restrict the key to your domains.
 
 ---
 
-## ما لم يُنفّذ بعد
+## Not implemented yet
 
-- **استيراد المستندات:** الشاشة تعرض استخراجًا توضيحيًا موسومًا بأنه توضيحي، ما لم يُضبط `VITE_DOCUMENT_ANALYSIS_ENDPOINT`. الخادم فيه مسارات تحليل حقيقية، لكن التطبيق لا يستدعيها بعد.
-- **التكاملات:** Gmail وGoogle Calendar وWhatsApp وZATCA مذكورة في الإعدادات على أنها غير متاحة.
-- لا إرسال من دأب، ولا مدفوعات، ولا توقيع إلكتروني.
-- **مسارات الخادم بلا مصادقة ولا تحديد لعدد الطلبات:** أي جهة تصل إلى الخادم تستطيع استهلاك مفتاح Gemini. لا تنشر التطبيق للعموم قبل إضافتهما.
-- **مرفقات العقود الكبيرة** قد تفشل في الحفظ للمستخدمين المسجلين، لأنها تُخزَّن داخل سجل Firestore الذي له حد للحجم.
-- قواعد Firestore ما زالت تحتاج إلى نشر.
-
-</div>
+- **Document import:** the screen shows a sample extraction, labelled as a demo, unless `VITE_DOCUMENT_ANALYSIS_ENDPOINT` is set. The server has real analysis routes, but the app does not call them yet.
+- **Integrations:** Gmail, Google Calendar, WhatsApp and ZATCA are listed in settings as unavailable.
+- No sending from Daab, no payments, and no electronic signature.
+- **Server routes have no authentication and no rate limiting:** anyone who can reach the server can use up the Gemini key. Do not publish the app to the public before adding them.
+- **Large contract attachments** may fail to save for signed-in users, because they are stored inside a Firestore record, which has a size limit.
+- Firestore rules still need to be deployed.
 
 ---
 
-<div dir="rtl">
-
-## التشغيل
-
-</div>
+## Running
 
 ```bash
 npm install --legacy-peer-deps
@@ -154,40 +136,32 @@ cp apps/web/.env.example apps/web/.env
 npm run dev
 ```
 
-<div dir="rtl">
+Set `GEMINI_API_KEY` in `apps/web/.env`, then open http://localhost:3000 and choose guest mode. Without the key the app runs, but AI features do not work (see "Not implemented yet").
 
-اضبط `GEMINI_API_KEY` في `apps/web/.env`، ثم افتح http://localhost:3000 واختر وضع الضيف. بدون المفتاح يعمل التطبيق، لكن ميزات الذكاء الاصطناعي لا تعمل (انظر «ما لم يُنفّذ بعد»).
+### Commands
 
-### الأوامر
-
-| الأمر | الوصف |
+| Command | Description |
 |---|---|
-| `npm run dev` | توليد الرموز، ثم تشغيل Express وVite على المنفذ 3000 |
-| `npm run build` | توليد الرموز، ثم بناء النسخة في `apps/web/dist/` |
-| `npm run lint` | فحص الأنواع (TypeScript) |
-| `npm test` | اختبارات تباين الألوان في الرموز، واختبارات الوحدات |
-| `npm run tokens` | توليد ملف الرموز |
-| `npm run check:colors -w @daab/web` | عرض الألوان المكتوبة مباشرة في الكود بدلًا من الرموز |
+| `npm run dev` | Generate the tokens, then run Express and Vite on port 3000 |
+| `npm run build` | Generate the tokens, then build the app into `apps/web/dist/` |
+| `npm run lint` | Type check (TypeScript) |
+| `npm test` | Colour contrast tests for the tokens, and unit tests |
+| `npm run tokens` | Generate the tokens file |
+| `npm run check:colors -w @daab/web` | List colours written directly in code instead of tokens |
 
-### متغيرات البيئة
+### Environment variables
 
-| المتغير | الجهة | الغرض |
+| Variable | Used by | Purpose |
 |---|---|---|
-| `GEMINI_API_KEY` | الخادم | ميزات الذكاء الاصطناعي |
-| `PORT` | الخادم | منفذ الخادم (الافتراضي 3000) |
-| `VITE_ENABLE_AGENT` | المتصفح | إظهار دؤوب أو إخفاؤه (`true` أو `false`). مفعّل في بيئة التطوير، ومعطّل في الإنتاج ما لم يُضبط `true` |
-| `VITE_DAUOB_ENDPOINT` | المتصفح | عنوان مختلف لصياغة العقود. إذا لم يُضبط يستخدم التطبيق مسار الخادم الخاص به |
-| `VITE_DOCUMENT_ANALYSIS_ENDPOINT` | المتصفح | خدمة تحليل المستندات. إذا لم تُضبط يظهر استخراج توضيحي |
-
-</div>
+| `GEMINI_API_KEY` | Server | AI features |
+| `PORT` | Server | Server port (default 3000) |
+| `VITE_ENABLE_AGENT` | Browser | Show or hide Dauob (`true` or `false`). Enabled in development, disabled in production unless set to `true` |
+| `VITE_DAUOB_ENDPOINT` | Browser | A different address for contract drafting. If not set, the app uses its own server route |
+| `VITE_DOCUMENT_ANALYSIS_ENDPOINT` | Browser | Document analysis service. If not set, a sample extraction appears |
 
 ---
 
-<div dir="rtl">
-
-## البنية
-
-</div>
+## Structure
 
 ```
 apps/web/                 React 19 + Vite + Tailwind 4, with an Express server for AI routes
@@ -196,8 +170,4 @@ firebase/                 Firestore rules, data model and security spec
 docs/                     screenshots, privacy policy, archived (outdated) brand assets
 ```
 
-<div dir="rtl">
-
-التقنيات: TypeScript، React 19، Tailwind CSS 4، Vite، Express، Firebase Auth وCloud Firestore، Google Gemini.
-
-</div>
+Stack: TypeScript, React 19, Tailwind CSS 4, Vite, Express, Firebase Auth and Cloud Firestore, Google Gemini.
