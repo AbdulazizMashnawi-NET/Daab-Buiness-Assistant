@@ -1,6 +1,7 @@
 // Temporary Dauob agent (alpha) through the Gemini API: contract drafting and the read-only chat. This
 // is the file to replace when the real agent is built. The server never reads the database: drafting
-// gets the typed request and business name; chat tools run in the browser (src/services/dauobTools).
+// gets the typed request and business name; chat tools run in the browser (src/services/dauobTools),
+// where anything that changes records waits for the owner's approval.
 import { FunctionCallingConfigMode, GoogleGenAI, Type, type FunctionDeclaration, type Schema } from '@google/genai';
 import type { Express } from 'express';
 import type { ChatContent, ChatResponse } from './src/services/dauobChat';
@@ -95,6 +96,23 @@ const chatTools: FunctionDeclaration[] = [
     ourRole: { type: Type.STRING, enum: ['provider', 'buyer'], description: 'provider: the owner performs the work and is paid. buyer: the other party performs it and the owner pays. Only from the owner’s own words.' },
   }, ['request', 'ourRole']),
   tool('edit_draft', 'Changes the open contract draft.', { change: { type: Type.STRING, description: 'What to change, in the owner’s words with every value.' } }, ['change']),
+  tool('create_task', 'Proposes a new task.', { title: str, dueDate: { type: Type.STRING, description: 'YYYY-MM-DD' }, priority: oneOf('low', 'medium', 'high') }, ['title']),
+  tool('update_task', 'Proposes completing a task or changing its due date or priority.', { title: str, completed: { type: Type.BOOLEAN }, dueDate: str, priority: oneOf('low', 'medium', 'high') }, ['title']),
+  tool(
+    'create_invoice',
+    'Proposes a new invoice.',
+    {
+      client: str,
+      items: { type: Type.ARRAY, items: object({ description: str, quantity: num, unitPrice: { type: Type.NUMBER, description: 'Before VAT.' } }, ['description', 'unitPrice']) },
+      dueDate: str,
+      vat: { type: Type.BOOLEAN, description: 'False only when the owner says there is no VAT.' },
+    },
+    ['client', 'items'],
+  ),
+  tool('record_payment', 'Proposes recording money the owner already received for an invoice.', { number: str, amount: { type: Type.NUMBER, description: 'Leave out for the whole remaining amount.' } }, ['number']),
+  tool('set_invoice_due', 'Proposes a new due date for an invoice.', { number: str, dueDate: str }, ['number', 'dueDate']),
+  tool('save_draft_contract', 'Proposes saving the open draft as a contract.'),
+  tool('open_screen', 'Offers to open a screen, or one invoice (by number) or contract (by title or client).', { screen: oneOf('home', 'tasks', 'contracts', 'invoices', 'settings'), record: str }, ['screen']),
   tool('show_reminder', 'Shows a payment reminder draft for an overdue invoice, waiting for approval.', { number: str }, ['number']),
 ];
 

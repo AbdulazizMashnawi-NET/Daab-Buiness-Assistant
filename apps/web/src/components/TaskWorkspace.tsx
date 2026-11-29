@@ -37,6 +37,8 @@ import { DocumentUploadModal } from './DocumentUploadModal';
 import { QuickAddMenu, type QuickAddKind } from './QuickAddMenu';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { DauobScreen, type ContractDraft } from '../screens/dauob/DauobScreen';
+import { invoiceFromAction, invoiceWithPayment, type DauobAction } from '../services/dauobActions';
+import { withOwnerParty } from '../services/dauobDraftShape';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import type { SettingsSection } from '../screens/settings/settingsModel';
 import { isDauobEnabled } from '../services/dauob';
@@ -673,6 +675,56 @@ export function TaskWorkspace() {
   const accountName = guestActive ? t.header.guestName : user?.displayName || user?.email || t.header.accountFallback;
 
   // Outbound sends and their five-second undo (the bar stays across page changes).
+  /** Carries out what the owner approved on a Dauob card. Undo goes through the same save paths. */
+  const handleDauobAct = (action: DauobAction, draft?: ContractDraft): { undo?: () => void } | null => {
+    const today = getTodayIsoDate();
+    switch (action.type) {
+      case 'createTask': {
+        const created = handleAddTasksBatch([action.input]);
+        return { undo: () => send.api.removeTasks(created) };
+      }
+      case 'updateTask': {
+        const task = tasks.find((item) => item.id === action.taskId);
+        if (!task) return null;
+        const input = { title: task.title, priority: task.priority, dueDate: task.dueDate, dueTime: task.dueTime, category: task.category, link: task.link ?? null };
+        if (action.dueDate || action.priority) {
+          void updateTask(task, { ...input, dueDate: action.dueDate ?? task.dueDate, priority: action.priority ?? task.priority });
+        }
+        if (action.completed !== undefined) void toggleTask(task);
+        return {
+          undo: () => {
+            if (action.dueDate || action.priority) void updateTask(task, input);
+            if (action.completed !== undefined) void toggleTask({ ...task, completed: action.completed! });
+          },
+        };
+      }
+      case 'createInvoice': {
+        const saved = saveInvoice(invoiceFromAction(action, { invoices, contracts }, ownerParty, today));
+        return { undo: () => deleteInvoice(saved.id) };
+      }
+      case 'recordPayment':
+      case 'setInvoiceDue': {
+        const invoice = invoices.find((item) => item.id === action.invoiceId);
+        if (!invoice) return null;
+        saveInvoice(action.type === 'recordPayment' ? invoiceWithPayment(invoice, action.amount, today) : { ...invoice, dueDate: action.dueDate });
+        return { undo: () => send.api.saveInvoice(invoice) };
+      }
+      case 'saveDraft': {
+        if (!draft) return null;
+        const { dauobCardId: _card, ...contract } = draft;
+        const saved = saveContract({ ...withOwnerParty(contract, ownerParty), status: 'draft' });
+        return { undo: () => deleteContract(saved.id) };
+      }
+      case 'open': {
+        if (action.id && action.screen === 'invoices') handleOpenInvoiceFromHome(action.id);
+        else if (action.id && action.screen === 'contracts') handleOpenContractFromHome(action.id);
+        else if (action.screen === 'settings') openSettings('notifications');
+        else handleSelectView(action.screen === 'home' ? 'today' : action.screen === 'tasks' ? 'all' : action.screen);
+        return {};
+      }
+    }
+  };
+
   const send = useOutboundSend({
     invoices,
     saveInvoice,
@@ -783,6 +835,7 @@ export function TaskWorkspace() {
 
             {dauobOpen && (
               <DauobScreen
+                onAct={handleDauobAct}
                 outbound={send.api}
                 tasks={tasks}
                 contracts={contracts}

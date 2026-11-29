@@ -20,6 +20,8 @@ import { LimitsCard } from './LimitsCard';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
 import { activeSession, openNewSession, readStore, removeSession, updateEntries, writeStore, type ChatSession } from './chatStore';
 import { Conversations } from './Conversations';
+import { ActionCard, type ActionStatus } from './ActionCard';
+import type { DauobAction } from '../../services/dauobActions';
 import { contractTypeLabel } from '../../utils/businessLabels';
 import { formatDayMonth, formatMoney, formatMonth, formatTime, moneyDir } from '../../utils/format';
 import { isoDay, periodOfDay } from '../home/homeModel';
@@ -50,6 +52,7 @@ type ChatEntry =
   | { id: string; role: 'dauob'; event: 'drafting' }
   | { id: string; role: 'dauob'; event: 'draftReady'; draft: ContractDraft; notice?: string; changed?: DraftChange[]; saved?: boolean }
   | { id: string; role: 'dauob'; event: 'editFailed' }
+  | { id: string; role: 'dauob'; event: 'action'; action: DauobAction; status: ActionStatus }
   | { id: string; role: 'dauob'; event: 'draftFailed' };
 
 export interface DauobScreenProps {
@@ -66,6 +69,8 @@ export interface DauobScreenProps {
   outbound: OutboundSend;
   onOpenContractDraft: (draft: ContractDraft) => void;
   onOpenInvoice: (id: string) => void;
+  /** Carries out an approved action; returns how to undo it, or null when it could not be done. */
+  onAct: (action: DauobAction, draft?: ContractDraft) => { undo?: () => void } | null;
 }
 
 const newId = () => `m_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -97,7 +102,8 @@ const waitingIn = (session: ChatSession<ChatEntry>) =>
   session.entries.some(
     (e) =>
       ('card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')) ||
-      ('event' in e && e.event === 'draftReady' && !e.saved),
+      ('event' in e && e.event === 'draftReady' && !e.saved) ||
+      ('event' in e && e.event === 'action' && e.status === 'pending' && e.action.type !== 'open'),
   );
 
 export function DauobScreen({
@@ -111,6 +117,7 @@ export function DauobScreen({
   onCreateTasks,
   onOpenContractDraft,
   onOpenInvoice,
+  onAct,
   outbound,
 }: DauobScreenProps) {
   const { lang, t } = useLanguage();
@@ -241,11 +248,12 @@ export function DauobScreen({
       }
       const editing = result.draftEdit && open ? open : undefined;
       const added: ChatEntry[] = [
-        { id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing), suggestions: result.suggestions },
+        { id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing || result.actions?.length), suggestions: result.suggestions },
       ];
       if (result.reminder) {
         added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
       }
+      for (const action of result.actions ?? []) added.push({ id: newId(), role: 'dauob', event: 'action', action, status: 'pending' });
       const draftId = result.draftRequest ? newId() : null;
       if (draftId) added.push({ id: draftId, role: 'dauob', event: 'drafting' });
       setEntries((prev) => prev.flatMap((e) => (e.id === pendingId ? added : [e])));
@@ -297,6 +305,37 @@ export function DauobScreen({
     });
   };
 
+  const setActionStatus = (id: string, status: ActionStatus) =>
+    updateEntry(id, (e) => ('event' in e && e.event === 'action' ? { ...e, status } : e));
+
+  const approveAction = (entryId: string, action: DauobAction) => {
+    if (action.type === 'open') {
+      onAct(action);
+      return;
+    }
+    const drafts = entries.flatMap((e) => ('event' in e && e.event === 'draftReady' && !e.saved ? [e] : []));
+    const open = action.type === 'saveDraft' ? drafts[drafts.length - 1] : undefined;
+    const done = action.type === 'saveDraft' && !open ? null : onAct(action, open?.draft);
+    if (!done) {
+      setActionStatus(entryId, 'failed');
+      return;
+    }
+    setActionStatus(entryId, 'done');
+    if (open) updateEntry(open.id, (e) => ('event' in e && e.event === 'draftReady' ? { ...e, saved: true } : e));
+    const undo = done.undo;
+    if (!undo) return;
+    outbound.offerUndo(D.actions.done, () => {
+      undo();
+      editStored(ownerKey, (all) =>
+        all.map((e) => {
+          if (e.id === entryId && 'event' in e && e.event === 'action') return { ...e, status: 'pending' as const };
+          if (open && e.id === open.id && 'event' in e && e.event === 'draftReady') return { ...e, saved: false };
+          return e;
+        }),
+      );
+    });
+  };
+
   const dismissReminder = (entryId: string) => {
     updateEntry(entryId, (e) => ('card' in e && e.card ? { ...e, card: { ...e.card, status: 'dismissed' } } : e));
     setEntries((prev) => [...prev, { id: newId(), role: 'dauob', event: 'reminderDismissed' }]);
@@ -330,7 +369,7 @@ export function DauobScreen({
   const drafting = entries.some((e) => 'event' in e && (e.event === 'drafting' || e.event === 'thinking'));
 
   return (
-    <div className="flex h-[calc(100dvh-var(--dauob-chrome))] min-h-[420px] gap-[var(--space-4)] [--dauob-chrome:3.5rem] min-[600px]:[--dauob-chrome:148px]">
+    <div className="flex h-[calc(100dvh-var(--dauob-chrome))] min-h-[420px] gap-[var(--space-4)] [--dauob-chrome:3.5rem] min-[600px]:[--dauob-chrome:224px] lg:[--dauob-chrome:148px]">
       {/* Conversations beside the chat from xl (Figma 06b); a sheet below that (M11c). */}
       <aside aria-label={D.chats.title} className="flex w-[300px] shrink-0 flex-col gap-[var(--space-3)] rounded-card bg-surface-raised p-[var(--space-4)] max-xl:hidden">
         <h2 className="font-display text-[16px] font-semibold text-ink">{D.chats.title}</h2>
@@ -405,6 +444,12 @@ export function DauobScreen({
                         <BandsLoader size={20} />
                         <p className={entry.event === 'thinking' ? 'sr-only' : 'text-ink-muted'}>{entry.event === 'thinking' ? D.thinking : D.reply.drafting}</p>
                       </div>
+                    </DauobBubble>
+                  );
+                case 'action':
+                  return (
+                    <DauobBubble key={entry.id} wide>
+                      <ActionCard action={entry.action} status={entry.status} onApprove={() => approveAction(entry.id, entry.action)} onDismiss={() => setActionStatus(entry.id, 'dismissed')} />
                     </DauobBubble>
                   );
                 case 'editFailed':

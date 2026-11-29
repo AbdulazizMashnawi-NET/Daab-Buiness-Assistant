@@ -4,6 +4,7 @@
 import type { Contract, Invoice } from '../types/business';
 import { buildHomeModel, daysBetween, invoiceRemaining, isOpenInvoice, isoDay, primaryCurrency } from '../screens/home/homeModel';
 import { normalize, reminderFor, type DauobData, type ReminderDraft } from '../screens/dauob/dauobModel';
+import { isActionTool, planAction, type DauobAction } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, isDauobTool } from './dauobPolicy';
 
@@ -16,6 +17,8 @@ export interface DauobToolResult {
   draftRole?: DraftRole;
   /** A change the app should make to the open draft. */
   draftEdit?: string;
+  /** A change waiting for the owner's approval. */
+  action?: DauobAction;
 }
 
 /** Free text may hold contact details someone typed into a title: strip them. */
@@ -75,6 +78,11 @@ function findInvoice(invoices: Invoice[], number: string): Invoice | undefined {
 
 export function runDauobTool(name: string, args: Record<string, unknown>, data: DauobData, now: Date): DauobToolResult {
   if (!isDauobTool(name)) return { response: { error: 'Unknown tool.' } };
+  if (isActionTool(name)) {
+    const planned = planAction(name, args, data, now);
+    if (!planned.action) return { response: { shown: false, reason: planned.error } };
+    return { response: { shown: true, note: 'A card is on screen and waits for the owner. Nothing has changed yet.' }, action: planned.action };
+  }
   const today = isoDay(now);
   const { invoices, contracts, tasks } = data;
 

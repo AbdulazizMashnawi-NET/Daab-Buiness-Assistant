@@ -1,0 +1,175 @@
+// What Dauob can do in the app. The model only proposes: each proposal is checked here against the
+// records on the device, shown as a card, and carried out only when the owner approves it. There is no
+// action that deletes, sends, signs or pays.
+import type { Contract, DocumentParty, Invoice } from '../types/business';
+import type { Task, TaskInput, TaskPriority } from '../types/task';
+import { invoiceRemaining, isOpenInvoice, isoDay } from '../screens/home/homeModel';
+import { normalize, type DauobData } from '../screens/dauob/dauobModel';
+import { addDays, emptyInvoiceForm, invoiceFromForm, nextInvoiceNumber } from '../screens/invoices/invoiceFormModel';
+
+export type DauobScreenName = 'home' | 'tasks' | 'contracts' | 'invoices' | 'settings';
+
+export interface ActionItem {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export type DauobAction =
+  | { type: 'createTask'; input: TaskInput }
+  | { type: 'updateTask'; taskId: string; title: string; completed?: boolean; dueDate?: string; priority?: TaskPriority }
+  | { type: 'createInvoice'; client: string; items: ActionItem[]; vat: boolean; dueDate: string; total: number; currency: string }
+  | { type: 'recordPayment'; invoiceId: string; number: string; client: string; amount: number; currency: string; remainingAfter: number }
+  | { type: 'setInvoiceDue'; invoiceId: string; number: string; client: string; dueDate: string }
+  | { type: 'saveDraft' }
+  | { type: 'open'; screen: DauobScreenName; id?: string; label?: string };
+
+export const ACTION_TOOLS = ['create_task', 'update_task', 'create_invoice', 'record_payment', 'set_invoice_due', 'save_draft_contract', 'open_screen'] as const;
+export type ActionTool = (typeof ACTION_TOOLS)[number];
+export const isActionTool = (name: string): name is ActionTool => (ACTION_TOOLS as readonly string[]).includes(name);
+
+const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const amountOf = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 100_000_000 ? round2(v) : null);
+
+const isoDate = (v: unknown): string | null => {
+  const s = str(v, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s) ? s : null;
+};
+
+const PRIORITIES: TaskPriority[] = ['low', 'medium', 'high'];
+const priorityOf = (v: unknown) => PRIORITIES.find((p) => p === v);
+
+function findInvoice(invoices: Invoice[], number: string) {
+  const digits = number.replace(/\D/g, '');
+  return invoices.find((i) => i.invoiceNumber === number) ?? (digits ? invoices.find((i) => i.invoiceNumber.replace(/\D/g, '') === digits) : undefined);
+}
+
+/** The one task whose title matches; several matches are the owner's call, not a guess. */
+function findTask(tasks: Task[], title: string): Task | Task[] {
+  const q = normalize(title);
+  if (!q) return [];
+  const exact = tasks.filter((t) => normalize(t.title) === q);
+  if (exact.length === 1) return exact[0];
+  const partial = tasks.filter((t) => !t.completed && normalize(t.title).includes(q));
+  return partial.length === 1 ? partial[0] : partial;
+}
+
+export type Planned = { action: DauobAction; error?: undefined } | { action?: undefined; error: string };
+
+/** Checks a proposed action. An error goes back to the model so it asks the owner. */
+export function planAction(name: ActionTool, args: Record<string, unknown>, data: DauobData, now: Date): Planned {
+  const today = isoDay(now);
+  switch (name) {
+    case 'create_task': {
+      const title = str(args.title);
+      if (!title) return { error: 'Ask what the task is.' };
+      return {
+        action: {
+          type: 'createTask',
+          input: { title, priority: priorityOf(args.priority) ?? 'medium', dueDate: isoDate(args.dueDate), dueTime: null, category: 'work', link: null },
+        },
+      };
+    }
+    case 'update_task': {
+      const found = findTask(data.tasks, str(args.title));
+      if (Array.isArray(found)) {
+        return { error: found.length ? `Several tasks match: ${found.slice(0, 5).map((t) => t.title).join(' | ')}. Ask which one.` : 'No open task with that title. List the tasks.' };
+      }
+      const completed = typeof args.completed === 'boolean' && args.completed !== found.completed ? args.completed : undefined;
+      const dueDate = isoDate(args.dueDate) ?? undefined;
+      const priority = priorityOf(args.priority);
+      if (completed === undefined && !dueDate && !priority) return { error: 'Ask what to change in the task.' };
+      return { action: { type: 'updateTask', taskId: found.id, title: found.title, completed, dueDate, priority } };
+    }
+    case 'create_invoice': {
+      const client = str(args.client);
+      const items = (Array.isArray(args.items) ? args.items.slice(0, 20) : []).map((raw) => {
+        const item = (raw ?? {}) as Record<string, unknown>;
+        return { description: str(item.description), quantity: amountOf(item.quantity) ?? 1, unitPrice: amountOf(item.unitPrice) ?? 0 };
+      });
+      if (!client) return { error: 'Ask who the invoice is for.' };
+      if (!items.length || items.some((i) => !i.description || !i.unitPrice)) return { error: 'Ask for what is being invoiced and its price.' };
+      const vat = args.vat !== false;
+      const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+      const asked = isoDate(args.dueDate);
+      return {
+        action: { type: 'createInvoice', client, items, vat, dueDate: asked && asked >= today ? asked : addDays(today, 14), total: round2(subtotal * (vat ? 1.15 : 1)), currency: 'SAR' },
+      };
+    }
+    case 'record_payment': {
+      const inv = findInvoice(data.invoices, str(args.number));
+      if (!inv) return { error: 'No invoice with that number. Ask which invoice.' };
+      if (!isOpenInvoice(inv)) return { error: 'That invoice takes no payment: it is paid, a draft or cancelled.' };
+      const remaining = invoiceRemaining(inv);
+      const amount = args.amount === undefined ? remaining : amountOf(args.amount);
+      if (!amount || amount > remaining) return { error: `The amount must be between 1 and ${remaining}.` };
+      return {
+        action: { type: 'recordPayment', invoiceId: inv.id, number: inv.invoiceNumber, client: inv.client.name, amount, currency: inv.currency, remainingAfter: round2(remaining - amount) },
+      };
+    }
+    case 'set_invoice_due': {
+      const inv = findInvoice(data.invoices, str(args.number));
+      const dueDate = isoDate(args.dueDate);
+      if (!inv) return { error: 'No invoice with that number. Ask which invoice.' };
+      if (!dueDate || dueDate < inv.issueDate) return { error: 'Ask for a due date on or after the issue date.' };
+      return { action: { type: 'setInvoiceDue', invoiceId: inv.id, number: inv.invoiceNumber, client: inv.client.name, dueDate } };
+    }
+    case 'save_draft_contract':
+      return { action: { type: 'saveDraft' } };
+    case 'open_screen': {
+      const screen = (['home', 'tasks', 'contracts', 'invoices', 'settings'] as const).find((s) => s === args.screen);
+      if (!screen) return { error: 'Unknown screen.' };
+      const wanted = str(args.record);
+      if (!wanted) return { action: { type: 'open', screen } };
+      const inv = screen === 'invoices' ? findInvoice(data.invoices, wanted) : undefined;
+      const q = normalize(wanted);
+      const contract =
+        screen === 'contracts' ? data.contracts.find((c) => normalize(c.title).includes(q) || normalize(c.secondParty.name).includes(q)) : undefined;
+      if (!inv && !contract) return { error: 'No such record. List the records first.' };
+      return { action: { type: 'open', screen, id: inv?.id ?? contract!.id, label: inv?.invoiceNumber ?? contract!.title } };
+    }
+  }
+}
+
+/** The client's saved details, from earlier records with the same name; they never go to the model. */
+function clientDetails(name: string, invoices: Invoice[], contracts: Contract[]): DocumentParty {
+  const q = normalize(name);
+  return (
+    invoices.find((i) => normalize(i.client.name) === q)?.client ??
+    contracts.find((c) => normalize(c.secondParty.name) === q)?.secondParty ?? { name, role: 'client' }
+  );
+}
+
+/** The invoice an approved proposal creates, built the way the invoice form builds one. */
+export function invoiceFromAction(
+  action: Extract<DauobAction, { type: 'createInvoice' }>,
+  data: Pick<DauobData, 'invoices' | 'contracts'>,
+  owner: Partial<DocumentParty> | undefined,
+  today: string,
+) {
+  const client = clientDetails(action.client, data.invoices, data.contracts);
+  const vendor: DocumentParty = owner?.name ? { ...owner, name: owner.name, role: 'vendor' } : (data.invoices[0]?.vendor ?? { name: '', role: 'vendor' });
+  return invoiceFromForm(
+    {
+      ...emptyInvoiceForm(today, vendor, nextInvoiceNumber(data.invoices)),
+      client: { name: client.name, taxId: client.taxId ?? '', email: client.email ?? '', address: client.address ?? '' },
+      dueDate: action.dueDate,
+      vat: action.vat,
+      items: action.items.map((item, i) => ({ id: `item_dauob_${i + 1}`, ...item })),
+    },
+    'pending',
+  );
+}
+
+export function invoiceWithPayment(inv: Invoice, amount: number, date: string): Invoice {
+  const paid = round2((inv.amountPaid ?? 0) + amount);
+  const remaining = round2(Math.max(0, inv.total - paid));
+  return {
+    ...inv,
+    status: remaining === 0 ? 'paid' : 'partially_paid',
+    amountPaid: paid,
+    remainingBalance: remaining,
+    paymentHistory: [...inv.paymentHistory, { id: `pay_${Date.now()}`, amount, date, method: 'bank_transfer' }],
+  };
+}

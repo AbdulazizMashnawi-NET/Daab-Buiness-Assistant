@@ -1059,6 +1059,20 @@ export interface Translations {
     composerPlaceholderShort: string;
     send: string;
     suggestionsLabel: string;
+    actions: {
+      approve: string; go: string; done: string; createTask: string; completeTask: string; updateTask: string; reopen: string;
+      paidInFull: string; saveDraft: string; saveDraftHint: string;
+      createInvoice: (client: string) => string;
+      recordPayment: (number: string) => string;
+      setDue: (number: string) => string;
+      open: (what: string) => string;
+      due: (date: string) => string;
+      total: (amount: string, vat: boolean) => string;
+      remaining: (amount: string) => string;
+      priority: Record<'low' | 'medium' | 'high', string>;
+      status: Record<'done' | 'dismissed' | 'failed', string>;
+      screens: Record<'home' | 'tasks' | 'contracts' | 'invoices' | 'settings', string>;
+    };
     chats: {
       title: string; new: string; untitled: string; waiting: string; confirmDelete: string; emptyTitle: string; emptyHint: string;
       delete: (title: string) => string;
@@ -2650,7 +2664,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       closeAria: 'Close consent dialog',
       body: "When you use smart parsing or Dauob, Daab sends your text to our server and Google's Gemini API. A contract request includes your business name, and changing a draft sends its text without contact details. To answer a chat question, Dauob also sends what it looks up: invoice numbers, client names, contract and task titles, amounts, dates and statuses, never contact details, notes or attachments.",
       details:
-        'Dauob only reads; it changes nothing. Daab does not store what is sent after processing. If you choose Not now, entries are saved as typed, Dauob gives basic replies and a sample draft without AI. You can change this anytime in Privacy & Account.',
+        'Dauob changes nothing without your approval on a card. Daab does not store what is sent after processing. If you choose Not now, entries are saved as typed, Dauob gives basic replies and a sample draft without AI. You can change this anytime in Privacy & Account.',
       allowBtn: 'Allow',
       notNowBtn: 'Not now',
     },
@@ -2706,6 +2720,20 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       composerPlaceholderShort: 'Write to Dauob…',
       send: 'Send',
       suggestionsLabel: 'Suggestions',
+      actions: {
+        approve: 'Approve', go: 'Open', done: 'Done by Dauob', createTask: 'New task', completeTask: 'Complete task', updateTask: 'Change task', reopen: 'Reopen it',
+        paidInFull: 'Paid in full', saveDraft: 'Save the contract', saveDraftHint: 'Saved as a draft; edit it from the Contracts screen.',
+        createInvoice: (client) => `New invoice for ${client}`,
+        recordPayment: (number) => `Record a payment received for ${number}`,
+        setDue: (number) => `Move the due date of ${number}`,
+        open: (what) => `Open ${what}`,
+        due: (date) => `Due ${date}`,
+        total: (amount, vat) => `Total ${amount}${vat ? ' incl. 15% VAT' : ''}`,
+        remaining: (amount) => `${amount} will remain`,
+        priority: { low: 'Low priority', medium: 'Medium priority', high: 'High priority' },
+        status: { done: 'Done', dismissed: 'Dismissed', failed: 'Could not be done' },
+        screens: { home: 'Home', tasks: 'Tasks', contracts: 'Contracts', invoices: 'Invoices', settings: 'Settings' },
+      },
       chats: {
         title: 'Conversations', new: 'New conversation', untitled: 'New conversation', waiting: 'Draft awaiting approval', confirmDelete: 'Delete?',
         emptyTitle: 'What shall we work on?', emptyHint: 'Ask about invoices and contracts, or request a draft.',
@@ -4316,7 +4344,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       closeAria: 'إغلاق نافذة الموافقة',
       body: 'عند استخدام التحليل الذكي أو دؤوب، يرسل دأب نصك إلى خادمنا وGoogle Gemini API، ومعه اسم منشأتك في طلبات العقود، ونص المسودة دون بيانات التواصل عند طلب تعديلها. وللرد على سؤالك في المحادثة يرسل دؤوب أيضًا ما يرجع له: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات، دون بيانات التواصل أو الملاحظات أو المرفقات.',
       details:
-        'دؤوب يقرأ فقط ولا يغيّر شيئًا. ولا يحتفظ دأب بما يُرسل بعد إتمام المعالجة. إذا اخترت "ليس الآن"، تُحفظ مدخلاتك كما كتبتها ويعطيك دؤوب ردودًا أساسية ومسودة تجريبية بدون ذكاء اصطناعي. يمكنك تغيير ذلك في أي وقت من الخصوصية والحساب.',
+        'دؤوب ما يغيّر شيئًا إلا بعد اعتمادك على البطاقة. ولا يحتفظ دأب بما يُرسل بعد إتمام المعالجة. إذا اخترت "ليس الآن"، تُحفظ مدخلاتك كما كتبتها ويعطيك دؤوب ردودًا أساسية ومسودة تجريبية بدون ذكاء اصطناعي. يمكنك تغيير ذلك في أي وقت من الخصوصية والحساب.',
       allowBtn: 'سماح',
       notNowBtn: 'ليس الآن',
     },
@@ -4372,6 +4400,20 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       composerPlaceholderShort: 'اكتب لدؤوب…',
       send: 'إرسال',
       suggestionsLabel: 'اقتراحات',
+      actions: {
+        approve: 'اعتمد', go: 'افتح', done: 'نفّذها دؤوب', createTask: 'مهمة جديدة', completeTask: 'إنهاء مهمة', updateTask: 'تعديل مهمة', reopen: 'إعادة فتحها',
+        paidInFull: 'تسدد بالكامل', saveDraft: 'حفظ العقد', saveDraftHint: 'ينحفظ مسودة، وتعدله من شاشة العقود.',
+        createInvoice: (client) => `فاتورة جديدة لـ${client}`,
+        recordPayment: (number) => `تسجيل دفعة مستلمة للفاتورة ⁦${number}⁩`,
+        setDue: (number) => `تغيير استحقاق الفاتورة ⁦${number}⁩`,
+        open: (what) => `افتح ${what}`,
+        due: (date) => `الاستحقاق ${date}`,
+        total: (amount, vat) => `الإجمالي ${amount}${vat ? ' شامل الضريبة 15%' : ''}`,
+        remaining: (amount) => `يبقى ${amount}`,
+        priority: { low: 'أولوية منخفضة', medium: 'أولوية متوسطة', high: 'أولوية عالية' },
+        status: { done: 'تم', dismissed: 'تم التجاهل', failed: 'ما تنفذت' },
+        screens: { home: 'الرئيسية', tasks: 'المهام', contracts: 'العقود', invoices: 'الفواتير', settings: 'الإعدادات' },
+      },
       chats: {
         title: 'المحادثات', new: 'محادثة جديدة', untitled: 'محادثة جديدة', waiting: 'مسودة تنتظر موافقتك', confirmDelete: 'احذف؟',
         emptyTitle: 'وش نشتغل عليه؟', emptyHint: 'اسأل عن فواتيرك وعقودك، أو اطلب مسودة عقد.',

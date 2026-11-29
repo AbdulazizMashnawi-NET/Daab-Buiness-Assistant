@@ -3,14 +3,15 @@
 // to the rule-based answer.
 import { isoDay } from '../screens/home/homeModel';
 import type { DauobData, ReminderDraft } from '../screens/dauob/dauobModel';
+import type { DauobAction } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, type DauobRules } from './dauobPolicy';
 import { runDauobTool } from './dauobTools';
 
 // The lighter model sometimes says it changed a draft without calling the tool: checked here, not trusted.
 const CLAIMS_CARD =
-  /(?:تم|جهزت|جهّزت|عدلت|عدّلت|حدثت|حدّثت|أضفت|اضفت|ضفت)[^.\n]{0,40}(?:مسود|بطاق|تعديل|تحديث)|راجع البطاق|\b(?:prepared|updated|changed|added)\b[^.\n]{0,40}\b(?:draft|card)\b/i;
-const CALL_THE_TOOL = 'Nothing was shown or changed: you did not call a tool. Call draft_contract, edit_draft or show_reminder now, or say what you still need.';
+  /(?:تم|جهزت|جهّزت|عدلت|عدّلت|حدثت|حدّثت|أضفت|اضفت|ضفت|سجلت|سجّلت|أنشأت|انشأت|سويت)[^.\n]{0,40}(?:مسود|بطاق|تعديل|تحديث|مهم|فاتور|دفع|تسجيل|إضافة|اضافة|إنشاء)|راجع البطاق|\b(?:prepared|updated|changed|added|created|recorded|saved)\b[^.\n]{0,40}\b(?:draft|card|task|invoice|payment|contract)\b/i;
+const CALL_THE_TOOL = 'Nothing was shown or changed: you did not call a tool. Call the right tool now, or say what you still need.';
 
 // The owner's own words must say who performs the work: the model has guessed it when they did not.
 const SAYS_WHO = /(^|\s)(و?[أا]نا|هو|هم|احنا|إحنا)(\s|$)|[أا]دفع|يدفع|ندفع|[أا]نفذ|بنفذ|ينفذ|[أا]سوي|بسوي|يسوي|بركب|[أا]ركب|يركب|\b(i|we|they|he|she)\b/i;
@@ -47,6 +48,7 @@ export interface DauobChatResult {
   draftRole?: DraftRole;
   draftEdit?: string;
   suggestions?: string[];
+  actions?: DauobAction[];
 }
 
 export async function askDauob(
@@ -70,12 +72,13 @@ export async function askDauob(
   let draftEdit: string | undefined;
   let nudged = false;
   let retried = false;
+  const actions: DauobAction[] = [];
   /** A «new draft» for the same other party while one is open is a change to it, whatever the model called. */
   const done = (reply: string, suggestions: string[]): DauobChatResult => {
     const again = draftRequest && options.openParty && draftRequest.includes(options.openParty) && !/عقد[اً]* (جديد|ثاني|آخر|اخر)|new contract/i.test(message);
     return again
-      ? { reply, reminder, draftEdit: message, suggestions }
-      : { reply, reminder, draftRequest, draftRole, draftEdit, suggestions };
+      ? { reply, reminder, draftEdit: message, suggestions, actions }
+      : { reply, reminder, draftRequest, draftRole, draftEdit, suggestions, actions };
   };
 
   try {
@@ -98,7 +101,7 @@ export async function askDauob(
       if (typeof payload.reply === 'string' && payload.reply.trim()) {
         const { reply, suggestions } = splitSuggestions(payload.reply);
         if (!reply) return null;
-        if (reminder || draftRequest || draftEdit || !CLAIMS_CARD.test(reply)) return done(reply, suggestions);
+        if (reminder || draftRequest || draftEdit || actions.length || !CLAIMS_CARD.test(reply)) return done(reply, suggestions);
         if (nudged) return null;
         nudged = true;
         contents.push({ role: 'model', parts: [{ text: reply }] }, { role: 'user', parts: [{ text: CALL_THE_TOOL }] });
@@ -120,6 +123,7 @@ export async function askDauob(
           draftRequest = result.draftRequest ?? draftRequest;
           draftRole = result.draftRole ?? draftRole;
           draftEdit = result.draftEdit ?? draftEdit;
+          if (result.action && !actions.some((a) => JSON.stringify(a) === JSON.stringify(result.action))) actions.push(result.action);
           return { functionResponse: { ...(functionCall.id ? { id: functionCall.id } : {}), name: functionCall.name, response: result.response } };
         }),
       });
