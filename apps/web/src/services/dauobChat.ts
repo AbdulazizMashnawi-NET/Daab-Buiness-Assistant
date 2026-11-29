@@ -26,6 +26,7 @@ export interface ChatResponse {
 export interface DauobChatResult {
   reply: string;
   reminder?: ReminderDraft;
+  draftRequest?: string;
 }
 
 export async function askDauob(
@@ -44,6 +45,7 @@ export async function askDauob(
   ];
   let model: string | undefined;
   let reminder: ReminderDraft | undefined;
+  let draftRequest: string | undefined;
 
   try {
     // One request per tool round, plus the one that carries the answer.
@@ -56,7 +58,7 @@ export async function askDauob(
       });
       if (!res.ok) return null;
       const payload = (await res.json()) as ChatResponse;
-      if (typeof payload.reply === 'string' && payload.reply.trim()) return { reply: payload.reply.trim(), reminder };
+      if (typeof payload.reply === 'string' && payload.reply.trim()) return { reply: payload.reply.trim(), reminder, draftRequest };
 
       const calls = payload.content?.parts.filter((p) => p.functionCall) ?? [];
       if (!calls.length || calls.length > DAUOB_CHAT_LIMITS.callsPerStep) return null;
@@ -66,6 +68,7 @@ export async function askDauob(
         parts: calls.map(({ functionCall }) => {
           const result = runDauobTool(functionCall.name, functionCall.args ?? {}, data, now);
           reminder = result.reminder ?? reminder;
+          draftRequest = result.draftRequest ?? draftRequest;
           return { functionResponse: { ...(functionCall.id ? { id: functionCall.id } : {}), name: functionCall.name, response: result.response } };
         }),
       });

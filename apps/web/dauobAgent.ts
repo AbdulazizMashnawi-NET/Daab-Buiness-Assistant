@@ -91,6 +91,7 @@ const chatTools: FunctionDeclaration[] = [
   }),
   tool('list_tasks', 'The owner’s tasks.', { filter: oneOf('open', 'today', 'overdue', 'completed') }),
   tool('month_report', 'Income and invoices of one month.', { month: { type: Type.STRING, description: 'YYYY-MM; empty for this month.' } }),
+  tool('draft_contract', 'Prepares a new contract draft for the owner to review.', { request: str }, ['request']),
   tool('show_reminder', 'Shows a payment reminder draft for an overdue invoice, waiting for approval.', { number: str }, ['number']),
 ];
 

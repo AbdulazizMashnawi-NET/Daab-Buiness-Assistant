@@ -162,18 +162,16 @@ export function DauobScreen({
       const reply = answer(clean, data, new Date());
       const userEntry: ChatEntry = { id: newId(), role: 'user', text: clean };
 
-      if (reply.kind === 'draftContract') {
-        const pendingId = newId();
-        setEntries((prev) => [...prev, userEntry, { id: pendingId, role: 'dauob', event: 'drafting' }]);
+      /** Replaces the `pendingId` entry with the finished draft card. */
+      const runDraft = async (request: string, pendingId: string) => {
         try {
-          const result = await draftContract(clean, lang);
+          const result = await draftContract(request, lang);
           setEntries((prev) => prev.map((e) => (e.id === pendingId ? { id: pendingId, role: 'dauob', event: 'draftReady', draft: result.draft, notice: result.notice } : e)));
           log('contractDrafted', result.draft.title);
         } catch {
           setEntries((prev) => prev.map((e) => (e.id === pendingId ? { id: pendingId, role: 'dauob', event: 'draftFailed' } : e)));
         }
-        return;
-      }
+      };
 
       const entryFor = (r: DauobReply, offline?: boolean): ChatEntry =>
         r.kind === 'reminder'
@@ -184,12 +182,22 @@ export function DauobScreen({
         if (reply.kind === 'monthContracts') log('contractsSummarized', reply.month);
       };
       const answerLocally = (added: ChatEntry[], replacing?: string, offline?: boolean) => {
+        // Without the agent a contract request goes straight to drafting.
+        if (reply.kind === 'draftContract') {
+          const draftId = newId();
+          setEntries((prev) => [...prev.filter((e) => e.id !== replacing), ...added, { id: draftId, role: 'dauob', event: 'drafting' }]);
+          void runDraft(clean, draftId);
+          return;
+        }
         setEntries((prev) => [...prev.filter((e) => e.id !== replacing), ...added, entryFor(reply, offline)]);
         logSummary();
       };
 
       // Self-harm words are answered here and never sent; a plain «remind them» keeps its exact local card.
-      if (reply.kind === 'safety' || isPlainReminder(clean, data.invoices)) {
+      // A bare «إيه» after the agent's own question answers that question, not a reminder.
+      const last = entriesRef.current.at(-1);
+      const answeringAgent = last !== undefined && 'ai' in last && clean.split(/\s+/).length <= 2;
+      if (reply.kind === 'safety' || (!answeringAgent && isPlainReminder(clean, data.invoices))) {
         answerLocally([userEntry]);
         return;
       }
@@ -215,8 +223,11 @@ export function DauobScreen({
       if (result.reminder) {
         added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
       }
+      const draftId = result.draftRequest ? newId() : null;
+      if (draftId) added.push({ id: draftId, role: 'dauob', event: 'drafting' });
       setEntries((prev) => prev.flatMap((e) => (e.id === pendingId ? added : [e])));
       logSummary();
+      if (draftId) await runDraft(result.draftRequest!, draftId);
     },
     [data, lang, log, draftContract, ensureConsent, profile.maxDiscount, profile.rules.remindInvoices],
   );

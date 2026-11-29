@@ -87,3 +87,10 @@ test('«due within» finds upcoming invoices even when the model also asks for o
   assert.equal(rows({ dueWithinDays: 7, status: 'overdue' }), rows({ dueWithinDays: 7 }));
   assert.ok((rows({ dueWithinDays: 7 }) as number) > 0);
 });
+
+test('draft_contract hands the request to the screen and an empty one does nothing', async () => {
+  let n = 0;
+  const result = await ask(async () => (n++ === 0 ? call('draft_contract', { request: 'عقد صيانة لشركة رواد' }) : say('أجهزها لك.')));
+  assert.equal(result?.draftRequest, 'عقد صيانة لشركة رواد');
+  assert.equal(runDauobTool('draft_contract', { request: '  ' }, data, NOW).draftRequest, undefined);
+});

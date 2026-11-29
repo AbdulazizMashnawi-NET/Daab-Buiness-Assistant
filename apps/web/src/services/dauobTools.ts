@@ -10,6 +10,8 @@ export interface DauobToolResult {
   response: Record<string, unknown>;
   /** A reminder the app should show as a card waiting for approval. */
   reminder?: ReminderDraft;
+  /** A contract request the app should draft; the draft waits for the owner's review. */
+  draftRequest?: string;
 }
 
 /** Free text may hold contact details someone typed into a title: strip them. */
@@ -173,6 +175,11 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
           stillOpenAmount: model.monthInvoices.remainingAmount,
         },
       };
+    }
+    case 'draft_contract': {
+      const request = str(args.request);
+      if (!request) return { response: { started: false, reason: 'The request is empty.' } };
+      return { response: { started: true, note: 'The app is preparing a draft for the owner to review. Nothing is saved.' }, draftRequest: request };
     }
     case 'show_reminder': {
       const inv = findInvoice(invoices, str(args.number));
