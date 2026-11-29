@@ -57,18 +57,29 @@ function findTask(tasks: Task[], title: string): Task | Task[] {
 
 export type Planned = { action: DauobAction; error?: undefined } | { action?: undefined; error: string };
 
+/** The one contract or invoice the words point to, as a task link; null when none or several do. */
+function linkTo(wanted: string, data: DauobData): TaskInput['link'] {
+  const inv = findInvoice(data.invoices, wanted);
+  if (inv) return { type: 'invoice', id: inv.id, label: (inv.client.name || inv.invoiceNumber).slice(0, 120) };
+  const q = normalize(wanted);
+  const matches = data.contracts.filter((c) => normalize(c.title).includes(q) || normalize(c.secondParty.name).includes(q));
+  return matches.length === 1 ? { type: 'contract', id: matches[0].id, label: matches[0].title.slice(0, 120) } : null;
+}
+
 /** Checks a proposed action. An error goes back to the model so it asks the owner. */
 export function planAction(name: ActionTool, args: Record<string, unknown>, data: DauobData, now: Date): Planned {
   const today = isoDay(now);
   switch (name) {
     case 'create_task': {
       const title = str(args.title);
-      if (!title) return { error: 'Ask what the task is.' };
+      const dueDate = isoDate(args.dueDate);
+      if (!title) return { error: 'Ask what exactly the task is, offering likely choices.' };
+      if (!dueDate && args.noDueDate !== true) return { error: 'Ask when it is due, or whether it has no date.' };
+      const wanted = str(args.record);
+      const link = wanted ? linkTo(wanted, data) : null;
+      if (wanted && !link) return { error: 'No single contract or invoice matches that. Name the candidates and ask which one.' };
       return {
-        action: {
-          type: 'createTask',
-          input: { title, priority: priorityOf(args.priority) ?? 'medium', dueDate: isoDate(args.dueDate), dueTime: null, category: 'work', link: null },
-        },
+        action: { type: 'createTask', input: { title, priority: priorityOf(args.priority) ?? 'medium', dueDate, dueTime: null, category: 'work', link } },
       };
     }
     case 'update_task': {
@@ -90,11 +101,13 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
       });
       if (!client) return { error: 'Ask who the invoice is for.' };
       if (!items.length || items.some((i) => !i.description || !i.unitPrice)) return { error: 'Ask for what is being invoiced and its price.' };
-      const vat = args.vat !== false;
-      const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
       const asked = isoDate(args.dueDate);
+      if (!asked || asked < today) return { error: 'Ask when the invoice is due.' };
+      if (typeof args.vat !== 'boolean') return { error: 'Ask whether 15% VAT is added.' };
+      const vat = args.vat;
+      const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
       return {
-        action: { type: 'createInvoice', client, items, vat, dueDate: asked && asked >= today ? asked : addDays(today, 14), total: round2(subtotal * (vat ? 1.15 : 1)), currency: 'SAR' },
+        action: { type: 'createInvoice', client, items, vat, dueDate: asked, total: round2(subtotal * (vat ? 1.15 : 1)), currency: 'SAR' },
       };
     }
     case 'record_payment': {
@@ -102,6 +115,7 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
       if (!inv) return { error: 'No invoice with that number. Ask which invoice.' };
       if (!isOpenInvoice(inv)) return { error: 'That invoice takes no payment: it is paid, a draft or cancelled.' };
       const remaining = invoiceRemaining(inv);
+      if (args.amount === undefined && args.full !== true) return { error: `Ask whether the whole ${remaining} was received, or how much.` };
       const amount = args.amount === undefined ? remaining : amountOf(args.amount);
       if (!amount || amount > remaining) return { error: `The amount must be between 1 and ${remaining}.` };
       return {

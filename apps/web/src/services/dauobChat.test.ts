@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chatRound, validContents, type ChatModel, type ChatModelRequest } from '../../dauobAgent';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../fixtures/demo/businessDemo';
-import { askDauob, splitSuggestions } from './dauobChat';
+import { askDauob, suggestReplies } from './dauobChat';
 import { DAUOB_CHAT_LIMITS, DAUOB_TOOLS } from './dauobPolicy';
 import { runDauobTool, safeText } from './dauobTools';
 
@@ -119,7 +119,24 @@ test('a new draft for the open draft’s party becomes an edit of it', async () 
   assert.equal((await open('ابي عقد جديد مع سعيد'))?.draftRequest, 'عقد تصوير مع سعيد');
 });
 
-test('the suggestions line is split off the answer', () => {
-  assert.deepEqual(splitSuggestions('عندك فاتورتين.\nSUGGEST: مين متأخر؟ | «ذكّر النخبة» | مين متأخر؟'), { reply: 'عندك فاتورتين.', suggestions: ['مين متأخر؟', 'ذكّر النخبة'] });
-  assert.deepEqual(splitSuggestions('بس كذا.'), { reply: 'بس كذا.', suggestions: [] });
+
+test('suggestions are asked with the chat and the records, without contact details', async () => {
+  let sent = '';
+  const fetchFn = (async (_url: unknown, init: RequestInit) => {
+    sent = init.body as string;
+    return new Response(JSON.stringify({ suggestions: ['أ', 'ب', 'ج'] }), { status: 200 });
+  }) as typeof fetch;
+  assert.deepEqual(await suggestReplies(['owner: هلا'], data, { lang: 'ar', now: NOW, fetchFn }), ['أ', 'ب', 'ج']);
+  assert.match(sent, /owner: هلا/);
+  assert.doesNotMatch(sent, /@example|taxId|phone/);
+});
+
+test('a due date or VAT the owner never mentioned is not accepted from the model', async () => {
+  const model = () => {
+    let n = 0;
+    return async () => (n++ === 0 ? call('create_invoice', { client: 'رواد', items: [{ description: 'شعار', unitPrice: 100 }], dueDate: '2026-12-10', vat: true }) : say('تمام.'));
+  };
+  assert.deepEqual((await ask(model(), 'لشركة رواد تصميم شعار 100'))?.actions, []);
+  assert.deepEqual((await ask(model(), 'لشركة رواد شعار 100 بعد اسبوعين'))?.actions, []);
+  assert.equal((await ask(model(), 'لشركة رواد شعار 100 بعد اسبوعين مع الضريبة'))?.actions?.length, 1);
 });

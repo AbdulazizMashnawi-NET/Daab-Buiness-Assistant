@@ -9,7 +9,8 @@ import type { OutboundSend } from '../../hooks/useOutboundSend';
 import type { AppLanguage, Translations } from '../../i18n/translations';
 import { useDauobDraft } from '../../hooks/useDauobDraft';
 import { useOnboardingProfile } from '../../hooks/useOnboardingProfile';
-import { askDauob, type ChatTurn } from '../../services/dauobChat';
+import { askDauob, suggestReplies, type ChatTurn } from '../../services/dauobChat';
+import { usePreferences } from '../../context/PreferencesContext';
 import { editContractWithDauob, type DauobContractDraftResult } from '../../services/dauob';
 import { draftSummary, type DraftChange, type DraftRole } from '../../services/dauobDraftShape';
 import type { Contract, Invoice } from '../../types/business';
@@ -45,7 +46,7 @@ type ChatEntry =
   | { id: string; role: 'dauob'; reply: DauobReply; card?: ReminderCardState; offline?: boolean }
   /** The agent's own words; `question` is kept so the next one has context. */
   /** `hidden` when a draft card speaks for itself: the words are kept for context only. */
-  | { id: string; role: 'dauob'; ai: string; question: string; hidden?: boolean; suggestions?: string[] }
+  | { id: string; role: 'dauob'; ai: string; question: string; hidden?: boolean }
   | { id: string; role: 'dauob'; event: 'thinking' }
   | { id: string; role: 'dauob'; event: 'reminderApproved'; deadline: string; followUp: string; at: string }
   | { id: string; role: 'dauob'; event: 'reminderDismissed' }
@@ -248,7 +249,7 @@ export function DauobScreen({
       }
       const editing = result.draftEdit && open ? open : undefined;
       const added: ChatEntry[] = [
-        { id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing || result.actions?.length), suggestions: result.suggestions },
+        { id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing || result.actions?.length) },
       ];
       if (result.reminder) {
         added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
@@ -283,6 +284,32 @@ export function DauobScreen({
     handledPromptRef.current = initialPrompt.key;
     void send(initialPrompt.text);
   }, [initialPrompt, send]);
+
+  // Quick replies are written again after every turn (and for an empty conversation) once AI is allowed;
+  // the three starters stand in without it or when it fails.
+  const { aiConsent } = usePreferences();
+  const busy = entries.some((e) => 'event' in e && (e.event === 'drafting' || e.event === 'thinking'));
+  const turn = `${store.activeId}:${entries.length}:${entries[entries.length - 1]?.id ?? ''}`;
+  const [generated, setGenerated] = useState<{ turn: string; list: string[] | null } | null>(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
+
+  useEffect(() => {
+    if (aiConsent !== 'granted' || busy) return;
+    const stop = new AbortController();
+    const transcript = (storeRef.current.sessions.find((s) => s.id === storeRef.current.activeId)?.entries ?? []).flatMap((e): string[] => {
+      if (e.role === 'user') return [`owner: ${e.text}`];
+      if ('ai' in e) return [`Dauob: ${e.ai}`];
+      if ('event' in e && e.event === 'action') return [`Dauob showed a card (${e.action.type}) that is ${e.status}`];
+      if ('event' in e && e.event === 'draftReady') return [`Dauob showed the contract draft «${e.draft.title}»`];
+      if ('reply' in e) return [`Dauob answered from the records (${e.reply.kind})`];
+      return [];
+    });
+    void suggestReplies(transcript, dataRef.current, { lang, signal: stop.signal }).then((list) => {
+      if (!stop.signal.aborted) setGenerated({ turn, list });
+    });
+    return () => stop.abort();
+  }, [turn, busy, aiConsent, lang]);
 
   const reminderBody = (r: ReminderDraft, card: ReminderCardState) =>
     card.body ?? D.card.body(r.invoiceNumber, money(r.amount, r.currency), formatDayMonth(r.dueDate, lang), formatDayMonth(card.deadline, lang));
@@ -346,12 +373,6 @@ export function DauobScreen({
     if (!drafting) void send(draft);
   };
 
-  // What Dauob offered after its last reply; the three starters until then.
-  const offered = [...entries].reverse().find((e) => 'ai' in e);
-  const suggestions =
-    offered && 'ai' in offered && offered.suggestions?.length
-      ? offered.suggestions
-      : [D.suggestions.report(formatMonth(now, lang)), D.suggestions.dueThisWeek, D.suggestions.contracts];
   const title = session.title || D.chats.untitled;
   const conversations = (
     <Conversations
@@ -366,7 +387,11 @@ export function DauobScreen({
     />
   );
   const headerButton = 'daab-focus-ring inline-flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-pill bg-surface-raised text-ink min-[600px]:bg-surface xl:hidden';
-  const drafting = entries.some((e) => 'event' in e && (e.event === 'drafting' || e.event === 'thinking'));
+  const drafting = busy;
+  const starters = [D.suggestions.report(formatMonth(now, lang)), D.suggestions.dueThisWeek, D.suggestions.contracts];
+  // While the new ones are on the way nothing stale is offered.
+  const writing = aiConsent === 'granted' && (busy || generated?.turn !== turn);
+  const suggestions = writing ? [] : aiConsent === 'granted' ? (generated?.list ?? starters) : starters;
 
   return (
     <div className="flex h-[calc(100dvh-var(--dauob-chrome))] min-h-[420px] gap-[var(--space-4)] [--dauob-chrome:3.5rem] min-[600px]:[--dauob-chrome:224px] lg:[--dauob-chrome:148px]">
@@ -511,6 +536,12 @@ export function DauobScreen({
 
         <div role="group" aria-label={D.suggestionsLabel} className="flex shrink-0 items-center gap-[var(--space-2)] overflow-x-auto p-[2px] min-[600px]:flex-wrap min-[600px]:overflow-visible">
           <IconDauob size={14} className="shrink-0 text-brand" />
+          {writing && (
+            <span className="flex min-h-[36px] items-center">
+              <BandsLoader size={14} />
+              <span className="sr-only">{D.thinking}</span>
+            </span>
+          )}
           {suggestions.map((s, i) => (
             <span key={s} className="daab-msg shrink-0" style={{ animationDelay: `calc(var(--dur-stagger) * ${i})` }}>
               <Chip onClick={() => void send(s)} disabled={drafting} className="disabled:opacity-50">

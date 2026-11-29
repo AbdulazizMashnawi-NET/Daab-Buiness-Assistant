@@ -16,12 +16,23 @@ const CALL_THE_TOOL = 'Nothing was shown or changed: you did not call a tool. Ca
 // The owner's own words must say who performs the work: the model has guessed it when they did not.
 const SAYS_WHO = /(^|\s)(و?[أا]نا|هو|هم|احنا|إحنا)(\s|$)|[أا]دفع|يدفع|ندفع|[أا]نفذ|بنفذ|ينفذ|[أا]سوي|بسوي|يسوي|بركب|[أا]ركب|يركب|\b(i|we|they|he|she)\b/i;
 
-/** Splits the model's «SUGGEST: a | b» line off its answer. */
-export function splitSuggestions(text: string): { reply: string; suggestions: string[] } {
-  const found = text.match(/\n?[ \t]*SUGGEST\s*:\s*([^\n]*)\s*$/i);
-  if (!found) return { reply: text.trim(), suggestions: [] };
-  const suggestions = [...new Set(found[1].split('|').map((s) => s.replace(/[«»"]/g, '').trim()).filter((s) => s && s.length <= 48))].slice(0, 3);
-  return { reply: text.slice(0, found.index).trim(), suggestions };
+// A date or the VAT the owner never mentioned is a guess, whatever the model filled in.
+const SAYS_WHEN =
+  /اليوم|بكر[ةه]|غد[اً]|بعد|خلال|[أا]سبوع|[أا]سبوعين|شهر|يوم|[أا]يام|تاريخ|موعد|نهاي[ةه]|الأحد|الاحد|الاثنين|الإثنين|الثلاثا|الأربعا|الاربعا|الخميس|الجمع[ةه]|السبت|يناير|فبراير|مارس|[أا]بريل|مايو|يونيو|يوليو|[أا]غسطس|سبتمبر|[أا]كتوبر|نوفمبر|ديسمبر|\d{1,2}[/-]\d{1,2}|(today|tomorrow|week|month|day|date|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december)/i;
+const SAYS_VAT = /ضريب|شامل|vat|tax/i;
+const YES_NO = /^(ايه|إيه|اي|ايوه|نعم|لا|بدون|مع|yes|no)(\s|$|،)/i;
+
+/** Why a proposal rests on something the owner has not said, or null when it does not. */
+function notSaid(tool: string, history: ChatTurn[], message: string): string | null {
+  const said = [...history.filter((h) => h.role === 'user').map((h) => h.text).slice(-3), message];
+  const asked = [...history].reverse().find((h) => h.role === 'model')?.text ?? '';
+  const any = (pattern: RegExp) => said.some((s) => pattern.test(s));
+  if (tool === 'draft_contract' && !any(SAYS_WHO)) return 'The owner has not said who performs the work and gets paid. Ask him.';
+  if ((tool === 'create_task' || tool === 'create_invoice') && !any(SAYS_WHEN)) return 'The owner has not said any date. Ask him when it is due.';
+  if (tool === 'create_invoice' && !any(SAYS_VAT) && !(SAYS_VAT.test(asked) && YES_NO.test(message.trim()))) {
+    return 'The owner has not said whether VAT is added. Ask him.';
+  }
+  return null;
 }
 
 export interface ChatTurn {
@@ -47,7 +58,6 @@ export interface DauobChatResult {
   draftRequest?: string;
   draftRole?: DraftRole;
   draftEdit?: string;
-  suggestions?: string[];
   actions?: DauobAction[];
 }
 
@@ -74,11 +84,11 @@ export async function askDauob(
   let retried = false;
   const actions: DauobAction[] = [];
   /** A «new draft» for the same other party while one is open is a change to it, whatever the model called. */
-  const done = (reply: string, suggestions: string[]): DauobChatResult => {
+  const done = (reply: string): DauobChatResult => {
     const again = draftRequest && options.openParty && draftRequest.includes(options.openParty) && !/عقد[اً]* (جديد|ثاني|آخر|اخر)|new contract/i.test(message);
     return again
-      ? { reply, reminder, draftEdit: message, suggestions, actions }
-      : { reply, reminder, draftRequest, draftRole, draftEdit, suggestions, actions };
+      ? { reply, reminder, draftEdit: message, actions }
+      : { reply, reminder, draftRequest, draftRole, draftEdit, actions };
   };
 
   try {
@@ -99,9 +109,8 @@ export async function askDauob(
       }
       const payload = (await res.json()) as ChatResponse;
       if (typeof payload.reply === 'string' && payload.reply.trim()) {
-        const { reply, suggestions } = splitSuggestions(payload.reply);
-        if (!reply) return null;
-        if (reminder || draftRequest || draftEdit || actions.length || !CLAIMS_CARD.test(reply)) return done(reply, suggestions);
+        const reply = payload.reply.trim();
+        if (reminder || draftRequest || draftEdit || actions.length || !CLAIMS_CARD.test(reply)) return done(reply);
         if (nudged) return null;
         nudged = true;
         contents.push({ role: 'model', parts: [{ text: reply }] }, { role: 'user', parts: [{ text: CALL_THE_TOOL }] });
@@ -114,10 +123,9 @@ export async function askDauob(
       contents.push(payload.content!, {
         role: 'user',
         parts: calls.map(({ functionCall }) => {
-          const unsaid =
-            functionCall.name === 'draft_contract' && ![...history.filter((h) => h.role === 'user').map((h) => h.text), message].some((s) => SAYS_WHO.test(s));
-          const result = unsaid
-            ? { response: { started: false, reason: 'The owner has not said who performs the work and gets paid. Ask him.' } }
+          const reason = notSaid(functionCall.name, history, message);
+          const result = reason
+            ? { response: { shown: false, started: false, reason } }
             : runDauobTool(functionCall.name, functionCall.args ?? {}, data, now);
           reminder = result.reminder ?? reminder;
           draftRequest = result.draftRequest ?? draftRequest;
@@ -129,6 +137,36 @@ export async function askDauob(
       });
     }
     return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Three quick replies for where the chat stands now, or null to keep the starters. */
+export async function suggestReplies(
+  transcript: string[],
+  data: DauobData,
+  options: { lang: 'ar' | 'en'; now?: Date; endpoint?: string; fetchFn?: typeof fetch; signal?: AbortSignal },
+): Promise<string[] | null> {
+  const now = options.now ?? new Date();
+  const look = (name: string, args: Record<string, unknown>) => JSON.stringify(runDauobTool(name, args, data, now).response);
+  // The same allow-listed fields the tools give: never contact details.
+  const context = [
+    `Today: ${isoDay(now)}`,
+    `Overview: ${look('get_overview', {})}`,
+    `Overdue invoices: ${look('list_invoices', { status: 'overdue' })}`,
+    `Open tasks: ${look('list_tasks', { filter: 'open' }).slice(0, 1200)}`,
+    `Contracts: ${look('list_contracts', {}).slice(0, 1500)}`,
+    transcript.length ? `Chat so far:\n${transcript.slice(-6).join('\n').slice(-2000)}` : 'The chat is empty.',
+  ].join('\n');
+  try {
+    const res = await (options.fetchFn ?? fetch)(options.endpoint ?? '/api/dauob/suggest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ context, lang: options.lang }),
+      signal: options.signal,
+    });
+    return res.ok ? ((await res.json()).suggestions ?? null) : null;
   } catch {
     return null;
   }
