@@ -81,3 +81,9 @@ test('the server refuses foreign parts and oversized conversations', () => {
   assert.ok(!validContents([call('delete_invoice')]));
   assert.ok(!validContents([{ role: 'user', parts: [{ text: 'a'.repeat(DAUOB_CHAT_LIMITS.conversation) }] }]));
 });
+
+test('«due within» finds upcoming invoices even when the model also asks for overdue ones', () => {
+  const rows = (args: Record<string, unknown>) => runDauobTool('list_invoices', args, data, NOW).response.count;
+  assert.equal(rows({ dueWithinDays: 7, status: 'overdue' }), rows({ dueWithinDays: 7 }));
+  assert.ok((rows({ dueWithinDays: 7 }) as number) > 0);
+});

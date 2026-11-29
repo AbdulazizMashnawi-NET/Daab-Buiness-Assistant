@@ -155,7 +155,7 @@ export function DauobScreen({
     setEntries((prev) => prev.map((e) => (e.id === id ? patch(e) : e)));
 
   const send = useCallback(
-    async (text: string, { local = false }: { local?: boolean } = {}) => {
+    async (text: string) => {
       const clean = text.trim();
       if (!clean) return;
       setDraft('');
@@ -179,14 +179,17 @@ export function DauobScreen({
         r.kind === 'reminder'
           ? { id: newId(), role: 'dauob', reply: r, offline, card: { status: 'pending', deadline: r.reminder.deadline } }
           : { id: newId(), role: 'dauob', reply: r, offline };
-      const answerLocally = (added: ChatEntry[], replacing?: string, offline?: boolean) => {
-        setEntries((prev) => [...prev.filter((e) => e.id !== replacing), ...added, entryFor(reply, offline)]);
+      const logSummary = () => {
         if (reply.kind === 'monthReport') log('reportPrepared', reply.month);
         if (reply.kind === 'monthContracts') log('contractsSummarized', reply.month);
       };
+      const answerLocally = (added: ChatEntry[], replacing?: string, offline?: boolean) => {
+        setEntries((prev) => [...prev.filter((e) => e.id !== replacing), ...added, entryFor(reply, offline)]);
+        logSummary();
+      };
 
-      // The suggestion chips and a plain «remind them» keep their exact local answer and card.
-      if (local || isPlainReminder(clean, data.invoices)) {
+      // Self-harm words are answered here and never sent; a plain «remind them» keeps its exact local card.
+      if (reply.kind === 'safety' || isPlainReminder(clean, data.invoices)) {
         answerLocally([userEntry]);
         return;
       }
@@ -213,6 +216,7 @@ export function DauobScreen({
         added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
       }
       setEntries((prev) => prev.flatMap((e) => (e.id === pendingId ? added : [e])));
+      logSummary();
     },
     [data, lang, log, draftContract, ensureConsent, profile.maxDiscount, profile.rules.remindInvoices],
   );
@@ -374,7 +378,7 @@ export function DauobScreen({
         <div role="group" aria-label={D.suggestionsLabel} className="flex flex-wrap gap-[var(--space-2)] pt-[var(--space-2)]">
           {suggestions.map((s, i) => (
             // Phones show two suggestions (M11): the "due this week" one is left out.
-            <Chip key={s} onClick={() => void send(s, { local: true })} disabled={drafting} className={`max-w-full disabled:opacity-50 ${i === 1 ? 'max-[599px]:hidden' : ''}`}>
+            <Chip key={s} onClick={() => void send(s)} disabled={drafting} className={`max-w-full disabled:opacity-50 ${i === 1 ? 'max-[599px]:hidden' : ''}`}>
               <span className="truncate">{s}</span>
             </Chip>
           ))}
@@ -535,6 +539,8 @@ function ReplyText({ reply, lang, t, money }: { reply: DauobReply; lang: AppLang
           )}
         </>
       );
+    case 'safety':
+      return <p>{R.safety}</p>;
     default:
       return <p>{R.help}</p>;
   }

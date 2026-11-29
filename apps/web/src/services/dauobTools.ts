@@ -45,6 +45,7 @@ function contractRow(c: Contract, today: string) {
     status: c.status,
     value: c.financialTerms.totalValue,
     currency: c.financialTerms.currency,
+    createdDate: (c.createdAt ?? '').slice(0, 10),
     startDate: c.startDate,
     endDate: c.endDate ?? null,
     daysToEnd: daysBetween(today, c.endDate ?? null),
@@ -94,7 +95,8 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
       const found = invoices
         .filter((inv) => named(inv.client.name, str(args.client)))
         .filter((inv) =>
-          status === 'all' ? true : status === 'open' ? isOpenInvoice(inv) : status === 'overdue' ? isOverdue(inv, today) : inv.status === status,
+          // «Due within» already means open and upcoming: the model often adds status «overdue», which matches nothing.
+          within !== null || status === 'all' ? true : status === 'open' ? isOpenInvoice(inv) : status === 'overdue' ? isOverdue(inv, today) : inv.status === status,
         )
         .filter((inv) => {
           if (within === null) return true;
@@ -162,8 +164,9 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
         response: {
           month,
           currency: model.currency || primaryCurrency(invoices),
-          collected: model.monthIncome,
-          changeFromPreviousPct: model.incomeChangePct,
+          // Named in full: the model once reported money received as the value of the invoices issued.
+          moneyReceivedInMonth: model.monthIncome,
+          moneyReceivedChangeFromPreviousMonthPct: model.incomeChangePct,
           invoicesIssuedThisMonth: model.monthInvoices.total,
           ofThoseIssuedNowPaid: model.monthInvoices.paid,
           stillOpen: model.monthInvoices.remainingCount,

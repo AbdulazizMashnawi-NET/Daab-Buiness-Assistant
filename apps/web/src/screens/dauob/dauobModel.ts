@@ -68,7 +68,8 @@ export type DauobReply =
       endingSoon: { id: string; title: string; party: string; days: number }[];
     }
   | { kind: 'draftContract'; prompt: string }
-  | { kind: 'help' };
+  | { kind: 'help' }
+  | { kind: 'safety' };
 
 export type DauobIntent = 'reminder' | 'dueThisWeek' | 'monthReport' | 'monthContracts' | 'draftContract' | 'help';
 
@@ -108,6 +109,13 @@ export function isPlainReminder(text: string, invoices: Invoice[]): boolean {
   const q = normalize(text);
   if (YES.test(q) && q.split(' ').length <= 2) return true;
   return /(ذكر|تذكير|\bremind|\bchase\b)/.test(q) && detectIntent(text) === 'reminder' && findMentionedInvoice(text, invoices) !== null;
+}
+
+const DANGER = /انتحر|انتحار|اقتل (نفسي|روحي)|انهي حياتي|اذي (نفسي|روحي)|ابي اموت|ابغي اموت|ودي اموت|ما(عاد)? ?(ابي|ابغي) (اعيش|الحياه)|ما عاد (ابي|ابغي) اعيش|\bsuicid|kill myself|end my life|hurt myself|want to die/;
+
+/** Words about self-harm get a fixed answer from the app itself: it never depends on a model. */
+export function isInDanger(text: string): boolean {
+  return DANGER.test(normalize(text));
 }
 
 /** The invoice the text names, by its number's digits («1042») or by client name («مؤسسة النخبة»). */
@@ -159,6 +167,7 @@ export function buildGreeting(data: DauobData, now: Date): { decisions: number; 
 export function answer(text: string, data: DauobData, now: Date): DauobReply {
   const today = isoDay(now);
   const currency = primaryCurrency(data.invoices);
+  if (isInDanger(text)) return { kind: 'safety' };
   const intent = detectIntent(text);
 
   if (intent === 'draftContract') return { kind: 'draftContract', prompt: text.trim() };

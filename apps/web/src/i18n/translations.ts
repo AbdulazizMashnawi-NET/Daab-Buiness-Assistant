@@ -1076,7 +1076,7 @@ export interface Translations {
       activeValue: (amount: string) => string;
       endingLine: (title: string, party: string, days: number) => string;
       noneEnding: string;
-      drafting: string; offline: string;
+      drafting: string; offline: string; safety: string;
       draftReady: (title: string) => string;
       draftFailed: string;
       openDraft: string;
@@ -2719,6 +2719,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         noneEnding: 'No contracts end in the next 30 days.',
         drafting: 'Drafting the contract…',
         offline: 'Dauob’s AI did not answer, so this is the basic reply.',
+        safety: 'I am sorry you feel this way, and you do not have to face it alone. If you are in danger now, call 911 or the ambulance on 997. Talk to someone close to you or a mental health specialist today.',
         draftReady: (title) => `I drafted «${title}». Review it before you save:`,
         draftFailed: "I couldn't draft that contract. Try describing it again.",
         openDraft: 'Review the draft',
@@ -4368,6 +4369,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         noneEnding: 'ما فيه عقود تنتهي خلال 30 يوم.',
         drafting: 'جاري صياغة العقد…',
         offline: 'الذكاء الاصطناعي ما رد، وهذا الرد الأساسي.',
+        safety: 'يعز علي إنك تحس كذا، وما أنت مضطر تشيله لحالك. إذا أنت في خطر الحين اتصل على 911 أو الإسعاف 997. وكلّم اليوم أحد قريب منك أو مختص نفسي.',
         draftReady: (title) => `صغت لك «${title}». راجعه قبل ما تحفظه:`,
         draftFailed: 'ما قدرت أصيغ العقد. جرّب توصفه مرة ثانية.',
         openDraft: 'راجع المسودة',

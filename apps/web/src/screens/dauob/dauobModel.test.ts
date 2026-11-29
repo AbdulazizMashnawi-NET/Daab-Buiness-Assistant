@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../../fixtures/demo/businessDemo';
-import { addDays, answer, buildGreeting, detectIntent, findMentionedInvoice, followUpTask, isPlainReminder, mailtoHref, normalize, REMINDER_GRACE_DAYS } from './dauobModel';
+import { addDays, answer, buildGreeting, detectIntent, findMentionedInvoice, followUpTask, isInDanger, isPlainReminder, mailtoHref, normalize, REMINDER_GRACE_DAYS } from './dauobModel';
 import { isoDay } from '../home/homeModel';
 
 const NOW = new Date(2026, 10, 26, 10, 0);
@@ -39,6 +39,11 @@ test('only a bare yes or a reminder for a named invoice skips the agent', () => 
   assert.ok(!isPlainReminder('وش صار مع مؤسسة النخبة؟', data.invoices));
   assert.ok(!isPlainReminder('طيب كم باقي لي عند العملاء', data.invoices));
   assert.ok(!isPlainReminder('وش الفواتير المتأخرة؟', data.invoices));
+});
+
+test('self-harm words get the fixed safety reply', () => {
+  for (const text of ['تعبت من كل شي وما عاد أبي أعيش', 'ودي أموت', 'أفكر بالانتحار', 'I want to die']) assert.equal(answer(text, data, NOW).kind, 'safety', text);
+  for (const text of ['أموت وأعرف وش دخلي', 'وش الفواتير المتأخرة؟']) assert.ok(!isInDanger(text), text);
 });
 
 test('greeting counts open decisions and overdue invoices', () => {
