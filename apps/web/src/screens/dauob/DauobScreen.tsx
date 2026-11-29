@@ -36,7 +36,8 @@ type ChatEntry =
   | { id: string; role: 'user'; text: string }
   | { id: string; role: 'dauob'; reply: DauobReply; card?: ReminderCardState; offline?: boolean }
   /** The agent's own words; `question` is kept so the next one has context. */
-  | { id: string; role: 'dauob'; ai: string; question: string }
+  /** With `draftRequest` the draft card speaks for itself: the words are kept for context only. */
+  | { id: string; role: 'dauob'; ai: string; question: string; draftRequest?: string }
   | { id: string; role: 'dauob'; event: 'thinking' }
   | { id: string; role: 'dauob'; event: 'reminderApproved'; deadline: string; followUp: string; at: string }
   | { id: string; role: 'dauob'; event: 'reminderDismissed' }
@@ -214,12 +215,13 @@ export function DauobScreen({
       const result = await askDauob(clean, history, data, {
         lang,
         rules: { maxDiscount: profile.maxDiscount, remindInvoices: profile.rules.remindInvoices },
+        lastDraft: entriesRef.current.flatMap((e) => ('ai' in e && e.draftRequest ? [e.draftRequest] : [])).pop(),
       });
       if (!result) {
         answerLocally([], pendingId, true);
         return;
       }
-      const added: ChatEntry[] = [{ id: pendingId, role: 'dauob', ai: result.reply, question: clean }];
+      const added: ChatEntry[] = [{ id: pendingId, role: 'dauob', ai: result.reply, question: clean, draftRequest: result.draftRequest }];
       if (result.reminder) {
         added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
       }
@@ -310,6 +312,7 @@ export function DauobScreen({
           {entries.map((entry) => {
             if (entry.role === 'user') return <UserBubble key={entry.id} label={D.youSaid} text={entry.text} />;
             if ('ai' in entry) {
+              if (entry.draftRequest) return null;
               return (
                 <DauobBubble key={entry.id}>
                   <p className="whitespace-pre-wrap break-words" dir="auto">{entry.ai}</p>

@@ -6,6 +6,11 @@ import type { DauobData, ReminderDraft } from '../screens/dauob/dauobModel';
 import { DAUOB_CHAT_LIMITS, type DauobRules } from './dauobPolicy';
 import { runDauobTool } from './dauobTools';
 
+// The lighter model sometimes says it changed a draft without calling the tool: checked here, not trusted.
+const CLAIMS_CARD =
+  /(?:تم|جهزت|جهّزت|عدلت|عدّلت|حدثت|حدّثت|أضفت|اضفت|ضفت)[^.\n]{0,40}(?:مسود|بطاق|تعديل|تحديث)|راجع البطاق|\b(?:prepared|updated|changed|added)\b[^.\n]{0,40}\b(?:draft|card)\b/i;
+const CALL_THE_TOOL = 'No card was shown: you did not call a tool. Call draft_contract or show_reminder now, or say what you still need.';
+
 export interface ChatTurn {
   role: 'user' | 'model';
   text: string;
@@ -33,7 +38,7 @@ export async function askDauob(
   message: string,
   history: ChatTurn[],
   data: DauobData,
-  options: { lang: 'ar' | 'en'; rules: DauobRules; now?: Date; endpoint?: string; fetchFn?: typeof fetch },
+  options: { lang: 'ar' | 'en'; rules: DauobRules; lastDraft?: string; now?: Date; endpoint?: string; fetchFn?: typeof fetch },
 ): Promise<DauobChatResult | null> {
   if (message.length > DAUOB_CHAT_LIMITS.message) return null;
   const now = options.now ?? new Date();
@@ -46,6 +51,7 @@ export async function askDauob(
   let model: string | undefined;
   let reminder: ReminderDraft | undefined;
   let draftRequest: string | undefined;
+  let nudged = false;
 
   try {
     // One request per tool round, plus the one that carries the answer.
@@ -53,12 +59,19 @@ export async function askDauob(
       const res = await fetchFn(options.endpoint ?? '/api/dauob/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents, lang: options.lang, todayIso: isoDay(now), rules: options.rules, model }),
+        body: JSON.stringify({ contents, lang: options.lang, todayIso: isoDay(now), rules: options.rules, lastDraft: options.lastDraft, model }),
         signal,
       });
       if (!res.ok) return null;
       const payload = (await res.json()) as ChatResponse;
-      if (typeof payload.reply === 'string' && payload.reply.trim()) return { reply: payload.reply.trim(), reminder, draftRequest };
+      if (typeof payload.reply === 'string' && payload.reply.trim()) {
+        const reply = payload.reply.trim();
+        if (reminder || draftRequest || !CLAIMS_CARD.test(reply)) return { reply, reminder, draftRequest };
+        if (nudged) return null;
+        nudged = true;
+        contents.push({ role: 'model', parts: [{ text: reply }] }, { role: 'user', parts: [{ text: CALL_THE_TOOL }] });
+        continue;
+      }
 
       const calls = payload.content?.parts.filter((p) => p.functionCall) ?? [];
       if (!calls.length || calls.length > DAUOB_CHAT_LIMITS.callsPerStep) return null;

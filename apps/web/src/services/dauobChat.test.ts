@@ -94,3 +94,11 @@ test('draft_contract hands the request to the screen and an empty one does nothi
   assert.equal(result?.draftRequest, 'عقد صيانة لشركة رواد');
   assert.equal(runDauobTool('draft_contract', { request: '  ' }, data, NOW).draftRequest, undefined);
 });
+
+test('a reply that claims a card without calling the tool is sent back, then dropped', async () => {
+  const claim = say('تم تعديل المسودة، راجع البطاقة المحدثة.');
+  let n = 0;
+  const fixed = await ask(async () => [claim, call('draft_contract', { request: 'عقد بمبلغ 4500' }), claim][n++]);
+  assert.equal(fixed?.draftRequest, 'عقد بمبلغ 4500');
+  assert.equal(await ask(async () => claim), null);
+});

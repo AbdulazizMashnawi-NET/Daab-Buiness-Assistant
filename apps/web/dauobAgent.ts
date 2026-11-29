@@ -126,7 +126,7 @@ const PART_KEYS = new Set(['text', 'thought', 'thoughtSignature', 'functionCall'
 
 /** The browser sends the whole conversation back each round, so its shape and size are checked. */
 export function validContents(value: unknown): value is ChatContent[] {
-  if (!Array.isArray(value) || !value.length || value.length > DAUOB_CHAT_LIMITS.history + 1 + DAUOB_CHAT_LIMITS.toolSteps * 2) return false;
+  if (!Array.isArray(value) || !value.length || value.length > DAUOB_CHAT_LIMITS.history + 3 + DAUOB_CHAT_LIMITS.toolSteps * 2) return false;
   if (JSON.stringify(value).length > DAUOB_CHAT_LIMITS.conversation) return false;
   return value.every(
     (c) =>
@@ -147,7 +147,7 @@ export function validContents(value: unknown): value is ChatContent[] {
 
 /** One round: the model either asks for tools or answers. */
 export async function chatRound(body: unknown, callModel: ChatModel): Promise<{ status: number; body: ChatResponse | { error: string } }> {
-  const { contents, lang, todayIso, rules, model: preferred } = (body ?? {}) as Record<string, any>;
+  const { contents, lang, todayIso, rules, lastDraft, model: preferred } = (body ?? {}) as Record<string, any>;
   const lastText = Array.isArray(contents) ? contents.filter((c) => c?.role === 'user').flatMap((c) => c.parts ?? []).filter((p) => p?.text).pop()?.text : '';
   if (!validContents(contents) || typeof lastText !== 'string' || lastText.length > DAUOB_CHAT_LIMITS.message) {
     return { status: 400, body: { error: 'Invalid conversation.' } };
@@ -156,6 +156,7 @@ export async function chatRound(body: unknown, callModel: ChatModel): Promise<{ 
   const systemInstruction = dauobSystemInstruction({
     lang: lang === 'en' ? 'en' : 'ar',
     today: /^\d{4}-\d{2}-\d{2}$/.test(todayIso) ? todayIso : new Date().toLocaleDateString('en-CA'),
+    lastDraft: typeof lastDraft === 'string' ? lastDraft.slice(0, DAUOB_CHAT_LIMITS.draft) : undefined,
     rules: { maxDiscount: [5, 10, 15].includes(rules?.maxDiscount) ? rules.maxDiscount : 0, remindInvoices: rules?.remindInvoices !== false },
   });
   const rounds = contents.filter((c) => c.parts.some((p) => p.functionCall)).length;
