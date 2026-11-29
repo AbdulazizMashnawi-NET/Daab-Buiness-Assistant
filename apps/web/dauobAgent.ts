@@ -8,6 +8,8 @@ import { DAUOB_CHAT_LIMITS, dauobSystemInstruction, isDauobTool } from './src/se
 import { CLAUSE_TYPES, CONTRACT_TYPES, DRAFT_PROMPT_MAX, sanitizeContractDraft } from './src/services/dauobDraftShape';
 
 const MODELS = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+// The chat takes two or three requests a question: the lighter model goes first and spares the other's daily quota.
+const CHAT_MODELS = [...MODELS].reverse();
 const TIMEOUT_MS = 45_000;
 
 const str: Schema = { type: Type.STRING };
@@ -158,7 +160,7 @@ export async function chatRound(body: unknown, callModel: ChatModel): Promise<{ 
   const rounds = contents.filter((c) => c.parts.some((p) => p.functionCall)).length;
   const allowTools = rounds < DAUOB_CHAT_LIMITS.toolSteps;
   // Later rounds stay on the model that issued the thought signatures when it still answers.
-  const models = MODELS.includes(preferred) ? [preferred, ...MODELS.filter((m) => m !== preferred)] : MODELS;
+  const models = CHAT_MODELS.includes(preferred) ? [preferred, ...CHAT_MODELS.filter((m) => m !== preferred)] : CHAT_MODELS;
 
   for (const model of models) {
     try {
