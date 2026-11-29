@@ -693,6 +693,14 @@
   to { box-shadow: 0 0 0 14px transparent; }
 }
 
+/* Dauob chat: Sunrise for each new message and list row; opening a conversation is a page transition. */
+.daab-msg {
+  animation: daab-rise var(--dur-enter) var(--ease-out) backwards;
+}
+.daab-session-in {
+  animation: daab-rise 300ms var(--ease-out) backwards;
+}
+
 /* 05 Build-up: a Dauob draft appears part by part. */
 .daab-build > * {
   animation: daab-rise var(--dur-enter) var(--ease-out) backwards;
@@ -748,6 +756,8 @@ html[dir="rtl"] .daab-sunset-bar { transform-origin: right; }
 /* Reduced motion: everything becomes a simple fade. */
 @media (prefers-reduced-motion: reduce) {
   .daab-page :where(section, header, form, ul > li, [data-rise]),
+  .daab-msg,
+  .daab-session-in,
   .daab-build > * {
     animation-name: daab-fade-in;
     animation-duration: 100ms;

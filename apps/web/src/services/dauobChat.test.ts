@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chatRound, validContents, type ChatModel, type ChatModelRequest } from '../../dauobAgent';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../fixtures/demo/businessDemo';
-import { askDauob } from './dauobChat';
+import { askDauob, splitSuggestions } from './dauobChat';
 import { DAUOB_CHAT_LIMITS, DAUOB_TOOLS } from './dauobPolicy';
 import { runDauobTool, safeText } from './dauobTools';
 
@@ -117,4 +117,9 @@ test('a new draft for the open draft’s party becomes an edit of it', async () 
   assert.equal(edited?.draftEdit, 'احذف بند السرية');
   assert.equal(edited?.draftRequest, undefined);
   assert.equal((await open('ابي عقد جديد مع سعيد'))?.draftRequest, 'عقد تصوير مع سعيد');
+});
+
+test('the suggestions line is split off the answer', () => {
+  assert.deepEqual(splitSuggestions('عندك فاتورتين.\nSUGGEST: مين متأخر؟ | «ذكّر النخبة» | مين متأخر؟'), { reply: 'عندك فاتورتين.', suggestions: ['مين متأخر؟', 'ذكّر النخبة'] });
+  assert.deepEqual(splitSuggestions('بس كذا.'), { reply: 'بس كذا.', suggestions: [] });
 });

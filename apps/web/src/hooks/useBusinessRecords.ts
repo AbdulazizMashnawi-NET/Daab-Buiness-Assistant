@@ -14,6 +14,7 @@ import type { ArchivedDocument, Contract, Invoice } from '../types/business';
 import { buildDemoContracts, buildDemoInvoices } from '../fixtures/demo/businessDemo';
 import { GUEST_TASKS_CLEARED_EVENT } from './useTasks';
 
+import { clearStore } from '../screens/dauob/chatStore';
 const CONTRACTS_STORAGE_KEY = 'daab-contracts-data';
 const INVOICES_STORAGE_KEY = 'daab-invoices-data';
 const ARCHIVE_STORAGE_KEY = 'daab-document-archive';
@@ -30,6 +31,7 @@ export const GUEST_BUSINESS_STORAGE_KEYS = [
  * the keys) so the demo records are not re-seeded on the next load.
  */
 export function clearGuestBusinessStorage() {
+  clearStore('guest');
   for (const key of GUEST_BUSINESS_STORAGE_KEYS) {
     try {
       window.localStorage.setItem(key, '[]');

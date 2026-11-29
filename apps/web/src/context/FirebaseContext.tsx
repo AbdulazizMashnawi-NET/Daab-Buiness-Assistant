@@ -22,6 +22,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../firebase';
+import { clearStore } from '../screens/dauob/chatStore';
 
 const GUEST_MODE_STORAGE_KEY = 'daab-guest-mode';
 
@@ -303,6 +304,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
       try {
         await deleteUser(currentUser);
+        clearStore(currentUser.uid);
       } catch (err) {
         const code =
           typeof err === 'object' && err !== null && 'code' in err
@@ -311,6 +313,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         if (code === 'auth/requires-recent-login' && usesGoogle) {
           await reauthenticateWithPopup(currentUser, googleProvider);
           await deleteUser(currentUser);
+        clearStore(currentUser.uid);
         } else {
           throw err;
         }

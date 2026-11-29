@@ -731,6 +731,9 @@ export function TaskWorkspace() {
         <main
           className={`flex-1 px-4 sm:px-8 py-4 sm:py-7 ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pb-[max(7.5rem,calc(env(safe-area-inset-bottom)+6.5rem))] min-[600px]:pb-[max(2rem,env(safe-area-inset-bottom))] ${
             fullScreenOnPhone ? 'max-[599px]:pt-[max(1.5rem,env(safe-area-inset-top))]' : ''
+          } ${
+            // Dauob fills the phone screen itself, composer at the bottom (M11): no room kept below it.
+            dauobOpen ? 'max-[599px]:!pb-[max(1rem,env(safe-area-inset-bottom))]' : ''
           }`}
         >
           <div className="daab-page max-w-[1400px] mx-auto space-y-4 min-[600px]:space-y-6">

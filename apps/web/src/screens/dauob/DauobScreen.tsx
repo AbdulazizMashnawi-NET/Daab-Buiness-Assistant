@@ -14,8 +14,12 @@ import { editContractWithDauob, type DauobContractDraftResult } from '../../serv
 import { draftSummary, type DraftChange, type DraftRole } from '../../services/dauobDraftShape';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
-import { Button, Chip, IconBack, IconDauob, IconSend } from '../../ui';
+import { BandsLoader, Button, Chip, IconBack, IconDauob, IconSend } from '../../ui';
+import { List, Plus } from 'lucide-react';
 import { LimitsCard } from './LimitsCard';
+import { ResponsiveModal } from '../../components/ResponsiveModal';
+import { activeSession, openNewSession, readStore, removeSession, updateEntries, writeStore, type ChatSession } from './chatStore';
+import { Conversations } from './Conversations';
 import { contractTypeLabel } from '../../utils/businessLabels';
 import { formatDayMonth, formatMoney, formatMonth, formatTime, moneyDir } from '../../utils/format';
 import { isoDay, periodOfDay } from '../home/homeModel';
@@ -39,7 +43,7 @@ type ChatEntry =
   | { id: string; role: 'dauob'; reply: DauobReply; card?: ReminderCardState; offline?: boolean }
   /** The agent's own words; `question` is kept so the next one has context. */
   /** `hidden` when a draft card speaks for itself: the words are kept for context only. */
-  | { id: string; role: 'dauob'; ai: string; question: string; hidden?: boolean }
+  | { id: string; role: 'dauob'; ai: string; question: string; hidden?: boolean; suggestions?: string[] }
   | { id: string; role: 'dauob'; event: 'thinking' }
   | { id: string; role: 'dauob'; event: 'reminderApproved'; deadline: string; followUp: string; at: string }
   | { id: string; role: 'dauob'; event: 'reminderDismissed' }
@@ -65,47 +69,36 @@ export interface DauobScreenProps {
 }
 
 const newId = () => `m_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-const chatKey = (owner: string) => `daab-dauob-chat:${owner}`;
-
-function readChat(owner: string | null): ChatEntry[] {
-  if (!owner) return [];
-  try {
-    const raw = window.sessionStorage.getItem(chatKey(owner));
-    const parsed = raw ? JSON.parse(raw) : [];
-    // Work still running when the page closed will never finish: drop it.
-    return Array.isArray(parsed) ? parsed.filter((e: ChatEntry) => !('event' in e && (e.event === 'drafting' || e.event === 'thinking'))) : [];
-  } catch {
-    return [];
-  }
-}
-
 const CHAT_CHANGED_EVENT = 'daab-dauob-chat-changed';
+
+/** Edits stored messages wherever they are: a save or an undo may happen away from this screen. */
+function editStored(owner: string | null, edit: (entries: ChatEntry[]) => ChatEntry[]) {
+  if (!owner) return;
+  const store = readStore<ChatEntry>(owner);
+  writeStore(owner, { ...store, sessions: store.sessions.map((s) => ({ ...s, entries: edit(s.entries) })) });
+  window.dispatchEvent(new Event(CHAT_CHANGED_EVENT));
+}
 
 /** Once a draft is saved as a contract, its card can no longer be changed from the chat. */
 export function lockDraftCard(owner: string | null, cardId: string) {
-  if (!owner) return;
-  const next = readChat(owner).map((e) => (e.id === cardId && 'event' in e && e.event === 'draftReady' ? { ...e, saved: true } : e));
-  try {
-    window.sessionStorage.setItem(chatKey(owner), JSON.stringify(next));
-  } catch {
-    return;
-  }
-  window.dispatchEvent(new Event(CHAT_CHANGED_EVENT));
+  editStored(owner, (entries) => entries.map((e) => (e.id === cardId && 'event' in e && e.event === 'draftReady' ? { ...e, saved: true } : e)));
 }
 
-/** Puts a sent reminder back to waiting. Works on the stored chat, since undo may follow leaving the page. */
+/** Puts a sent reminder back to waiting. */
 function revertReminder(owner: string | null, entryId: string, eventId: string) {
-  if (!owner) return;
-  const next = readChat(owner)
-    .filter((e) => e.id !== eventId)
-    .map((e) => (e.id === entryId && 'card' in e && e.card ? { ...e, card: { ...e.card, status: 'pending' as const, approvedAt: undefined } } : e));
-  try {
-    window.sessionStorage.setItem(chatKey(owner), JSON.stringify(next));
-  } catch {
-    return;
-  }
-  window.dispatchEvent(new Event(CHAT_CHANGED_EVENT));
+  editStored(owner, (entries) =>
+    entries
+      .filter((e) => e.id !== eventId)
+      .map((e) => (e.id === entryId && 'card' in e && e.card ? { ...e, card: { ...e.card, status: 'pending' as const, approvedAt: undefined } } : e)),
+  );
 }
+
+const waitingIn = (session: ChatSession<ChatEntry>) =>
+  session.entries.some(
+    (e) =>
+      ('card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')) ||
+      ('event' in e && e.event === 'draftReady' && !e.saved),
+  );
 
 export function DauobScreen({
   tasks,
@@ -124,15 +117,23 @@ export function DauobScreen({
   const D = t.dauob;
   const money = useCallback((n: number, currency: string) => formatMoney(n, currency, lang, t.dashboard.currency), [lang, t.dashboard.currency]);
 
-  const [entries, setEntries] = useState<ChatEntry[]>(() => readChat(ownerKey));
+  const [store, setStore] = useState(() => readStore<ChatEntry>(ownerKey));
+  const session = activeSession(store);
+  const entries = session.entries;
+  const storeRef = useRef(store);
+  storeRef.current = store;
+  const setEntriesFor = useCallback(
+    (id: string, change: (prev: ChatEntry[]) => ChatEntry[]) => setStore((prev) => updateEntries(prev, id, change)),
+    [],
+  );
+  const setEntries = (change: (prev: ChatEntry[]) => ChatEntry[]) => setEntriesFor(store.activeId, change);
+  const [panel, setPanel] = useState<'chats' | 'limits' | 'activity' | null>(null);
   const [draft, setDraft] = useState('');
   const { entries: activity, log } = useDauobActivity(ownerKey);
   const { draftContract, ensureConsent, consentModal } = useDauobDraft(ownerKey);
   const { profile } = useOnboardingProfile(ownerKey);
-  const entriesRef = useRef(entries);
-  entriesRef.current = entries;
-  const listEndRef = useRef<HTMLDivElement | null>(null);
-  const grewRef = useRef(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const shownRef = useRef('');
   const handledPromptRef = useRef<number | null>(null);
   const wide = useMinWidth(600);
 
@@ -141,31 +142,24 @@ export function DauobScreen({
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
   const pendingCount = entries.filter((e) => 'card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')).length;
 
-  // Keep this session's conversation when moving between screens (per owner, cleared with the tab).
-  useEffect(() => {
-    if (!ownerKey) return;
-    try {
-      window.sessionStorage.setItem(chatKey(ownerKey), JSON.stringify(entries));
-    } catch {
-      // Storage unavailable: the conversation lasts until the page closes.
-    }
-  }, [entries, ownerKey]);
+  // Conversations stay on this device, per owner.
+  useEffect(() => writeStore(ownerKey, store), [store, ownerKey]);
 
   useEffect(() => {
-    const reload = () => setEntries(readChat(ownerKey));
+    const reload = () => setStore(readStore<ChatEntry>(ownerKey));
     window.addEventListener(CHAT_CHANGED_EVENT, reload);
     return () => window.removeEventListener(CHAT_CHANGED_EVENT, reload);
   }, [ownerKey]);
 
-  // Bring the newest message into view, but not on first render.
+  // Keep the newest message in view; opening a conversation jumps there at once.
   useEffect(() => {
-    if (!grewRef.current) {
-      grewRef.current = true;
-      return;
-    }
+    const el = scrollRef.current;
+    if (!el) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    listEndRef.current?.scrollIntoView({ block: 'end', behavior: reduce ? 'auto' : 'smooth' });
-  }, [entries.length]);
+    const same = shownRef.current === store.activeId;
+    shownRef.current = store.activeId;
+    el.scrollTo({ top: el.scrollHeight, behavior: same && !reduce ? 'smooth' : 'auto' });
+  }, [entries.length, store.activeId]);
 
   const updateEntry = (id: string, patch: (entry: ChatEntry) => ChatEntry) =>
     setEntries((prev) => prev.map((e) => (e.id === id ? patch(e) : e)));
@@ -175,6 +169,10 @@ export function DauobScreen({
       const clean = text.trim();
       if (!clean) return;
       setDraft('');
+      // A reply belongs to the conversation it was asked in, even if another one is opened meanwhile.
+      const sid = storeRef.current.activeId;
+      const setEntries = (change: (prev: ChatEntry[]) => ChatEntry[]) => setEntriesFor(sid, change);
+      const current = () => storeRef.current.sessions.find((s) => s.id === sid)?.entries ?? [];
       const reply = answer(clean, data, new Date());
       const userEntry: ChatEntry = { id: newId(), role: 'user', text: clean };
 
@@ -211,7 +209,7 @@ export function DauobScreen({
 
       // Self-harm words are answered here and never sent; a plain «remind them» keeps its exact local card.
       // A bare «إيه» after the agent's own question answers that question, not a reminder.
-      const last = entriesRef.current.at(-1);
+      const last = current().at(-1);
       const answeringAgent = last !== undefined && 'ai' in last && clean.split(/\s+/).length <= 2;
       if (reply.kind === 'safety' || (!answeringAgent && isPlainReminder(clean, data.invoices))) {
         answerLocally([userEntry]);
@@ -224,10 +222,10 @@ export function DauobScreen({
         answerLocally([], pendingId);
         return;
       }
-      const drafts = entriesRef.current.flatMap((e) => ('event' in e && e.event === 'draftReady' ? [e] : []));
+      const drafts = current().flatMap((e) => ('event' in e && e.event === 'draftReady' ? [e] : []));
       const lastDraft = drafts[drafts.length - 1];
       const open = lastDraft && !lastDraft.saved ? lastDraft : undefined;
-      const history = entriesRef.current.flatMap((e): ChatTurn[] =>
+      const history = current().flatMap((e): ChatTurn[] =>
         'ai' in e ? [{ role: 'user', text: e.question }, { role: 'model', text: e.ai }] : [],
       );
       const result = await askDauob(clean, history, data, {
@@ -242,7 +240,9 @@ export function DauobScreen({
         return;
       }
       const editing = result.draftEdit && open ? open : undefined;
-      const added: ChatEntry[] = [{ id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing) }];
+      const added: ChatEntry[] = [
+        { id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing), suggestions: result.suggestions },
+      ];
       if (result.reminder) {
         added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
       }
@@ -266,7 +266,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, log, draftContract, ensureConsent, profile.maxDiscount, profile.rules.remindInvoices],
+    [data, lang, log, draftContract, ensureConsent, setEntriesFor, profile.maxDiscount, profile.rules.remindInvoices],
   );
 
   // A question handed over from another screen is sent once per key.
@@ -307,17 +307,41 @@ export function DauobScreen({
     if (!drafting) void send(draft);
   };
 
-  const suggestions = [D.suggestions.report(formatMonth(now, lang)), D.suggestions.dueThisWeek, D.suggestions.contracts];
+  // What Dauob offered after its last reply; the three starters until then.
+  const offered = [...entries].reverse().find((e) => 'ai' in e);
+  const suggestions =
+    offered && 'ai' in offered && offered.suggestions?.length
+      ? offered.suggestions
+      : [D.suggestions.report(formatMonth(now, lang)), D.suggestions.dueThisWeek, D.suggestions.contracts];
+  const title = session.title || D.chats.untitled;
+  const conversations = (
+    <Conversations
+      sessions={store.sessions}
+      activeId={store.activeId}
+      waiting={waitingIn}
+      onOpen={(id) => { setStore((prev) => ({ ...prev, activeId: id })); setPanel(null); }}
+      onNew={() => { setStore((prev) => openNewSession(prev)); setPanel(null); }}
+      onDelete={(id) => setStore((prev) => removeSession(prev, id))}
+      onLimits={() => setPanel('limits')}
+      onActivity={() => setPanel('activity')}
+    />
+  );
+  const headerButton = 'daab-focus-ring inline-flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-pill bg-surface-raised text-ink min-[600px]:bg-surface xl:hidden';
   const drafting = entries.some((e) => 'event' in e && (e.event === 'drafting' || e.event === 'thinking'));
 
   return (
-    <div className="grid grid-cols-1 items-start gap-[var(--space-4)] xl:grid-cols-12">
-      {/* Conversation. On phones it fills the screen (M11); from 600px it sits in a raised card (06). */}
+    <div className="flex h-[calc(100dvh-var(--dauob-chrome))] min-h-[420px] gap-[var(--space-4)] [--dauob-chrome:3.5rem] min-[600px]:[--dauob-chrome:148px]">
+      {/* Conversations beside the chat from xl (Figma 06b); a sheet below that (M11c). */}
+      <aside aria-label={D.chats.title} className="flex w-[300px] shrink-0 flex-col gap-[var(--space-3)] rounded-card bg-surface-raised p-[var(--space-4)] max-xl:hidden">
+        <h2 className="font-display text-[16px] font-semibold text-ink">{D.chats.title}</h2>
+        {conversations}
+      </aside>
+
       <section
         aria-labelledby="dauob-title"
-        className="flex min-w-0 flex-col gap-[14px] min-[600px]:gap-[var(--space-5)] min-[600px]:rounded-card min-[600px]:bg-surface-raised min-[600px]:px-[var(--space-6)] min-[600px]:py-[var(--space-6)] lg:px-[28px] xl:col-span-8 xl:min-h-[calc(100dvh-148px)]"
+        className="flex min-w-0 flex-1 flex-col gap-[var(--space-3)] min-[600px]:rounded-card min-[600px]:bg-surface-raised min-[600px]:p-[var(--space-6)]"
       >
-        <header className="flex items-center gap-[10px] border-b border-line pb-[var(--space-3)] min-[600px]:gap-[var(--space-3)] min-[600px]:pb-[var(--space-4)]">
+        <header className="flex shrink-0 items-center gap-[10px] border-b border-line pb-[var(--space-3)] min-[600px]:gap-[var(--space-3)]">
           <button
             type="button"
             onClick={onBack}
@@ -328,21 +352,37 @@ export function DauobScreen({
             <IconBack size={22} />
           </button>
           <DauobAvatar size="lg" />
-          <div className="min-w-0">
-            <h1 id="dauob-title" className="font-display text-[17px] font-semibold leading-tight text-ink min-[600px]:text-[18px]">
-              {D.title}
+          <div className="min-w-0 flex-1">
+            <h1 id="dauob-title" className="truncate font-display text-[17px] font-semibold leading-tight text-ink min-[600px]:text-[18px]" dir="auto">
+              {title}
             </h1>
-            <p className="font-body text-[12px] text-ink-muted min-[600px]:text-[13px]">
-              <span className="min-[600px]:hidden">{pendingCount > 0 ? D.pendingDrafts(pendingCount) : D.subtitle}</span>
-              <span className="max-[599px]:hidden">{D.subtitle}</span>
+            <p className="truncate font-body text-[12px] text-ink-muted min-[600px]:text-[13px]">
+              <span className="min-[600px]:hidden">{pendingCount > 0 ? D.pendingDrafts(pendingCount) : D.title}</span>
+              <span className="max-[599px]:hidden">{D.title} · {D.subtitle}</span>
             </p>
           </div>
+          <button type="button" onClick={() => setStore((prev) => openNewSession(prev))} aria-label={D.chats.new} title={D.chats.new} className={`${headerButton} max-[599px]:hidden`}>
+            <Plus size={20} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => setPanel('chats')} aria-label={D.chats.title} title={D.chats.title} className={headerButton}>
+            <List size={20} aria-hidden="true" />
+          </button>
         </header>
 
-        <div role="log" aria-label={D.conversationLabel} aria-live="polite" className="flex flex-col gap-[14px] min-[600px]:gap-[var(--space-5)] xl:flex-1">
-          <DauobBubble>
-            <p>{D.greeting(t.dashboard.greeting(periodOfDay(now), firstName), greeting.decisions, greeting.overdue)}</p>
-          </DauobBubble>
+        {/* Only the messages scroll; the suggestions and composer stay put. Keyed so a switch fades in. */}
+        <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div key={store.activeId} role="log" aria-label={D.conversationLabel} aria-live="polite" className="daab-session-in flex min-h-full flex-col justify-end gap-[14px] p-[2px] min-[600px]:gap-[var(--space-5)]">
+          {entries.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-[var(--space-2)] text-center">
+              <IconDauob size={44} className="text-ink" />
+              <p className="font-display text-[20px] font-semibold text-ink">{D.chats.emptyTitle}</p>
+              <p className="max-w-[360px] font-body text-[14px] text-ink-muted">
+                {greeting.overdue > 0 ? D.greeting(t.dashboard.greeting(periodOfDay(now), firstName), greeting.decisions, greeting.overdue) : D.chats.emptyHint}
+              </p>
+            </div>
+          ) : (
+            <p className="text-center font-body text-[12px] text-ink-muted">{formatDayMonth(isoDay(new Date(session.updatedAt)), lang)}</p>
+          )}
 
           {entries.map((entry) => {
             if (entry.role === 'user') return <UserBubble key={entry.id} label={D.youSaid} text={entry.text} />;
@@ -357,15 +397,14 @@ export function DauobScreen({
             if ('event' in entry) {
               switch (entry.event) {
                 case 'thinking':
-                  return (
-                    <DauobBubble key={entry.id}>
-                      <p className="text-ink-muted" role="status">{D.thinking}</p>
-                    </DauobBubble>
-                  );
                 case 'drafting':
+                  // «أشرطة دأب» while Dauob works, the words for screen readers and under the bars when drafting.
                   return (
                     <DauobBubble key={entry.id}>
-                      <p className="text-ink-muted" role="status">{D.reply.drafting}</p>
+                      <div className="flex items-center gap-[var(--space-3)]" role="status">
+                        <BandsLoader size={20} />
+                        <p className={entry.event === 'thinking' ? 'sr-only' : 'text-ink-muted'}>{entry.event === 'thinking' ? D.thinking : D.reply.drafting}</p>
+                      </div>
                     </DauobBubble>
                   );
                 case 'editFailed':
@@ -390,7 +429,7 @@ export function DauobScreen({
                   return (
                     <DauobBubble key={entry.id} wide>
                       <p>{entry.changed ? D.reply.draftEdited(entry.changed.map((c) => D.reply.changeNames[c]).join('، ')) : D.reply.draftReady(entry.draft.title)}</p>
-                      <ContractDraftCard draft={entry.draft} notice={entry.notice} money={money} saved={entry.saved} onOpen={() => onOpenContractDraft({ ...entry.draft, dauobCardId: entry.id })} />
+                      <ContractDraftCard draft={entry.draft} notice={entry.notice} money={money} saved={entry.saved} edited={Boolean(entry.changed)} onOpen={() => onOpenContractDraft({ ...entry.draft, dauobCardId: entry.id })} />
                     </DauobBubble>
                   );
               }
@@ -422,29 +461,21 @@ export function DauobScreen({
               </DauobBubble>
             );
           })}
-          {/* scroll-margin keeps the newest message clear of the sticky / fixed composer. */}
-          <div ref={listEndRef} className="scroll-mb-[180px]" />
+        </div>
         </div>
 
-        <div role="group" aria-label={D.suggestionsLabel} className="flex flex-wrap gap-[var(--space-2)] pt-[var(--space-2)]">
+        <div role="group" aria-label={D.suggestionsLabel} className="flex shrink-0 items-center gap-[var(--space-2)] overflow-x-auto p-[2px] min-[600px]:flex-wrap min-[600px]:overflow-visible">
+          <IconDauob size={14} className="shrink-0 text-brand" />
           {suggestions.map((s, i) => (
-            // Phones show two suggestions (M11): the "due this week" one is left out.
-            <Chip key={s} onClick={() => void send(s)} disabled={drafting} className={`max-w-full disabled:opacity-50 ${i === 1 ? 'max-[599px]:hidden' : ''}`}>
-              <span className="truncate">{s}</span>
-            </Chip>
+            <span key={s} className="daab-msg shrink-0" style={{ animationDelay: `calc(var(--dur-stagger) * ${i})` }}>
+              <Chip onClick={() => void send(s)} disabled={drafting} className="disabled:opacity-50">
+                {s}
+              </Chip>
+            </span>
           ))}
         </div>
 
-        {/* Spacer so the fixed phone composer never covers the last message. */}
-        <div aria-hidden="true" className="h-[72px] min-[600px]:hidden" />
-
-        {/* From 600px the composer sticks to the bottom of the viewport on a strip of the card colour,
-            so earlier messages scroll away behind it instead of peeking around its rounded ends. */}
-        <div className="min-[600px]:sticky min-[600px]:bottom-0 min-[600px]:z-10 min-[600px]:-mx-[var(--space-6)] min-[600px]:-mb-[var(--space-6)] min-[600px]:rounded-b-card min-[600px]:bg-surface-raised min-[600px]:px-[var(--space-6)] min-[600px]:pb-[var(--space-6)] min-[600px]:pt-[var(--space-2)] lg:-mx-[28px] lg:px-[28px]">
-        <form
-          onSubmit={onSubmit}
-          className="fixed inset-x-[var(--space-5)] bottom-[max(var(--space-6),env(safe-area-inset-bottom))] z-20 flex h-[56px] items-center gap-[10px] rounded-pill border border-line bg-surface-raised py-[6px] ps-[18px] pe-[6px] shadow-sm min-[600px]:static min-[600px]:h-auto min-[600px]:gap-[var(--space-3)] min-[600px]:border-0 min-[600px]:bg-surface min-[600px]:ps-[var(--space-5)] min-[600px]:shadow-none"
-        >
+        <form onSubmit={onSubmit} className="flex shrink-0 items-center gap-[10px] rounded-pill border border-line bg-surface-raised py-[6px] pe-[6px] ps-[18px] min-[600px]:gap-[var(--space-3)] min-[600px]:border-0 min-[600px]:bg-surface min-[600px]:ps-[var(--space-5)]">
           <label htmlFor="dauob-composer" className="sr-only">{D.composerLabel}</label>
           <input
             id="dauob-composer"
@@ -464,14 +495,17 @@ export function DauobScreen({
             <IconSend size={20} />
           </button>
         </form>
-        </div>
       </section>
 
-      {/* Limits and activity log: beside the chat at xl, below it on tablets, hidden on phones (M11). */}
-      <aside className="flex flex-col gap-[var(--space-4)] max-[599px]:hidden xl:col-span-4">
-        <LimitsCard ownerKey={ownerKey} />
-        <ActivityCard entries={activity} lang={lang} t={t} now={now} />
-      </aside>
+      <ResponsiveModal open={panel === 'chats'} onClose={() => setPanel((p) => (p === 'chats' ? null : p))} titleId="dauob-chats-title" title={D.chats.title} closeAriaLabel={t.privacyModal.closeAria} sheet>
+        <div className="flex h-[60dvh] flex-col">{conversations}</div>
+      </ResponsiveModal>
+      <ResponsiveModal open={panel === 'limits'} onClose={() => setPanel((p) => (p === 'limits' ? null : p))} titleId="dauob-limits-title" title={D.limits.title} closeAriaLabel={t.privacyModal.closeAria} sheet>
+        <div className="[&>section]:p-0 [&_h2]:sr-only"><LimitsCard ownerKey={ownerKey} /></div>
+      </ResponsiveModal>
+      <ResponsiveModal open={panel === 'activity'} onClose={() => setPanel((p) => (p === 'activity' ? null : p))} titleId="dauob-activity-title" title={D.activity.title} closeAriaLabel={t.privacyModal.closeAria} sheet>
+        <div className="[&>section]:p-0 [&_h2]:sr-only"><ActivityCard entries={activity} lang={lang} t={t} now={now} /></div>
+      </ResponsiveModal>
       {consentModal}
     </div>
   );
@@ -506,7 +540,7 @@ function DauobAvatar({ size }: { size: 'sm' | 'lg' }) {
 function DauobBubble({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const { t } = useLanguage();
   return (
-    <div className="flex items-start gap-[10px]">
+    <div className="daab-msg flex items-start gap-[10px]">
       <span className="max-[599px]:hidden">
         <DauobAvatar size="sm" />
       </span>
@@ -529,7 +563,7 @@ function OfflineNote() {
 
 function UserBubble({ label, text }: { label: string; text: string }) {
   return (
-    <div className="flex justify-end">
+    <div className="daab-msg flex justify-end">
       <p className="max-w-[min(420px,75%)] whitespace-pre-wrap break-words rounded-[20px] rounded-se-[6px] bg-sidebar px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] leading-[1.7] text-on-dark min-[600px]:px-[18px] min-[600px]:py-[14px] min-[600px]:text-[length:var(--text-size-body)] min-[600px]:leading-[1.75]">
         <span className="sr-only">{label}: </span>
         {text}
@@ -679,10 +713,11 @@ function ReminderCard({ reminder, card, body, onOpenInvoice, onEdit, onChange, o
   );
 }
 
-function ContractDraftCard({ draft, notice, money, saved, onOpen }: { draft: ContractDraft; notice?: string; money: (n: number, c: string) => string; saved?: boolean; onOpen: () => void }) {
+function ContractDraftCard({ draft, notice, money, saved, edited, onOpen }: { draft: ContractDraft; notice?: string; money: (n: number, c: string) => string; saved?: boolean; edited?: boolean; onOpen: () => void }) {
   const { lang, t } = useLanguage();
   return (
-    <div className="daab-build flex flex-col gap-[10px] rounded-[16px] bg-surface p-[var(--space-4)] min-[600px]:border min-[600px]:border-line min-[600px]:bg-surface-raised">
+    // Built part by part when new; one Dauob pulse after an edit; breathes while it waits (brand motion 05, 04, 07).
+    <div className={`${edited ? 'daab-dauob-pulse' : 'daab-build'} ${saved || edited ? '' : 'daab-breathe'} flex flex-col gap-[10px] rounded-[16px] bg-surface p-[var(--space-4)] min-[600px]:border min-[600px]:border-line min-[600px]:bg-surface-raised`}>
       <span className={`self-start rounded-pill px-[var(--space-2)] py-[2px] font-body text-[11px] font-medium ${saved ? 'bg-success-bg text-success' : 'bg-tint text-on-tint'}`}>
         {saved ? t.dauob.card.saved : t.dauob.card.awaiting}
       </span>

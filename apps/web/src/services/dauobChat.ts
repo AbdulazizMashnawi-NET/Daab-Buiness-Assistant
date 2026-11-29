@@ -15,6 +15,14 @@ const CALL_THE_TOOL = 'Nothing was shown or changed: you did not call a tool. Ca
 // The owner's own words must say who performs the work: the model has guessed it when they did not.
 const SAYS_WHO = /(^|\s)(و?[أا]نا|هو|هم|احنا|إحنا)(\s|$)|[أا]دفع|يدفع|ندفع|[أا]نفذ|بنفذ|ينفذ|[أا]سوي|بسوي|يسوي|بركب|[أا]ركب|يركب|\b(i|we|they|he|she)\b/i;
 
+/** Splits the model's «SUGGEST: a | b» line off its answer. */
+export function splitSuggestions(text: string): { reply: string; suggestions: string[] } {
+  const found = text.match(/\n?[ \t]*SUGGEST\s*:\s*([^\n]*)\s*$/i);
+  if (!found) return { reply: text.trim(), suggestions: [] };
+  const suggestions = [...new Set(found[1].split('|').map((s) => s.replace(/[«»"]/g, '').trim()).filter((s) => s && s.length <= 48))].slice(0, 3);
+  return { reply: text.slice(0, found.index).trim(), suggestions };
+}
+
 export interface ChatTurn {
   role: 'user' | 'model';
   text: string;
@@ -38,6 +46,7 @@ export interface DauobChatResult {
   draftRequest?: string;
   draftRole?: DraftRole;
   draftEdit?: string;
+  suggestions?: string[];
 }
 
 export async function askDauob(
@@ -62,11 +71,11 @@ export async function askDauob(
   let nudged = false;
   let retried = false;
   /** A «new draft» for the same other party while one is open is a change to it, whatever the model called. */
-  const done = (reply: string): DauobChatResult => {
+  const done = (reply: string, suggestions: string[]): DauobChatResult => {
     const again = draftRequest && options.openParty && draftRequest.includes(options.openParty) && !/عقد[اً]* (جديد|ثاني|آخر|اخر)|new contract/i.test(message);
     return again
-      ? { reply, reminder, draftEdit: message }
-      : { reply, reminder, draftRequest, draftRole, draftEdit };
+      ? { reply, reminder, draftEdit: message, suggestions }
+      : { reply, reminder, draftRequest, draftRole, draftEdit, suggestions };
   };
 
   try {
@@ -87,8 +96,9 @@ export async function askDauob(
       }
       const payload = (await res.json()) as ChatResponse;
       if (typeof payload.reply === 'string' && payload.reply.trim()) {
-        const reply = payload.reply.trim();
-        if (reminder || draftRequest || draftEdit || !CLAIMS_CARD.test(reply)) return done(reply);
+        const { reply, suggestions } = splitSuggestions(payload.reply);
+        if (!reply) return null;
+        if (reminder || draftRequest || draftEdit || !CLAIMS_CARD.test(reply)) return done(reply, suggestions);
         if (nudged) return null;
         nudged = true;
         contents.push({ role: 'model', parts: [{ text: reply }] }, { role: 'user', parts: [{ text: CALL_THE_TOOL }] });

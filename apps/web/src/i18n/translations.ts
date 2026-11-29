@@ -1059,6 +1059,11 @@ export interface Translations {
     composerPlaceholderShort: string;
     send: string;
     suggestionsLabel: string;
+    chats: {
+      title: string; new: string; untitled: string; waiting: string; confirmDelete: string; emptyTitle: string; emptyHint: string;
+      delete: (title: string) => string;
+      groups: Record<'today' | 'yesterday' | 'earlier', string>;
+    };
     suggestions: { report: (month: string) => string; dueThisWeek: string; contracts: string };
     reply: {
       reminder: (invoiceNumber: string, client: string, days: number, amount: string) => string;
@@ -2529,6 +2534,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'Your device only (browser storage)',
         },
         {
+          data: 'Your conversations with Dauob, including contract drafts shown in them',
+          why: 'So you can continue them later',
+          where: 'Your device only; removed when you clear guest data or delete your account',
+        },
+        {
           data: 'Text you enter for smart parsing, your messages and contract requests to Dauob, and what Dauob looks up to answer you: invoice numbers, client names, contract and task titles, amounts, dates and statuses',
           why: 'To extract operations and deadlines, answer your questions and draft contracts',
           where: "Sent to Google's Gemini API; not stored by Daab after processing",
@@ -2696,6 +2706,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       composerPlaceholderShort: 'Write to Dauob…',
       send: 'Send',
       suggestionsLabel: 'Suggestions',
+      chats: {
+        title: 'Conversations', new: 'New conversation', untitled: 'New conversation', waiting: 'Draft awaiting approval', confirmDelete: 'Delete?',
+        emptyTitle: 'What shall we work on?', emptyHint: 'Ask about invoices and contracts, or request a draft.',
+        delete: (title) => `Delete «${title}»`,
+        groups: { today: 'Today', yesterday: 'Yesterday', earlier: 'Earlier' },
+      },
       suggestions: {
         report: (month) => `Prepare the ${month} report`,
         dueThisWeek: 'Which invoices are due this week?',
@@ -4184,6 +4200,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'جهازك فقط (تخزين المتصفح)',
         },
         {
+          data: 'محادثاتك مع دؤوب، ومعها مسودات العقود الظاهرة فيها',
+          why: 'عشان تكمّلها لاحقًا',
+          where: 'جهازك فقط؛ تُحذف مع مسح بيانات الضيف أو حذف الحساب',
+        },
+        {
           data: 'نص التحليل الذكي، ورسائلك وطلبات العقود لدؤوب، وما يرجع له دؤوب للرد عليك: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات',
           why: 'لاستخراج بنود العمليات والالتزامات والإجابة عن أسئلتك وصياغة العقود',
           where: 'يُرسل إلى Google Gemini API؛ ولا يحتفظ به دأب بعد المعالجة',
@@ -4351,6 +4372,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       composerPlaceholderShort: 'اكتب لدؤوب…',
       send: 'إرسال',
       suggestionsLabel: 'اقتراحات',
+      chats: {
+        title: 'المحادثات', new: 'محادثة جديدة', untitled: 'محادثة جديدة', waiting: 'مسودة تنتظر موافقتك', confirmDelete: 'احذف؟',
+        emptyTitle: 'وش نشتغل عليه؟', emptyHint: 'اسأل عن فواتيرك وعقودك، أو اطلب مسودة عقد.',
+        delete: (title) => `احذف «${title}»`,
+        groups: { today: 'اليوم', yesterday: 'أمس', earlier: 'أقدم' },
+      },
       suggestions: {
         report: (month) => `جهّز تقرير ${month}`,
         dueThisWeek: 'وش الفواتير المستحقة هالأسبوع؟',
