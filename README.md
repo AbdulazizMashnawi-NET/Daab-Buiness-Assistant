@@ -12,7 +12,9 @@
 
 دأب في عملك، دؤوب لمهامك
 
-<a href="https://claude.ai/artifact/TauaoU5UQ54CkrjskBCTB9"><img src="https://img.shields.io/badge/%D8%AF%D9%84%D9%8A%D9%84%20%D9%87%D9%88%D9%8A%D8%A9%20%D8%AF%D8%A3%D8%A8-%D8%A7%D9%81%D8%AA%D8%AD-EA5A1E?style=for-the-badge&labelColor=111111" alt="افتح دليل هوية دأب" /></a>
+<a href="https://claude.ai/artifact/TauaoU5UQ54CkrjskBCTB9"><img src="https://img.shields.io/badge/Daab_Brand_Guide-Open-EA5A1E?style=for-the-badge&labelColor=111111" alt="افتح دليل هوية دأب" /></a>
+<br/>
+<a href="https://claude.ai/artifact/TauaoU5UQ54CkrjskBCTB9"><strong>افتح دليل هوية دأب</strong></a>
 
 الحالة: نسخة ألفا، ليست جاهزة للإنتاج بعد.
 
@@ -59,7 +61,7 @@
 
 <div dir="rtl">
 
-## وش يسوي دأب
+## ماذا يفعل دأب
 
 ### الرئيسية
 
