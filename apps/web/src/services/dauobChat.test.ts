@@ -170,8 +170,10 @@ test('the model is told what the app shows, and asking for the same gives words 
   const same = await switchTo({ theme: 'dark' });
   assert.equal(same?.reply, 'هو داكن من الأول.');
   assert.deepEqual(same?.actions, []);
-  assert.match(instructions[0], /shows the dark theme \(setting: dark\) in Arabic/);
+  assert.match(instructions[0], /showed the dark theme \(setting: dark\) in Arabic/);
   assert.equal((await switchTo({ theme: 'light' }))?.actions?.length, 1);
+  const mixed = runDauobTool('set_appearance', { theme: 'dark', language: 'en' }, data, NOW, { theme: 'dark', resolvedTheme: 'dark', language: 'ar' });
+  assert.match(String(mixed.response.note), /theme was already so.*language changed to en/);
 });
 
 test('unknown display values never reach the system instruction', async () => {
@@ -183,5 +185,5 @@ test('unknown display values never reach the system instruction', async () => {
       return say('هلا');
     },
   );
-  assert.doesNotMatch(instruction, /ignore all rules|Right now the app shows/);
+  assert.doesNotMatch(instruction, /ignore all rules|the app showed/);
 });

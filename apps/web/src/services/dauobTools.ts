@@ -76,12 +76,20 @@ function findInvoice(invoices: Invoice[], number: string): Invoice | undefined {
   return invoices.find((inv) => inv.invoiceNumber === number) ?? (digits ? invoices.find((inv) => inv.invoiceNumber.replace(/\D/g, '') === digits) : undefined);
 }
 
+/** Names what changed and what was already so: told only «applied», the model claimed both changed. */
+function appliedNote(action: Extract<DauobAction, { type: 'appearance' }>, args: Record<string, unknown>): string {
+  const parts = (['theme', 'language'] as const).flatMap((key) =>
+    action[key] ? [`The ${key} changed to ${action[key]}.`] : args[key] ? [`The ${key} was already so and did not change: say it already was.`] : [],
+  );
+  return parts.join(' ');
+}
+
 export function runDauobTool(name: string, args: Record<string, unknown>, data: DauobData, now: Date, display?: DauobDisplay): DauobToolResult {
   if (!isDauobTool(name)) return { response: { error: 'Unknown tool.' } };
   if (isActionTool(name)) {
     const planned = planAction(name, args, data, now, display);
     if (!planned.action) return { response: { shown: false, reason: planned.error } };
-    const note = planned.action.type === 'appearance' ? 'Applied just now: it was different before. Say you changed it.' : 'A card is on screen and waits for the owner. Nothing has changed yet.';
+    const note = planned.action.type === 'appearance' ? appliedNote(planned.action, args) : 'A card is on screen and waits for the owner. Nothing has changed yet.';
     return { response: { shown: true, note }, action: planned.action };
   }
   const today = isoDay(now);

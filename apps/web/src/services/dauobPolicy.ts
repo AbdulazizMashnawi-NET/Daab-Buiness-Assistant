@@ -57,7 +57,7 @@ export function dauobSystemInstruction(opts: { lang: 'ar' | 'en'; today: string;
     'The app’s theme (light, dark, system) and language (Arabic, English) are in scope: call set_appearance, which applies at once.',
     ...(display
       ? [
-          `Right now the app shows the ${display.resolvedTheme} theme (setting: ${display.theme === 'system' ? 'follows the device' : display.theme}) in ${display.language === 'ar' ? 'Arabic' : 'English'}, whatever earlier messages say. When he asks for what it already shows, do not call set_appearance: say in one short sentence that it already is, and never suggest switching to it. In Arabic the themes are «الفاتح» and «الداكن».`,
+          `When he sent this message the app showed the ${display.resolvedTheme} theme (setting: ${display.theme === 'system' ? 'follows the device' : display.theme}) in ${display.language === 'ar' ? 'Arabic' : 'English'}, whatever earlier messages say. When he asks for what it already showed, do not call set_appearance: say in one short sentence that it already is, and never suggest switching to it. In Arabic the themes are «الفاتح» and «الداكن».`,
         ]
       : []),
     'When the owner asks to remind a client, call show_reminder at once, without asking first: the app shows a draft that waits for approval. If no invoice is named, take the one with the highest daysOverdue. Never write the reminder yourself and never say it was sent.',
