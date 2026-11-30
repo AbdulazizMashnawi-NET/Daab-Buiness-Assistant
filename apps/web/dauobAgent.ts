@@ -335,7 +335,8 @@ export const understandInstruction = [
 /** The model's reading of a client message; throws when no model answered, so the caller falls back. */
 export async function understandMessage(apiKey: string, message: string, attachment?: { mimeType: string; data: string }): Promise<Understanding> {
   const parts = [
-    { text: `Client message:\n"""\n${message.slice(0, EXTERNAL_LIMITS.message).replace(/"""/g, '"')}\n"""` },
+    // Today, so «أمس» on a receipt is not dated from the model's own calendar.
+    { text: `Today: ${new Date().toLocaleDateString('en-CA')}.\nClient message:\n"""\n${message.slice(0, EXTERNAL_LIMITS.message).replace(/"""/g, '"')}\n"""` },
     ...(attachment ? [{ inlineData: attachment }] : []),
   ];
   const raw = await generateJson(apiKey, MODELS, [{ role: 'user', parts }], understandInstruction, understandingSchema);
