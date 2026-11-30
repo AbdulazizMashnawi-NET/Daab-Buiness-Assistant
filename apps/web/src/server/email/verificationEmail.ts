@@ -1,0 +1,103 @@
+// Daab's address-confirmation email, after the brand guide: Daab (not Dauob) speaks, so Modern
+// Standard Arabic, one fact per sentence, no exclamation marks; the logo on black only; black text on
+// orange. Email clients need tables and inline styles. Nothing sends it yet: Firebase still sends its
+// own message until the server has a mail service.
+
+export interface VerificationEmailInput {
+  /** The account's display name; the greeting works without one. */
+  name?: string;
+  /** The confirmation link from Firebase. */
+  link: string;
+  lang: 'ar' | 'en';
+  /** The logo for a dark ground: `cid:…` of an attached PNG, or an https address. Without it the name is set in type. */
+  logoSrc?: string;
+}
+
+const TEXT = {
+  ar: {
+    subject: 'أكّد بريدك في دأب',
+    preheader: 'خطوة واحدة ويصبح حسابك جاهزًا.',
+    title: 'أكّد بريدك',
+    hello: (name: string) => (name ? `أهلًا ${name}،` : 'أهلًا بك،'),
+    body: 'أنشأت حسابًا في دأب بهذا البريد. أكّده ليُحفظ عملك من عقود وفواتير ومهام.',
+    button: 'أكّد البريد',
+    after: 'بعد التأكيد، ارجع إلى دأب واضغط «أكّدته، كمّل».',
+    fallback: 'إذا لم يعمل الزر، انسخ هذا الرابط في المتصفح:',
+    ignore: 'لم تنشئ حسابًا؟ تجاهل هذه الرسالة.',
+    tagline: ['دأب في عملك،', 'دؤوب لمهامك'],
+    brand: 'دأب',
+  },
+  en: {
+    subject: 'Confirm your email for Daab',
+    preheader: 'One step and your account is ready.',
+    title: 'Confirm your email',
+    hello: (name: string) => (name ? `Hello ${name},` : 'Hello,'),
+    body: 'You created a Daab account with this address. Confirm it so your contracts, invoices and tasks can be saved.',
+    button: 'Confirm email',
+    after: 'Then return to Daab and press “I confirmed it”.',
+    fallback: 'If the button does not work, copy this link into your browser:',
+    ignore: 'Did not create an account? Ignore this message.',
+    tagline: ['Persistent in your work,', 'diligent with your tasks'],
+    brand: 'Daab',
+  },
+};
+
+const escape = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export function verificationEmail({ name = '', link, lang, logoSrc }: VerificationEmailInput) {
+  if (!/^https:\/\//.test(link)) throw new Error('The confirmation link must be https.');
+  const T = TEXT[lang];
+  const who = name.replace(/\s+/g, ' ').trim().slice(0, 60);
+  const dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const align = lang === 'ar' ? 'right' : 'left';
+  const display = lang === 'ar' ? "'Alexandria', Tahoma, Arial, sans-serif" : "'Sora', 'Segoe UI', Arial, sans-serif";
+  const body = lang === 'ar' ? "'Noto Sans Arabic', Tahoma, Arial, sans-serif" : "'IBM Plex Sans', 'Segoe UI', Arial, sans-serif";
+  const href = escape(link);
+  const logo = logoSrc
+    ? `<img src="${escape(logoSrc)}" width="96" alt="${T.brand}" style="display:block;width:96px;height:auto;border:0;">`
+    : `<span style="font-family:${display};font-size:30px;font-weight:700;color:#F3EBE0;">${T.brand}</span>`;
+  const p = (text: string, style = '') => `<p style="margin:0 0 16px;font-family:${body};font-size:16px;line-height:1.8;color:#111111;${style}">${text}</p>`;
+
+  const html = `<!doctype html>
+<html lang="${lang}" dir="${dir}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>${T.subject}</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Sora:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body style="margin:0;padding:0;background:#F2F2F0;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${T.preheader}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F2F2F0" style="background:#F2F2F0;">
+<tr><td align="center" style="padding:32px 16px;">
+  <table role="presentation" dir="${dir}" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;border-collapse:separate;">
+    <tr><td bgcolor="#111111" align="${align}" style="background:#111111;border-radius:24px 24px 0 0;padding:32px;">${logo}</td></tr>
+    <tr><td bgcolor="#FFFFFF" align="${align}" style="background:#FFFFFF;padding:32px 32px 16px;text-align:${align};">
+      <h1 style="margin:0 0 20px;font-family:${display};font-size:28px;line-height:1.4;font-weight:700;color:#111111;">${T.title}</h1>
+      ${p(escape(T.hello(who)))}
+      ${p(T.body)}
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr>
+        <td bgcolor="#EA5A1E" style="background:#EA5A1E;border-radius:999px;">
+          <a href="${href}" style="display:inline-block;padding:15px 40px;font-family:${body};font-size:16px;font-weight:600;color:#111111;text-decoration:none;border-radius:999px;">${T.button}</a>
+        </td>
+      </tr></table>
+      ${p(T.after, 'color:#6B6B6B;font-size:14px;')}
+    </td></tr>
+    <tr><td bgcolor="#FFFFFF" align="${align}" style="background:#FFFFFF;border-radius:0 0 24px 24px;padding:0 32px 32px;text-align:${align};">
+      <div style="border-top:1px solid #E4E4E2;padding-top:20px;">
+        ${p(T.fallback, 'color:#6B6B6B;font-size:13px;margin-bottom:4px;')}
+        <p dir="ltr" style="margin:0 0 16px;font-family:${body};font-size:12px;line-height:1.6;word-break:break-all;text-align:${align};"><a href="${href}" style="color:#B8400F;">${href}</a></p>
+        ${p(T.ignore, 'color:#6B6B6B;font-size:13px;margin:0;')}
+      </div>
+    </td></tr>
+    <tr><td align="center" style="padding:24px 16px 0;font-family:${display};font-size:14px;font-weight:600;color:#111111;">${T.tagline[0]} <span style="color:#B8400F;">${T.tagline[1]}</span></td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`;
+
+  const text = [T.title, '', T.hello(who), T.body, '', `${T.button}: ${link}`, '', T.after, T.ignore, '', T.tagline.join(' ')].join('\n');
+  return { subject: T.subject, html, text };
+}
