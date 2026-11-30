@@ -101,7 +101,8 @@ export function createInbound(deps: InboundDeps) {
         const before = state.threads[threadKey];
         const thread: Thread = { negotiation: before?.negotiation ?? null, day: today, replies: before?.day === today ? before.replies : 0, lastMessageId: message.id };
         const text = message.text.slice(0, EXTERNAL_LIMITS.message);
-        const understanding = await read(deps, text, message.attachment);
+        // With replies off the owner has not agreed to a model reading his clients: the words stay here.
+        const understanding = profile.autoReply ? await read(deps, text, message.attachment) : understandWithoutModel(text);
         const outcome = handleClientMessage(text, understanding, { ownerName: profile.ownerName, limits: profile.limits, negotiation: thread.negotiation });
 
         const mayReply = profile.autoReply && thread.replies < EXTERNAL_LIMITS.repliesPerDay;

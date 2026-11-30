@@ -136,7 +136,7 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
     res.sendStatus(200);
     void (async () => {
       for (const message of parseWhatsApp(req.body)) {
-        const attachment = await whatsAppAttachment(whatsapp, message).catch(() => undefined);
+        const attachment = store!.read().profile?.autoReply ? await whatsAppAttachment(whatsapp, message).catch(() => undefined) : undefined;
         await inbound.handle({ ...message, attachment });
       }
     })().catch((err) => console.warn('Dauob could not handle a WhatsApp delivery:', err instanceof Error ? err.message : err));
@@ -146,7 +146,8 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
     let busy = false;
     const poll = async () => {
       const { profile, seen } = store!.read();
-      if (busy || !profile) return;
+      // Replies off: the mailbox is not opened at all.
+      if (busy || !profile?.autoReply) return;
       busy = true;
       try {
         const handled = new Set(seen);

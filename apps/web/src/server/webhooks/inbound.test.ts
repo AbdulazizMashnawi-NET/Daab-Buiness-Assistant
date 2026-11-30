@@ -77,3 +77,20 @@ test('the same delivery is handled once', async () => {
   assert.equal(await inbound.handle(message), null);
   assert.equal(sent.length, 1);
 });
+
+test('with replies off no client message reaches the model', async () => {
+  let reads = 0;
+  const inbound = createInbound({
+    store: memoryStore({ ...emptyState(), profile: { ...profile, autoReply: false } }),
+    understand: async () => {
+      reads += 1;
+      return { intent: 'other' };
+    },
+    send: async () => {
+      throw new Error('nothing may be sent');
+    },
+  });
+  const event = await inbound.handle({ channel: 'whatsapp', id: 'off', from: '966551234567', text: 'حولنا المبلغ' });
+  assert.equal(event?.kind, 'payment_claim');
+  assert.equal(reads, 0);
+});
