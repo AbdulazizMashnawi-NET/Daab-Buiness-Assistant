@@ -643,6 +643,8 @@ export interface Translations {
     tryGuest: string;
     backToSite: string;
     dismiss: string;
+    /** Shown under a field of the account forms. */
+    fields: { name: string; email: string; emailInvalid: string; password: string; passwordShort: string };
     errors: Record<
       | 'invalid-credentials'
       | 'email-in-use'
@@ -2127,6 +2129,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       tryGuest: 'Try it as a guest',
       backToSite: 'Back to the home page',
       dismiss: 'Dismiss',
+      fields: {
+        name: 'Enter your name.',
+        email: 'Enter your email.',
+        emailInvalid: 'Enter a valid email, like name@company.com',
+        password: 'Enter your password.',
+        passwordShort: 'Use at least 6 characters.',
+      },
       errors: {
         'invalid-credentials': { title: 'Could not sign in', body: 'The email or password is incorrect. Try again or use “Forgot password?”.' },
         'email-in-use': { title: 'This email already has an account', body: 'Sign in with it instead of creating a new one.' },
@@ -3909,6 +3918,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       tryGuest: 'جرّب كضيف',
       backToSite: 'الرجوع للصفحة الرئيسية',
       dismiss: 'إغلاق',
+      fields: {
+        name: 'اكتب اسمك.',
+        email: 'اكتب بريدك الإلكتروني.',
+        emailInvalid: 'اكتب بريدًا صحيحًا، مثل name@company.com',
+        password: 'اكتب كلمة المرور.',
+        passwordShort: 'اختر 6 أحرف على الأقل.',
+      },
       errors: {
         'invalid-credentials': { title: 'تعذّر تسجيل الدخول', body: 'البريد أو كلمة المرور غير صحيحين. جرّب مرة أخرى أو استخدم «نسيت كلمة المرور؟».' },
         'email-in-use': { title: 'هذا البريد له حساب', body: 'سجّل الدخول به بدل إنشاء حساب جديد.' },

@@ -1,12 +1,13 @@
 // Sign in / create account — Figma «07 — تسجيل الدخول» / «EN · 07 — Sign in».
 // Email + password (Firebase Auth), Google, and guest mode. Form on the start side, brand panel on the end side.
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { PrivacyPolicyModal } from '../components/PrivacyPolicyModal';
 import { TermsModal } from '../components/TermsModal';
 import { useFirebase } from '../context/FirebaseContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { emailProblem, nameProblem, passwordProblem, type FieldProblem } from '../services/accountFields';
 import { BrandMark, Button, Checkbox, LanguageToggle, TextField } from '../ui';
 import { Notice } from '../ui/Notice';
 
@@ -60,11 +61,25 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
   const [termsOpen, setTermsOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
+  const [problems, setProblems] = useState<{ name?: FieldProblem; email?: FieldProblem; password?: FieldProblem }>({});
+  const formRef = useRef<HTMLFormElement>(null);
+
   const isSignUp = mode === 'signUp';
+  const fieldError = (problem?: FieldProblem) => (problem ? A.fields[problem] : undefined);
+  const clearProblem = (field: 'name' | 'email' | 'password') => setProblems((p) => (p[field] ? { ...p, [field]: undefined } : p));
+  /** Marks what is wrong, moves to the first such field, and says whether all is well. */
+  const check = (next: typeof problems) => {
+    setProblems(next);
+    if (!Object.values(next).some(Boolean)) return true;
+    clearAuthError();
+    requestAnimationFrame(() => formRef.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus());
+    return false;
+  };
   useDocumentTitle(isSignUp ? A.pageTitleSignUp : A.pageTitleSignIn);
 
   const switchMode = (next: AuthMode) => {
     clearAuthError();
+    setProblems({});
     setResetSentTo(null);
     setLinkSentTo(null);
     setMode(next);
@@ -73,6 +88,12 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setResetSentTo(null);
+    const ok = check({
+      name: isSignUp && !pendingLink ? nameProblem(name) : undefined,
+      email: emailProblem(email),
+      password: pendingLink ? undefined : passwordProblem(password, isSignUp),
+    });
+    if (!ok) return;
     if (pendingLink) {
       await completeLinkSignIn(email);
     } else if (isSignUp) {
@@ -83,12 +104,14 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
   };
 
   const handleForgot = async () => {
+    if (!check({ email: emailProblem(email) })) return;
     const result = await sendPasswordReset(email);
     if (result.ok) setResetSentTo(email.trim());
   };
 
   const handleLink = async () => {
     setLinkSentTo(null);
+    if (!check({ email: emailProblem(email) })) return;
     setSendingLink(true);
     const result = await sendSignInLink(email, isSignUp ? name : undefined);
     setSendingLink(false);
@@ -122,8 +145,10 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
           {resetSentTo && <Notice tone="success" title={A.sent.resetTitle} email={resetSentTo} body={A.sent.resetHint} />}
           {linkSentTo && <Notice tone="success" title={A.sent.linkTitle} email={linkSentTo} body={A.sent.linkHint} />}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-[20px]" noValidate={false}>
-            {isSignUp && !pendingLink && <TextField label={A.nameLabel} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />}
+          <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-[20px]" noValidate>
+            {isSignUp && !pendingLink && (
+              <TextField label={A.nameLabel} autoComplete="name" value={name} onChange={(e) => (setName(e.target.value), clearProblem('name'))} error={fieldError(problems.name)} required />
+            )}
             <TextField
               label={A.emailLabel}
               type="email"
@@ -133,7 +158,8 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
               ltrValue
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => (setEmail(e.target.value), clearProblem('email'))}
+              error={fieldError(problems.email)}
             />
             {!pendingLink && (
             <TextField
@@ -145,7 +171,8 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
               ltrValue
               hint={isSignUp ? A.passwordHint : undefined}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => (setPassword(e.target.value), clearProblem('password'))}
+              error={fieldError(problems.password)}
               trailing={
                 <button
                   type="button"

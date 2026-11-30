@@ -1,3 +1,4 @@
+import { CircleAlert } from 'lucide-react';
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
@@ -28,8 +29,11 @@ export function TextField({ label, hint, error, icon, trailing, ltrValue = false
         {label}
       </label>
       <div
-        className={`flex h-[var(--size-field)] items-center gap-[var(--space-2)] rounded-field border bg-surface-raised px-[var(--space-4)] transition-shadow motion-reduce:transition-none focus-within:border-brand focus-within:shadow-[inset_0_0_0_1px_var(--brand)] ${
-          error ? 'border-danger shadow-[inset_0_0_0_1px_var(--danger)]' : 'border-line'
+        className={`flex h-[var(--size-field)] items-center gap-[var(--space-2)] rounded-field border bg-surface-raised px-[var(--space-4)] transition-shadow motion-reduce:transition-none ${
+          // A field with an error stays red while it has focus, only heavier.
+          error
+            ? 'border-danger shadow-[inset_0_0_0_1px_var(--danger)] focus-within:shadow-[inset_0_0_0_2px_var(--danger)]'
+            : 'border-line focus-within:border-brand focus-within:shadow-[inset_0_0_0_1px_var(--brand)]'
         }`}
       >
         {icon && <span className="text-ink-muted">{icon}</span>}
@@ -51,8 +55,9 @@ export function TextField({ label, hint, error, icon, trailing, ltrValue = false
         </p>
       )}
       {error && (
-        <p id={errorId} className="font-body text-[length:var(--text-size-caption)] text-danger">
-          {error}
+        <p id={errorId} className="flex items-start gap-[6px] font-body text-[length:var(--text-size-caption)] text-danger">
+          <CircleAlert size={16} strokeWidth={1.6} aria-hidden="true" className="mt-[2px] shrink-0" />
+          <span>{error}</span>
         </p>
       )}
     </div>

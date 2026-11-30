@@ -8,6 +8,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { auth } from '../firebase';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { AccountAction } from '../services/accountAction';
+import { passwordProblem, type FieldProblem } from '../services/accountFields';
 import { BandsLoader } from '../ui/BandsLoader';
 import { Notice } from '../ui/Notice';
 import { BrandMark, Button, LanguageToggle, TextField } from '../ui';
@@ -30,6 +31,7 @@ export function AccountActionScreen({ action, onDone }: { action: AccountAction;
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [fieldProblem, setFieldProblem] = useState<FieldProblem | undefined>();
   const checked = useRef(false);
   const reset = action.mode === 'resetPassword';
 
@@ -58,6 +60,9 @@ export function AccountActionScreen({ action, onDone }: { action: AccountAction;
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
+    const wrong = passwordProblem(password, true);
+    setFieldProblem(wrong);
+    if (wrong) return void event.currentTarget.querySelector<HTMLInputElement>('input[autocomplete="new-password"]')?.focus();
     setSaving(true);
     setProblem(null);
     try {
@@ -101,7 +106,7 @@ export function AccountActionScreen({ action, onDone }: { action: AccountAction;
           {problem && <Notice tone="danger" {...A.errors[problem]} />}
 
           {step === 'form' && (
-            <form onSubmit={save} className="flex flex-col gap-[20px]">
+            <form onSubmit={save} className="flex flex-col gap-[20px]" noValidate>
               {/* Lets password managers file the new password under the right account */}
               <input type="email" autoComplete="username" value={email} readOnly hidden />
               <TextField
@@ -113,7 +118,8 @@ export function AccountActionScreen({ action, onDone }: { action: AccountAction;
                 ltrValue
                 hint={A.passwordHint}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => (setPassword(e.target.value), setFieldProblem(undefined))}
+                error={fieldProblem ? A.fields[fieldProblem] : undefined}
                 trailing={
                   <button
                     type="button"
