@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Generates the web token file from tokens.json. Do not edit the output by hand.
-//   web → apps/web/src/styles/tokens.css
+// Generates the web and mobile token files from tokens.json. Do not edit the output by hand.
+//   web    → apps/web/src/styles/tokens.css
+//   mobile → apps/mobile/src/theme/tokens.ts
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { loadTokens, repoRoot } from './lib.mjs';
@@ -60,3 +61,19 @@ ${Object.entries(t.radius).map(([n]) => `  --radius-${n}: var(--radius-${n});`).
 }
 `;
 write('apps/web/src/styles/tokens.css', css);
+
+// ---------- Mobile (TypeScript constants for apps/mobile) ----------
+const colorsFor = (mode) => Object.fromEntries(colors.map(([n, v]) => [n, v[mode]]));
+const flat = (group) => Object.fromEntries(Object.entries(group).map(([n, v]) => [n, v]));
+const mobile = {
+  light: colorsFor('light'),
+  dark: colorsFor('dark'),
+  space: flat(t.space),
+  radius: flat(t.radius),
+  size: flat(t.size),
+  fontSize: flat(t.font.size),
+};
+write(
+  'apps/mobile/src/theme/tokens.ts',
+  `// ${BANNER}\n\n${Object.entries(mobile).map(([n, v]) => `export const ${n} = ${JSON.stringify(v, null, 2)} as const;`).join('\n\n')}\n`,
+);
