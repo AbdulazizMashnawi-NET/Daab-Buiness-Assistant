@@ -5,6 +5,9 @@ import { useFirebase } from '../context/FirebaseContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { BrandMark, Button, LanguageToggle } from '../ui';
+import { Notice } from '../ui/Notice';
+
+const NOTICE_TONE = { resent: 'success', notYet: 'attention', failed: 'danger' } as const;
 
 export function VerifyEmailScreen() {
   const { user, resendVerification, refreshVerification, signOutUser } = useFirebase();
@@ -30,11 +33,7 @@ export function VerifyEmailScreen() {
         <BrandMark width={64} className="text-ink dark:text-logo-cream" />
         <h1 className="font-display text-[28px] font-bold leading-tight">{V.title}</h1>
         <p className="break-words font-body text-[15px] leading-relaxed text-ink-muted">{V.body(user?.email ?? '')}</p>
-        {notice && (
-          <p role="status" className="font-body text-[14px] font-medium text-ink">
-            {V[notice]}
-          </p>
-        )}
+        {notice && <Notice tone={NOTICE_TONE[notice]} {...V[notice]} />}
         <Button disabled={busy} onClick={() => void run(async () => ((await refreshVerification()) ? null : 'notYet'))}>
           {V.done}
         </Button>

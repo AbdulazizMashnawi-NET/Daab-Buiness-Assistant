@@ -21,6 +21,12 @@ export interface PrivacyPolicyBlock {
   hasCollectTable?: boolean;
 }
 
+/** What happened, then what to do: the two lines of a notice on the account screens. */
+export interface AuthMessage {
+  title: string;
+  body: string;
+}
+
 export interface Translations {
   contractDraft: {
     title: string; message: string; label: string; placeholder: string; submit: string; cancel: string; failed: string;
@@ -624,7 +630,7 @@ export interface Translations {
     };
     /** Shown after an email was sent; the address stands on its own line between title and hint. */
     sent: { linkTitle: string; resetTitle: string; linkHint: string; resetHint: string };
-    verify: { title: string; body: (email: string) => string; done: string; resend: string; resent: string; notYet: string; failed: string; signOut: string };
+    verify: { title: string; body: (email: string) => string; done: string; resend: string; resent: AuthMessage; notYet: AuthMessage; failed: AuthMessage; signOut: string };
     signInButton: string;
     signUpButton: string;
     working: string;
@@ -651,7 +657,7 @@ export interface Translations {
       | 'unauthorized-domain'
       | 'link-expired'
       | 'unknown',
-      string
+      AuthMessage
     >;
   };
   /** First-run onboarding (Figma screens 08a–08d). */
@@ -2104,9 +2110,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         body: (email) => `We sent a confirmation link to ${email}. Open it, then come back here. Check the spam folder if you cannot find it.`,
         done: 'I confirmed it',
         resend: 'Send it again',
-        resent: 'Sent again.',
-        notYet: 'Not confirmed yet. Open the link in the email first.',
-        failed: 'Could not send it. Wait a minute and try again.',
+        resent: { title: 'Sent again', body: 'If you cannot find it, look in spam.' },
+        notYet: { title: 'Not confirmed yet', body: 'Open the link in the email first.' },
+        failed: { title: 'Could not send it', body: 'Wait a minute, then try again.' },
         signOut: 'Sign out',
       },
       signInButton: 'Sign in',
@@ -2122,19 +2128,19 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       backToSite: 'Back to the home page',
       dismiss: 'Dismiss',
       errors: {
-        'invalid-credentials': 'The email or password is incorrect.',
-        'email-in-use': 'This email already has an account. Sign in instead.',
-        'weak-password': 'Choose a password with at least 6 characters.',
-        'invalid-email': 'Check the email address.',
-        'missing-email': 'Enter your email first, then tap “Forgot password?”.',
-        'provider-disabled': 'Email sign-in isn’t enabled for this project yet. Use Google or try as a guest.',
-        'too-many-requests': 'Too many attempts. Wait a minute and try again.',
-        network: 'No connection. Check your internet and try again.',
-        'popup-closed': 'The Google window closed before sign-in finished. Try again.',
-        'popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site.',
-        'link-expired': 'This link has expired or was used. Ask for a new one.',
-        'unauthorized-domain': 'This domain isn’t authorized for sign-in in Firebase.',
-        unknown: 'Something went wrong. Try again.',
+        'invalid-credentials': { title: 'Could not sign in', body: 'The email or password is incorrect. Try again or use “Forgot password?”.' },
+        'email-in-use': { title: 'This email already has an account', body: 'Sign in with it instead of creating a new one.' },
+        'weak-password': { title: 'The password is too short', body: 'Choose at least 6 characters.' },
+        'invalid-email': { title: 'The email is not valid', body: 'Check the spelling, like name@company.com.' },
+        'missing-email': { title: 'Enter your email first', body: 'Then press the button again.' },
+        'provider-disabled': { title: 'Email sign-in is not enabled', body: 'Continue with Google or try as a guest.' },
+        'too-many-requests': { title: 'Too many attempts', body: 'Wait a little, then try again.' },
+        network: { title: 'No connection', body: 'Check your internet, then try again.' },
+        'popup-closed': { title: 'Google sign-in did not finish', body: 'The window closed before the end. Try again.' },
+        'popup-blocked': { title: 'The browser blocked the Google window', body: 'Allow pop-ups for this site, then try again.' },
+        'link-expired': { title: 'This link no longer works', body: 'It was used or has expired. Ask for a new one.' },
+        'unauthorized-domain': { title: 'This address is not authorized', body: 'Add it to the authorized domains in Firebase.' },
+        unknown: { title: 'Could not complete the request', body: 'Try again in a moment.' },
       },
     },
     onboarding: {
@@ -3886,9 +3892,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         body: (email) => `أرسلنا رابط التأكيد إلى ${email}. افتحه ثم ارجع هنا، وإذا ما لقيته شوف البريد غير المرغوب.`,
         done: 'أكّدته، كمّل',
         resend: 'أعد الإرسال',
-        resent: 'أرسلناه مرة ثانية.',
-        notYet: 'لسه ما تأكد. افتح الرابط اللي في الرسالة أول.',
-        failed: 'ما قدرنا نرسله. انتظر دقيقة وجرّب.',
+        resent: { title: 'أرسلنا الرسالة مرة أخرى', body: 'إذا لم تجدها، ابحث في البريد غير المرغوب.' },
+        notYet: { title: 'لم يتأكد البريد بعد', body: 'افتح الرابط في الرسالة أولًا.' },
+        failed: { title: 'تعذّر الإرسال', body: 'انتظر دقيقة، ثم جرّب مرة أخرى.' },
         signOut: 'تسجيل الخروج',
       },
       signInButton: 'تسجيل الدخول',
@@ -3904,19 +3910,19 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       backToSite: 'الرجوع للصفحة الرئيسية',
       dismiss: 'إغلاق',
       errors: {
-        'invalid-credentials': 'البريد أو كلمة المرور غير صحيحة.',
-        'email-in-use': 'هذا البريد له حساب من قبل. سجّل دخولك بدلًا من ذلك.',
-        'weak-password': 'اختر كلمة مرور من 6 أحرف على الأقل.',
-        'invalid-email': 'تأكد من البريد الإلكتروني.',
-        'missing-email': 'اكتب بريدك أول، وبعدها اضغط «نسيت كلمة المرور؟».',
-        'provider-disabled': 'الدخول بالبريد غير مفعّل في هذا المشروع بعد. استخدم Google أو جرّب كضيف.',
-        'too-many-requests': 'محاولات كثيرة. انتظر دقيقة وجرّب مرة ثانية.',
-        network: 'ما فيه اتصال. تأكد من الإنترنت وجرّب مرة ثانية.',
-        'popup-closed': 'نافذة Google انقفلت قبل ما يكتمل الدخول. جرّب مرة ثانية.',
-        'popup-blocked': 'المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة لهذا الموقع.',
-        'link-expired': 'الرابط انتهى أو استُخدم. اطلب رابطًا جديدًا.',
-        'unauthorized-domain': 'هذا النطاق غير مصرّح له بالدخول في إعدادات Firebase.',
-        unknown: 'صار خطأ. جرّب مرة ثانية.',
+        'invalid-credentials': { title: 'تعذّر تسجيل الدخول', body: 'البريد أو كلمة المرور غير صحيحين. جرّب مرة أخرى أو استخدم «نسيت كلمة المرور؟».' },
+        'email-in-use': { title: 'هذا البريد له حساب', body: 'سجّل الدخول به بدل إنشاء حساب جديد.' },
+        'weak-password': { title: 'كلمة المرور قصيرة', body: 'اختر كلمة من 6 أحرف على الأقل.' },
+        'invalid-email': { title: 'البريد غير صحيح', body: 'راجع كتابة العنوان، مثل name@company.com' },
+        'missing-email': { title: 'اكتب بريدك أولًا', body: 'ثم اضغط الزر مرة أخرى.' },
+        'provider-disabled': { title: 'الدخول بالبريد غير مفعّل', body: 'ادخل بحساب Google أو جرّب كضيف.' },
+        'too-many-requests': { title: 'محاولات كثيرة', body: 'انتظر قليلًا، ثم جرّب مرة أخرى.' },
+        network: { title: 'لا يوجد اتصال', body: 'تأكد من الإنترنت، ثم جرّب مرة أخرى.' },
+        'popup-closed': { title: 'لم يكتمل الدخول بحساب Google', body: 'أُغلقت النافذة قبل النهاية. جرّب مرة أخرى.' },
+        'popup-blocked': { title: 'المتصفح منع نافذة Google', body: 'اسمح بالنوافذ المنبثقة لهذا الموقع، ثم جرّب مرة أخرى.' },
+        'link-expired': { title: 'الرابط لم يعد يعمل', body: 'استُخدم أو انتهت مدته. اطلب رابطًا جديدًا.' },
+        'unauthorized-domain': { title: 'هذا العنوان غير مصرّح له', body: 'أضفه في النطاقات المصرّح بها في إعدادات Firebase.' },
+        unknown: { title: 'تعذّر إتمام الطلب', body: 'جرّب مرة أخرى بعد قليل.' },
       },
     },
     onboarding: {

@@ -9,6 +9,7 @@ import { auth } from '../firebase';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { AccountAction } from '../services/accountAction';
 import { BandsLoader } from '../ui/BandsLoader';
+import { Notice } from '../ui/Notice';
 import { BrandMark, Button, LanguageToggle, TextField } from '../ui';
 import { BrandPanel } from './SignInScreen';
 
@@ -97,11 +98,7 @@ export function AccountActionScreen({ action, onDone }: { action: AccountAction;
             {body && <p className="break-words font-body text-[15px] leading-[1.7] text-ink-muted">{body}</p>}
           </div>
 
-          {problem && (
-            <p role="alert" className="rounded-field bg-danger-bg px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-danger">
-              {A.errors[problem]}
-            </p>
-          )}
+          {problem && <Notice tone="danger" {...A.errors[problem]} />}
 
           {step === 'form' && (
             <form onSubmit={save} className="flex flex-col gap-[20px]">
