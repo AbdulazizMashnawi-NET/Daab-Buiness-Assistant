@@ -6,6 +6,7 @@ import { useOnboardingProfile, type DiscountLimit } from '../../hooks/useOnboard
 import { Chip, Switch } from '../../ui';
 
 const DISCOUNTS: DiscountLimit[] = [5, 10, 15];
+const DEFERRALS = [7, 14, 30];
 
 /** Figma «Limits»: the rules chosen in onboarding (08c), editable here. */
 export function LimitsCard({ ownerKey }: { ownerKey: string | null }) {
@@ -14,6 +15,7 @@ export function LimitsCard({ ownerKey }: { ownerKey: string | null }) {
   const { profile, save } = useOnboardingProfile(ownerKey);
   const [editing, setEditing] = useState(false);
   const discountOn = profile.maxDiscount > 0;
+  const deferralOn = profile.maxDeferralDays > 0;
 
   const row = (id: string, title: string, hint: string, control: ReactNode, last = false) => (
     <div className={`flex items-center gap-[var(--space-3)] py-[10px] ${last ? '' : 'border-b border-line'}`}>
@@ -58,6 +60,32 @@ export function LimitsCard({ ownerKey }: { ownerKey: string | null }) {
             </Chip>
           ))}
         </div>
+      )}
+      {row(
+        'lim-defer',
+        deferralOn ? L.deferral.title(profile.maxDeferralDays) : L.deferral.off,
+        L.deferral.hint,
+        <Switch
+          checked={deferralOn}
+          onChange={(next) => save({ ...profile, maxDeferralDays: next ? 7 : 0 })}
+          aria-labelledby="lim-defer-title"
+          aria-describedby="lim-defer-hint"
+        />,
+      )}
+      {editing && deferralOn && (
+        <div role="group" aria-label={L.deferral.label} className="flex flex-wrap gap-[var(--space-2)] border-b border-line py-[10px]">
+          {DEFERRALS.map((days) => (
+            <Chip key={days} selected={profile.maxDeferralDays === days} onClick={() => save({ ...profile, maxDeferralDays: days })}>
+              {L.deferral.days(days)}
+            </Chip>
+          ))}
+        </div>
+      )}
+      {row(
+        'lim-auto',
+        L.autoReply.title,
+        L.autoReply.hint,
+        <Switch checked={profile.autoReply} onChange={(next) => save({ ...profile, autoReply: next })} aria-labelledby="lim-auto-title" aria-describedby="lim-auto-hint" />,
       )}
       {row(
         'lim-remind',

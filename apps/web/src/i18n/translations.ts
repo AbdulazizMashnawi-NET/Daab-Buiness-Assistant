@@ -1148,6 +1148,8 @@ export interface Translations {
       discount: { title: (pct: number) => string; off: string; hint: string; label: string };
       reminders: { title: string; hint: string };
       never: { title: string; hint: string };
+      deferral: { title: (days: number) => string; off: string; hint: string; label: string; days: (days: number) => string };
+      autoReply: { title: string; hint: string };
     };
     activity: {
       title: string;
@@ -1332,6 +1334,24 @@ export interface Translations {
     };
     actions: { reviewDraft: string; reviewRenewal: string; review: string; later: string; dismiss: string; prepareOutreach: string };
     outreach: { subject: (title: string) => string; body: (party: string, title: string, end: string) => string };
+    brief: {
+      title: string;
+      heading: Record<'payment_claim' | 'negotiation_request' | 'negotiation_offer' | 'negotiation_agreed' | 'negotiation_over_limit' | 'negotiation_declined' | 'message', (client: string, offer: string) => string>;
+      step: Record<'payment_claim' | 'negotiation_request' | 'negotiation_offer' | 'negotiation_agreed' | 'negotiation_over_limit' | 'negotiation_declined' | 'message', string>;
+      channel: Record<'whatsapp' | 'gmail', string>;
+      decided: Record<'approved' | 'dismissed', string>;
+      discount: (percent: number) => string;
+      deferral: (days: number) => string;
+      said: (text: string) => string;
+      replied: (text: string) => string;
+      next: (step: string) => string;
+      noReply: string;
+      start: string;
+      refuse: string;
+      verify: string;
+      handled: string;
+      failed: string;
+    };
     /** Message sent to Dauob when the user opens a reminder draft. */
     reminderPrompt: (client: string, invoiceNumber: string) => string;
     summary: {
@@ -2841,7 +2861,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         title: "Dauob's limits",
         edit: 'Edit',
         done: 'Done',
-        approve: { title: 'Never sends a message without your approval', hint: 'Always on' },
+        approve: { title: 'Never negotiates or commits without your approval', hint: 'Always on' },
+          deferral: { title: (n) => `Gives up to ${n} more days to pay`, off: 'Never defers a payment', hint: 'Used only in a negotiation you started', label: 'Longest deferral', days: (n) => `${n} days` },
+          autoReply: { title: 'Answers clients automatically', hint: 'Acknowledges by email and WhatsApp, in your name. Needs the server set up.' },
         discount: { title: (pct) => `Negotiates a discount up to ${pct}%`, off: 'Never offers a discount', hint: 'You can change the percentage', label: 'Maximum discount' },
         reminders: { title: 'Reminds about invoices 3 days after due', hint: 'One reminder a week' },
         never: { title: 'Never signs or pays', hint: "Protected and can't be changed" },
@@ -3047,6 +3069,40 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       outreach: {
         subject: (title) => `About the contract «${title}»`,
         body: (party, title, end) => `Dear ${party},\nThe contract «${title}» ends on ${end}. We would like to agree on whether to renew it.`,
+      },
+      brief: {
+        title: 'Client messages',
+        heading: {
+          payment_claim: (c) => `${c} says they paid`,
+          negotiation_request: (c, offer) => `${c} is asking for ${offer}`,
+          negotiation_offer: (c, offer) => `Dauob offered ${c} ${offer}`,
+          negotiation_agreed: (c, offer) => `Agreement reached with ${c}: ${offer}`,
+          negotiation_over_limit: (c) => `${c} is asking for more than your limit`,
+          negotiation_declined: (c) => `${c} turned down your limit`,
+          message: (c) => `A message from ${c}`,
+        },
+        step: {
+          payment_claim: 'Check your bank account, then verify the payment.',
+          negotiation_request: 'Decide whether Dauob starts negotiating within your limits.',
+          negotiation_offer: 'Waiting for the client’s answer.',
+          negotiation_agreed: 'Confirm it with the client yourself, then update the invoice.',
+          negotiation_over_limit: 'Decide and answer the client yourself.',
+          negotiation_declined: 'Decide and answer the client yourself.',
+          message: 'Read it and reply if it needs you.',
+        },
+        channel: { whatsapp: 'WhatsApp', gmail: 'Email' },
+        decided: { approved: 'Negotiation started.', dismissed: 'Dauob will not negotiate this.' },
+        discount: (n) => `a ${n}% discount`,
+        deferral: (n) => `${n} more days`,
+        said: (text) => `Client: ${text}`,
+        replied: (text) => `Dauob: ${text}`,
+        next: (step) => `Next step: ${step}`,
+        noReply: 'Dauob did not reply.',
+        start: 'Start negotiating',
+        refuse: 'Do not negotiate',
+        verify: 'Verify payment',
+        handled: 'Handled',
+        failed: 'Could not be done. Find the invoice or answer the client yourself.',
       },
       reminderPrompt: (client, n) => `Remind ${client} about invoice ${n}`,
       summary: {
@@ -4547,7 +4603,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         title: 'حدود دؤوب',
         edit: 'تعديل',
         done: 'تم',
-        approve: { title: 'ما يرسل أي رسالة بدون موافقتك', hint: 'مفعّل دائمًا' },
+        approve: { title: 'ما يتفاوض ولا يلتزم بشي بدون موافقتك', hint: 'مفعّل دائمًا' },
+          deferral: { title: (n) => `يمهل العميل حتى ${n} يوم`, off: 'ما يؤجل السداد', hint: 'فقط في تفاوض وافقت تبدأه', label: 'أطول مهلة', days: (n) => `${n} يوم` },
+          autoReply: { title: 'يرد على العملاء تلقائيًا', hint: 'يستلم رسائل البريد وواتساب ويرد باسمك. يحتاج إعداد الخادم.' },
         discount: { title: (pct) => `يفاوض على خصم حتى ${pct}%`, off: 'ما يعرض أي خصم', hint: 'تقدر تغيّر النسبة', label: 'أعلى خصم' },
         reminders: { title: 'يذكّر بالفواتير بعد 3 أيام من الاستحقاق', hint: 'تذكير واحد كل أسبوع' },
         never: { title: 'ما يوقّع ولا يدفع أبدًا', hint: 'محميّ ولا يتغيّر' },
@@ -4754,6 +4812,40 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       outreach: {
         subject: (title) => `بخصوص عقد «${title}»`,
         body: (party, title, end) => `السادة ${party}،\nعقد «${title}» ينتهي بتاريخ ${end}، ونود الاتفاق على تجديده من عدمه.`,
+      },
+      brief: {
+        title: 'رسائل العملاء',
+        heading: {
+          payment_claim: (c) => `${c} يفيد بأنه سدّد`,
+          negotiation_request: (c, offer) => `${c} يطلب ${offer}`,
+          negotiation_offer: (c, offer) => `دؤوب عرض على ${c} ${offer}`,
+          negotiation_agreed: (c, offer) => `نجح الاتفاق مع ${c} على ${offer}`,
+          negotiation_over_limit: (c) => `${c} يطلب أكثر من الحد المسموح`,
+          negotiation_declined: (c) => `${c} ما قبل حدّك`,
+          message: (c) => `رسالة من ${c}`,
+        },
+        step: {
+          payment_claim: 'تأكد من حسابك البنكي، ثم تحقق من الدفعة.',
+          negotiation_request: 'قرر إذا يبدأ دؤوب التفاوض ضمن حدودك.',
+          negotiation_offer: 'بانتظار رد العميل.',
+          negotiation_agreed: 'أكّد الاتفاق للعميل بنفسك، ثم حدّث الفاتورة.',
+          negotiation_over_limit: 'القرار لك، ورد على العميل بنفسك.',
+          negotiation_declined: 'القرار لك، ورد على العميل بنفسك.',
+          message: 'اقرأها ورد إذا تحتاجك.',
+        },
+        channel: { whatsapp: 'واتساب', gmail: 'البريد' },
+        decided: { approved: 'بدأ التفاوض.', dismissed: 'دؤوب ما راح يتفاوض على هذا الطلب.' },
+        discount: (n) => `خصم ${n}%`,
+        deferral: (n) => `تأجيل ${n} يوم`,
+        said: (text) => `العميل: ${text}`,
+        replied: (text) => `دؤوب: ${text}`,
+        next: (step) => `الخطوة الجاية: ${step}`,
+        noReply: 'دؤوب ما رد.',
+        start: 'ابدأ التفاوض',
+        refuse: 'لا تتفاوض',
+        verify: 'تحقق من الدفعة',
+        handled: 'خلصت منها',
+        failed: 'ما تنفذت. دوّر الفاتورة أو رد على العميل بنفسك.',
       },
       reminderPrompt: (client, n) => `ذكّر ${client} بالفاتورة ${n}`,
       summary: {

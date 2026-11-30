@@ -161,7 +161,7 @@ export function handleClientMessage(
     if ((asked && asked !== open.kind) || wanted > cap || open.offer > cap) {
       return say(T.escalate(ownerName), { ...open, requested: wanted || open.requested, status: 'over_limit' }, 'negotiation_over_limit');
     }
-    if (wanted && wanted <= open.offer) return say(T.agreed(ownerName), { ...open, requested: wanted, offer: wanted, status: 'agreed' }, 'negotiation_agreed');
+    if (wanted && wanted <= open.offer && understanding.intent !== 'question') return say(T.agreed(ownerName), { ...open, requested: wanted, offer: wanted, status: 'agreed' }, 'negotiation_agreed');
     if (understanding.intent === 'accept' && !wanted) return say(T.agreed(ownerName), { ...open, status: 'agreed' }, 'negotiation_agreed');
     if (understanding.intent === 'reject' || asked) {
       const next = Math.min(cap, wanted || open.requested || cap);
@@ -213,5 +213,6 @@ export function understandWithoutModel(text: string): Understanding {
   if (/خصم|تخفيض|discount/i.test(t)) return { intent: 'discount', percent };
   const days = Number(/(\d{1,3})\s*(?:يوم|[أا]يام|days?)/i.exec(t)?.[1]) || undefined;
   if (/ت[أا]جيل|[أا]جل|مهلة|[أا]مهل|postpone|defer|extension|more time/i.test(t)) return { intent: 'deferral', days };
-  return { intent: 'other' };
+  // A figure without the word still counts against the limit while a negotiation is open.
+  return { intent: 'other', ...(percent ? { percent } : {}), ...(days ? { days } : {}) };
 }

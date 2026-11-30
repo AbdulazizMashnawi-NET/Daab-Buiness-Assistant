@@ -38,8 +38,11 @@ import { QuickAddMenu, type QuickAddKind } from './QuickAddMenu';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { DauobScreen, type ContractDraft } from '../screens/dauob/DauobScreen';
 import { withIdentity } from '../services/dauobExternal';
+import { claimedInvoice, NEEDS_OWNER, type ExternalProfile } from '../services/dauobInbox';
+import { useDauobExternal } from '../hooks/useDauobExternal';
+import { ClientBrief } from '../screens/notifications/ClientBrief';
 import { formatFullDate } from '../utils/format';
-import { invoiceFromAction, invoiceWithPayment, renewedContract, type DauobAction } from '../services/dauobActions';
+import { invoiceFromAction, invoiceWithPayment, renewedContract, verifyPaymentAction, type DauobAction } from '../services/dauobActions';
 import { withOwnerParty } from '../services/dauobDraftShape';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import type { SettingsSection } from '../screens/settings/settingsModel';
@@ -161,6 +164,7 @@ export function TaskWorkspace() {
   // Dauob, Settings and Notifications replace the active view while open.
   const pageOpen = dauobOpen || settingsOpen || notificationsOpen;
   const [dauobPrompt, setDauobPrompt] = useState<{ text: string; key: number } | null>(null);
+  const [dauobProposal, setDauobProposal] = useState<{ action: DauobAction; key: number } | null>(null);
   const [contractDraftRequest, setContractDraftRequest] = useState<{ draft: ContractDraft; key: number } | null>(null);
 
   const composerInputRef = useRef<HTMLInputElement | null>(null);
@@ -213,16 +217,32 @@ export function TaskWorkspace() {
     () => buildNotifications(tasks, contracts, invoices, dauobActivity, notificationsNow),
     [tasks, contracts, invoices, dauobActivity, notificationsNow],
   );
+  // Client conversations: the server answers with these settings and returns its brief.
+  const externalProfile = useMemo<ExternalProfile | null>(() => {
+    const ownerName = (user?.displayName || onboardingProfile.businessName).trim();
+    if (!user || !ownerName || businessLoading) return null;
+    const parties = [...contracts.map((c) => c.secondParty), ...invoices.map((i) => i.client)];
+    const contacts = new Map(parties.filter((p) => p.email || p.phone).map((p) => [`${p.email ?? ''}|${p.phone ?? ''}`, { name: p.name, email: p.email, phone: p.phone }]));
+    return {
+      ownerName,
+      autoReply: onboardingProfile.autoReply,
+      limits: { maxDiscount: onboardingProfile.maxDiscount, maxDeferralDays: onboardingProfile.maxDeferralDays },
+      contacts: [...contacts.values()].slice(0, 500),
+    };
+  }, [user, onboardingProfile, contracts, invoices, businessLoading]);
+  const getToken = useMemo(() => (user ? () => user.getIdToken() : null), [user]);
+  const external = useDauobExternal(getToken, externalProfile);
+  const openClaims = external.events.filter((e) => NEEDS_OWNER.has(e.kind) && !e.decided && !notificationState.state.dismissed.includes(e.id)).length;
   const unreadNotifications = useMemo(
-    () => buildView(notifications, notificationState.state, 'all', true, notificationsNow).unreadCount,
-    [notifications, notificationState.state, notificationsNow],
+    () => buildView(notifications, notificationState.state, 'all', true, notificationsNow).unreadCount + openClaims,
+    [notifications, notificationState.state, notificationsNow, openClaims],
   );
   // Forget read / dismissed ids of notifications that no longer exist, once the records have loaded.
   const recordsLoaded = !loading && !businessLoading;
   const { state: notifState, replace: replaceNotifState } = notificationState;
   useEffect(() => {
     if (!recordsLoaded || !ownerKey) return;
-    const pruned = pruneState(notifState, new Set(notifications.map((n) => n.id)), isoDay(notificationsNow));
+    const pruned = pruneState(notifState, new Set([...notifications.map((n) => n.id), ...external.events.map((e) => e.id)]), isoDay(notificationsNow));
     if (
       pruned.read.length !== notifState.read.length ||
       pruned.dismissed.length !== notifState.dismissed.length ||
@@ -853,6 +873,22 @@ export function TaskWorkspace() {
                 onOpenContract={handleOpenContractFromHome}
                 onOpenTasks={() => handleSelectView('all')}
                 onReviewReminder={(client, invoiceNumber) => openDauob(t.notifications.reminderPrompt(client, invoiceNumber))}
+                brief={
+                  <ClientBrief
+                    events={external.events}
+                    dismissed={notificationState.state.dismissed}
+                    onDismiss={notificationState.dismiss}
+                    onDecide={external.decide}
+                    onVerifyPayment={(event) => {
+                      // The claim only builds a card; the invoice changes when the owner approves it.
+                      const invoice = claimedInvoice(invoices, event);
+                      if (!invoice) return false;
+                      setDauobProposal({ action: verifyPaymentAction(invoice, event.claim ?? {}), key: Date.now() });
+                      openDauob();
+                      return true;
+                    }}
+                  />
+                }
                 onPrepareOutreach={(n) => {
                   // Opens in the owner's own mail app: he reads it and sends it himself.
                   const O = t.notifications.outreach;
@@ -879,6 +915,7 @@ export function TaskWorkspace() {
                 firstName={firstName}
                 ownerKey={ownerKey}
                 initialPrompt={dauobPrompt}
+                proposal={dauobProposal}
                 onBack={() => handleSelectView('today')}
                 onCreateTasks={handleAddTasksBatch}
                 onOpenInvoice={handleOpenInvoiceFromHome}

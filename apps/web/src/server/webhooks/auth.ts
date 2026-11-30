@@ -1,0 +1,42 @@
+// Only the account named in DAUOB_OWNER_UID reaches client conversations. The Firebase ID token is
+// checked against the project through the Identity Toolkit, so no service account is needed.
+import type { NextFunction, Request, Response } from 'express';
+
+const CACHE_MS = 5 * 60_000;
+
+export type VerifyToken = (idToken: string) => Promise<string | null>;
+
+export function firebaseVerifier(apiKey: string, fetchFn: typeof fetch = fetch): VerifyToken {
+  const cache = new Map<string, { uid: string; until: number }>();
+  return async (idToken) => {
+    const hit = cache.get(idToken);
+    if (hit && hit.until > Date.now()) return hit.uid;
+    const res = await fetchFn(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return null;
+    const uid = ((await res.json()) as { users?: { localId?: string }[] }).users?.[0]?.localId;
+    if (!uid) return null;
+    if (cache.size > 50) cache.clear();
+    cache.set(idToken, { uid, until: Date.now() + CACHE_MS });
+    return uid;
+  };
+}
+
+export const ownerOnly =
+  (ownerUid: string | undefined, verify: VerifyToken) => async (req: Request, res: Response, next: NextFunction) => {
+    if (!ownerUid) {
+      res.status(503).json({ error: 'Client conversations are not configured.' });
+      return;
+    }
+    const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
+    const uid = token ? await verify(token).catch(() => null) : null;
+    if (uid !== ownerUid) {
+      res.status(token && uid ? 403 : 401).json({ error: 'Not allowed.' });
+      return;
+    }
+    next();
+  };

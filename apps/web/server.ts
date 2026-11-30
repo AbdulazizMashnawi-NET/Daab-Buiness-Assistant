@@ -3,7 +3,9 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { registerDauobAgent } from './dauobAgent';
+import { readFileSync } from 'fs';
+import { registerDauobAgent, understandMessage } from './dauobAgent';
+import { registerDauobExternal } from './src/server/webhooks';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -127,8 +129,17 @@ async function callWithRetry<T>(fn: () => Promise<T>, label: string, timeoutMs =
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '15mb' }));
+  // The WhatsApp signature is computed over the bytes as received.
+  app.use(express.json({ limit: '15mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
   registerDauobAgent(app);
+  registerDauobExternal(app, {
+    env: process.env,
+    firebaseApiKey: JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8')).apiKey,
+    understand: (text, attachment) => {
+      const apiKey = process.env.GEMINI_API_KEY?.trim();
+      return apiKey ? understandMessage(apiKey, text, attachment) : Promise.reject(new Error('No Gemini key.'));
+    },
+  });
 
   app.post('/api/parse-tasks', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY?.trim();

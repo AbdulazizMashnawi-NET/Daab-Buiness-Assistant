@@ -58,6 +58,8 @@ type ChatEntry =
   | { id: string; role: 'dauob'; event: 'draftFailed' };
 
 export interface DauobScreenProps {
+  /** A card raised outside the chat (a client's payment claim), waiting for approval here. */
+  proposal?: { action: DauobAction; key: number } | null;
   tasks: Task[];
   contracts: Contract[];
   invoices: Invoice[];
@@ -115,6 +117,7 @@ export function DauobScreen({
   firstName,
   ownerKey,
   initialPrompt,
+  proposal,
   onBack,
   onCreateTasks,
   onOpenContractDraft,
@@ -294,6 +297,13 @@ export function DauobScreen({
     handledPromptRef.current = initialPrompt.key;
     void send(initialPrompt.text);
   }, [initialPrompt, send]);
+
+  const handledProposalRef = useRef(0);
+  useEffect(() => {
+    if (!proposal || handledProposalRef.current === proposal.key) return;
+    handledProposalRef.current = proposal.key;
+    setEntries((prev) => [...prev, { id: newId(), role: 'dauob', event: 'action', action: proposal.action, status: 'pending' }]);
+  }, [proposal]);
 
   // The agent sends its quick replies with each answer. Only an empty conversation asks for them on their
   // own, once per list of records; otherwise the three starters stand in.

@@ -35,6 +35,8 @@ export interface NotificationsScreenProps {
   /** Opens a message about a closing notice period for the owner to review and send. */
   onPrepareOutreach: (n: Extract<AppNotification, { kind: 'noticeDeadline' }>) => void;
   onOpenSettings: () => void;
+  /** Dauob's brief of client conversations, above the list. */
+  brief?: ReactNode;
 }
 
 const FILTERS: NotificationFilter[] = ['all', 'approval', 'tasks', 'contracts', 'invoices'];
@@ -57,6 +59,7 @@ export function NotificationsScreen({
   onReviewReminder,
   onPrepareOutreach,
   onOpenSettings,
+  brief,
 }: NotificationsScreenProps) {
   const { t, lang } = useLanguage();
   const T = t.notifications;
@@ -154,6 +157,8 @@ export function NotificationsScreen({
           )}
         </section>
       )}
+
+      {brief}
 
       <div className="grid grid-cols-1 items-start gap-[var(--space-4)] xl:grid-cols-12">
         <section
