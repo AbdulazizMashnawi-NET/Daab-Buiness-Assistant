@@ -63,14 +63,14 @@ function firebaseLinks(file: string): AuthLinks {
 }
 
 /** Daab's page replaces Firebase's own: keep the one-time code and open it in the app. */
-function appLink(firebaseLink: string, mode: 'resetPassword' | 'verifyEmail' | 'signIn', appUrl: string): string {
+function appLink(firebaseLink: string, mode: 'resetPassword' | 'verifyEmail' | 'signIn', appUrl: string, lang: 'ar' | 'en'): string {
   const from = new URL(firebaseLink).searchParams;
   const code = from.get('oobCode');
   if (!code) throw new Error('The link has no code.');
   // The app finishes a sign-in with the browser SDK, which wants the project's public key too.
   const apiKey = mode === 'signIn' ? from.get('apiKey') : null;
   const url = new URL(appUrl);
-  url.search = new URLSearchParams({ mode, oobCode: code, ...(apiKey ? { apiKey } : {}) }).toString();
+  url.search = new URLSearchParams({ mode, oobCode: code, ...(apiKey ? { apiKey } : {}), lang }).toString();
   return url.toString();
 }
 
@@ -133,7 +133,7 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
     const email = askedAddress(req, res);
     if (!email) return;
     try {
-      await deliver(email, appLink(await links!.reset(email), 'resetPassword', continueUrl), langOf(req), 'reset');
+      await deliver(email, appLink(await links!.reset(email), 'resetPassword', continueUrl, langOf(req)), langOf(req), 'reset');
       res.json({ ok: true });
     } catch (err) {
       // The same answer for an address with no account, so nobody learns who has one.
@@ -146,7 +146,7 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
     const email = askedAddress(req, res);
     if (!email) return;
     try {
-      await deliver(email, appLink(await links!.signIn(email), 'signIn', continueUrl), langOf(req), 'signIn');
+      await deliver(email, appLink(await links!.signIn(email), 'signIn', continueUrl, langOf(req)), langOf(req), 'signIn');
       res.json({ ok: true });
     } catch (err) {
       failed(res, err);
@@ -162,7 +162,7 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
     if (account.verified) return void res.json({ ok: true });
     if (!allow(`to:${account.email}`, MAIL_LIMITS.perAddress)) return void res.status(429).json({ error: 'Too many requests.' });
     try {
-      await deliver(account.email, appLink(await links!.verify(account.email), 'verifyEmail', continueUrl), langOf(req), 'verify', account.name);
+      await deliver(account.email, appLink(await links!.verify(account.email), 'verifyEmail', continueUrl, langOf(req)), langOf(req), 'verify', account.name);
       res.json({ ok: true });
     } catch (err) {
       failed(res, err);

@@ -20,6 +20,9 @@ function getInitialLanguage(): AppLanguage {
   if (typeof window === 'undefined') {
     return 'ar';
   }
+  // A link from an English or Arabic account email opens the app in that language.
+  const asked = new URLSearchParams(window.location.search).get('lang');
+  if (asked === 'ar' || asked === 'en') return asked;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === 'ar' || saved === 'en') {

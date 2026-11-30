@@ -37,7 +37,7 @@ test('a sign-in link goes to the address asked, brings back to the configured ap
   for (let i = 0; i < MAIL_LIMITS.perAddress; i += 1) assert.equal((await s.post('sign-in-link', { email: 'a@b.co', continueUrl: 'https://evil.example' })).status, 200);
   assert.equal((await s.post('sign-in-link', { email: 'a@b.co' })).status, 429);
   assert.equal((await s.post('sign-in-link', { email: 'a@b.co, c@d.co' })).status, 400);
-  assert.ok(s.sent.every((m) => m.text.includes('https://daab.example/?mode=signIn&oobCode=s1&apiKey=k')));
+  assert.ok(s.sent.every((m) => m.text.includes('https://daab.example/?mode=signIn&oobCode=s1&apiKey=k&lang=ar')));
   assert.equal(s.sent[0].subject, 'رابط الدخول إلى دأب');
   s.close();
 });
@@ -62,6 +62,6 @@ test('a password reset opens in the app, says nothing about unknown addresses an
   assert.equal(s.sent.length, 0);
   for (let i = 0; i < MAIL_LIMITS.perAddress; i += 1) assert.equal((await s.post('password-reset', { email: 'a@b.co' })).status, 200);
   assert.equal((await s.post('password-reset', { email: 'a@b.co' })).status, 429);
-  assert.ok(s.sent[0].text.includes('https://daab.example/?mode=resetPassword&oobCode=r1'));
+  assert.ok(s.sent[0].text.includes('https://daab.example/?mode=resetPassword&oobCode=r1&lang=ar'));
   s.close();
 });
