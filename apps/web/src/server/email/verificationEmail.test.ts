@@ -27,8 +27,10 @@ test('the reset message has its own words, and plain http is accepted only for t
 
 test('every heading, button and tagline has its picture, with the words as alt text', () => {
   for (const lang of ['ar', 'en'] as const) {
-    for (const kind of ['verify', 'signIn', 'reset'] as const) {
-      const mail = verificationEmail({ link: 'https://daab.example/x', lang, kind, art: true });
+    for (const [kind, theme] of (['verify', 'signIn', 'reset'] as const).flatMap((k) => [[k, 'light'], [k, 'dark']] as const)) {
+      const mail = verificationEmail({ link: 'https://daab.example/x', lang, kind, theme, art: true });
+      assert.equal(mail.html.includes('#1C1C1C'), theme === 'dark');
+      assert.ok(!mail.html.includes('${'));
       assert.equal(mail.images.length, 3);
       for (const { cid, file } of mail.images) {
         assert.ok(mail.html.includes(`src="cid:${cid}"`));

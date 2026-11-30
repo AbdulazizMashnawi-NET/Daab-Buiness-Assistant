@@ -15,9 +15,19 @@ export interface VerificationEmailInput {
   kind?: 'verify' | 'signIn' | 'reset';
   /** The logo for a dark ground: `cid:…` of an attached PNG, or an https address. Without it the name is set in type. */
   logoSrc?: string;
+  /** The app's theme when the email was asked for. */
+  theme?: Theme;
   /** Headings, button label and tagline as attached pictures in the brand's fonts (see `images`). */
   art?: boolean;
 }
+
+export type Theme = 'light' | 'dark';
+
+// The design tokens of each theme (packages/design-tokens/tokens.json), written out for email clients.
+const COLOURS = {
+  light: { page: '#F2F2F0', card: '#FFFFFF', header: '#111111', ink: '#111111', muted: '#6B6B6B', line: '#E4E4E2', accent: '#B8400F' },
+  dark: { page: '#111111', card: '#1C1C1C', header: '#0A0A0A', ink: '#F5F5F3', muted: '#A3A3A3', line: '#2E2E2E', accent: '#FF8A5C' },
+};
 
 export const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Sora:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap';
 
@@ -31,7 +41,10 @@ const fontsFor = (lang: 'ar' | 'en') => ({
 
 const copy = (lang: 'ar' | 'en', kind: Kind) => ({ ...TEXT[lang], ...(kind === 'signIn' ? SIGN_IN[lang] : kind === 'reset' ? RESET[lang] : {}) });
 
-const taglineHtml = ([first, second]: string[]) => `${first} <span style="color:#B8400F;">${second}</span>`;
+const taglineHtml = ([first, second]: string[], accent: string) => `${first} <span style="color:${accent};">${second}</span>`;
+
+/** Dark pictures sit beside the light ones; the orange button is the same in both. */
+const themed = (name: string, theme: Theme) => (theme === 'dark' ? `${name}-dark` : name);
 
 /** Every picture the emails need, as scripts/emailArt.ts draws it. */
 export function emailArt() {
@@ -40,11 +53,14 @@ export function emailArt() {
     const dir = lang === 'ar' ? 'rtl' : 'ltr';
     const piece = (name: string, html: string, style: string) => ({ name, html, dir, style });
     return [
-      ...KINDS.flatMap((kind) => [
-        piece(`${lang}-${kind}-title`, copy(lang, kind).title, `font:700 28px/44px ${display};color:#111111;background:#FFFFFF;`),
-        piece(`${lang}-${kind}-button`, copy(lang, kind).button, `font:600 16px/24px ${body};color:#111111;background:#EA5A1E;`),
-      ]),
-      piece(`${lang}-tagline`, taglineHtml(TEXT[lang].tagline), `font:600 14px/24px ${display};color:#111111;background:#F2F2F0;`),
+      ...KINDS.map((kind) => piece(`${lang}-${kind}-button`, copy(lang, kind).button, `font:600 16px/24px ${body};color:#111111;background:#EA5A1E;`)),
+      ...(['light', 'dark'] as const).flatMap((theme) => {
+        const c = COLOURS[theme];
+        return [
+          ...KINDS.map((kind) => piece(themed(`${lang}-${kind}-title`, theme), copy(lang, kind).title, `font:700 28px/44px ${display};color:${c.ink};background:${c.card};`)),
+          piece(themed(`${lang}-tagline`, theme), taglineHtml(TEXT[lang].tagline, c.accent), `font:600 14px/24px ${display};color:${c.ink};background:${c.page};`),
+        ];
+      }),
     ];
   });
 }
@@ -122,10 +138,11 @@ const RESET = {
 
 const escape = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'verify', art = false }: VerificationEmailInput) {
+export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'verify', art = false, theme = 'light' }: VerificationEmailInput) {
   // Plain http only for this machine, where the app runs during development.
   if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/.test(link)) throw new Error('The confirmation link must be https.');
   const T = copy(lang, kind);
+  const c = COLOURS[theme];
   const who = name.replace(/\s+/g, ' ').trim().slice(0, 60);
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const align = lang === 'ar' ? 'right' : 'left';
@@ -143,28 +160,30 @@ export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'veri
     images.push({ cid, file: `${name}.png` });
     return `<img src="cid:${cid}" width="${size[0]}" alt="${alt}" style="display:inline-block;width:${size[0]}px;max-width:100%;height:auto;border:0;vertical-align:middle;${style}">`;
   };
-  const title = picture(`${lang}-${kind}-title`, T.title, T.title);
+  const title = picture(themed(`${lang}-${kind}-title`, theme), T.title, T.title);
   const button = picture(`${lang}-${kind}-button`, T.button, T.button);
-  const tagline = picture(`${lang}-tagline`, T.tagline.join(' '), taglineHtml(T.tagline));
-  const p = (text: string, style = '') => `<p style="margin:0 0 16px;font-family:${body};font-size:16px;line-height:${lang === 'ar' ? 1.8 : 1.7};color:#111111;${style}">${text}</p>`;
+  const tagline = picture(themed(`${lang}-tagline`, theme), T.tagline.join(' '), taglineHtml(T.tagline, c.accent));
+  const p = (text: string, style = '') => `<p style="margin:0 0 16px;font-family:${body};font-size:16px;line-height:${lang === 'ar' ? 1.8 : 1.7};color:${c.ink};${style}">${text}</p>`;
 
   const html = `<!doctype html>
 <html lang="${lang}" dir="${dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light only">
+<meta name="color-scheme" content="${theme} only">
+<meta name="supported-color-schemes" content="${theme}">
+<style>@media (max-width:480px){.daab-page-pad{padding-left:16px!important;padding-right:16px!important}.daab-pad{padding-left:24px!important;padding-right:24px!important}}</style>
 <title>${T.subject}</title>
 <link href="${FONTS_URL}" rel="stylesheet">
 </head>
-<body style="margin:0;padding:0;background:#F2F2F0;">
+<body style="margin:0;padding:0;background:${c.page};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${T.preheader}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F2F2F0" style="background:#F2F2F0;">
-<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${c.page}" style="background:${c.page};">
+<tr><td class="daab-page-pad" align="center" style="padding:32px 16px;">
   <table role="presentation" dir="${dir}" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;border-collapse:separate;">
-    <tr><td bgcolor="#111111" align="${align}" style="background:#111111;border-radius:24px 24px 0 0;padding:32px;">${logo}</td></tr>
-    <tr><td bgcolor="#FFFFFF" align="${align}" style="background:#FFFFFF;padding:32px 32px 16px;text-align:${align};">
-      <h1 style="margin:0 0 16px;font-family:${display};font-size:28px;line-height:1.4;font-weight:700;color:#111111;">${title}</h1>
+    <tr><td class="daab-pad" bgcolor="${c.header}" align="${align}" style="background:${c.header};border-radius:24px 24px 0 0;padding:32px;">${logo}</td></tr>
+    <tr><td class="daab-pad" bgcolor="${c.card}" align="${align}" style="background:${c.card};padding:32px 32px 16px;text-align:${align};">
+      <h1 style="margin:0 0 16px;font-family:${display};font-size:28px;line-height:1.4;font-weight:700;color:${c.ink};">${title}</h1>
       ${p(escape(T.hello(who)))}
       ${p(T.body)}
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;"><tr>
@@ -172,16 +191,16 @@ export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'veri
           <a href="${href}" style="display:inline-block;padding:15px 40px;font-family:${body};font-size:16px;font-weight:600;color:#111111;text-decoration:none;border-radius:999px;">${button}</a>
         </td>
       </tr></table>
-      ${p(T.after, 'color:#6B6B6B;font-size:14px;margin:0;')}
+      ${p(T.after, `color:${c.muted};font-size:14px;margin:0;`)}
     </td></tr>
-    <tr><td bgcolor="#FFFFFF" align="${align}" style="background:#FFFFFF;border-radius:0 0 24px 24px;padding:0 32px 32px;text-align:${align};">
-      <div style="border-top:1px solid #E4E4E2;padding-top:16px;">
-        ${p(T.fallback, 'color:#6B6B6B;font-size:13px;')}
-        <p dir="ltr" style="margin:0 0 16px;font-family:${body};font-size:12px;line-height:1.6;word-break:break-all;text-align:${align};"><a href="${href}" style="color:#B8400F;">${href}</a></p>
-        ${p(T.ignore, 'color:#6B6B6B;font-size:13px;margin:0;')}
+    <tr><td class="daab-pad" bgcolor="${c.card}" align="${align}" style="background:${c.card};border-radius:0 0 24px 24px;padding:0 32px 32px;text-align:${align};">
+      <div style="border-top:1px solid ${c.line};padding-top:16px;">
+        ${p(T.fallback, `color:${c.muted};font-size:13px;`)}
+        <p dir="ltr" style="margin:0 0 16px;font-family:${body};font-size:12px;line-height:1.6;word-break:break-all;text-align:${align};"><a href="${href}" style="color:${c.accent};">${href}</a></p>
+        ${p(T.ignore, `color:${c.muted};font-size:13px;margin:0;`)}
       </div>
     </td></tr>
-    <tr><td align="center" style="padding:24px 16px 0;font-family:${display};font-size:14px;font-weight:600;color:#111111;">${tagline}</td></tr>
+    <tr><td align="center" style="padding:24px 16px 0;font-family:${display};font-size:14px;font-weight:600;color:${c.ink};">${tagline}</td></tr>
   </table>
 </td></tr>
 </table>

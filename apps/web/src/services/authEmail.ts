@@ -5,11 +5,14 @@ import { sendEmailVerification, sendPasswordResetEmail, sendSignInLinkToEmail, t
 export const LINK_EMAIL_KEY = 'daab-email-link';
 
 /** True when our server sent it; false when it cannot and Firebase should. */
-async function viaDaab(route: string, body: object, token?: string): Promise<boolean> {
+async function viaDaab(route: string, body: { email?: string }, token?: string): Promise<boolean> {
+  // The email takes the app's language and theme as they are now.
+  const root = document.documentElement;
+  const look = { lang: screenLang(), theme: root.classList.contains('dark') ? 'dark' : 'light' };
   const res = await fetch(`/api/auth/${route}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, ...look }),
   }).catch(() => null);
   if (res?.ok) return true;
   // Firebase must not be used to get round our limit.
@@ -21,21 +24,21 @@ const screenLang = () => (document.documentElement.lang === 'en' ? 'en' : 'ar');
 
 export async function sendConfirmationEmail(auth: Auth, user: User): Promise<void> {
   const lang = screenLang();
-  if (await viaDaab('verification-email', { lang }, await user.getIdToken())) return;
+  if (await viaDaab('verification-email', {}, await user.getIdToken())) return;
   auth.languageCode = lang;
   await sendEmailVerification(user);
 }
 
 export async function sendResetEmail(auth: Auth, email: string): Promise<void> {
   const lang = screenLang();
-  if (await viaDaab('password-reset', { email, lang })) return;
+  if (await viaDaab('password-reset', { email })) return;
   auth.languageCode = lang;
   await sendPasswordResetEmail(auth, email);
 }
 
 export async function sendSignInEmail(auth: Auth, email: string): Promise<void> {
   const lang = screenLang();
-  if (!(await viaDaab('sign-in-link', { email, lang }))) {
+  if (!(await viaDaab('sign-in-link', { email }))) {
     auth.languageCode = lang;
     await sendSignInLinkToEmail(auth, email, { url: window.location.origin, handleCodeInApp: true });
   }

@@ -6,7 +6,7 @@ import { MAIL_LIMITS, registerAuthEmails } from './index';
 async function server(configured = true) {
   const app = express();
   app.use(express.json());
-  const sent: { to: string; subject: string; text: string }[] = [];
+  const sent: { to: string; subject: string; text: string; html: string }[] = [];
   registerAuthEmails(app, {
     env: { APP_URL: 'https://daab.example' },
     ...(configured
@@ -20,7 +20,7 @@ async function server(configured = true) {
             verify: async () => 'https://x.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=v1',
             who: async (t: string) => (t === 'good' ? { email: 'me@x.co', verified: false } : null),
           },
-          send: async (to: string, m: { subject: string; text: string }) => void sent.push({ to, ...m }),
+          send: async (to: string, m: { subject: string; text: string; html: string }) => void sent.push({ to, ...m }),
         }
       : {}),
   });
@@ -63,5 +63,14 @@ test('a password reset opens in the app, says nothing about unknown addresses an
   for (let i = 0; i < MAIL_LIMITS.perAddress; i += 1) assert.equal((await s.post('password-reset', { email: 'a@b.co' })).status, 200);
   assert.equal((await s.post('password-reset', { email: 'a@b.co' })).status, 429);
   assert.ok(s.sent[0].text.includes('https://daab.example/?mode=resetPassword&oobCode=r1&lang=ar'));
+  s.close();
+});
+
+test('the email takes the theme the app had, and light for anything else', async () => {
+  const s = await server();
+  await s.post('password-reset', { email: 'a@b.co', theme: 'dark', lang: 'en' });
+  await s.post('password-reset', { email: 'c@d.co', theme: '"><x' });
+  assert.ok(s.sent[0].html.includes('content="dark only"'));
+  assert.ok(s.sent[1].html.includes('content="light only"'));
   s.close();
 });

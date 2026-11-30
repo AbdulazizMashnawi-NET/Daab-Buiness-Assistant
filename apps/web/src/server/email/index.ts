@@ -8,7 +8,7 @@ import type { Express, Request, Response } from 'express';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import nodemailer from 'nodemailer';
-import { verificationEmail } from './verificationEmail';
+import { verificationEmail, type Theme } from './verificationEmail';
 
 export interface AuthLinks {
   signIn: (email: string) => Promise<string>;
@@ -112,8 +112,10 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
   const allow = limiter(options.now ?? Date.now);
   const ready = () => Boolean(links && send);
   const langOf = (req: Request) => (req.body?.lang === 'en' ? 'en' : 'ar');
-  const deliver = async (to: string, link: string, lang: 'ar' | 'en', kind: 'verify' | 'signIn' | 'reset', name?: string) =>
-    send!(to, verificationEmail({ name, link, lang, kind, logoSrc: 'cid:daab-logo', art: true }));
+  // The email looks like the app did when it was asked for: its language and its theme.
+  const themeOf = (req: Request): Theme => (req.body?.theme === 'dark' ? 'dark' : 'light');
+  const deliver = async (req: Request, to: string, link: string, kind: 'verify' | 'signIn' | 'reset', name?: string) =>
+    send!(to, verificationEmail({ name, link, lang: langOf(req), theme: themeOf(req), kind, logoSrc: 'cid:daab-logo', art: true }));
   const failed = (res: Response, err: unknown) => {
     console.warn('Daab could not send an account email:', err instanceof Error ? err.message : err);
     res.status(502).json({ error: 'The email could not be sent.' });
@@ -133,7 +135,7 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
     const email = askedAddress(req, res);
     if (!email) return;
     try {
-      await deliver(email, appLink(await links!.reset(email), 'resetPassword', continueUrl, langOf(req)), langOf(req), 'reset');
+      await deliver(req, email, appLink(await links!.reset(email), 'resetPassword', continueUrl, langOf(req)), 'reset');
       res.json({ ok: true });
     } catch (err) {
       // The same answer for an address with no account, so nobody learns who has one.
@@ -146,7 +148,7 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
     const email = askedAddress(req, res);
     if (!email) return;
     try {
-      await deliver(email, appLink(await links!.signIn(email), 'signIn', continueUrl, langOf(req)), langOf(req), 'signIn');
+      await deliver(req, email, appLink(await links!.signIn(email), 'signIn', continueUrl, langOf(req)), 'signIn');
       res.json({ ok: true });
     } catch (err) {
       failed(res, err);
@@ -162,7 +164,7 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
     if (account.verified) return void res.json({ ok: true });
     if (!allow(`to:${account.email}`, MAIL_LIMITS.perAddress)) return void res.status(429).json({ error: 'Too many requests.' });
     try {
-      await deliver(account.email, appLink(await links!.verify(account.email), 'verifyEmail', continueUrl, langOf(req)), langOf(req), 'verify', account.name);
+      await deliver(req, account.email, appLink(await links!.verify(account.email), 'verifyEmail', continueUrl, langOf(req)), 'verify', account.name);
       res.json({ ok: true });
     } catch (err) {
       failed(res, err);

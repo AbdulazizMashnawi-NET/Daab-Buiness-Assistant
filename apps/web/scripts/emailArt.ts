@@ -93,13 +93,13 @@ try {
     Object.assign(ART_SIZES, sizes);
     const dataUri = (file: string) => `data:image/png;base64,${readFileSync(file).toString('base64')}`;
     mkdirSync(previews, { recursive: true });
-    for (const lang of ['ar', 'en'] as const) {
-      const mail = verificationEmail({ link: 'https://daab.example/?mode=resetPassword&oobCode=example', lang, kind: 'reset', logoSrc: 'cid:daab-logo', art: true });
+    for (const [lang, theme] of [['ar', 'light'], ['en', 'light'], ['ar', 'dark'], ['en', 'dark']] as const) {
+      const mail = verificationEmail({ link: 'https://daab.example/?mode=resetPassword&oobCode=example', lang, theme, kind: 'reset', logoSrc: 'cid:daab-logo', art: true });
       let html = mail.html.replace('cid:daab-logo', dataUri(path.join(emailDir, 'logo-on-dark.png')));
       for (const image of mail.images) html = html.replace(`cid:${image.cid}`, dataUri(path.join(artDir, image.file)));
       await show(html, 640);
       const height = await evaluate('Math.ceil(document.body.getBoundingClientRect().height)');
-      await shoot({ x: 0, y: 0, width: 640, height }, path.join(previews, `reset-email-${lang}.png`));
+      await shoot({ x: 0, y: 0, width: 640, height }, path.join(previews, `reset-email-${lang}-${theme}.png`));
     }
     console.log('Previews written.');
   }
