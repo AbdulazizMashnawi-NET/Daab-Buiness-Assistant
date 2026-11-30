@@ -9,6 +9,7 @@ import { useOnboardingProfile } from './hooks/useOnboardingProfile';
 import { LandingPage } from './screens/LandingPage';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { SignInScreen, type AuthMode } from './screens/SignInScreen';
+import { VerifyEmailScreen } from './screens/VerifyEmailScreen';
 import { BandsLoader } from './ui/BandsLoader';
 
 function AppContent() {
@@ -27,6 +28,15 @@ function AppContent() {
           <BandsLoader size={24} />
           <p className="text-sm text-ink-muted">{t.loadingWorkspace}</p>
         </div>
+      </div>
+    );
+  }
+
+  // Nothing can be saved before the address is confirmed (firestore.rules).
+  if (user && !user.emailVerified) {
+    return (
+      <div className="daab-page">
+        <VerifyEmailScreen />
       </div>
     );
   }

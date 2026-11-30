@@ -604,6 +604,7 @@ export interface Translations {
     rememberMe: string;
     forgotPassword: string;
     resetSent: (email: string) => string;
+    verify: { title: string; body: (email: string) => string; done: string; resend: string; resent: string; notYet: string; failed: string; signOut: string };
     signInButton: string;
     signUpButton: string;
     working: string;
@@ -2048,6 +2049,16 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       rememberMe: 'Remember me',
       forgotPassword: 'Forgot password?',
       resetSent: (email) => `We sent a reset link to ${email}.`,
+      verify: {
+        title: 'Confirm your email',
+        body: (email) => `We sent a confirmation link to ${email}. Open it, then come back here. Check the spam folder if you cannot find it.`,
+        done: 'I confirmed it',
+        resend: 'Send it again',
+        resent: 'Sent again.',
+        notYet: 'Not confirmed yet. Open the link in the email first.',
+        failed: 'Could not send it. Wait a minute and try again.',
+        signOut: 'Sign out',
+      },
       signInButton: 'Sign in',
       signUpButton: 'Create account',
       working: 'One moment…',
@@ -3790,6 +3801,16 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       rememberMe: 'تذكّرني',
       forgotPassword: 'نسيت كلمة المرور؟',
       resetSent: (email) => `أرسلنا رابط إعادة التعيين إلى ${email}.`,
+      verify: {
+        title: 'أكّد بريدك',
+        body: (email) => `أرسلنا رابط التأكيد إلى ${email}. افتحه ثم ارجع هنا، وإذا ما لقيته شوف البريد غير المرغوب.`,
+        done: 'أكّدته، كمّل',
+        resend: 'أعد الإرسال',
+        resent: 'أرسلناه مرة ثانية.',
+        notYet: 'لسه ما تأكد. افتح الرابط اللي في الرسالة أول.',
+        failed: 'ما قدرنا نرسله. انتظر دقيقة وجرّب.',
+        signOut: 'تسجيل الخروج',
+      },
       signInButton: 'تسجيل الدخول',
       signUpButton: 'أنشئ الحساب',
       working: 'لحظة…',

@@ -6,6 +6,7 @@ import {
   deleteUser,
   onAuthStateChanged,
   reauthenticateWithPopup,
+  sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
@@ -95,6 +96,10 @@ interface FirebaseContextValue {
   signInWithEmail: (email: string, password: string, remember: boolean) => Promise<AuthResult>;
   signUpWithEmail: (name: string, email: string, password: string) => Promise<AuthResult>;
   sendPasswordReset: (email: string) => Promise<AuthResult>;
+  /** Sends the address confirmation again to the signed-in user. */
+  resendVerification: () => Promise<AuthResult>;
+  /** Asks Firebase whether the address is confirmed now. */
+  refreshVerification: () => Promise<boolean>;
   enterGuestMode: () => void;
   exitGuestMode: () => void;
   signOutUser: () => Promise<void>;
@@ -207,6 +212,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         // onAuthStateChanged fired before the name was set; refresh so the UI sees it.
         setUser(Object.assign(Object.create(Object.getPrototypeOf(credential.user)), credential.user));
       }
+      // The account exists either way; the confirmation screen can send it again.
+      await sendConfirmation(credential.user).catch(() => undefined);
       exitGuestMode();
       return { ok: true };
     } catch (error) {
@@ -215,6 +222,38 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       return { ok: false, code };
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  /** The email follows the language on screen. */
+  const sendConfirmation = (target: User) => {
+    auth.languageCode = document.documentElement.lang || 'ar';
+    return sendEmailVerification(target);
+  };
+
+  const resendVerification = async (): Promise<AuthResult> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return { ok: false, code: 'unknown' };
+    try {
+      await sendConfirmation(currentUser);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, code: toAuthErrorCode(error) };
+    }
+  };
+
+  const refreshVerification = async (): Promise<boolean> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return false;
+    try {
+      await currentUser.reload();
+      if (!currentUser.emailVerified) return false;
+      // The database reads the confirmation from the token, so a new one is needed.
+      await currentUser.getIdToken(true);
+      setUser(Object.assign(Object.create(Object.getPrototypeOf(currentUser)), currentUser));
+      return true;
+    } catch {
+      return false;
     }
   };
 
@@ -358,6 +397,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         signInWithEmail,
         signUpWithEmail,
         sendPasswordReset,
+        resendVerification,
+        refreshVerification,
         enterGuestMode,
         exitGuestMode,
         signOutUser,
