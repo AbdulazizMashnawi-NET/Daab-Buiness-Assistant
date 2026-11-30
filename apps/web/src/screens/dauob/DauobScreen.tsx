@@ -58,6 +58,8 @@ type ChatEntry =
   | { id: string; role: 'dauob'; event: 'draftFailed' };
 
 export interface DauobScreenProps {
+  /** Client conversations: which channels are connected and the brief. */
+  external?: { channels: ('whatsapp' | 'gmail')[]; events: { at: string; channel: string; contact: string; kind: string }[] };
   /** A card raised outside the chat (a client's payment claim), waiting for approval here. */
   proposal?: { action: DauobAction; key: number } | null;
   tasks: Task[];
@@ -118,6 +120,7 @@ export function DauobScreen({
   ownerKey,
   initialPrompt,
   proposal,
+  external,
   onBack,
   onCreateTasks,
   onOpenContractDraft,
@@ -151,7 +154,7 @@ export function DauobScreen({
   const wide = useMinWidth(600);
 
   const now = new Date();
-  const data = useMemo(() => ({ tasks, contracts, invoices, activity }), [tasks, contracts, invoices, activity]);
+  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events }), [tasks, contracts, invoices, activity, external?.events]);
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
   const pendingCount = entries.filter((e) => 'card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')).length;
 
@@ -243,7 +246,13 @@ export function DauobScreen({
       );
       const result = await askDauob(clean, history, data, {
         lang,
-        rules: { maxDiscount: profile.maxDiscount, remindInvoices: profile.rules.remindInvoices },
+        rules: {
+          maxDiscount: profile.maxDiscount,
+          remindInvoices: profile.rules.remindInvoices,
+          maxDeferralDays: profile.maxDeferralDays,
+          autoReply: profile.autoReply,
+          channels: external?.channels ?? [],
+        },
         openDraft: open && draftSummary(open.draft),
         openParty: open?.draft.secondParty.name,
         draftSaved: lastDraft?.saved,
@@ -288,7 +297,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.maxDiscount, profile.rules.remindInvoices],
+    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.maxDiscount, profile.rules.remindInvoices, profile.maxDeferralDays, profile.autoReply, external?.channels],
   );
 
   // A question handed over from another screen is sent once per key.

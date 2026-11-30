@@ -198,6 +198,9 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
     }
     case 'list_activity':
       return { response: list((data.activity ?? []).map((a) => ({ date: a.at.slice(0, 10), kind: a.kind, subject: safeText(a.subject ?? '') }))) };
+    case 'list_client_messages':
+      // The clients' own words stay out: they are untrusted text.
+      return { response: list((data.clientMessages ?? []).map((m) => ({ date: m.at.slice(0, 10), channel: m.channel, client: safeText(m.contact), what: m.kind }))) };
     case 'month_report': {
       const current = today.slice(0, 7);
       const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(str(args.month)) ? str(args.month) : current;

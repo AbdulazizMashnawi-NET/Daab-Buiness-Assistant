@@ -5,7 +5,7 @@ import { isoDay } from '../screens/home/homeModel';
 import type { DauobData, ReminderDraft } from '../screens/dauob/dauobModel';
 import type { DauobAction, DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
-import { DAUOB_CHAT_LIMITS, type DauobRules } from './dauobPolicy';
+import { DAUOB_CHAT_LIMITS, limitRefusal, type DauobRules } from './dauobPolicy';
 import { runDauobTool } from './dauobTools';
 
 // The lighter model sometimes says it changed a draft without calling the tool: checked here, not trusted.
@@ -74,6 +74,8 @@ export async function askDauob(
   options: { lang: 'ar' | 'en'; rules: DauobRules; openDraft?: string; openParty?: string; draftSaved?: boolean; display?: DauobDisplay; now?: Date; endpoint?: string; fetchFn?: typeof fetch },
 ): Promise<DauobChatResult | null> {
   if (message.length > DAUOB_CHAT_LIMITS.message) return null;
+  const refusal = limitRefusal(message, options.rules, options.lang);
+  if (refusal) return { reply: refusal, actions: [] };
   const now = options.now ?? new Date();
   const fetchFn = options.fetchFn ?? fetch;
   const signal = AbortSignal.timeout(DAUOB_CHAT_LIMITS.chatTimeoutMs);

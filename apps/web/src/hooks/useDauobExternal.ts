@@ -9,7 +9,7 @@ type GetToken = (() => Promise<string>) | null;
 
 export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | null) {
   const [events, setEvents] = useState<ExternalEvent[]>([]);
-  const [connected, setConnected] = useState(false);
+  const [channels, setChannels] = useState<('whatsapp' | 'gmail')[]>([]);
   const tokenRef = useRef(getToken);
   tokenRef.current = getToken;
   const signedIn = Boolean(getToken);
@@ -23,7 +23,7 @@ export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | 
 
   const refresh = useCallback(async () => {
     const body = await call('events').catch(() => null);
-    setConnected(Boolean(body));
+    setChannels((['whatsapp', 'gmail'] as const).filter((c) => body?.channels?.[c]));
     setEvents(body?.events ?? []);
   }, [call]);
 
@@ -31,7 +31,7 @@ export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | 
   useEffect(() => {
     if (!signedIn || !settings) {
       setEvents([]);
-      setConnected(false);
+      setChannels([]);
       return;
     }
     void call('profile', { method: 'PUT', body: settings }).catch(() => null).then(refresh);
@@ -48,5 +48,5 @@ export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | 
     [call, refresh],
   );
 
-  return { events, connected, decide };
+  return { events, channels, decide };
 }

@@ -18,6 +18,8 @@ export interface DauobData {
   invoices: Invoice[];
   /** Dauob's own log, newest first. */
   activity?: { at: string; kind: string; subject?: string }[];
+  /** The brief of client conversations, without what the clients wrote. */
+  clientMessages?: { at: string; channel: string; contact: string; kind: string }[];
 }
 
 export interface ReminderDraft {

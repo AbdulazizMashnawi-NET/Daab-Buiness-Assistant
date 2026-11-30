@@ -916,6 +916,7 @@ export function TaskWorkspace() {
                 ownerKey={ownerKey}
                 initialPrompt={dauobPrompt}
                 proposal={dauobProposal}
+                external={external}
                 onBack={() => handleSelectView('today')}
                 onCreateTasks={handleAddTasksBatch}
                 onOpenInvoice={handleOpenInvoiceFromHome}
