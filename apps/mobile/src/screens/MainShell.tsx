@@ -4,6 +4,7 @@ import { FileSpreadsheet, FileText, ListTodo, Upload, X } from 'lucide-react-nat
 import { useEffect, useState } from 'react';
 import { BackHandler, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Task, TaskInput } from '../../../web/src/types/task';
 import { useGuestRecords } from '../data';
 import { useLanguage } from '../i18n';
 import { APP_STRINGS } from '../strings';
@@ -11,6 +12,8 @@ import { radius, useColors } from '../theme';
 import { Button, Txt } from '../ui';
 import { IconContracts, IconDauob, IconHome, IconInvoices, IconTasks } from '../ui/icons';
 import { Home } from './Home';
+import { TaskForm } from './TaskForm';
+import { Tasks } from './Tasks';
 
 type Section = 'home' | 'tasks' | 'contracts' | 'invoices' | 'dauob';
 type Page = Section | 'notifications' | 'settings';
@@ -30,7 +33,7 @@ const ADD_ITEMS = [
   { kind: 'import', Icon: Upload },
 ] as const;
 
-function AddSheet({ open, onClose, onSelect }: { open: boolean; onClose: () => void; onSelect: () => void }) {
+function AddSheet({ open, onClose, onSelect }: { open: boolean; onClose: () => void; onSelect: (kind: string) => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, lang } = useLanguage();
@@ -55,7 +58,7 @@ function AddSheet({ open, onClose, onSelect }: { open: boolean; onClose: () => v
               return (
                 <View key={kind}>
                   {isImport && <View style={{ height: 1, backgroundColor: colors.line, marginHorizontal: 12, marginVertical: 6 }} />}
-                  <Pressable accessibilityRole="button" onPress={onSelect} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 18, backgroundColor: first ? colors.surface : 'transparent' }}>
+                  <Pressable accessibilityRole="button" onPress={() => onSelect(kind)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 18, backgroundColor: first ? colors.surface : 'transparent' }}>
                     <View style={{ width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: isImport ? colors.sidebar : first ? colors['surface-raised'] : colors.surface }}>
                       <Icon size={22} strokeWidth={1.6} color={isImport ? colors['on-dark'] : colors.ink} />
                     </View>
@@ -85,7 +88,10 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
   const insets = useSafeAreaInsets();
   const { lang, t, setLang } = useLanguage();
   const S = APP_STRINGS[lang];
-  const records = useGuestRecords();
+  const { records, setTasks } = useGuestRecords();
+  // undefined: closed · null: adding · a task: editing.
+  const [form, setForm] = useState<Task | null | undefined>(undefined);
+  const [undo, setUndo] = useState<{ key: number; message: string; run: () => void } | null>(null);
   const [page, setPage] = useState<Page>('home');
   const [adding, setAdding] = useState(false);
   const [soon, setSoon] = useState(false);
@@ -105,6 +111,31 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
     });
     return () => sub.remove();
   }, [page]);
+
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 5000); // the guide's undo window
+    return () => clearTimeout(timer);
+  }, [undo]);
+
+  const saveTask = (input: TaskInput) => {
+    const now = Date.now();
+    setTasks((tasks) =>
+      form
+        ? tasks.map((task) => (task.id === form.id ? { ...task, ...input, updatedAtMs: now } : task))
+        : [{ ...input, id: `guest-${now}-${tasks.length}`, ownerId: 'guest-local-user', completed: false, createdAtMs: now, updatedAtMs: now }, ...tasks],
+    );
+    setForm(undefined);
+  };
+  const setCompleted = (id: string, completed: boolean) => setTasks((tasks) => tasks.map((task) => (task.id === id ? { ...task, completed, updatedAtMs: Date.now() } : task)));
+  const toggleTask = (task: Task) => {
+    setCompleted(task.id, !task.completed);
+    if (!task.completed) setUndo({ key: Date.now(), message: t.taskRow.markCompletedAria(task.title), run: () => setCompleted(task.id, false) });
+  };
+  const deleteTask = (task: Task) => {
+    setTasks((tasks) => tasks.filter((other) => other.id !== task.id));
+    setUndo({ key: Date.now(), message: `${t.workspace.deletedPrefix} «${task.title}»`, run: () => setTasks((tasks) => [task, ...tasks]) });
+  };
 
   const showSoon = () => setSoon(true);
   const barBottom = Math.max(24, insets.bottom + 8);
@@ -128,6 +159,8 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
               onSoon={showSoon}
             />
           )
+        ) : page === 'tasks' ? (
+          records && <Tasks tasks={records.tasks} onNew={() => setForm(null)} onEdit={setForm} onToggle={toggleTask} onDelete={deleteTask} onSoon={showSoon} />
         ) : (
           <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
             <Txt display weight="bold" size={24} center>{page === 'notifications' ? t.ui.topBar.notifications : t.ui.nav[page]}</Txt>
@@ -145,6 +178,15 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
       {soon && (
         <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, bottom: barBottom + 80, backgroundColor: colors.tint, borderRadius: 14, padding: 14 }}>
           <Txt size={13} color="on-tint" center>{S.comingSoon}</Txt>
+        </View>
+      )}
+
+      {undo && (
+        <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, bottom: barBottom + 80, backgroundColor: colors['surface-raised'], borderRadius: 14, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Txt size={13} numberOfLines={1} style={{ flex: 1 }}>{undo.message}</Txt>
+          <Pressable accessibilityRole="button" onPress={() => { undo.run(); setUndo(null); }} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Txt size={13} weight="semibold" color="brand-text">{t.workspace.undo}</Txt>
+          </Pressable>
         </View>
       )}
 
@@ -173,11 +215,13 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
       <AddSheet
         open={adding}
         onClose={() => setAdding(false)}
-        onSelect={() => {
+        onSelect={(kind) => {
           setAdding(false);
-          showSoon();
+          if (kind === 'task') setForm(null);
+          else showSoon();
         }}
       />
+      {form !== undefined && records && <TaskForm task={form} records={records} onSave={saveTask} onClose={() => setForm(undefined)} />}
     </View>
   );
 }

@@ -2,10 +2,12 @@
 // (useTasks and useBusinessRecords). A missing key means first visit, so the demo shows;
 // cleared data is stored as '[]' and stays empty.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../../web/src/fixtures/demo/businessDemo';
 import type { Contract, Invoice } from '../../web/src/types/business';
 import type { Task } from '../../web/src/types/task';
+
+const TASKS_KEY = 'daab-guest-tasks';
 
 export interface Records {
   tasks: Task[];
@@ -24,8 +26,8 @@ async function read<T>(key: string, demo: () => T[]): Promise<T[]> {
   }
 }
 
-/** null while the first read is running. */
-export function useGuestRecords(): Records | null {
+/** records is null while the first read is running. */
+export function useGuestRecords() {
   const [records, setRecords] = useState<Records | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -41,5 +43,15 @@ export function useGuestRecords(): Records | null {
       cancelled = true;
     };
   }, []);
-  return records;
+
+  const setTasks = useCallback((change: (tasks: Task[]) => Task[]) => {
+    setRecords((current) => {
+      if (!current) return current;
+      const tasks = change(current.tasks);
+      AsyncStorage.setItem(TASKS_KEY, JSON.stringify(tasks)).catch(() => {});
+      return { ...current, tasks };
+    });
+  }, []);
+
+  return { records, setTasks };
 }
