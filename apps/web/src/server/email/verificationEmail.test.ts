@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { verificationEmail } from './verificationEmail';
 
 const link = 'https://example.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=abc';
@@ -22,4 +23,17 @@ test('the reset message has its own words, and plain http is accepted only for t
   assert.equal(mail.subject, 'أعد تعيين كلمة المرور في دأب');
   assert.ok(!mail.text.includes('!'));
   assert.throws(() => verificationEmail({ link: 'http://daab.example/x', lang: 'ar', kind: 'reset' }));
+});
+
+test('every heading, button and tagline has its picture, with the words as alt text', () => {
+  for (const lang of ['ar', 'en'] as const) {
+    for (const kind of ['verify', 'signIn', 'reset'] as const) {
+      const mail = verificationEmail({ link: 'https://daab.example/x', lang, kind, art: true });
+      assert.equal(mail.images.length, 3);
+      for (const { cid, file } of mail.images) {
+        assert.ok(mail.html.includes(`src="cid:${cid}"`));
+        assert.ok(existsSync(new URL(`./art/${file}`, import.meta.url)), file);
+      }
+    }
+  }
 });

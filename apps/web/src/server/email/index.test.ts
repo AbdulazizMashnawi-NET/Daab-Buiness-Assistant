@@ -7,7 +7,6 @@ async function server(configured = true) {
   const app = express();
   app.use(express.json());
   const sent: { to: string; subject: string; text: string }[] = [];
-  const urls: string[] = [];
   registerAuthEmails(app, {
     env: { APP_URL: 'https://daab.example' },
     ...(configured
@@ -17,7 +16,7 @@ async function server(configured = true) {
               if (e === 'nobody@b.co') throw Object.assign(new Error('There is no user record'), { code: 'auth/user-not-found' });
               return 'https://x.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=r1';
             },
-            signIn: async (_e: string, url: string) => (urls.push(url), 'https://x.firebaseapp.com/link'),
+            signIn: async () => 'https://x.firebaseapp.com/__/auth/action?apiKey=k&mode=signIn&oobCode=s1',
             verify: async () => 'https://x.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=v1',
             who: async (t: string) => (t === 'good' ? { email: 'me@x.co', verified: false } : null),
           },
@@ -30,7 +29,7 @@ async function server(configured = true) {
   const base = `http://127.0.0.1:${(listener.address() as { port: number }).port}`;
   const post = (route: string, body: object, token?: string) =>
     fetch(`${base}/api/auth/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
-  return { post, sent, urls, close: () => listener.close() };
+  return { post, sent, close: () => listener.close() };
 }
 
 test('a sign-in link goes to the address asked, brings back to the configured app and is limited', async () => {
@@ -38,7 +37,7 @@ test('a sign-in link goes to the address asked, brings back to the configured ap
   for (let i = 0; i < MAIL_LIMITS.perAddress; i += 1) assert.equal((await s.post('sign-in-link', { email: 'a@b.co', continueUrl: 'https://evil.example' })).status, 200);
   assert.equal((await s.post('sign-in-link', { email: 'a@b.co' })).status, 429);
   assert.equal((await s.post('sign-in-link', { email: 'a@b.co, c@d.co' })).status, 400);
-  assert.ok(s.urls.every((u) => u === 'https://daab.example'));
+  assert.ok(s.sent.every((m) => m.text.includes('https://daab.example/?mode=signIn&oobCode=s1&apiKey=k')));
   assert.equal(s.sent[0].subject, 'رابط الدخول إلى دأب');
   s.close();
 });

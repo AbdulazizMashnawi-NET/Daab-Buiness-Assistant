@@ -3,6 +3,8 @@
 // orange. Email clients need tables and inline styles. Sent by ./index when mail is configured;
 // otherwise Firebase sends its own message.
 
+import { ART_SIZES } from './art/sizes';
+
 export interface VerificationEmailInput {
   /** The account's display name; the greeting works without one. */
   name?: string;
@@ -13,6 +15,38 @@ export interface VerificationEmailInput {
   kind?: 'verify' | 'signIn' | 'reset';
   /** The logo for a dark ground: `cid:…` of an attached PNG, or an https address. Without it the name is set in type. */
   logoSrc?: string;
+  /** Headings, button label and tagline as attached pictures in the brand's fonts (see `images`). */
+  art?: boolean;
+}
+
+export const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Sora:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap';
+
+const KINDS = ['verify', 'signIn', 'reset'] as const;
+type Kind = (typeof KINDS)[number];
+
+const fontsFor = (lang: 'ar' | 'en') => ({
+  display: lang === 'ar' ? "'Alexandria', Tahoma, Arial, sans-serif" : "'Sora', 'Segoe UI', Arial, sans-serif",
+  body: lang === 'ar' ? "'Noto Sans Arabic', Tahoma, Arial, sans-serif" : "'IBM Plex Sans', 'Segoe UI', Arial, sans-serif",
+});
+
+const copy = (lang: 'ar' | 'en', kind: Kind) => ({ ...TEXT[lang], ...(kind === 'signIn' ? SIGN_IN[lang] : kind === 'reset' ? RESET[lang] : {}) });
+
+const taglineHtml = ([first, second]: string[]) => `${first} <span style="color:#B8400F;">${second}</span>`;
+
+/** Every picture the emails need, as scripts/emailArt.ts draws it. */
+export function emailArt() {
+  return (['ar', 'en'] as const).flatMap((lang) => {
+    const { display, body } = fontsFor(lang);
+    const dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const piece = (name: string, html: string, style: string) => ({ name, html, dir, style });
+    return [
+      ...KINDS.flatMap((kind) => [
+        piece(`${lang}-${kind}-title`, copy(lang, kind).title, `font:700 28px/44px ${display};color:#111111;background:#FFFFFF;`),
+        piece(`${lang}-${kind}-button`, copy(lang, kind).button, `font:600 16px/24px ${body};color:#111111;background:#EA5A1E;`),
+      ]),
+      piece(`${lang}-tagline`, taglineHtml(TEXT[lang].tagline), `font:600 14px/24px ${display};color:#111111;background:#F2F2F0;`),
+    ];
+  });
 }
 
 const TEXT = {
@@ -88,19 +122,30 @@ const RESET = {
 
 const escape = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'verify' }: VerificationEmailInput) {
+export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'verify', art = false }: VerificationEmailInput) {
   // Plain http only for this machine, where the app runs during development.
   if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/.test(link)) throw new Error('The confirmation link must be https.');
-  const T = { ...TEXT[lang], ...(kind === 'signIn' ? SIGN_IN[lang] : kind === 'reset' ? RESET[lang] : {}) };
+  const T = copy(lang, kind);
   const who = name.replace(/\s+/g, ' ').trim().slice(0, 60);
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const align = lang === 'ar' ? 'right' : 'left';
-  const display = lang === 'ar' ? "'Alexandria', Tahoma, Arial, sans-serif" : "'Sora', 'Segoe UI', Arial, sans-serif";
-  const body = lang === 'ar' ? "'Noto Sans Arabic', Tahoma, Arial, sans-serif" : "'IBM Plex Sans', 'Segoe UI', Arial, sans-serif";
+  const { display, body } = fontsFor(lang);
   const href = escape(link);
   const logo = logoSrc
     ? `<img src="${escape(logoSrc)}" width="96" alt="${T.brand}" style="display:block;width:96px;height:auto;border:0;">`
     : `<span style="font-family:${display};font-size:30px;font-weight:700;color:#F3EBE0;">${T.brand}</span>`;
+  const images: { cid: string; file: string }[] = [];
+  // The words stay as alt text, for readers that hold pictures back.
+  const picture = (name: string, alt: string, otherwise: string, style = '') => {
+    const size = art ? ART_SIZES[name] : undefined;
+    if (!size) return otherwise;
+    const cid = `daab-${name}`;
+    images.push({ cid, file: `${name}.png` });
+    return `<img src="cid:${cid}" width="${size[0]}" alt="${alt}" style="display:inline-block;width:${size[0]}px;max-width:100%;height:auto;border:0;vertical-align:middle;${style}">`;
+  };
+  const title = picture(`${lang}-${kind}-title`, T.title, T.title);
+  const button = picture(`${lang}-${kind}-button`, T.button, T.button);
+  const tagline = picture(`${lang}-tagline`, T.tagline.join(' '), taglineHtml(T.tagline));
   const p = (text: string, style = '') => `<p style="margin:0 0 16px;font-family:${body};font-size:16px;line-height:1.8;color:#111111;${style}">${text}</p>`;
 
   const html = `<!doctype html>
@@ -110,7 +155,7 @@ export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'veri
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only">
 <title>${T.subject}</title>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Sora:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="${FONTS_URL}" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background:#F2F2F0;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${T.preheader}</div>
@@ -119,12 +164,12 @@ export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'veri
   <table role="presentation" dir="${dir}" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;border-collapse:separate;">
     <tr><td bgcolor="#111111" align="${align}" style="background:#111111;border-radius:24px 24px 0 0;padding:32px;">${logo}</td></tr>
     <tr><td bgcolor="#FFFFFF" align="${align}" style="background:#FFFFFF;padding:32px 32px 16px;text-align:${align};">
-      <h1 style="margin:0 0 20px;font-family:${display};font-size:28px;line-height:1.4;font-weight:700;color:#111111;">${T.title}</h1>
+      <h1 style="margin:0 0 20px;font-family:${display};font-size:28px;line-height:1.4;font-weight:700;color:#111111;">${title}</h1>
       ${p(escape(T.hello(who)))}
       ${p(T.body)}
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr>
         <td bgcolor="#EA5A1E" style="background:#EA5A1E;border-radius:999px;">
-          <a href="${href}" style="display:inline-block;padding:15px 40px;font-family:${body};font-size:16px;font-weight:600;color:#111111;text-decoration:none;border-radius:999px;">${T.button}</a>
+          <a href="${href}" style="display:inline-block;padding:15px 40px;font-family:${body};font-size:16px;font-weight:600;color:#111111;text-decoration:none;border-radius:999px;">${button}</a>
         </td>
       </tr></table>
       ${p(T.after, 'color:#6B6B6B;font-size:14px;')}
@@ -136,7 +181,7 @@ export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'veri
         ${p(T.ignore, 'color:#6B6B6B;font-size:13px;margin:0;')}
       </div>
     </td></tr>
-    <tr><td align="center" style="padding:24px 16px 0;font-family:${display};font-size:14px;font-weight:600;color:#111111;">${T.tagline[0]} <span style="color:#B8400F;">${T.tagline[1]}</span></td></tr>
+    <tr><td align="center" style="padding:24px 16px 0;font-family:${display};font-size:14px;font-weight:600;color:#111111;">${tagline}</td></tr>
   </table>
 </td></tr>
 </table>
@@ -144,5 +189,5 @@ export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'veri
 </html>`;
 
   const text = [T.title, '', T.hello(who), T.body, '', `${T.button}: ${link}`, '', T.after, T.ignore, '', T.tagline.join(' ')].join('\n');
-  return { subject: T.subject, html, text };
+  return { subject: T.subject, html, text, images };
 }

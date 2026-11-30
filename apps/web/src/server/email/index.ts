@@ -11,14 +11,14 @@ import nodemailer from 'nodemailer';
 import { verificationEmail } from './verificationEmail';
 
 export interface AuthLinks {
-  signIn: (email: string, continueUrl: string) => Promise<string>;
+  signIn: (email: string) => Promise<string>;
   verify: (email: string) => Promise<string>;
   reset: (email: string) => Promise<string>;
   /** Who a Firebase ID token belongs to; null when it is not valid. */
   who: (idToken: string) => Promise<{ email: string; name?: string; verified: boolean } | null>;
 }
 
-export type SendMail = (to: string, message: { subject: string; html: string; text: string }) => Promise<void>;
+export type SendMail = (to: string, message: ReturnType<typeof verificationEmail>) => Promise<void>;
 
 export interface AuthEmailOptions {
   env: Record<string, string | undefined>;
@@ -45,11 +45,14 @@ function limiter(now: () => number) {
 }
 
 function firebaseLinks(file: string): AuthLinks {
-  const app = getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(readFileSync(file, 'utf8'))) });
+  const key = JSON.parse(readFileSync(file, 'utf8'));
+  const app = getApps()[0] ?? initializeApp({ credential: cert(key) });
+  // Firebase insists on an authorized continue address for a sign-in link. The project's own domain
+  // always is one, and only the code is used (appLink), so nobody has to add the app's domain.
+  const projectUrl = `https://${key.project_id}.firebaseapp.com`;
   const auth = getAuth(app);
   return {
-    signIn: (email, url) => auth.generateSignInWithEmailLink(email, { url, handleCodeInApp: true }),
-    // No continue address: only the code is used (appLink), so no authorized domain is needed.
+    signIn: (email) => auth.generateSignInWithEmailLink(email, { url: projectUrl, handleCodeInApp: true }),
     verify: (email) => auth.generateEmailVerificationLink(email),
     reset: (email) => auth.generatePasswordResetLink(email),
     who: async (idToken) => {
@@ -60,11 +63,14 @@ function firebaseLinks(file: string): AuthLinks {
 }
 
 /** Daab's page replaces Firebase's own: keep the one-time code and open it in the app. */
-function appLink(firebaseLink: string, mode: 'resetPassword' | 'verifyEmail', appUrl: string): string {
-  const code = new URL(firebaseLink).searchParams.get('oobCode');
+function appLink(firebaseLink: string, mode: 'resetPassword' | 'verifyEmail' | 'signIn', appUrl: string): string {
+  const from = new URL(firebaseLink).searchParams;
+  const code = from.get('oobCode');
   if (!code) throw new Error('The link has no code.');
+  // The app finishes a sign-in with the browser SDK, which wants the project's public key too.
+  const apiKey = mode === 'signIn' ? from.get('apiKey') : null;
   const url = new URL(appUrl);
-  url.search = new URLSearchParams({ mode, oobCode: code }).toString();
+  url.search = new URLSearchParams({ mode, oobCode: code, ...(apiKey ? { apiKey } : {}) }).toString();
   return url.toString();
 }
 
@@ -72,13 +78,16 @@ const noAccount = (err: unknown) => /user-not-found|email-not-found|EMAIL_NOT_FO
 
 function gmailSender(user: string, pass: string): SendMail {
   const transport = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
-  const logo = path.join(path.dirname(fileURLToPath(import.meta.url)), 'logo-on-dark.png');
-  return async (to, message) => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return async (to, { images, ...message }) => {
     await transport.sendMail({
       from: { name: 'دأب', address: user },
       to,
       ...message,
-      attachments: [{ filename: 'daab.png', path: logo, cid: 'daab-logo' }],
+      attachments: [
+        { filename: 'daab.png', path: path.join(here, 'logo-on-dark.png'), cid: 'daab-logo' },
+        ...images.map(({ cid, file }) => ({ filename: file, path: path.join(here, 'art', file), cid })),
+      ],
     });
   };
 }
@@ -104,7 +113,7 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
   const ready = () => Boolean(links && send);
   const langOf = (req: Request) => (req.body?.lang === 'en' ? 'en' : 'ar');
   const deliver = async (to: string, link: string, lang: 'ar' | 'en', kind: 'verify' | 'signIn' | 'reset', name?: string) =>
-    send!(to, verificationEmail({ name, link, lang, kind, logoSrc: 'cid:daab-logo' }));
+    send!(to, verificationEmail({ name, link, lang, kind, logoSrc: 'cid:daab-logo', art: true }));
   const failed = (res: Response, err: unknown) => {
     console.warn('Daab could not send an account email:', err instanceof Error ? err.message : err);
     res.status(502).json({ error: 'The email could not be sent.' });
@@ -137,7 +146,7 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
     const email = askedAddress(req, res);
     if (!email) return;
     try {
-      await deliver(email, await links!.signIn(email, continueUrl), langOf(req), 'signIn');
+      await deliver(email, appLink(await links!.signIn(email), 'signIn', continueUrl), langOf(req), 'signIn');
       res.json({ ok: true });
     } catch (err) {
       failed(res, err);
