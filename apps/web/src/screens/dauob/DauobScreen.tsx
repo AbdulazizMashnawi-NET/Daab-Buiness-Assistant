@@ -251,6 +251,7 @@ export function DauobScreen({
           remindInvoices: profile.rules.remindInvoices,
           maxDeferralDays: profile.maxDeferralDays,
           autoReply: profile.autoReply,
+          account: ownerKey === 'guest' ? 'guest' : ownerKey ? 'signed_in' : undefined,
           channels: external?.channels ?? [],
         },
         openDraft: open && draftSummary(open.draft),
@@ -297,7 +298,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.maxDiscount, profile.rules.remindInvoices, profile.maxDeferralDays, profile.autoReply, external?.channels],
+    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.maxDiscount, profile.rules.remindInvoices, profile.maxDeferralDays, profile.autoReply, external?.channels, ownerKey],
   );
 
   // A question handed over from another screen is sent once per key.

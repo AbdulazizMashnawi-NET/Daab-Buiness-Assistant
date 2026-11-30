@@ -75,3 +75,11 @@ test('Dauob knows client messages exist and whether they are connected', () => {
   const on = dauobSystemInstruction({ ...base, rules: { maxDiscount: 10, remindInvoices: true, autoReply: true, channels: ['gmail'] } });
   assert.match(on, /Gmail connected and automatic replies are on/);
 });
+
+test('Dauob knows whether the owner is a guest or signed in', () => {
+  const say = (account?: 'guest' | 'signed_in') =>
+    dauobSystemInstruction({ lang: 'ar', today: '2026-11-30', rules: { maxDiscount: 10, remindInvoices: true, account } });
+  assert.match(say('guest'), /guest mode/);
+  assert.match(say('signed_in'), /signed in to his account/);
+  assert.match(say(), /do not claim either/);
+});

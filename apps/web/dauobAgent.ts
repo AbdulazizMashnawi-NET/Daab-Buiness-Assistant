@@ -210,6 +210,7 @@ export async function chatRound(body: unknown, callModel: ChatModel): Promise<{ 
       remindInvoices: rules?.remindInvoices !== false,
       maxDeferralDays: [7, 14, 30].includes(rules?.maxDeferralDays) ? rules.maxDeferralDays : 0,
       autoReply: rules?.autoReply === true,
+      account: (['guest', 'signed_in'] as const).find((a) => a === rules?.account),
       channels: (['whatsapp', 'gmail'] as const).filter((c) => Array.isArray(rules?.channels) && rules.channels.includes(c)),
     },
   });
