@@ -603,6 +603,7 @@ export interface Translations {
     hidePassword: string;
     rememberMe: string;
     forgotPassword: string;
+    link: { send: string; sent: (email: string) => string; finishTitle: string; finishBody: string; finish: string };
     resetSent: (email: string) => string;
     verify: { title: string; body: (email: string) => string; done: string; resend: string; resent: string; notYet: string; failed: string; signOut: string };
     signInButton: string;
@@ -629,6 +630,7 @@ export interface Translations {
       | 'popup-closed'
       | 'popup-blocked'
       | 'unauthorized-domain'
+      | 'link-expired'
       | 'unknown',
       string
     >;
@@ -2048,6 +2050,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       hidePassword: 'Hide password',
       rememberMe: 'Remember me',
       forgotPassword: 'Forgot password?',
+      link: {
+        send: 'Email me a sign-in link',
+        sent: (email) => `We sent a sign-in link to ${email}. Open it in this browser, and check the spam folder.`,
+        finishTitle: 'Finish signing in',
+        finishBody: 'Enter the email address the link was sent to.',
+        finish: 'Finish',
+      },
       resetSent: (email) => `We sent a reset link to ${email}.`,
       verify: {
         title: 'Confirm your email',
@@ -2082,6 +2091,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         network: 'No connection. Check your internet and try again.',
         'popup-closed': 'The Google window closed before sign-in finished. Try again.',
         'popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site.',
+        'link-expired': 'This link has expired or was used. Ask for a new one.',
         'unauthorized-domain': 'This domain isn’t authorized for sign-in in Firebase.',
         unknown: 'Something went wrong. Try again.',
       },
@@ -3800,6 +3810,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       hidePassword: 'أخفِ كلمة المرور',
       rememberMe: 'تذكّرني',
       forgotPassword: 'نسيت كلمة المرور؟',
+      link: {
+        send: 'أرسل لي رابط دخول',
+        sent: (email) => `أرسلنا رابط الدخول إلى ${email}. افتحه في هذا المتصفح، وشوف البريد غير المرغوب.`,
+        finishTitle: 'أكمل الدخول',
+        finishBody: 'اكتب البريد اللي وصلك عليه الرابط.',
+        finish: 'أكمل',
+      },
       resetSent: (email) => `أرسلنا رابط إعادة التعيين إلى ${email}.`,
       verify: {
         title: 'أكّد بريدك',
@@ -3834,6 +3851,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         network: 'ما فيه اتصال. تأكد من الإنترنت وجرّب مرة ثانية.',
         'popup-closed': 'نافذة Google انقفلت قبل ما يكتمل الدخول. جرّب مرة ثانية.',
         'popup-blocked': 'المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة لهذا الموقع.',
+        'link-expired': 'الرابط انتهى أو استُخدم. اطلب رابطًا جديدًا.',
         'unauthorized-domain': 'هذا النطاق غير مصرّح له بالدخول في إعدادات Firebase.',
         unknown: 'صار خطأ. جرّب مرة ثانية.',
       },

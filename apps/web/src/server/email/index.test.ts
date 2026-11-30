@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import { MAIL_LIMITS, registerAuthEmails } from './index';
+
+async function server(configured = true) {
+  const app = express();
+  app.use(express.json());
+  const sent: { to: string; subject: string; text: string }[] = [];
+  const urls: string[] = [];
+  registerAuthEmails(app, {
+    env: { APP_URL: 'https://daab.example' },
+    ...(configured
+      ? {
+          links: {
+            signIn: async (_e: string, url: string) => (urls.push(url), 'https://x.firebaseapp.com/link'),
+            verify: async () => 'https://x.firebaseapp.com/verify',
+            who: async (t: string) => (t === 'good' ? { email: 'me@x.co', verified: false } : null),
+          },
+          send: async (to: string, m: { subject: string; text: string }) => void sent.push({ to, ...m }),
+        }
+      : {}),
+  });
+  const listener = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => listener.once('listening', resolve));
+  const base = `http://127.0.0.1:${(listener.address() as { port: number }).port}`;
+  const post = (route: string, body: object, token?: string) =>
+    fetch(`${base}/api/auth/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+  return { post, sent, urls, close: () => listener.close() };
+}
+
+test('a sign-in link goes to the address asked, brings back to the configured app and is limited', async () => {
+  const s = await server();
+  for (let i = 0; i < MAIL_LIMITS.perAddress; i += 1) assert.equal((await s.post('sign-in-link', { email: 'a@b.co', continueUrl: 'https://evil.example' })).status, 200);
+  assert.equal((await s.post('sign-in-link', { email: 'a@b.co' })).status, 429);
+  assert.equal((await s.post('sign-in-link', { email: 'a@b.co, c@d.co' })).status, 400);
+  assert.ok(s.urls.every((u) => u === 'https://daab.example'));
+  assert.equal(s.sent[0].subject, 'رابط الدخول إلى دأب');
+  s.close();
+});
+
+test('the confirmation goes only to the signed-in account’s own address', async () => {
+  const s = await server();
+  assert.equal((await s.post('verification-email', { email: 'other@x.co' })).status, 401);
+  assert.equal((await s.post('verification-email', { email: 'other@x.co', lang: 'en' }, 'good')).status, 200);
+  assert.deepEqual(s.sent.map((m) => [m.to, m.subject]), [['me@x.co', 'Confirm your email for Daab']]);
+  s.close();
+});
+
+test('without keys the app is told to use Firebase’s email', async () => {
+  const s = await server(false);
+  assert.equal((await s.post('sign-in-link', { email: 'a@b.co' })).status, 503);
+  s.close();
+});

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   browserLocalPersistence,
   browserSessionPersistence,
@@ -6,7 +6,8 @@ import {
   deleteUser,
   onAuthStateChanged,
   reauthenticateWithPopup,
-  sendEmailVerification,
+  isSignInWithEmailLink,
+  signInWithEmailLink,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
@@ -24,6 +25,7 @@ import {
   OperationType,
 } from '../firebase';
 import { clearStore } from '../screens/dauob/chatStore';
+import { LINK_EMAIL_KEY, sendConfirmationEmail, sendSignInEmail } from '../services/authEmail';
 
 const GUEST_MODE_STORAGE_KEY = 'daab-guest-mode';
 
@@ -43,6 +45,7 @@ export type AuthErrorCode =
   | 'popup-closed'
   | 'popup-blocked'
   | 'unauthorized-domain'
+  | 'link-expired'
   | 'unknown';
 
 export type AuthResult = { ok: true } | { ok: false; code: AuthErrorCode };
@@ -81,6 +84,9 @@ function toAuthErrorCode(error: unknown): AuthErrorCode {
       return 'popup-blocked';
     case 'auth/unauthorized-domain':
       return 'unauthorized-domain';
+    case 'auth/invalid-action-code':
+    case 'auth/expired-action-code':
+      return 'link-expired';
     default:
       return 'unknown';
   }
@@ -100,6 +106,11 @@ interface FirebaseContextValue {
   resendVerification: () => Promise<AuthResult>;
   /** Asks Firebase whether the address is confirmed now. */
   refreshVerification: () => Promise<boolean>;
+  /** Emails a link that signs in, or creates the account, without a password. */
+  sendSignInLink: (email: string, name?: string) => Promise<AuthResult>;
+  /** The page was opened from a sign-in link and the address is needed to finish. */
+  pendingLink: boolean;
+  completeLinkSignIn: (email: string) => Promise<AuthResult>;
   enterGuestMode: () => void;
   exitGuestMode: () => void;
   signOutUser: () => Promise<void>;
@@ -126,6 +137,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<AuthErrorCode | null>(null);
+  const [pendingLink, setPendingLink] = useState(() => isSignInWithEmailLink(auth, window.location.href));
+  const linkTried = useRef(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(
@@ -213,7 +226,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         setUser(Object.assign(Object.create(Object.getPrototypeOf(credential.user)), credential.user));
       }
       // The account exists either way; the confirmation screen can send it again.
-      await sendConfirmation(credential.user).catch(() => undefined);
+      await sendConfirmationEmail(auth, credential.user).catch(() => undefined);
       exitGuestMode();
       return { ok: true };
     } catch (error) {
@@ -225,17 +238,69 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  /** The email follows the language on screen. */
-  const sendConfirmation = (target: User) => {
-    auth.languageCode = document.documentElement.lang || 'ar';
-    return sendEmailVerification(target);
+  const sendSignInLink = async (email: string, name?: string): Promise<AuthResult> => {
+    setAuthError(null);
+    if (!email.trim()) {
+      setAuthError('missing-email');
+      return { ok: false, code: 'missing-email' };
+    }
+    try {
+      await sendSignInEmail(auth, email.trim());
+      // A new account takes the name typed on the sign-up form.
+      if (name?.trim()) window.localStorage.setItem(`${LINK_EMAIL_KEY}-name`, name.trim());
+      return { ok: true };
+    } catch (error) {
+      const code = toAuthErrorCode(error);
+      setAuthError(code);
+      return { ok: false, code };
+    }
   };
+
+  const completeLinkSignIn = async (email: string): Promise<AuthResult> => {
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      const credential = await signInWithEmailLink(auth, email.trim(), window.location.href);
+      const name = window.localStorage.getItem(`${LINK_EMAIL_KEY}-name`);
+      if (name && !credential.user.displayName) {
+        await updateProfile(credential.user, { displayName: name });
+        setUser(Object.assign(Object.create(Object.getPrototypeOf(credential.user)), credential.user));
+      }
+      window.localStorage.removeItem(LINK_EMAIL_KEY);
+      window.localStorage.removeItem(`${LINK_EMAIL_KEY}-name`);
+      // The one-time code must not stay in the address bar or history.
+      window.history.replaceState(null, '', window.location.pathname);
+      setPendingLink(false);
+      exitGuestMode();
+      return { ok: true };
+    } catch (error) {
+      const code = toAuthErrorCode(error);
+      setAuthError(code);
+      // A mistyped address can be retried; a used or expired link cannot.
+      if (code === 'link-expired') {
+        window.history.replaceState(null, '', window.location.pathname);
+        setPendingLink(false);
+      }
+      return { ok: false, code };
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  // Opened from the link in the browser that asked for it: finish without asking.
+  useEffect(() => {
+    if (!pendingLink || linkTried.current) return;
+    linkTried.current = true;
+    const email = window.localStorage.getItem(LINK_EMAIL_KEY);
+    if (email) void completeLinkSignIn(email);
+  }, [pendingLink]);
 
   const resendVerification = async (): Promise<AuthResult> => {
     const currentUser = auth.currentUser;
     if (!currentUser) return { ok: false, code: 'unknown' };
     try {
-      await sendConfirmation(currentUser);
+      await sendConfirmationEmail(auth, currentUser);
       return { ok: true };
     } catch (error) {
       return { ok: false, code: toAuthErrorCode(error) };
@@ -397,6 +462,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         signInWithEmail,
         signUpWithEmail,
         sendPasswordReset,
+        sendSignInLink,
+        pendingLink,
+        completeLinkSignIn,
         resendVerification,
         refreshVerification,
         enterGuestMode,

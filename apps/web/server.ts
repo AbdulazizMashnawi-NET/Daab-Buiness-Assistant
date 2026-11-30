@@ -6,6 +6,7 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { readFileSync } from 'fs';
 import { registerDauobAgent, understandMessage } from './dauobAgent';
 import { registerDauobExternal } from './src/server/webhooks';
+import { registerAuthEmails } from './src/server/email';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -132,6 +133,7 @@ async function startServer() {
   // The WhatsApp signature is computed over the bytes as received.
   app.use(express.json({ limit: '15mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
   registerDauobAgent(app);
+  registerAuthEmails(app, { env: process.env });
   registerDauobExternal(app, {
     env: process.env,
     firebaseApiKey: JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8')).apiKey,

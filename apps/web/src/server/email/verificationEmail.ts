@@ -1,7 +1,7 @@
-// Daab's address-confirmation email, after the brand guide: Daab (not Dauob) speaks, so Modern
+// Daab's account emails (confirm the address, sign in by link), after the brand guide: Daab (not Dauob) speaks, so Modern
 // Standard Arabic, one fact per sentence, no exclamation marks; the logo on black only; black text on
-// orange. Email clients need tables and inline styles. Nothing sends it yet: Firebase still sends its
-// own message until the server has a mail service.
+// orange. Email clients need tables and inline styles. Sent by ./index when mail is configured;
+// otherwise Firebase sends its own message.
 
 export interface VerificationEmailInput {
   /** The account's display name; the greeting works without one. */
@@ -9,6 +9,8 @@ export interface VerificationEmailInput {
   /** The confirmation link from Firebase. */
   link: string;
   lang: 'ar' | 'en';
+  /** Confirming a new address (default), or the link that signs in without a password. */
+  kind?: 'verify' | 'signIn';
   /** The logo for a dark ground: `cid:…` of an attached PNG, or an https address. Without it the name is set in type. */
   logoSrc?: string;
 }
@@ -42,11 +44,32 @@ const TEXT = {
   },
 };
 
+const SIGN_IN = {
+  ar: {
+    subject: 'رابط الدخول إلى دأب',
+    preheader: 'اضغط الرابط لتدخل دون كلمة مرور.',
+    title: 'ادخل إلى دأب',
+    body: 'طلبت رابط دخول لهذا البريد. اضغط الزر لتدخل دون كلمة مرور.',
+    button: 'ادخل إلى حسابك',
+    after: 'الرابط يُستخدم مرة واحدة. افتحه في المتصفح الذي طلبته منه.',
+    ignore: 'لم تطلب الدخول؟ تجاهل هذه الرسالة، ولن يدخل أحد دونها.',
+  },
+  en: {
+    subject: 'Your sign-in link for Daab',
+    preheader: 'Open the link to sign in without a password.',
+    title: 'Sign in to Daab',
+    body: 'You asked for a sign-in link for this address. Press the button to sign in without a password.',
+    button: 'Sign in',
+    after: 'The link works once. Open it in the browser you asked from.',
+    ignore: 'Did not ask to sign in? Ignore this message; nobody can sign in without it.',
+  },
+};
+
 const escape = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function verificationEmail({ name = '', link, lang, logoSrc }: VerificationEmailInput) {
+export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'verify' }: VerificationEmailInput) {
   if (!/^https:\/\//.test(link)) throw new Error('The confirmation link must be https.');
-  const T = TEXT[lang];
+  const T = kind === 'signIn' ? { ...TEXT[lang], ...SIGN_IN[lang] } : TEXT[lang];
   const who = name.replace(/\s+/g, ' ').trim().slice(0, 60);
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const align = lang === 'ar' ? 'right' : 'left';

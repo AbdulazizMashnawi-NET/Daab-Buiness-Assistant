@@ -44,7 +44,7 @@ function BrandPanel() {
 export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenProps) {
   const { t, lang } = useLanguage();
   const A = t.auth;
-  const { signInWithEmail, signUpWithEmail, sendPasswordReset, signInWithGoogle, enterGuestMode, signingIn, authError, clearAuthError } =
+  const { signInWithEmail, signUpWithEmail, sendPasswordReset, signInWithGoogle, enterGuestMode, signingIn, authError, clearAuthError, sendSignInLink, pendingLink, completeLinkSignIn } =
     useFirebase();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -54,6 +54,8 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [resetSentTo, setResetSentTo] = useState<string | null>(null);
+  const [linkSentTo, setLinkSentTo] = useState<string | null>(null);
+  const [sendingLink, setSendingLink] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
@@ -63,13 +65,16 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
   const switchMode = (next: AuthMode) => {
     clearAuthError();
     setResetSentTo(null);
+    setLinkSentTo(null);
     setMode(next);
   };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setResetSentTo(null);
-    if (isSignUp) {
+    if (pendingLink) {
+      await completeLinkSignIn(email);
+    } else if (isSignUp) {
       await signUpWithEmail(name, email, password);
     } else {
       await signInWithEmail(email, password, remember);
@@ -79,6 +84,14 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
   const handleForgot = async () => {
     const result = await sendPasswordReset(email);
     if (result.ok) setResetSentTo(email.trim());
+  };
+
+  const handleLink = async () => {
+    setLinkSentTo(null);
+    setSendingLink(true);
+    const result = await sendSignInLink(email, isSignUp ? name : undefined);
+    setSendingLink(false);
+    if (result.ok) setLinkSentTo(email.trim());
   };
 
   const linkClass =
@@ -100,8 +113,8 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
 
         <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center gap-[20px] py-[var(--space-8)]">
           <div className="flex flex-col gap-[var(--space-2)]">
-            <h1 className="font-display text-[28px] font-bold leading-tight min-[600px]:text-[32px]">{isSignUp ? A.signUpTitle : A.signInTitle}</h1>
-            <p className="font-body text-[15px] leading-[1.7] text-ink-muted">{isSignUp ? A.signUpSubtitle : A.signInSubtitle}</p>
+            <h1 className="font-display text-[28px] font-bold leading-tight min-[600px]:text-[32px]">{pendingLink ? A.link.finishTitle : isSignUp ? A.signUpTitle : A.signInTitle}</h1>
+            <p className="font-body text-[15px] leading-[1.7] text-ink-muted">{pendingLink ? A.link.finishBody : isSignUp ? A.signUpSubtitle : A.signInSubtitle}</p>
           </div>
 
           {authError && (
@@ -118,8 +131,14 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
             </p>
           )}
 
+          {linkSentTo && (
+            <p role="status" className="break-words rounded-field bg-success-bg px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-success">
+              {A.link.sent(linkSentTo)}
+            </p>
+          )}
+
           <form onSubmit={handleSubmit} className="flex flex-col gap-[20px]" noValidate={false}>
-            {isSignUp && <TextField label={A.nameLabel} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />}
+            {isSignUp && !pendingLink && <TextField label={A.nameLabel} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />}
             <TextField
               label={A.emailLabel}
               type="email"
@@ -131,6 +150,7 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
+            {!pendingLink && (
             <TextField
               label={A.passwordLabel}
               type={showPassword ? 'text' : 'password'}
@@ -153,8 +173,9 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
                 </button>
               }
             />
+            )}
 
-            {!isSignUp && (
+            {!isSignUp && !pendingLink && (
               <div className="flex items-center justify-between gap-[var(--space-3)]">
                 <Checkbox label={A.rememberMe} checked={remember} onChange={(e) => setRemember(e.target.checked)} className="text-[14px]" />
                 <button type="button" onClick={handleForgot} className={linkClass}>
@@ -164,15 +185,21 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
             )}
 
             <Button type="submit" fullWidth disabled={signingIn}>
-              {signingIn ? A.working : isSignUp ? A.signUpButton : A.signInButton}
+              {signingIn ? A.working : pendingLink ? A.link.finish : isSignUp ? A.signUpButton : A.signInButton}
             </Button>
           </form>
 
+          {!pendingLink && (
+          <>
           <div className="flex items-center gap-[var(--space-3)]" aria-hidden="true">
             <span className="h-px flex-1 bg-line" />
             <span className="font-body text-[13px] text-ink-muted">{A.or}</span>
             <span className="h-px flex-1 bg-line" />
           </div>
+
+          <Button variant="secondary" fullWidth onClick={() => void handleLink()} disabled={signingIn || sendingLink}>
+            {sendingLink ? A.working : A.link.send}
+          </Button>
 
           <Button variant="secondary" fullWidth onClick={signInWithGoogle} disabled={signingIn}>
             {A.google}
@@ -184,6 +211,8 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
               {isSignUp ? A.signInInstead : A.createAccount}
             </button>
           </p>
+          </>
+          )}
 
           <div className="flex flex-col items-center gap-[var(--space-1)] border-t border-line pt-[var(--space-4)]">
             <button

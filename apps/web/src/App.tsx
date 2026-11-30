@@ -13,7 +13,7 @@ import { VerifyEmailScreen } from './screens/VerifyEmailScreen';
 import { BandsLoader } from './ui/BandsLoader';
 
 function AppContent() {
-  const { user, isGuest, authReady } = useFirebase();
+  const { user, isGuest, authReady, pendingLink } = useFirebase();
   const { t } = useLanguage();
   // Signed-out visitors land on the marketing page first; its buttons open sign-in or sign-up.
   const [authScreen, setAuthScreen] = useState<'landing' | AuthMode>('landing');
@@ -28,6 +28,15 @@ function AppContent() {
           <BandsLoader size={24} />
           <p className="text-sm text-ink-muted">{t.loadingWorkspace}</p>
         </div>
+      </div>
+    );
+  }
+
+  // Opened from a sign-in link: finishing that comes before anything else.
+  if (pendingLink && !user) {
+    return (
+      <div className="daab-page">
+        <SignInScreen initialMode="signIn" onBack={() => window.location.replace(window.location.pathname)} />
       </div>
     );
   }
