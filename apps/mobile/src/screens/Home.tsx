@@ -155,7 +155,7 @@ function Chart({ model }: { model: HomeModel }) {
   );
 }
 
-function Attention({ model, onSoon }: { model: HomeModel; onSoon: () => void }) {
+function Attention({ model, onSoon, onOpenContract }: { model: HomeModel; onSoon: () => void; onOpenContract: (id: string) => void }) {
   const colors = useColors();
   const { t, lang } = useLanguage();
   const A = t.dashboard.attention;
@@ -182,7 +182,7 @@ function Attention({ model, onSoon }: { model: HomeModel; onSoon: () => void }) 
       </View>
       {model.attention.length === 0 && <Txt size={14} color="ink-muted">{A.empty}</Txt>}
       {model.attention.slice(0, 4).map((item, i) => (
-        <Pressable key={`${item.type}-${item.id}`} accessibilityRole="button" onPress={onSoon} style={{ paddingVertical: 12, gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
+        <Pressable key={`${item.type}-${item.id}`} accessibilityRole="button" onPress={() => (item.type === 'contract' ? onOpenContract(item.id) : onSoon())} style={{ paddingVertical: 12, gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
           <View>
             <Txt size={14} weight="medium">{`${item.type === 'invoice' ? `${t.dashboard.search.invoice} ${item.title}` : item.title} · ${item.party}`}</Txt>
             <Txt size={12} color="ink-muted">{detail(item)}</Txt>
@@ -263,13 +263,14 @@ function SearchResults({ query, records, onSoon }: { query: string; records: Rec
   );
 }
 
-export function Home({ records, initial, onAdd, onNotifications, onAccount, onSoon }: {
+export function Home({ records, initial, onAdd, onNotifications, onAccount, onSoon, onOpenContract }: {
   records: Records;
   initial: string;
   onAdd: () => void;
   onNotifications: () => void;
   onAccount: () => void;
   onSoon: () => void;
+  onOpenContract: (id: string) => void;
 }) {
   const colors = useColors();
   const { t, lang } = useLanguage();
@@ -305,7 +306,7 @@ export function Home({ records, initial, onAdd, onNotifications, onAccount, onSo
       </View>
       <Suggestion model={model} onSoon={onSoon} />
       <Chart model={model} />
-      <Attention model={model} onSoon={onSoon} />
+      <Attention model={model} onSoon={onSoon} onOpenContract={onOpenContract} />
       <Paid model={model} onSoon={onSoon} />
     </View>
   );

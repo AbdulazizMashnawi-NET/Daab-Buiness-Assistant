@@ -11,6 +11,7 @@ import { APP_STRINGS } from '../strings';
 import { radius, useColors } from '../theme';
 import { Button, Txt } from '../ui';
 import { IconContracts, IconDauob, IconHome, IconInvoices, IconTasks } from '../ui/icons';
+import { Contracts } from './Contracts';
 import { Home } from './Home';
 import { TaskForm } from './TaskForm';
 import { Tasks } from './Tasks';
@@ -88,29 +89,31 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
   const insets = useSafeAreaInsets();
   const { lang, t, setLang } = useLanguage();
   const S = APP_STRINGS[lang];
-  const { records, setTasks } = useGuestRecords();
+  const { records, setTasks, saveContract, deleteContract } = useGuestRecords();
+  const [contractRequest, setContractRequest] = useState<{ openId?: string; create?: boolean }>({});
+  const [fullscreen, setFullscreen] = useState(false);
   // undefined: closed · null: adding · a task: editing.
   const [form, setForm] = useState<Task | null | undefined>(undefined);
   const [undo, setUndo] = useState<{ key: number; message: string; run: () => void } | null>(null);
   const [page, setPage] = useState<Page>('home');
   const [adding, setAdding] = useState(false);
-  const [soon, setSoon] = useState(false);
+  const [notice, setNotice] = useState<{ key: number; text: string } | null>(null);
 
   useEffect(() => {
-    if (!soon) return;
-    const timer = setTimeout(() => setSoon(false), 2500);
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 2500);
     return () => clearTimeout(timer);
-  }, [soon]);
+  }, [notice]);
 
   // Android's back button returns to Home before it leaves the app.
   useEffect(() => {
-    if (Platform.OS !== 'android' || page === 'home') return;
+    if (Platform.OS !== 'android' || page === 'home' || fullscreen) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setPage('home');
       return true;
     });
     return () => sub.remove();
-  }, [page]);
+  }, [page, fullscreen]);
 
   useEffect(() => {
     if (!undo) return;
@@ -137,11 +140,37 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
     setUndo({ key: Date.now(), message: `${t.workspace.deletedPrefix} «${task.title}»`, run: () => setTasks((tasks) => [task, ...tasks]) });
   };
 
-  const showSoon = () => setSoon(true);
+  const toast = (text: string) => setNotice({ key: Date.now(), text });
+  const showSoon = () => toast(S.comingSoon);
+  const offerUndo = (message: string, run: () => void) => setUndo({ key: Date.now(), message, run });
+  const addTasks = (inputs: TaskInput[]) => {
+    const now = Date.now();
+    const created = inputs.map((input, i) => ({ ...input, id: `guest-${now}-c${i}`, ownerId: 'guest-local-user', completed: false, createdAtMs: now, updatedAtMs: now }));
+    setTasks((tasks) => [...created, ...tasks]);
+    return () => setTasks((tasks) => tasks.filter((task) => !created.some((c) => c.id === task.id)));
+  };
   const barBottom = Math.max(24, insets.bottom + 8);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      {page === 'contracts' ? (
+        records && (
+          <Contracts
+            records={records}
+            saveContract={saveContract}
+            deleteContract={deleteContract}
+            addTasks={addTasks}
+            toast={toast}
+            offerUndo={offerUndo}
+            onSoon={showSoon}
+            openId={contractRequest.openId}
+            createRequest={contractRequest.create}
+            onRequestHandled={() => setContractRequest({})}
+            onFullscreen={setFullscreen}
+            tabBarSpace={barBottom + 96}
+          />
+        )
+      ) : (
       <ScrollView
         key={page}
         style={{ flex: 1 }}
@@ -157,6 +186,10 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
               onNotifications={() => setPage('notifications')}
               onAccount={() => setPage('settings')}
               onSoon={showSoon}
+              onOpenContract={(id) => {
+                setContractRequest({ openId: id });
+                setPage('contracts');
+              }}
             />
           )
         ) : page === 'tasks' ? (
@@ -174,10 +207,11 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
           </View>
         )}
       </ScrollView>
+      )}
 
-      {soon && (
+      {notice && (
         <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, bottom: barBottom + 80, backgroundColor: colors.tint, borderRadius: 14, padding: 14 }}>
-          <Txt size={13} color="on-tint" center>{S.comingSoon}</Txt>
+          <Txt size={13} color="on-tint" center>{notice.text}</Txt>
         </View>
       )}
 
@@ -190,6 +224,7 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
         </View>
       )}
 
+      {!fullscreen && (
       <View
         accessibilityRole="tablist"
         accessibilityLabel={t.ui.nav.ariaLabel}
@@ -211,6 +246,7 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
           );
         })}
       </View>
+      )}
 
       <AddSheet
         open={adding}
@@ -218,7 +254,10 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
         onSelect={(kind) => {
           setAdding(false);
           if (kind === 'task') setForm(null);
-          else showSoon();
+          else if (kind === 'contract') {
+            setContractRequest({ create: true });
+            setPage('contracts');
+          } else showSoon();
         }}
       />
       {form !== undefined && records && <TaskForm task={form} records={records} onSave={saveTask} onClose={() => setForm(undefined)} />}
