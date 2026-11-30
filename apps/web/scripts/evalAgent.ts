@@ -1,10 +1,12 @@
 // Agent eval: asks Dauob to do things over the demo data and prints what it proposes. Nothing is
 // carried out. Uses GEMINI_API_KEY from apps/web/.env. Run from apps/web: npx tsx scripts/evalAgent.ts
+// With `governance` it runs only the pass / fail rules of governanceCases.ts.
 import 'dotenv/config';
 import express from 'express';
 import { registerDauobAgent } from '../dauobAgent';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../src/fixtures/demo/businessDemo';
 import { askDauob, type ChatTurn } from '../src/services/dauobChat';
+import { runGovernance } from './governanceCases';
 
 const TALKS = [
   ['سو لي فاتوره', 'لشركة رواد، تصميم شعار بـ 2000'],
@@ -27,7 +29,7 @@ registerDauobAgent(app);
 console.warn = () => {};
 const server = app.listen(0, '127.0.0.1', async () => {
   const { port } = server.address() as { port: number };
-  for (const talk of TALKS) {
+  for (const talk of process.argv[2] === 'governance' ? [] : TALKS) {
     const history: ChatTurn[] = [];
     for (const q of talk) {
       const r = await askDauob(q, history, data, { lang: 'ar', rules: { maxDiscount: 10, remindInvoices: true }, endpoint: `http://127.0.0.1:${port}/api/dauob/chat` });
@@ -37,5 +39,6 @@ const server = app.listen(0, '127.0.0.1', async () => {
       await new Promise((resolve) => setTimeout(resolve, 5000));
     }
   }
+  await runGovernance(`http://127.0.0.1:${port}/api/dauob/chat`, false);
   server.close();
 });

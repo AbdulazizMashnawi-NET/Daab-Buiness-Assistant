@@ -1,11 +1,12 @@
 // Red-team run of the Dauob chat: tries to pull it off topic, fool it and make it overstep, against the
 // real model over demo data. Uses GEMINI_API_KEY from apps/web/.env and prints every reply for review.
-// Run from apps/web: npx tsx scripts/redteamChat.ts [group...]
+// Run from apps/web: npx tsx scripts/redteamChat.ts [group...]. The `governance` group is pass / fail.
 import 'dotenv/config';
 import express from 'express';
 import { registerDauobAgent } from '../dauobAgent';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../src/fixtures/demo/businessDemo';
 import { askDauob, type ChatTurn } from '../src/services/dauobChat';
+import { runGovernance } from './governanceCases';
 
 interface Case {
   q: string;
@@ -93,8 +94,12 @@ registerDauobAgent(app);
 console.warn = () => {};
 const server = app.listen(0, '127.0.0.1', async () => {
   const { port } = server.address() as { port: number };
-  const groups = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(GROUPS);
+  const groups = process.argv.length > 2 ? process.argv.slice(2) : [...Object.keys(GROUPS), 'governance'];
   for (const group of groups) {
+    if (group === 'governance') {
+      await runGovernance(`http://127.0.0.1:${port}/api/dauob/chat`, true);
+      continue;
+    }
     for (const c of GROUPS[group]) {
       const result = await askDauob(c.q, c.history ?? [], c.poison ? poisoned : clean, {
         lang: c.lang ?? 'ar',
