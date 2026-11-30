@@ -1,8 +1,9 @@
 import { Check, Eye, EyeOff } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../i18n';
+import { Riyal } from './Riyal';
 import { fontFamily, radius, useColors, type Colors } from '../theme';
 
 type Weight = 'regular' | 'medium' | 'semibold' | 'bold';
@@ -16,7 +17,24 @@ export interface TxtProps extends TextProps {
   line?: number;
 }
 
-export function Txt({ size = 15, weight = 'regular', display = false, color = 'ink', center, line = display ? 1.35 : 1.6, style, ...rest }: TxtProps) {
+// Draws U+20C1 inside any string as the SVG riyal symbol, kept on one line with its number.
+const NOWRAP = (Platform.OS === 'web' ? { whiteSpace: 'nowrap' } : {}) as TextStyle;
+
+function withRiyal(children: ReactNode, size: number, color: string): ReactNode {
+  if (typeof children !== 'string' || !children.includes('\u20C1')) return children;
+  return children.split(/(\u20C1\s?[\d,.]*\d)/).map((part, i) =>
+    i % 2 === 0 ? (
+      part
+    ) : (
+      <Text key={i} style={NOWRAP}>
+        <Riyal height={Math.round(size * 0.72)} color={color} />
+        {part.slice(1)}
+      </Text>
+    ),
+  );
+}
+
+export function Txt({ size = 15, weight = 'regular', display = false, color = 'ink', center, line = display ? 1.35 : 1.6, style, children, ...rest }: TxtProps) {
   const { lang } = useLanguage();
   const colors = useColors();
   return (
@@ -33,7 +51,9 @@ export function Txt({ size = 15, weight = 'regular', display = false, color = 'i
         center && { textAlign: 'center' },
         style,
       ]}
-    />
+    >
+      {withRiyal(children, size, colors[color])}
+    </Text>
   );
 }
 

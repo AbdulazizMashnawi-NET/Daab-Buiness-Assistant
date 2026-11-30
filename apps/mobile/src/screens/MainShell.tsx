@@ -1,0 +1,183 @@
+// The signed-in shell: floating tab bar (Figma «Tab bar») and the add sheet (M17).
+// Sections that are not ported yet say so.
+import { FileSpreadsheet, FileText, ListTodo, Upload, X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useGuestRecords } from '../data';
+import { useLanguage } from '../i18n';
+import { APP_STRINGS } from '../strings';
+import { radius, useColors } from '../theme';
+import { Button, Txt } from '../ui';
+import { IconContracts, IconDauob, IconHome, IconInvoices, IconTasks } from '../ui/icons';
+import { Home } from './Home';
+
+type Section = 'home' | 'tasks' | 'contracts' | 'invoices' | 'dauob';
+type Page = Section | 'notifications' | 'settings';
+
+const TABS = [
+  { id: 'home', Icon: IconHome },
+  { id: 'tasks', Icon: IconTasks },
+  { id: 'contracts', Icon: IconContracts },
+  { id: 'invoices', Icon: IconInvoices },
+  { id: 'dauob', Icon: IconDauob },
+] as const;
+
+const ADD_ITEMS = [
+  { kind: 'task', Icon: ListTodo },
+  { kind: 'contract', Icon: FileText },
+  { kind: 'invoice', Icon: FileSpreadsheet },
+  { kind: 'import', Icon: Upload },
+] as const;
+
+function AddSheet({ open, onClose, onSelect }: { open: boolean; onClose: () => void; onSelect: () => void }) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { t, lang } = useLanguage();
+  const copy = t.business;
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)', direction: lang === 'ar' ? 'rtl' : 'ltr' }}>
+        <Pressable accessibilityLabel={t.privacyModal.closeAria} onPress={onClose} style={{ flex: 1, alignSelf: 'stretch' }} />
+        <View style={{ width: '100%', maxWidth: 430, backgroundColor: colors['surface-raised'], borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10, paddingHorizontal: 20, paddingBottom: insets.bottom + 34, gap: 16 }}>
+          <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line }} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 }}>
+            <Txt accessibilityRole="header" display weight="bold" size={20}>{copy.quickAddTitle}</Txt>
+            <Pressable accessibilityRole="button" accessibilityLabel={t.privacyModal.closeAria} onPress={onClose} style={{ width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+              <X size={20} color={colors.ink} />
+            </Pressable>
+          </View>
+          <View style={{ gap: 2 }}>
+            {ADD_ITEMS.map(({ kind, Icon }) => {
+              const item = copy.quickAddItems[kind];
+              const first = kind === 'task';
+              const isImport = kind === 'import';
+              return (
+                <View key={kind}>
+                  {isImport && <View style={{ height: 1, backgroundColor: colors.line, marginHorizontal: 12, marginVertical: 6 }} />}
+                  <Pressable accessibilityRole="button" onPress={onSelect} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 18, backgroundColor: first ? colors.surface : 'transparent' }}>
+                    <View style={{ width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: isImport ? colors.sidebar : first ? colors['surface-raised'] : colors.surface }}>
+                      <Icon size={22} strokeWidth={1.6} color={isImport ? colors['on-dark'] : colors.ink} />
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Txt display weight="semibold" size={16}>{item.title}</Txt>
+                      <Txt size={13} color="ink-muted" line={1.5}>{item.desc}</Txt>
+                    </View>
+                    {isImport && (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.tint, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
+                        <IconDauob size={14} color={colors['on-tint']} />
+                        <Txt size={12} weight="medium" color="on-tint">{t.ui.nav.dauob}</Txt>
+                      </View>
+                    )}
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+export function MainShell({ onRestart }: { onRestart: () => void }) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { lang, t, setLang } = useLanguage();
+  const S = APP_STRINGS[lang];
+  const records = useGuestRecords();
+  const [page, setPage] = useState<Page>('home');
+  const [adding, setAdding] = useState(false);
+  const [soon, setSoon] = useState(false);
+
+  useEffect(() => {
+    if (!soon) return;
+    const timer = setTimeout(() => setSoon(false), 2500);
+    return () => clearTimeout(timer);
+  }, [soon]);
+
+  // Android's back button returns to Home before it leaves the app.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || page === 'home') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPage('home');
+      return true;
+    });
+    return () => sub.remove();
+  }, [page]);
+
+  const showSoon = () => setSoon(true);
+  const barBottom = Math.max(24, insets.bottom + 8);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      <ScrollView
+        key={page}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: insets.top + 24, paddingBottom: barBottom + 96 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {page === 'home' ? (
+          records && (
+            <Home
+              records={records}
+              initial={Array.from(t.header.guestName)[0] ?? ''}
+              onAdd={() => setAdding(true)}
+              onNotifications={() => setPage('notifications')}
+              onAccount={() => setPage('settings')}
+              onSoon={showSoon}
+            />
+          )
+        ) : (
+          <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
+            <Txt display weight="bold" size={24} center>{page === 'notifications' ? t.ui.topBar.notifications : t.ui.nav[page]}</Txt>
+            <Txt center color="ink-muted">{S.comingSoon}</Txt>
+            {page === 'settings' && (
+              <>
+                <Button label={lang === 'ar' ? 'English' : 'العربية'} onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} />
+                <Button variant="ghost" label={S.restart} onPress={onRestart} />
+              </>
+            )}
+          </View>
+        )}
+      </ScrollView>
+
+      {soon && (
+        <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, bottom: barBottom + 80, backgroundColor: colors.tint, borderRadius: 14, padding: 14 }}>
+          <Txt size={13} color="on-tint" center>{S.comingSoon}</Txt>
+        </View>
+      )}
+
+      <View
+        accessibilityRole="tablist"
+        accessibilityLabel={t.ui.nav.ariaLabel}
+        style={{ position: 'absolute', left: 20, right: 20, bottom: barBottom, height: 68, borderRadius: radius.pill, backgroundColor: colors.sidebar, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 10 }}
+      >
+        {TABS.map(({ id, Icon }) => {
+          const active = page === id;
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="tab"
+              aria-selected={active}
+              accessibilityLabel={t.ui.nav[id]}
+              onPress={() => setPage(id)}
+              style={{ width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors.brand : 'transparent' }}
+            >
+              <Icon color={active ? colors['on-brand'] : colors['on-dark-muted']} />
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <AddSheet
+        open={adding}
+        onClose={() => setAdding(false)}
+        onSelect={() => {
+          setAdding(false);
+          showSoon();
+        }}
+      />
+    </View>
+  );
+}

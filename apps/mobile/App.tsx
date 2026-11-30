@@ -10,31 +10,16 @@ import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LanguageProvider, useLanguage } from './src/i18n';
 import { clearProfile, loadProfile, saveProfile } from './src/profile';
+import { MainShell } from './src/screens/MainShell';
 import { Intro } from './src/screens/Intro';
 import { Onboarding } from './src/screens/Onboarding';
 import { SignIn } from './src/screens/SignIn';
 import { Splash } from './src/screens/Splash';
-import { APP_STRINGS } from './src/strings';
 import { useColors } from './src/theme';
-import { Button, Screen, Spacer, Txt } from './src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 type Stage = 'splash' | 'intro' | 'signIn' | 'onboarding' | 'home';
-
-// Stand-in until the Home screen is ported.
-function HomePlaceholder({ onRestart }: { onRestart: () => void }) {
-  const { lang } = useLanguage();
-  const S = APP_STRINGS[lang];
-  return (
-    <Screen gap={16}>
-      <Spacer />
-      <Txt center color="ink-muted">{S.homeSoon}</Txt>
-      <Spacer />
-      <Button label={S.restart} onPress={onRestart} />
-    </Screen>
-  );
-}
 
 function Flow() {
   const [stage, setStage] = useState<Stage>('splash');
@@ -64,7 +49,7 @@ function Flow() {
     );
   }
   return (
-    <HomePlaceholder
+    <MainShell
       onRestart={() => {
         clearProfile();
         setStage('splash');

@@ -1,11 +1,11 @@
 // Figma «M00a–M00c — تعريف: العقود / الفواتير / دؤوب».
-import { Diamond } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLanguage } from '../i18n';
 import { APP_STRINGS } from '../strings';
 import { radius, useColors } from '../theme';
 import { Button, Screen, Spacer, TextLink, Txt } from '../ui';
+import { IconDauob } from '../ui/icons';
 
 const panel = { minHeight: 360, borderRadius: 32, overflow: 'hidden', padding: 22 } as const;
 
@@ -70,7 +70,7 @@ function DauobArt() {
   const S = APP_STRINGS[lang].dauob;
   return (
     <View style={[panel, { backgroundColor: colors.brand, justifyContent: 'space-between', gap: 12 }]}>
-      <Diamond size={40} strokeWidth={1.6} color={colors['on-brand']} />
+      <IconDauob size={40} color={colors['on-brand']} />
       <Txt display weight="semibold" size={18} color="on-brand" line={1.8}>{S.headline}</Txt>
       <View style={{ backgroundColor: 'rgba(17,17,17,0.08)', borderRadius: 16, padding: 14 }}>
         <Txt size={13} color="on-brand" line={1.7}>{S.draft}</Txt>
