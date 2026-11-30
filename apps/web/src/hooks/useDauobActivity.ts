@@ -6,7 +6,7 @@ import { GUEST_TASKS_CLEARED_EVENT } from './useTasks';
 // model for it yet, so it is kept on this device per owner ('guest' or a Firebase uid). Moving it to
 // Firestore means adding a collection to firebase/firestore.rules, firebase-blueprint.json and the TS types.
 
-export type DauobActivityKind = 'reminderApproved' | 'reportPrepared' | 'contractsSummarized' | 'contractDrafted' | 'contractRead' | 'renewalAlert';
+export type DauobActivityKind = 'reminderApproved' | 'reportPrepared' | 'contractsSummarized' | 'contractDrafted' | 'contractRead' | 'renewalAlert' | 'note';
 
 export interface DauobActivity {
   id: string;

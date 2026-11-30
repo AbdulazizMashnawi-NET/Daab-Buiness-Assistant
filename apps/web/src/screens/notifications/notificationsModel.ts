@@ -145,7 +145,7 @@ export function buildNotifications(tasks: Task[], contracts: Contract[], invoice
 
   // Dauob filing or drafting contracts (the rest of its log lives on the Dauob page).
   for (const entry of activity) {
-    if (entry.kind !== 'contractRead' && entry.kind !== 'contractDrafted') continue;
+    if (entry.kind !== 'contractRead' && entry.kind !== 'contractDrafted' && entry.kind !== 'note') continue;
     const ago = -(daysBetween(today, isoDay(new Date(entry.at))) ?? 99);
     if (ago < 0 || ago > RECENT_DAYS) continue;
     out.push({ kind: 'dauobActivity', id: `activity:${entry.id}`, category: 'contracts', at: entry.at, hasTime: true, needsApproval: false, activity: entry });

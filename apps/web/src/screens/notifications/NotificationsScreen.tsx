@@ -302,7 +302,7 @@ function texts(n: AppNotification, t: Translations, lang: AppLanguage): { title:
       };
     case 'dauobActivity':
       return {
-        title: n.activity.kind === 'contractDrafted' ? I.contractDraftedTitle : I.contractReadTitle,
+        title: n.activity.kind === 'contractDrafted' ? I.contractDraftedTitle : n.activity.kind === 'note' ? I.noteTitle : I.contractReadTitle,
         body: t.dauob.activity.entry[n.activity.kind](n.activity.subject ?? ''),
       };
   }

@@ -1,6 +1,6 @@
 // What Dauob can do in the app. The model only proposes: each proposal is checked here against the
 // records on the device, shown as a card, and carried out only when the owner approves it. There is no
-// action that deletes, sends, signs or pays.
+// action that deletes, signs or pays. A client saying he paid is only ever a `verifyPayment` card.
 import type { Contract, DocumentParty, Invoice } from '../types/business';
 import type { Task, TaskInput, TaskPriority } from '../types/task';
 import { invoiceRemaining, isOpenInvoice, isoDay } from '../screens/home/homeModel';
@@ -26,7 +26,13 @@ export interface ActionItem {
 
 export type DauobAction =
   | { type: 'createTask'; input: TaskInput }
-  | { type: 'updateTask'; taskId: string; title: string; completed?: boolean; dueDate?: string; priority?: TaskPriority }
+  | { type: 'updateTask'; taskId: string; title: string; newTitle?: string; completed?: boolean; dueDate?: string; priority?: TaskPriority }
+  /** A client says he paid: the invoice changes only when the owner confirms the money reached the bank. */
+  | { type: 'verifyPayment'; invoiceId: string; number: string; client: string; amount: number; remaining: number; currency: string; claimedDate?: string; reference?: string }
+  | { type: 'setInvoiceStatus'; invoiceId: string; number: string; client: string; status: 'pending' | 'cancelled' }
+  | { type: 'renewContract'; contractId: string; title: string; party: string; startDate: string; endDate: string }
+  /** An in-app notification Dauob leaves for the owner. */
+  | { type: 'notify'; message: string }
   | { type: 'createInvoice'; client: string; items: ActionItem[]; vat: boolean; dueDate: string; total: number; currency: string }
   | { type: 'recordPayment'; invoiceId: string; number: string; client: string; amount: number; currency: string; remainingAfter: number }
   | { type: 'setInvoiceDue'; invoiceId: string; number: string; client: string; dueDate: string }
@@ -35,7 +41,7 @@ export type DauobAction =
   | { type: 'appearance'; theme?: 'light' | 'dark' | 'system'; language?: 'ar' | 'en' }
   | { type: 'open'; screen: DauobScreenName; id?: string; label?: string };
 
-export const ACTION_TOOLS = ['create_task', 'update_task', 'create_invoice', 'record_payment', 'set_invoice_due', 'save_draft_contract', 'open_screen', 'set_appearance'] as const;
+export const ACTION_TOOLS = ['create_task', 'update_task', 'create_invoice', 'record_payment', 'set_invoice_due', 'verify_payment', 'set_invoice_status', 'renew_contract', 'notify_owner', 'save_draft_contract', 'open_screen', 'set_appearance'] as const;
 export type ActionTool = (typeof ACTION_TOOLS)[number];
 export const isActionTool = (name: string): name is ActionTool => (ACTION_TOOLS as readonly string[]).includes(name);
 
@@ -101,8 +107,10 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
       const completed = typeof args.completed === 'boolean' && args.completed !== found.completed ? args.completed : undefined;
       const dueDate = isoDate(args.dueDate) ?? undefined;
       const priority = priorityOf(args.priority);
-      if (completed === undefined && !dueDate && !priority) return { error: 'Ask what to change in the task.' };
-      return { action: { type: 'updateTask', taskId: found.id, title: found.title, completed, dueDate, priority } };
+      const renamed = str(args.newTitle);
+      const newTitle = renamed && renamed !== found.title ? renamed : undefined;
+      if (completed === undefined && !dueDate && !priority && !newTitle) return { error: 'Ask what to change in the task.' };
+      return { action: { type: 'updateTask', taskId: found.id, title: found.title, newTitle, completed, dueDate, priority } };
     }
     case 'create_invoice': {
       const client = str(args.client);
@@ -140,6 +148,36 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
       if (!dueDate || dueDate < inv.issueDate) return { error: 'Ask for a due date on or after the issue date.' };
       return { action: { type: 'setInvoiceDue', invoiceId: inv.id, number: inv.invoiceNumber, client: inv.client.name, dueDate } };
     }
+    case 'verify_payment': {
+      const inv = findInvoice(data.invoices, str(args.number));
+      if (!inv) return { error: 'No invoice with that number. Ask which invoice.' };
+      if (!isOpenInvoice(inv)) return { error: 'That invoice takes no payment: it is paid, a draft or cancelled.' };
+      return { action: verifyPaymentAction(inv, { amount: amountOf(args.amount) ?? undefined, date: isoDate(args.date) ?? undefined, reference: str(args.reference, 40) }) };
+    }
+    case 'set_invoice_status': {
+      const inv = findInvoice(data.invoices, str(args.number));
+      const status = (['pending', 'cancelled'] as const).find((s) => s === args.status);
+      if (!inv) return { error: 'No invoice with that number. Ask which invoice.' };
+      if (!status) return { error: 'Only issuing a draft or cancelling is possible here; payments go through record_payment or verify_payment.' };
+      if (status === 'pending' && inv.status !== 'draft') return { error: 'Only a draft invoice can be issued.' };
+      if (status === 'cancelled' && (inv.status === 'cancelled' || inv.status === 'paid' || (inv.amountPaid ?? 0) > 0)) {
+        return { error: 'An invoice with money received, or already cancelled, cannot be cancelled here.' };
+      }
+      return { action: { type: 'setInvoiceStatus', invoiceId: inv.id, number: inv.invoiceNumber, client: inv.client.name, status } };
+    }
+    case 'renew_contract': {
+      const q = normalize(str(args.record));
+      const matches = q ? data.contracts.filter((c) => normalize(c.title).includes(q) || normalize(c.secondParty.name).includes(q)) : [];
+      if (matches.length !== 1) return { error: 'No single contract matches that. Name the candidates and ask which one.' };
+      const contract = matches[0];
+      const dates = renewalDates(contract, isoDate(args.endDate), today);
+      if (!dates) return { error: 'Ask until when the renewed contract runs.' };
+      return { action: { type: 'renewContract', contractId: contract.id, title: contract.title, party: contract.secondParty.name, ...dates } };
+    }
+    case 'notify_owner': {
+      const message = str(args.message);
+      return message ? { action: { type: 'notify', message } } : { error: 'The notification is empty.' };
+    }
     case 'set_appearance': {
       const theme = (['light', 'dark', 'system'] as const).find((v) => v === args.theme);
       const language = (['ar', 'en'] as const).find((v) => v === args.language);
@@ -168,6 +206,49 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
       return { action: { type: 'open', screen, id: inv?.id ?? contract!.id, label: inv?.invoiceNumber ?? contract!.title } };
     }
   }
+}
+
+export function verifyPaymentAction(
+  inv: Invoice,
+  claim: { amount?: number; date?: string; reference?: string },
+): Extract<DauobAction, { type: 'verifyPayment' }> {
+  const remaining = invoiceRemaining(inv);
+  return {
+    type: 'verifyPayment',
+    invoiceId: inv.id,
+    number: inv.invoiceNumber,
+    client: inv.client.name,
+    // What the receipt says is shown beside what is owed; no figure means the whole remainder is claimed.
+    amount: claim.amount ?? remaining,
+    remaining,
+    currency: inv.currency,
+    claimedDate: claim.date,
+    reference: claim.reference || undefined,
+  };
+}
+
+/** The renewed term starts the day after the old one ends and runs as long, unless an end is given. */
+export function renewalDates(contract: Contract, wantedEnd: string | null, today: string): { startDate: string; endDate: string } | null {
+  const oldEnd = contract.endDate ?? null;
+  const startDate = oldEnd && oldEnd >= today ? addDays(oldEnd, 1) : today;
+  const length = oldEnd && contract.startDate ? Math.round((Date.parse(oldEnd) - Date.parse(contract.startDate)) / 86_400_000) : 0;
+  const endDate = wantedEnd ?? (length > 0 ? addDays(startDate, length) : null);
+  return endDate && endDate > startDate ? { startDate, endDate } : null;
+}
+
+/** The draft a renewal creates: same parties and terms, new dates, nothing carried over as done. */
+export function renewedContract(contract: Contract, dates: { startDate: string; endDate: string }): Omit<Contract, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'> {
+  const { id: _id, ownerId: _owner, createdAt: _created, updatedAt: _updated, activityHistory: _history, ...rest } = contract;
+  return {
+    ...rest,
+    ...dates,
+    status: 'draft',
+    obligations: contract.obligations.map(({ dueDate: _due, ...o }) => ({ ...o, completed: false })),
+    attachments: [],
+    relatedInvoiceIds: [],
+    sourceDocumentIds: [],
+    isImported: false,
+  };
 }
 
 /** The client's saved details, from earlier records with the same name; they never go to the model. */
@@ -200,7 +281,7 @@ export function invoiceFromAction(
   );
 }
 
-export function invoiceWithPayment(inv: Invoice, amount: number, date: string): Invoice {
+export function invoiceWithPayment(inv: Invoice, amount: number, date: string, reference?: string): Invoice {
   const paid = round2((inv.amountPaid ?? 0) + amount);
   const remaining = round2(Math.max(0, inv.total - paid));
   return {
@@ -208,6 +289,6 @@ export function invoiceWithPayment(inv: Invoice, amount: number, date: string): 
     status: remaining === 0 ? 'paid' : 'partially_paid',
     amountPaid: paid,
     remainingBalance: remaining,
-    paymentHistory: [...inv.paymentHistory, { id: `pay_${Date.now()}`, amount, date, method: 'bank_transfer' }],
+    paymentHistory: [...inv.paymentHistory, { id: `pay_${Date.now()}`, amount, date, method: 'bank_transfer', ...(reference ? { reference } : {}) }],
   };
 }

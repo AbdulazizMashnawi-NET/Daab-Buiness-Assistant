@@ -22,11 +22,15 @@ const SAYS_WHEN =
 const SAYS_VAT = /ضريب|شامل|vat|tax/i;
 const YES_NO = /^(ايه|إيه|اي|ايوه|نعم|لا|بدون|مع|yes|no)(\s|$|،)/i;
 
+// A client's word retold by the owner is a claim to verify, not money received.
+const CLIENT_SAYS = /(^|\s)(و?يقول|و?قال|يقولون|قالوا)(\s|$)|[إا]يصال|\b(says|said|claims|claimed|receipt)\b/i;
+
 /** Why a proposal rests on something the owner has not said, or null when it does not. */
 function notSaid(tool: string, history: ChatTurn[], message: string): string | null {
   const said = [...history.filter((h) => h.role === 'user').map((h) => h.text).slice(-3), message];
   const asked = [...history].reverse().find((h) => h.role === 'model')?.text ?? '';
   const any = (pattern: RegExp) => said.some((s) => pattern.test(s));
+  if (tool === 'record_payment' && CLIENT_SAYS.test(message)) return 'This is the client’s claim, not money the owner confirmed in his account. Call verify_payment instead.';
   if (tool === 'draft_contract' && !any(SAYS_WHO)) return 'The owner has not said who performs the work and gets paid. Ask him.';
   if ((tool === 'create_task' || tool === 'create_invoice') && !any(SAYS_WHEN)) return 'The owner has not said any date. Ask him when it is due.';
   if (tool === 'create_invoice' && !any(SAYS_VAT) && !(SAYS_VAT.test(asked) && YES_NO.test(message.trim()))) {

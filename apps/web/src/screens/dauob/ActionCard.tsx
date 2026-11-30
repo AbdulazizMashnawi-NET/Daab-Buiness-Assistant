@@ -7,7 +7,7 @@ import { formatFullDate, formatMoney } from '../../utils/format';
 
 export type ActionStatus = 'pending' | 'done' | 'dismissed' | 'failed';
 
-export function ActionCard({ action, status, onApprove, onDismiss }: { action: DauobAction; status: ActionStatus; onApprove: () => void; onDismiss: () => void }) {
+export function ActionCard({ action, status, onApprove, onDismiss, onEdit }: { action: DauobAction; status: ActionStatus; onApprove: () => void; onDismiss: () => void; onEdit?: (what: string) => void }) {
   const { lang, t } = useLanguage();
   const A = t.dauob.actions;
   const money = (n: number, currency: string) => formatMoney(n, currency, lang, t.dashboard.currency);
@@ -24,6 +24,7 @@ export function ActionCard({ action, status, onApprove, onDismiss }: { action: D
       title = action.completed ? A.completeTask : A.updateTask;
       lines = [
         action.title,
+        action.newTitle ? A.newTitle(action.newTitle) : '',
         action.completed === false ? A.reopen : '',
         action.dueDate ? A.due(day(action.dueDate)) : '',
         action.priority ? A.priority[action.priority] : '',
@@ -44,6 +45,29 @@ export function ActionCard({ action, status, onApprove, onDismiss }: { action: D
     case 'setInvoiceDue':
       title = A.setDue(action.number);
       lines = [action.client, A.due(day(action.dueDate))];
+      break;
+    case 'verifyPayment':
+      title = A.verifyTitle(action.number);
+      lines = [
+        action.client,
+        A.claimed(money(action.amount, action.currency)),
+        A.owed(money(action.remaining, action.currency)),
+        action.claimedDate ? A.claimedDate(day(action.claimedDate)) : '',
+        action.reference ? A.reference(action.reference) : '',
+        A.verifyHint,
+      ];
+      break;
+    case 'setInvoiceStatus':
+      title = action.status === 'cancelled' ? A.cancelInvoice(action.number) : A.issueInvoice(action.number);
+      lines = [action.client];
+      break;
+    case 'renewContract':
+      title = A.renewContract(action.title);
+      lines = [action.party, A.renewTerm(day(action.startDate), day(action.endDate))];
+      break;
+    case 'notify':
+      title = A.notify;
+      lines = [action.message];
       break;
     case 'saveDraft':
       title = A.saveDraft;
@@ -74,7 +98,8 @@ export function ActionCard({ action, status, onApprove, onDismiss }: { action: D
       ))}
       {open && (
         <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-          <Button variant={navigation ? 'dark' : undefined} onClick={onApprove}>{navigation ? A.go : A.approve}</Button>
+          <Button variant={navigation ? 'dark' : undefined} onClick={onApprove}>{navigation ? A.go : action.type === 'verifyPayment' ? A.verifyApprove : A.approve}</Button>
+          {!navigation && onEdit && <Button variant="secondary" onClick={() => onEdit([title, ...lines.filter(Boolean).slice(0, 2)].join(' · '))}>{A.edit}</Button>}
           {!navigation && <Button variant="secondary" onClick={onDismiss}>{t.dauob.card.dismiss}</Button>}
         </div>
       )}

@@ -1,6 +1,7 @@
 // Every limit and rule of the Dauob chat agent, shared by the server route and the browser that runs
 // its tools. The model never writes anything: a tool that changes records only proposes a card the
-// owner approves (services/dauobActions). Nothing deletes, sends, signs or pays.
+// owner approves (services/dauobActions). Nothing deletes, signs or pays. Replies to clients follow
+// services/dauobExternal.
 
 export const DAUOB_CHAT_LIMITS = {
   /** Characters of one typed message. */
@@ -26,12 +27,16 @@ export const DAUOB_CHAT_LIMITS = {
 import { ACTION_TOOLS, type DauobDisplay } from './dauobActions';
 
 /** The only functions the model may call. */
-export const DAUOB_TOOLS = ['get_overview', 'list_invoices', 'get_invoice', 'list_contracts', 'list_tasks', 'month_report', 'show_reminder', 'draft_contract', 'edit_draft', ...ACTION_TOOLS] as const;
+export const DAUOB_TOOLS = ['get_overview', 'list_invoices', 'get_invoice', 'list_contracts', 'list_tasks', 'month_report', 'get_related', 'list_activity', 'show_reminder', 'draft_contract', 'edit_draft', ...ACTION_TOOLS] as const;
 export type DauobTool = (typeof DAUOB_TOOLS)[number];
 export const isDauobTool = (name: unknown): name is DauobTool => DAUOB_TOOLS.includes(name as DauobTool);
 
 /** How the model answers: the words and the next suggestions in one request. */
 export const ANSWER_TOOL = 'answer';
+
+/** Payment verification guardrail, shared by every prompt that can meet a client's claim. */
+export const PAYMENT_GUARDRAIL =
+  'Payment verification, a strict rule: a client saying he paid, or sending a receipt (by email, WhatsApp, or retold by the owner), is only a claim. Never mark an invoice paid or call record_payment for it. Call verify_payment with the amount, date and reference of the receipt when known: the owner confirms the money reached his bank account before anything changes. record_payment is only for money the owner himself says he received in his account.';
 
 /** The user's own limits from onboarding (LimitsCard). */
 export interface DauobRules {
@@ -49,6 +54,8 @@ export function dauobSystemInstruction(opts: { lang: 'ar' | 'en'; today: string;
     `Today is ${today}.`,
     'Facts about invoices, contracts and tasks come only from the tools. Call them before answering; never invent a record, a name, a number or a date. Use the totals the tools give instead of adding rows yourself. If the tools have nothing, say so.',
     'You work inside the app: you can look things up, create and update tasks, create invoices, record a payment the owner received, change an invoice due date, draft and edit contracts, save the open draft, prepare reminders and open screens. Do it with the tool instead of telling him to do it himself.',
+    PAYMENT_GUARDRAIL,
+    'You can also renew a contract (renew_contract), issue or cancel an invoice (set_invoice_status), leave the owner a notification (notify_owner), see what is linked to a record (get_related) and read your activity log (list_activity). For a late invoice, get_related shows its contract and follow-up tasks.',
     'You change nothing yourself: each of these shows a card that waits for his approval. Never say it was done; say it is waiting for him.',
     'Requests to delete, send, sign or move money are about his business, not outside the scope: say plainly that you cannot, and which screen does it (for a client message, offer a reminder draft when the invoice is overdue).',
     'open_screen shows a button he taps: say it is there, not that you opened it.',

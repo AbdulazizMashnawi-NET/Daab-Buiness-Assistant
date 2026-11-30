@@ -177,6 +177,27 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
         .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
       return { response: list(found.map((t) => ({ title: safeText(t.title), dueDate: t.dueDate, priority: t.priority, completed: t.completed }))) };
     }
+    case 'get_related': {
+      const wanted = str(args.record);
+      const q = normalize(wanted);
+      const inv = findInvoice(invoices, wanted);
+      const byName = q ? contracts.filter((c) => normalize(c.title).includes(q) || normalize(c.secondParty.name).includes(q)) : [];
+      const contract = inv
+        ? contracts.find((c) => c.id === inv.relatedContractId || c.relatedInvoiceIds.includes(inv.id))
+        : byName.length === 1 ? byName[0] : undefined;
+      if (!inv && !contract) return { response: { error: 'No single invoice or contract matches that.' } };
+      const linked = inv ? [inv] : invoices.filter((i) => i.relatedContractId === contract!.id || contract!.relatedInvoiceIds.includes(i.id));
+      const ids = new Set([...linked.map((i) => i.id), ...(contract ? [contract.id] : [])]);
+      return {
+        response: {
+          contract: contract ? contractRow(contract, today) : null,
+          invoices: linked.slice(0, DAUOB_CHAT_LIMITS.rows).map((i) => invoiceRow(i, today)),
+          tasks: list(tasks.filter((t) => t.link && ids.has(t.link.id)).map((t) => ({ title: safeText(t.title), dueDate: t.dueDate, completed: t.completed }))),
+        },
+      };
+    }
+    case 'list_activity':
+      return { response: list((data.activity ?? []).map((a) => ({ date: a.at.slice(0, 10), kind: a.kind, subject: safeText(a.subject ?? '') }))) };
     case 'month_report': {
       const current = today.slice(0, 7);
       const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(str(args.month)) ? str(args.month) : current;

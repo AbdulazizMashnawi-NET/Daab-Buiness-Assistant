@@ -16,6 +16,8 @@ export interface DauobData {
   tasks: Task[];
   contracts: Contract[];
   invoices: Invoice[];
+  /** Dauob's own log, newest first. */
+  activity?: { at: string; kind: string; subject?: string }[];
 }
 
 export interface ReminderDraft {

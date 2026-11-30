@@ -148,7 +148,7 @@ export function DauobScreen({
   const wide = useMinWidth(600);
 
   const now = new Date();
-  const data = useMemo(() => ({ tasks, contracts, invoices }), [tasks, contracts, invoices]);
+  const data = useMemo(() => ({ tasks, contracts, invoices, activity }), [tasks, contracts, invoices, activity]);
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
   const pendingCount = entries.filter((e) => 'card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')).length;
 
@@ -480,7 +480,14 @@ export function DauobScreen({
                 case 'action':
                   return (
                     <DauobBubble key={entry.id} wide>
-                      <ActionCard action={entry.action} status={entry.status} onApprove={() => approveAction(entry.id, entry.action)} onDismiss={() => setActionStatus(entry.id, 'dismissed')} />
+                      <ActionCard action={entry.action} status={entry.status} onApprove={() => approveAction(entry.id, entry.action)}
+                        onDismiss={() => setActionStatus(entry.id, 'dismissed')}
+                        onEdit={(what) => {
+                          // The card is put aside and the owner says what to change; the agent proposes a new one.
+                          setActionStatus(entry.id, 'dismissed');
+                          setDraft(D.actions.editPrompt(what).slice(0, 500));
+                        }}
+                      />
                     </DauobBubble>
                   );
                 case 'editFailed':

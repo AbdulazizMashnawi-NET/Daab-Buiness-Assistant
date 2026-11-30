@@ -37,19 +37,19 @@ import { DocumentUploadModal } from './DocumentUploadModal';
 import { QuickAddMenu, type QuickAddKind } from './QuickAddMenu';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { DauobScreen, type ContractDraft } from '../screens/dauob/DauobScreen';
-import { invoiceFromAction, invoiceWithPayment, type DauobAction } from '../services/dauobActions';
+import { invoiceFromAction, invoiceWithPayment, renewedContract, type DauobAction } from '../services/dauobActions';
 import { withOwnerParty } from '../services/dauobDraftShape';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import type { SettingsSection } from '../screens/settings/settingsModel';
 import { isDauobEnabled } from '../services/dauob';
-import { isoDay } from '../screens/home/homeModel';
+import { invoiceRemaining, isOpenInvoice, isoDay } from '../screens/home/homeModel';
 import { AppNavigation } from '../shell/AppNavigation';
 import { PhoneTabBar } from '../shell/PhoneTabBar';
 import { PhoneHomeHeader } from '../screens/home/PhoneHomeHeader';
 import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
 import { buildNotifications, buildView, pruneState } from '../screens/notifications/notificationsModel';
 import { useNotificationState } from '../hooks/useNotificationState';
-import { useDauobActivity } from '../hooks/useDauobActivity';
+import { logDauobActivity, removeDauobActivity, useDauobActivity } from '../hooks/useDauobActivity';
 import { useOutboundSend } from '../hooks/useOutboundSend';
 import { SunsetUndoBar } from '../ui/SunsetUndoBar';
 import { TaskGroupsCard, TasksControls, TasksHeader, TasksSidePanel } from '../screens/tasks/TasksScreen';
@@ -687,13 +687,14 @@ export function TaskWorkspace() {
         const task = tasks.find((item) => item.id === action.taskId);
         if (!task) return null;
         const input = { title: task.title, priority: task.priority, dueDate: task.dueDate, dueTime: task.dueTime, category: task.category, link: task.link ?? null };
-        if (action.dueDate || action.priority) {
-          void updateTask(task, { ...input, dueDate: action.dueDate ?? task.dueDate, priority: action.priority ?? task.priority });
+        const edits = Boolean(action.dueDate || action.priority || action.newTitle);
+        if (edits) {
+          void updateTask(task, { ...input, title: action.newTitle ?? task.title, dueDate: action.dueDate ?? task.dueDate, priority: action.priority ?? task.priority });
         }
         if (action.completed !== undefined) void toggleTask(task);
         return {
           undo: () => {
-            if (action.dueDate || action.priority) void updateTask(task, input);
+            if (edits) void updateTask(task, input);
             if (action.completed !== undefined) void toggleTask({ ...task, completed: action.completed! });
           },
         };
@@ -708,6 +709,29 @@ export function TaskWorkspace() {
         if (!invoice) return null;
         saveInvoice(action.type === 'recordPayment' ? invoiceWithPayment(invoice, action.amount, today) : { ...invoice, dueDate: action.dueDate });
         return { undo: () => send.api.saveInvoice(invoice) };
+      }
+      case 'verifyPayment':
+      case 'setInvoiceStatus': {
+        // The owner's approval is the confirmation: nothing else ever marks a claimed payment as received.
+        const invoice = invoices.find((item) => item.id === action.invoiceId);
+        if (!invoice) return null;
+        if (action.type === 'setInvoiceStatus') saveInvoice({ ...invoice, status: action.status });
+        else {
+          const amount = Math.min(action.amount, invoiceRemaining(invoice));
+          if (!isOpenInvoice(invoice) || amount <= 0) return null;
+          saveInvoice(invoiceWithPayment(invoice, amount, today, action.reference));
+        }
+        return { undo: () => send.api.saveInvoice(invoice) };
+      }
+      case 'renewContract': {
+        const contract = contracts.find((item) => item.id === action.contractId);
+        if (!contract) return null;
+        const saved = saveContract(renewedContract(contract, { startDate: action.startDate, endDate: action.endDate }));
+        return { undo: () => deleteContract(saved.id) };
+      }
+      case 'notify': {
+        const id = logDauobActivity(ownerKey, 'note', action.message);
+        return { undo: () => removeDauobActivity(ownerKey, id) };
       }
       case 'appearance':
         return null; // Applied by the Dauob screen itself.

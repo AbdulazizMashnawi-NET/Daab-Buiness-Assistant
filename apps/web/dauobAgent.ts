@@ -91,6 +91,12 @@ const chatTools: FunctionDeclaration[] = [
     endingWithinDays: num,
   }),
   tool('list_tasks', 'The owner’s tasks.', { filter: oneOf('open', 'today', 'overdue', 'completed') }),
+  tool('get_related', 'The contract, invoices and follow-up tasks linked to one record.', { record: { type: Type.STRING, description: 'Invoice number, or contract title or client.' } }, ['record']),
+  tool('list_activity', 'What Dauob did recently.'),
+  tool('verify_payment', 'For a client who says he paid or sent a receipt: a card asking the owner to confirm the money arrived. Changes nothing by itself.', { number: str, amount: num, date: { type: Type.STRING, description: 'YYYY-MM-DD on the receipt.' }, reference: str }, ['number']),
+  tool('set_invoice_status', 'Proposes issuing a draft invoice (pending) or cancelling an unpaid one.', { number: str, status: oneOf('pending', 'cancelled') }, ['number', 'status']),
+  tool('renew_contract', 'Proposes a renewal draft of a contract, same terms with new dates.', { record: { type: Type.STRING, description: 'Contract title or client.' }, endDate: { type: Type.STRING, description: 'YYYY-MM-DD; empty keeps the same length.' } }, ['record']),
+  tool('notify_owner', 'Proposes an in-app notification for the owner.', { message: str }, ['message']),
   tool('month_report', 'Income and invoices of one month.', { month: { type: Type.STRING, description: 'YYYY-MM; empty for this month.' } }),
   tool('draft_contract', 'Prepares a new contract draft for the owner to review.', {
     request: str,
@@ -98,7 +104,7 @@ const chatTools: FunctionDeclaration[] = [
   }, ['request', 'ourRole']),
   tool('edit_draft', 'Changes the open contract draft.', { change: { type: Type.STRING, description: 'What to change, in the owner’s words with every value.' } }, ['change']),
   tool('create_task', 'Proposes a new task. Needs a due date or noDueDate said by the owner.', { title: str, dueDate: { type: Type.STRING, description: 'YYYY-MM-DD' }, noDueDate: { type: Type.BOOLEAN }, record: { type: Type.STRING, description: 'Invoice number, or contract title or client, the task is about.' }, priority: oneOf('low', 'medium', 'high') }, ['title']),
-  tool('update_task', 'Proposes completing a task or changing its due date or priority.', { title: str, completed: { type: Type.BOOLEAN }, dueDate: str, priority: oneOf('low', 'medium', 'high') }, ['title']),
+  tool('update_task', 'Proposes completing a task or changing its title, due date or priority.', { title: str, newTitle: str, completed: { type: Type.BOOLEAN }, dueDate: str, priority: oneOf('low', 'medium', 'high') }, ['title']),
   tool(
     'create_invoice',
     'Proposes a new invoice.',

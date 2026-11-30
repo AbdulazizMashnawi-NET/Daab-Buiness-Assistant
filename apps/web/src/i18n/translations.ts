@@ -1065,6 +1065,21 @@ export interface Translations {
       themes: Record<'light' | 'dark' | 'system', string>;
       languages: Record<'ar' | 'en', string>;
       createInvoice: (client: string) => string;
+      edit: string;
+      editPrompt: (what: string) => string;
+      verifyTitle: (number: string) => string;
+      verifyHint: string;
+      verifyApprove: string;
+      claimed: (amount: string) => string;
+      owed: (amount: string) => string;
+      claimedDate: (date: string) => string;
+      reference: (ref: string) => string;
+      issueInvoice: (number: string) => string;
+      cancelInvoice: (number: string) => string;
+      renewContract: (title: string) => string;
+      renewTerm: (from: string, to: string) => string;
+      notify: string;
+      newTitle: (title: string) => string;
       recordPayment: (number: string) => string;
       setDue: (number: string) => string;
       open: (what: string) => string;
@@ -1137,7 +1152,7 @@ export interface Translations {
       title: string;
       empty: string;
       yesterday: string;
-      entry: Record<'reminderApproved' | 'reportPrepared' | 'contractsSummarized' | 'contractDrafted' | 'contractRead' | 'renewalAlert', (subject: string) => string>;
+      entry: Record<'reminderApproved' | 'reportPrepared' | 'contractsSummarized' | 'contractDrafted' | 'contractRead' | 'renewalAlert' | 'note', (subject: string) => string>;
     };
   };
   home: {
@@ -1307,6 +1322,7 @@ export interface Translations {
       paymentTitle: (client: string) => string;
       paymentBody: (invoiceNumber: string, amount: string, full: boolean) => string;
       contractReadTitle: string;
+      noteTitle: string;
       contractDraftedTitle: string;
     };
     actions: { reviewDraft: string; reviewRenewal: string; review: string; later: string; dismiss: string };
@@ -2723,7 +2739,21 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       send: 'Send',
       suggestionsLabel: 'Suggestions',
       actions: {
-        approve: 'Approve', go: 'Open', done: 'Done by Dauob', createTask: 'New task', completeTask: 'Complete task', updateTask: 'Change task', reopen: 'Reopen it',
+        approve: 'Approve and run', edit: 'Edit', go: 'Open', done: 'Done by Dauob',
+        editPrompt: (what) => `Change this before doing it: ${what} — `,
+        verifyTitle: (number) => `Verify the payment of ${number}`,
+        verifyHint: 'Confirm the money reached your bank account. A receipt or a message is not proof.',
+        verifyApprove: 'It arrived, record it',
+        claimed: (amount) => `Client reports ${amount}`,
+        owed: (amount) => `Owed ${amount}`,
+        claimedDate: (date) => `Transfer date ${date}`,
+        reference: (ref) => `Reference ${ref}`,
+        issueInvoice: (number) => `Issue invoice ${number}`,
+        cancelInvoice: (number) => `Cancel invoice ${number}`,
+        renewContract: (title) => `Renewal draft of «${title}»`,
+        renewTerm: (from, to) => `From ${from} to ${to}`,
+        notify: 'Notification for you',
+        newTitle: (title) => `New title: ${title}`, createTask: 'New task', completeTask: 'Complete task', updateTask: 'Change task', reopen: 'Reopen it',
         appearance: 'Display changed', themes: { light: 'Light theme', dark: 'Dark theme', system: 'Follows the device' }, languages: { ar: 'Arabic', en: 'English' },
         paidInFull: 'Paid in full', saveDraft: 'Save the contract', saveDraftHint: 'Saved as a draft; edit it from the Contracts screen.',
         createInvoice: (client) => `New invoice for ${client}`,
@@ -2819,6 +2849,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           contractsSummarized: (month) => `Summarised the contracts for ${month}`,
           contractDrafted: (title) => `Drafted the contract «${title}»`,
           contractRead: (party) => `Read the ${party} contract and filed it as a draft`,
+          note: (message) => message,
           renewalAlert: (party) => `Alerted you to the automatic renewal of the ${party} contract`,
         },
       },
@@ -2998,6 +3029,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         paymentTitle: (client) => `Payment received from ${client}`,
         paymentBody: (n, amount, full) => (full ? `Invoice ${n} for ${amount} was paid in full.` : `${amount} was paid toward invoice ${n}.`),
         contractReadTitle: 'Dauob classified a new contract',
+        noteTitle: 'A note from Dauob',
         contractDraftedTitle: 'Dauob drafted a contract',
       },
       actions: { reviewDraft: 'Review draft', reviewRenewal: 'Review contract', review: 'Review', later: 'Later', dismiss: 'Dismiss' },
@@ -4404,7 +4436,21 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       send: 'إرسال',
       suggestionsLabel: 'اقتراحات',
       actions: {
-        approve: 'اعتمد', go: 'افتح', done: 'نفّذها دؤوب', createTask: 'مهمة جديدة', completeTask: 'إنهاء مهمة', updateTask: 'تعديل مهمة', reopen: 'إعادة فتحها',
+        approve: 'اعتمد ونفّذ', edit: 'عدّل', go: 'افتح', done: 'نفّذها دؤوب',
+        editPrompt: (what) => `عدّل قبل التنفيذ: ${what} — `,
+        verifyTitle: (number) => `تحقق من سداد الفاتورة ⁦${number}⁩`,
+        verifyHint: 'تأكد أن المبلغ وصل حسابك البنكي. الإيصال أو الرسالة ما تكفي.',
+        verifyApprove: 'وصل المبلغ، سجّله',
+        claimed: (amount) => `العميل يفيد بتحويل ${amount}`,
+        owed: (amount) => `المستحق ${amount}`,
+        claimedDate: (date) => `تاريخ التحويل ${date}`,
+        reference: (ref) => `المرجع ⁦${ref}⁩`,
+        issueInvoice: (number) => `إصدار الفاتورة ⁦${number}⁩`,
+        cancelInvoice: (number) => `إلغاء الفاتورة ⁦${number}⁩`,
+        renewContract: (title) => `مسودة تجديد «${title}»`,
+        renewTerm: (from, to) => `من ${from} إلى ${to}`,
+        notify: 'إشعار لك',
+        newTitle: (title) => `العنوان الجديد: ${title}`, createTask: 'مهمة جديدة', completeTask: 'إنهاء مهمة', updateTask: 'تعديل مهمة', reopen: 'إعادة فتحها',
         appearance: 'تغيّر العرض', themes: { light: 'المظهر الفاتح', dark: 'المظهر الداكن', system: 'حسب الجهاز' }, languages: { ar: 'العربية', en: 'الإنجليزية' },
         paidInFull: 'تسدد بالكامل', saveDraft: 'حفظ العقد', saveDraftHint: 'ينحفظ مسودة، وتعدله من شاشة العقود.',
         createInvoice: (client) => `فاتورة جديدة لـ${client}`,
@@ -4500,6 +4546,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           contractsSummarized: (month) => `لخّص عقود ${month}`,
           contractDrafted: (title) => `صاغ عقد «${title}»`,
           contractRead: (party) => `قرأ عقد ${party} وصنّفه مسودة`,
+          note: (message) => message,
           renewalAlert: (party) => `نبّهك على التجديد التلقائي لعقد ${party}`,
         },
       },
@@ -4680,6 +4727,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         paymentTitle: (client) => `وصلت دفعة من ${client}`,
         paymentBody: (n, amount, full) => (full ? `سُدّدت الفاتورة ⁦${n}⁩ بقيمة ${amount} كاملة.` : `وصل ${amount} من الفاتورة ⁦${n}⁩.`),
         contractReadTitle: 'صنّف دؤوب عقدًا جديدًا',
+        noteTitle: 'تنبيه من دؤوب',
         contractDraftedTitle: 'صاغ دؤوب مسودة عقد',
       },
       actions: { reviewDraft: 'راجع المسودة', reviewRenewal: 'راجع العقد', review: 'راجع', later: 'لاحقًا', dismiss: 'تجاهل' },
