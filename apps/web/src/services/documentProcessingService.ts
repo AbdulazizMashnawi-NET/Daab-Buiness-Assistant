@@ -1,4 +1,5 @@
 import type { CloudProcessingResult, DocumentProcessingStatus } from '../types/business';
+import { apiFetch, refusalMessage } from './apiFetch';
 
 export interface DocumentUploadOptions {
   file: File;
@@ -80,7 +81,7 @@ export async function submitDocumentForProcessing({
   onProgress?.(25);
 
   // Submit job to Cloud API
-  const submitRes = await fetch('/api/documents/process', {
+  const submitRes = await apiFetch('/api/documents/process', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -93,7 +94,7 @@ export async function submitDocumentForProcessing({
 
   if (!submitRes.ok) {
     const errData = await submitRes.json().catch(() => ({}));
-    throw new Error(errData.error || `Upload failed with status ${submitRes.status}`);
+    throw new Error(refusalMessage(submitRes.status) || errData.error || `Upload failed with status ${submitRes.status}`);
   }
 
   const { jobId } = (await submitRes.json()) as { jobId: string };
@@ -109,7 +110,7 @@ export async function submitDocumentForProcessing({
     progressStep = Math.min(progressStep + 10, 92);
     onProgress?.(progressStep);
 
-    const pollRes = await fetch(`/api/documents/jobs/${jobId}`);
+    const pollRes = await apiFetch(`/api/documents/jobs/${jobId}`);
     if (!pollRes.ok) {
       continue;
     }

@@ -3,6 +3,7 @@ import {
   getTodayIsoDate,
   type TaskInput,
 } from '../types/task';
+import { apiFetch, refusalMessage } from './apiFetch';
 
 export async function parseTasksWithAI(text: string): Promise<TaskInput[]> {
   const trimmed = text.trim();
@@ -10,7 +11,7 @@ export async function parseTasksWithAI(text: string): Promise<TaskInput[]> {
     throw new Error('Please enter some text first.');
   }
 
-  const response = await fetch('/api/parse-tasks', {
+  const response = await apiFetch('/api/parse-tasks', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -26,7 +27,7 @@ export async function parseTasksWithAI(text: string): Promise<TaskInput[]> {
   };
 
   if (!response.ok) {
-    throw new Error(payload.error || 'Could not parse tasks with AI.');
+    throw new Error(refusalMessage(response.status) || payload.error || 'Could not parse tasks with AI.');
   }
 
   if (!Array.isArray(payload.tasks) || payload.tasks.length === 0) {

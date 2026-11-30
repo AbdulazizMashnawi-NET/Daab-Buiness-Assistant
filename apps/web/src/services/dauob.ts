@@ -1,4 +1,5 @@
 import type { ContractType } from '../types/business';
+import { apiFetch, refusalMessage } from './apiFetch';
 import { applyDraftPatch, draftForEditing, DRAFT_PROMPT_MAX, endOfTerm, placeholderParty, type DauobDraft, type DraftRole } from './dauobDraftShape';
 
 export interface DauobContractDraftResult {
@@ -27,8 +28,8 @@ export async function organizeContractWithDauob(
   const today = new Date().toLocaleDateString('en-CA');
 
   if (options.useAi) {
-    // Offline, no route (404) or no API key (503): fall through to the sample draft, which says so.
-    const res = await fetch(DAUOB_ENDPOINT, {
+    // Offline, signed out (401), no route (404) or no API key (503): fall through to the sample draft, which says so.
+    const res = await apiFetch(DAUOB_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt: text, lang, businessName: options.businessName, todayIso: today, role: options.role }),
@@ -37,9 +38,9 @@ export async function organizeContractWithDauob(
       const payload = await res.json();
       return { draft: { ...payload.draft, status: 'draft' }, isMock: false };
     }
-    if (res && res.status !== 404 && res.status !== 503) {
+    if (res && res.status !== 401 && res.status !== 404 && res.status !== 503) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `Dauob endpoint failed (${res.status})`);
+      throw new Error(refusalMessage(res.status) || err.error || `Dauob endpoint failed (${res.status})`);
     }
   }
 
@@ -137,7 +138,7 @@ export async function organizeContractWithDauob(
 
 /** Asks for the changes and applies them to this draft; throws when nothing could be changed. */
 export async function editContractWithDauob(draft: DauobDraft, change: string) {
-  const res = await fetch('/api/dauob/edit-contract', {
+  const res = await apiFetch('/api/dauob/edit-contract', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ draft: draftForEditing(draft), change, todayIso: new Date().toLocaleDateString('en-CA') }),

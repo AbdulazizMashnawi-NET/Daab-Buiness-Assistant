@@ -7,6 +7,8 @@ import { readFileSync } from 'fs';
 import { registerDauobAgent, understandMessage } from './dauobAgent';
 import { registerDauobExternal } from './src/server/webhooks';
 import { registerAuthEmails } from './src/server/email';
+import { registerAiGuard } from './src/server/aiGuard';
+import { firebaseVerifier } from './src/server/webhooks/auth';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -130,13 +132,15 @@ async function callWithRetry<T>(fn: () => Promise<T>, label: string, timeoutMs =
 
 async function startServer() {
   const app = express();
+  const firebaseApiKey: string = JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8')).apiKey;
+  registerAiGuard(app, firebaseVerifier(firebaseApiKey));
   // The WhatsApp signature is computed over the bytes as received.
   app.use(express.json({ limit: '15mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
   registerDauobAgent(app);
   registerAuthEmails(app, { env: process.env });
   registerDauobExternal(app, {
     env: process.env,
-    firebaseApiKey: JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8')).apiKey,
+    firebaseApiKey,
     understand: (text, attachment) => {
       const apiKey = process.env.GEMINI_API_KEY?.trim();
       return apiKey ? understandMessage(apiKey, text, attachment) : Promise.reject(new Error('No Gemini key.'));
@@ -327,6 +331,7 @@ async function startServer() {
   }
 
   const documentJobs = new Map<string, DocumentJob>();
+  const jobOwners = new Map<string, string>();
 
   // 1. Submit Document for Processing (returns job id)
   app.post('/api/documents/process', async (req, res) => {
@@ -377,6 +382,7 @@ async function startServer() {
     };
 
     documentJobs.set(jobId, job);
+    jobOwners.set(jobId, res.locals.uid);
 
     // Run processing asynchronously
     (async () => {
@@ -491,7 +497,8 @@ Mark "isLowConfidence": true if confidence < 0.75, and "isMissing": true if a re
   // 2. Poll Document Job Status
   app.get('/api/documents/jobs/:jobId', (req, res) => {
     const job = documentJobs.get(req.params.jobId);
-    if (!job) {
+    // Someone else's job answers like a missing one.
+    if (!job || jobOwners.get(job.id) !== res.locals.uid) {
       res.status(404).json({ error: 'Job not found.' });
       return;
     }

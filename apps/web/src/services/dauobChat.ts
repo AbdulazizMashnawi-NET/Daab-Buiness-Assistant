@@ -2,6 +2,7 @@
 // records, and repeats until there is a reply. Any failure returns null so the caller can fall back
 // to the rule-based answer.
 import { isoDay } from '../screens/home/homeModel';
+import { apiFetch } from './apiFetch';
 import type { DauobData, ReminderDraft } from '../screens/dauob/dauobModel';
 import type { DauobAction, DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
@@ -156,12 +157,12 @@ export async function askDauob(
   try {
     // One request per tool round, plus the one that carries the answer.
     for (let step = 0; step <= DAUOB_CHAT_LIMITS.toolSteps; step += 1) {
-      const res = await fetchFn(options.endpoint ?? '/api/dauob/chat', {
+      const res = await apiFetch(options.endpoint ?? '/api/dauob/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents, lang: options.lang, todayIso: isoDay(now), rules: options.rules, openDraft: options.openDraft, draftSaved: options.draftSaved, display: options.display, model }),
         signal,
-      });
+      }, fetchFn);
       if (!res.ok) {
         // The model is sometimes busy: one more try before the basic reply.
         if (res.status !== 502 || retried) return null;
@@ -226,12 +227,12 @@ export async function suggestReplies(
     transcript.length ? `Chat so far:\n${transcript.slice(-6).join('\n').slice(-2000)}` : 'The chat is empty.',
   ].join('\n');
   try {
-    const res = await (options.fetchFn ?? fetch)(options.endpoint ?? '/api/dauob/suggest', {
+    const res = await apiFetch(options.endpoint ?? '/api/dauob/suggest', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ context, lang: options.lang }),
       signal: options.signal,
-    });
+    }, options.fetchFn);
     return res.ok ? ((await res.json()).suggestions ?? null) : null;
   } catch {
     return null;
