@@ -3860,7 +3860,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       link: {
         send: 'أرسل لي رابط دخول',
         finishTitle: 'أكمل الدخول',
-        finishBody: 'اكتب البريد اللي وصلك عليه الرابط.',
+        finishBody: 'اكتب البريد الذي وصلك عليه الرابط.',
         finish: 'أكمل',
       },
       action: {
@@ -3872,13 +3872,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         savedTitle: 'تغيّرت كلمة المرور',
         savedBody: 'سجّل دخولك بكلمة المرور الجديدة.',
         verifiedTitle: 'تأكّد بريدك',
-        verifiedBody: 'حسابك صار جاهز.',
-        expiredTitle: 'الرابط ما عاد يشتغل',
+        verifiedBody: 'حسابك جاهز.',
+        expiredTitle: 'الرابط لم يعد يعمل',
         expiredReset: 'استُخدم الرابط أو انتهت مدته. اطلب رابطًا جديدًا من «نسيت كلمة المرور؟» في شاشة الدخول.',
         expiredVerify: 'استُخدم الرابط أو انتهت مدته. سجّل دخولك واطلب رسالة تأكيد جديدة.',
-        offlineTitle: 'ما قدرنا نتأكد من الرابط',
-        offlineBody: 'شوف اتصالك وجرّب مرة ثانية.',
-        retry: 'جرّب مرة ثانية',
+        offlineTitle: 'تعذّر التحقق من الرابط',
+        offlineBody: 'تأكد من الإنترنت، ثم جرّب مرة أخرى.',
+        retry: 'جرّب مرة أخرى',
         continue: 'متابعة',
       },
       sent: {
@@ -3889,7 +3889,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       verify: {
         title: 'أكّد بريدك',
-        body: (email) => `أرسلنا رابط التأكيد إلى ${email}. افتحه ثم ارجع هنا، وإذا ما لقيته شوف البريد غير المرغوب.`,
+        body: (email) => `أرسلنا رابط التأكيد إلى ${email}. افتحه ثم ارجع إلى هنا. إذا لم تجده، ابحث في البريد غير المرغوب.`,
         done: 'أكّدته، كمّل',
         resend: 'أعد الإرسال',
         resent: { title: 'أرسلنا الرسالة مرة أخرى', body: 'إذا لم تجدها، ابحث في البريد غير المرغوب.' },
