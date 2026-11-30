@@ -146,7 +146,7 @@ export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'veri
   const title = picture(`${lang}-${kind}-title`, T.title, T.title);
   const button = picture(`${lang}-${kind}-button`, T.button, T.button);
   const tagline = picture(`${lang}-tagline`, T.tagline.join(' '), taglineHtml(T.tagline));
-  const p = (text: string, style = '') => `<p style="margin:0 0 16px;font-family:${body};font-size:16px;line-height:1.8;color:#111111;${style}">${text}</p>`;
+  const p = (text: string, style = '') => `<p style="margin:0 0 16px;font-family:${body};font-size:16px;line-height:${lang === 'ar' ? 1.8 : 1.7};color:#111111;${style}">${text}</p>`;
 
   const html = `<!doctype html>
 <html lang="${lang}" dir="${dir}">
@@ -164,19 +164,19 @@ export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'veri
   <table role="presentation" dir="${dir}" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;border-collapse:separate;">
     <tr><td bgcolor="#111111" align="${align}" style="background:#111111;border-radius:24px 24px 0 0;padding:32px;">${logo}</td></tr>
     <tr><td bgcolor="#FFFFFF" align="${align}" style="background:#FFFFFF;padding:32px 32px 16px;text-align:${align};">
-      <h1 style="margin:0 0 20px;font-family:${display};font-size:28px;line-height:1.4;font-weight:700;color:#111111;">${title}</h1>
+      <h1 style="margin:0 0 16px;font-family:${display};font-size:28px;line-height:1.4;font-weight:700;color:#111111;">${title}</h1>
       ${p(escape(T.hello(who)))}
       ${p(T.body)}
-      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr>
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;"><tr>
         <td bgcolor="#EA5A1E" style="background:#EA5A1E;border-radius:999px;">
           <a href="${href}" style="display:inline-block;padding:15px 40px;font-family:${body};font-size:16px;font-weight:600;color:#111111;text-decoration:none;border-radius:999px;">${button}</a>
         </td>
       </tr></table>
-      ${p(T.after, 'color:#6B6B6B;font-size:14px;')}
+      ${p(T.after, 'color:#6B6B6B;font-size:14px;margin:0;')}
     </td></tr>
     <tr><td bgcolor="#FFFFFF" align="${align}" style="background:#FFFFFF;border-radius:0 0 24px 24px;padding:0 32px 32px;text-align:${align};">
-      <div style="border-top:1px solid #E4E4E2;padding-top:20px;">
-        ${p(T.fallback, 'color:#6B6B6B;font-size:13px;margin-bottom:4px;')}
+      <div style="border-top:1px solid #E4E4E2;padding-top:16px;">
+        ${p(T.fallback, 'color:#6B6B6B;font-size:13px;')}
         <p dir="ltr" style="margin:0 0 16px;font-family:${body};font-size:12px;line-height:1.6;word-break:break-all;text-align:${align};"><a href="${href}" style="color:#B8400F;">${href}</a></p>
         ${p(T.ignore, 'color:#6B6B6B;font-size:13px;margin:0;')}
       </div>

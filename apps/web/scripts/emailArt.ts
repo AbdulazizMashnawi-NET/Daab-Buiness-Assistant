@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ART_SIZES } from '../src/server/email/art/sizes';
 import { emailArt, FONTS_URL, verificationEmail } from '../src/server/email/verificationEmail';
 
 const emailDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'server', 'email');
@@ -71,7 +72,7 @@ try {
   const pieces = emailArt();
   await show(
     `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${FONTS_URL}"><body style="margin:0">` +
-      pieces.map((p) => `<div style="padding:4px 0"><span id="${p.name}" dir="${p.dir}" style="display:inline-block;white-space:nowrap;${p.style}">${p.html}</span></div>`).join(''),
+      pieces.map((p) => `<div style="padding:8px 0;background:${/background:(#\w+)/.exec(p.style)![1]}"><span id="${p.name}" dir="${p.dir}" style="display:inline-block;white-space:nowrap;${p.style}">${p.html}</span></div>`).join(''),
     700,
   );
   const sizes: Record<string, [number, number]> = {};
@@ -88,7 +89,8 @@ try {
 
   const previews = process.argv[2];
   if (previews) {
-    // Imported again so the sizes written above are the ones used.
+    // The template read the sizes before this run; give it the new ones.
+    Object.assign(ART_SIZES, sizes);
     const dataUri = (file: string) => `data:image/png;base64,${readFileSync(file).toString('base64')}`;
     mkdirSync(previews, { recursive: true });
     for (const lang of ['ar', 'en'] as const) {
