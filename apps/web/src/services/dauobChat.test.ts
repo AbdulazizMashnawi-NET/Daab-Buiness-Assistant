@@ -99,12 +99,15 @@ test('draft_contract hands the request to the screen and an empty one does nothi
   assert.equal(runDauobTool('draft_contract', { request: '  ' }, data, NOW).draftRequest, undefined);
 });
 
-test('a reply that claims a card without calling the tool is sent back, then dropped', async () => {
+test('a reply that claims a card without calling the tool is sent back, then replaced by the truth', async () => {
   const claim = say('تم تعديل المسودة، راجع البطاقة المحدثة.');
   let n = 0;
   const fixed = await ask(async () => [claim, call('draft_contract', { request: 'عقد بمبلغ 4500', ourRole: 'provider' }), claim][n++], 'أنا اللي أنفذه');
   assert.equal(fixed?.draftRequest, 'عقد بمبلغ 4500');
-  assert.equal(await ask(async () => claim), null);
+  // Claimed twice with nothing done: he is told no card exists, and the claim is not repeated.
+  const told = await ask(async () => claim);
+  assert.match(told?.reply ?? '', /ما جهزت أي بطاقة/);
+  assert.deepEqual(told?.actions, []);
 });
 
 test('a new draft for the open draft’s party becomes an edit of it', async () => {

@@ -9,7 +9,7 @@ import type { OutboundSend } from '../../hooks/useOutboundSend';
 import type { AppLanguage, Translations } from '../../i18n/translations';
 import { useDauobDraft } from '../../hooks/useDauobDraft';
 import { useOnboardingProfile } from '../../hooks/useOnboardingProfile';
-import { askDauob, suggestReplies, type ChatTurn } from '../../services/dauobChat';
+import { askDauob, chatHistory, suggestReplies } from '../../services/dauobChat';
 import { usePreferences } from '../../context/PreferencesContext';
 import { useTheme } from '../../context/ThemeContext';
 import { editContractWithDauob, type DauobContractDraftResult } from '../../services/dauob';
@@ -241,9 +241,7 @@ export function DauobScreen({
       const drafts = current().flatMap((e) => ('event' in e && e.event === 'draftReady' ? [e] : []));
       const lastDraft = drafts[drafts.length - 1];
       const open = lastDraft && !lastDraft.saved ? lastDraft : undefined;
-      const history = current().flatMap((e): ChatTurn[] =>
-        'ai' in e ? [{ role: 'user', text: e.question }, { role: 'model', text: e.ai }] : [],
-      );
+      const history = chatHistory(current(), userEntry.id);
       const result = await askDauob(clean, history, data, {
         lang,
         rules: {

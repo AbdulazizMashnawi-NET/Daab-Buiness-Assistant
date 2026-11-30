@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../fixtures/demo/businessDemo';
 import { planAction } from './dauobActions';
-import { askDauob } from './dauobChat';
+import { askDauob, chatHistory } from './dauobChat';
 import { dauobSystemInstruction, limitRefusal } from './dauobPolicy';
 import { runDauobTool } from './dauobTools';
 
@@ -82,4 +82,42 @@ test('Dauob knows whether the owner is a guest or signed in', () => {
   assert.match(say('guest'), /guest mode/);
   assert.match(say('signed_in'), /signed in to his account/);
   assert.match(say(), /do not claim either/);
+});
+
+test('the history keeps every turn and what was on screen', () => {
+  const turns = chatHistory(
+    [
+      { id: '1', role: 'user', text: 'سو فاتورة' },
+      { id: '2', role: 'dauob', reply: {} },
+      { id: '3', role: 'user', text: 'إدارة ليلة زواج' },
+      { id: '4', role: 'dauob', ai: 'كم سعرها؟' },
+      { id: '5', role: 'user', text: '5000' },
+    ],
+    '5',
+  );
+  assert.deepEqual(turns.map((x) => x.role), ['user', 'model', 'user', 'model']);
+  assert.equal(turns[2].text, 'إدارة ليلة زواج');
+});
+
+test('«ذلحين» and a stretched yes are heard', async () => {
+  const history = [
+    { role: 'user' as const, text: 'فاتورة لشركة رواد، تصميم بـ 5000' },
+    { role: 'model' as const, text: 'تنضاف ضريبة 15%؟' },
+    { role: 'user' as const, text: 'اييييه' },
+    { role: 'model' as const, text: 'متى تاريخ الاستحقاق؟' },
+    { role: 'model' as const, text: 'تنضاف الضريبة؟' },
+  ];
+  const result = await askDauob('ذلحين', history, data, {
+    lang: 'ar',
+    rules: { maxDiscount: 10, remindInvoices: true },
+    now,
+    fetchFn: calls('create_invoice', { client: 'شركة رواد', items: [{ description: 'تصميم', unitPrice: 5000 }], dueDate: now.toLocaleDateString('en-CA'), vat: true }),
+  });
+  assert.ok(result);
+});
+
+test('a card claimed without a tool call is never repeated to the owner', async () => {
+  const lie = (async () => new Response(JSON.stringify({ reply: 'أرسلت لك الفاتورة، شفها بكرت الانتظار.' }), { status: 200 })) as unknown as typeof fetch;
+  const result = await ask('ايه', lie);
+  assert.doesNotMatch(result?.reply ?? '', /أرسلت/);
 });

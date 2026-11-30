@@ -10,7 +10,7 @@ import { runDauobTool } from './dauobTools';
 
 // The lighter model sometimes says it changed a draft without calling the tool: checked here, not trusted.
 const CLAIMS_CARD =
-  /(?:تم|جهزت|جهّزت|عدلت|عدّلت|حدثت|حدّثت|أضفت|اضفت|ضفت|سجلت|سجّلت|أنشأت|انشأت|سويت)[^.\n]{0,40}(?:مسود|بطاق|تعديل|تحديث|مهم|فاتور|دفع|تسجيل|إضافة|اضافة|إنشاء)|راجع البطاق|\b(?:prepared|updated|changed|added|created|recorded|saved)\b[^.\n]{0,40}\b(?:draft|card|task|invoice|payment|contract)\b/i;
+  /(?:تم|جهزت|جهّزت|عدلت|عدّلت|حدثت|حدّثت|أضفت|اضفت|ضفت|سجلت|سجّلت|أنشأت|انشأت|سويت|أرسلت|ارسلت|حطيت|طلعت|أصدرت|اصدرت)[^.\n]{0,40}(?:مسود|بطاق|كرت|كارت|تعديل|تحديث|مهم|فاتور|دفع|تسجيل|إضافة|اضافة|إنشاء)|راجع البطاق|شف(?:ها)? ب?(?:كرت|كارت|البطاقة)|\b(?:prepared|updated|changed|added|created|recorded|saved|sent|issued)\b[^.\n]{0,40}\b(?:draft|card|task|invoice|payment|contract)\b/i;
 const CALL_THE_TOOL = 'Nothing was shown or changed: you did not call a tool. Call the right tool now, or say what you still need.';
 
 // The owner's own words must say who performs the work: the model has guessed it when they did not.
@@ -18,25 +18,78 @@ const SAYS_WHO = /(^|\s)(و?[أا]نا|هو|هم|احنا|إحنا)(\s|$)|[أا]
 
 // A date or the VAT the owner never mentioned is a guess, whatever the model filled in.
 const SAYS_WHEN =
-  /اليوم|بكر[ةه]|غد[اً]|بعد|خلال|[أا]سبوع|[أا]سبوعين|شهر|يوم|[أا]يام|تاريخ|موعد|نهاي[ةه]|الأحد|الاحد|الاثنين|الإثنين|الثلاثا|الأربعا|الاربعا|الخميس|الجمع[ةه]|السبت|يناير|فبراير|مارس|[أا]بريل|مايو|يونيو|يوليو|[أا]غسطس|سبتمبر|[أا]كتوبر|نوفمبر|ديسمبر|\d{1,2}[/-]\d{1,2}|(today|tomorrow|week|month|day|date|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december)/i;
+  /اليوم|بكر[ةه]|غد[اً]|ذلحين|دلحين|دحين|ذحين|الحين|هالحين|حالا|الآن|الان|فورا|بعد|خلال|[أا]سبوع|[أا]سبوعين|شهر|يوم|[أا]يام|تاريخ|موعد|نهاي[ةه]|الأحد|الاحد|الاثنين|الإثنين|الثلاثا|الأربعا|الاربعا|الخميس|الجمع[ةه]|السبت|يناير|فبراير|مارس|[أا]بريل|مايو|يونيو|يوليو|[أا]غسطس|سبتمبر|[أا]كتوبر|نوفمبر|ديسمبر|\d{1,2}[/-]\d{1,2}|(today|tomorrow|week|month|day|date|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december)/i;
 const SAYS_VAT = /ضريب|شامل|vat|tax/i;
-const YES_NO = /^(ايه|إيه|اي|ايوه|نعم|لا|بدون|مع|yes|no)(\s|$|،)/i;
+const YES_NO = /^(ايه|إيه|أيه|اي|ايوه|إيوه|اوكي|تمام|نعم|اكيد|أكيد|لا|بدون|مع|yes|no)(\s|$|،)/i;
 
 // A client's word retold by the owner is a claim to verify, not money received.
 const CLIENT_SAYS = /(^|\s)(و?يقول|و?قال|يقولون|قالوا)(\s|$)|[إا]يصال|\b(says|said|claims|claimed|receipt)\b/i;
 
-/** Why a proposal rests on something the owner has not said, or null when it does not. */
-function notSaid(tool: string, history: ChatTurn[], message: string): string | null {
-  const said = [...history.filter((h) => h.role === 'user').map((h) => h.text).slice(-3), message];
+/** Stretched letters («اييييه») read as written once. */
+const squash = (text: string) => text.trim().replace(/(.)\1{2,}/g, '$1');
+
+/** Why a proposal rests on something the owner has not said, and the question that asks him for it. */
+function notSaid(tool: string, history: ChatTurn[], message: string): { reason: string; ask: Record<'ar' | 'en', string> } | null {
+  const said = [...history.filter((h) => h.role === 'user').map((h) => h.text).slice(-6), message];
   const asked = [...history].reverse().find((h) => h.role === 'model')?.text ?? '';
   const any = (pattern: RegExp) => said.some((s) => pattern.test(s));
-  if (tool === 'record_payment' && CLIENT_SAYS.test(message)) return 'This is the client’s claim, not money the owner confirmed in his account. Call verify_payment instead.';
-  if (tool === 'draft_contract' && !any(SAYS_WHO)) return 'The owner has not said who performs the work and gets paid. Ask him.';
-  if ((tool === 'create_task' || tool === 'create_invoice') && !any(SAYS_WHEN)) return 'The owner has not said any date. Ask him when it is due.';
-  if (tool === 'create_invoice' && !any(SAYS_VAT) && !(SAYS_VAT.test(asked) && YES_NO.test(message.trim()))) {
-    return 'The owner has not said whether VAT is added. Ask him.';
+  if (tool === 'record_payment' && CLIENT_SAYS.test(message)) {
+    return {
+      reason: 'This is the client’s claim, not money the owner confirmed in his account. Call verify_payment instead.',
+      ask: { ar: 'هل وصل المبلغ حسابك فعلاً، ولا هذا كلام العميل؟', en: 'Did the money reach your account, or is this what the client says?' },
+    };
+  }
+  if (tool === 'draft_contract' && !any(SAYS_WHO)) {
+    return { reason: 'The owner has not said who performs the work and gets paid. Ask him.', ask: { ar: 'أنت اللي تنفذ الشغل ولا الطرف الثاني؟', en: 'Do you perform the work, or the other party?' } };
+  }
+  if ((tool === 'create_task' || tool === 'create_invoice') && !any(SAYS_WHEN)) {
+    return { reason: 'The owner has not said any date. Ask him when it is due.', ask: { ar: 'متى تاريخ الاستحقاق؟', en: 'When is it due?' } };
+  }
+  if (tool === 'create_invoice' && !any(SAYS_VAT) && !(SAYS_VAT.test(asked) && YES_NO.test(squash(message)))) {
+    return { reason: 'The owner has not said whether VAT is added. Ask him.', ask: { ar: 'تنضاف ضريبة 15%؟', en: 'Is 15% VAT added?' } };
   }
   return null;
+}
+
+const NO_CARD = {
+  ar: 'ما جهزت أي بطاقة. اكتب لي الطلب كامل في رسالة وحدة وأجهزها لك.',
+  en: 'I have not prepared a card. Send the whole request in one message and I will.',
+};
+
+/** Notes the app adds to its own earlier turns, so the model knows what was on screen. */
+const APP_NOTE = /\[app:[^\]]*\]/g;
+
+interface ShownEntry {
+  id: string;
+  role: 'user' | 'dauob';
+  text?: string;
+  ai?: string;
+  event?: string;
+  action?: unknown;
+  status?: string;
+  reply?: unknown;
+}
+
+/**
+ * The conversation as the model should remember it: every message of the owner, every answer, and what
+ * cards were shown, including turns answered without the model. `skip` is the message being sent.
+ */
+export function chatHistory(entries: ShownEntry[], skip?: string): ChatTurn[] {
+  const turns: ChatTurn[] = [];
+  const add = (role: ChatTurn['role'], text: string) => {
+    const last = turns.at(-1);
+    if (last?.role === role) last.text = `${last.text}\n${text}`;
+    else turns.push({ role, text });
+  };
+  for (const e of entries) {
+    if (e.id === skip) continue;
+    if (e.role === 'user') add('user', e.text ?? '');
+    else if (typeof e.ai === 'string') add('model', e.ai);
+    else if (e.event === 'action') add('model', `[app: card ${JSON.stringify(e.action).slice(0, 300)} status ${e.status}]`);
+    else if (e.event === 'draftReady') add('model', '[app: contract draft card shown]');
+    else if (e.reply) add('model', '[app: a basic reply was shown because the model did not answer]');
+  }
+  return turns;
 }
 
 export interface ChatTurn {
@@ -90,6 +143,7 @@ export async function askDauob(
   let draftEdit: string | undefined;
   let nudged = false;
   let retried = false;
+  let refused: string | null = null;
   const actions: DauobAction[] = [];
   /** A «new draft» for the same other party while one is open is a change to it, whatever the model called. */
   const done = (reply: string, suggestions?: string[]): DauobChatResult => {
@@ -117,9 +171,11 @@ export async function askDauob(
       }
       const payload = (await res.json()) as ChatResponse;
       if (typeof payload.reply === 'string' && payload.reply.trim()) {
-        const reply = payload.reply.trim();
+        const reply = payload.reply.replace(APP_NOTE, '').trim();
+        if (!reply) return null;
         if (reminder || draftRequest || draftEdit || actions.length || !CLAIMS_CARD.test(reply)) return done(reply, payload.suggestions);
-        if (nudged) return null;
+        // Said twice that something was done when nothing was: say the truth instead.
+        if (nudged) return done(NO_CARD[options.lang]);
         nudged = true;
         contents.push({ role: 'model', parts: [{ text: reply }] }, { role: 'user', parts: [{ text: CALL_THE_TOOL }] });
         continue;
@@ -131,9 +187,10 @@ export async function askDauob(
       contents.push(payload.content!, {
         role: 'user',
         parts: calls.map(({ functionCall }) => {
-          const reason = notSaid(functionCall.name, history, message);
-          const result = reason
-            ? { response: { shown: false, started: false, reason } }
+          const missing = notSaid(functionCall.name, history, message);
+          if (missing) refused = missing.ask[options.lang];
+          const result = missing
+            ? { response: { shown: false, started: false, reason: missing.reason } }
             : runDauobTool(functionCall.name, functionCall.args ?? {}, data, now, options.display);
           reminder = result.reminder ?? reminder;
           draftRequest = result.draftRequest ?? draftRequest;
@@ -144,7 +201,8 @@ export async function askDauob(
         }),
       });
     }
-    return null;
+    // The model kept calling a tool the app had to refuse: ask the owner for what is missing.
+    return refused ? done(refused) : null;
   } catch {
     return null;
   }
