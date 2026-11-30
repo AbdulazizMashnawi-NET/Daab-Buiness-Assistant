@@ -8,9 +8,12 @@ import type { Contract, Invoice } from '../../web/src/types/business';
 import type { Task } from '../../web/src/types/task';
 
 const CONTRACTS_KEY = 'daab-contracts-data';
+const INVOICES_KEY = 'daab-invoices-data';
 const TASKS_KEY = 'daab-guest-tasks';
 
 export type ContractData = Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> & { id?: string };
+
+export type InvoiceData = Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> & { id?: string };
 
 export interface Records {
   tasks: Task[];
@@ -82,5 +85,40 @@ export function useGuestRecords() {
 
   const deleteContract = useCallback((id: string) => setContracts((list) => list.filter((c) => c.id !== id)), [setContracts]);
 
-  return { records, setTasks, saveContract, deleteContract };
+  const setInvoices = useCallback((change: (invoices: Invoice[]) => Invoice[]) => {
+    setRecords((current) => {
+      if (!current) return current;
+      const invoices = change(current.invoices);
+      AsyncStorage.setItem(INVOICES_KEY, JSON.stringify(invoices)).catch(() => {});
+      return { ...current, invoices };
+    });
+  }, []);
+
+  const saveInvoice = useCallback(
+    (data: InvoiceData) => {
+      const now = new Date().toISOString();
+      const id = data.id || `inv_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const existing = records?.invoices.find((i) => i.id === id);
+      const event = { id: `iact_${Date.now()}`, action: `Invoice ${existing ? 'updated' : 'created'} (${data.status})`, actor: 'Workspace User', timestamp: now };
+      const invoice: Invoice = JSON.parse(
+        JSON.stringify({
+          ...data,
+          id,
+          ownerId: 'guest',
+          amountPaid: data.amountPaid ?? 0,
+          remainingBalance: data.remainingBalance ?? data.total,
+          activityHistory: [event, ...(data.activityHistory ?? existing?.activityHistory ?? [])],
+          createdAt: existing?.createdAt ?? now,
+          updatedAt: now,
+        }),
+      );
+      setInvoices((list) => (list.some((i) => i.id === id) ? list.map((i) => (i.id === id ? invoice : i)) : [invoice, ...list]));
+      return invoice;
+    },
+    [records, setInvoices],
+  );
+
+  const deleteInvoice = useCallback((id: string) => setInvoices((list) => list.filter((i) => i.id !== id)), [setInvoices]);
+
+  return { records, setTasks, saveContract, deleteContract, saveInvoice, deleteInvoice };
 }

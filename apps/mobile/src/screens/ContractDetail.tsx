@@ -23,7 +23,7 @@ const addDays = (days: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-export function ContractDetail({ contract, records, saveContract, deleteContract, addTasks, toast, offerUndo, onSoon, onBack, onEdit, onRenew }: ContractsProps & {
+export function ContractDetail({ contract, records, saveContract, deleteContract, addTasks, toast, offerUndo, onOpenInvoice, onBack, onEdit, onRenew }: ContractsProps & {
   contract: Contract;
   onBack: () => void;
   onEdit: () => void;
@@ -185,7 +185,7 @@ export function ContractDetail({ contract, records, saveContract, deleteContract
         <Card title={U.invoicesTitle(invoices.length)}>
           {invoices.length === 0 && <Txt size={13} color="ink-muted">{U.noInvoices}</Txt>}
           {invoices.map((i) => (
-            <Pressable key={i.id} accessibilityRole="button" onPress={onSoon} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, minHeight: 44, alignItems: 'center' }}>
+            <Pressable key={i.id} accessibilityRole="button" onPress={() => onOpenInvoice(i.id)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, minHeight: 44, alignItems: 'center' }}>
               <View>
                 <Txt size={14} weight="medium">{i.invoiceNumber}</Txt>
                 <Txt size={12} color="ink-muted">{`${formatDayMonth(i.dueDate, lang)} · ${invoiceStatusLabel(i.status, isAr)}`}</Txt>

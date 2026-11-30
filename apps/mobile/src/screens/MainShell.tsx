@@ -6,6 +6,7 @@ import { BackHandler, Modal, Platform, Pressable, ScrollView, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Task, TaskInput } from '../../../web/src/types/task';
 import { useGuestRecords } from '../data';
+import { approveReminder } from '../reminder';
 import { useLanguage } from '../i18n';
 import { APP_STRINGS } from '../strings';
 import { radius, useColors } from '../theme';
@@ -13,6 +14,7 @@ import { Button, Txt } from '../ui';
 import { IconContracts, IconDauob, IconHome, IconInvoices, IconTasks } from '../ui/icons';
 import { Contracts } from './Contracts';
 import { Home } from './Home';
+import { Invoices } from './Invoices';
 import { TaskForm } from './TaskForm';
 import { Tasks } from './Tasks';
 
@@ -89,7 +91,8 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
   const insets = useSafeAreaInsets();
   const { lang, t, setLang } = useLanguage();
   const S = APP_STRINGS[lang];
-  const { records, setTasks, saveContract, deleteContract } = useGuestRecords();
+  const { records, setTasks, saveContract, deleteContract, saveInvoice, deleteInvoice } = useGuestRecords();
+  const [invoiceRequest, setInvoiceRequest] = useState<{ openId?: string; create?: boolean }>({});
   const [contractRequest, setContractRequest] = useState<{ openId?: string; create?: boolean }>({});
   const [fullscreen, setFullscreen] = useState(false);
   // undefined: closed · null: adding · a task: editing.
@@ -149,6 +152,14 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
     setTasks((tasks) => [...created, ...tasks]);
     return () => setTasks((tasks) => tasks.filter((task) => !created.some((c) => c.id === task.id)));
   };
+  const openInvoice = (request: { openId?: string; create?: boolean }) => {
+    setInvoiceRequest(request);
+    setPage('invoices');
+  };
+  const openContract = (id: string) => {
+    setContractRequest({ openId: id });
+    setPage('contracts');
+  };
   const barBottom = Math.max(24, insets.bottom + 8);
 
   return (
@@ -163,9 +174,27 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
             toast={toast}
             offerUndo={offerUndo}
             onSoon={showSoon}
+            onOpenInvoice={(id) => openInvoice({ openId: id })}
             openId={contractRequest.openId}
             createRequest={contractRequest.create}
             onRequestHandled={() => setContractRequest({})}
+            onFullscreen={setFullscreen}
+            tabBarSpace={barBottom + 96}
+          />
+        )
+      ) : page === 'invoices' ? (
+        records && (
+          <Invoices
+            records={records}
+            saveInvoice={saveInvoice}
+            deleteInvoice={deleteInvoice}
+            addTasks={addTasks}
+            toast={toast}
+            offerUndo={offerUndo}
+            openId={invoiceRequest.openId}
+            createRequest={invoiceRequest.create}
+            onRequestHandled={() => setInvoiceRequest({})}
+            onOpenContract={openContract}
             onFullscreen={setFullscreen}
             tabBarSpace={barBottom + 96}
           />
@@ -186,10 +215,10 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
               onNotifications={() => setPage('notifications')}
               onAccount={() => setPage('settings')}
               onSoon={showSoon}
-              onOpenContract={(id) => {
-                setContractRequest({ openId: id });
-                setPage('contracts');
-              }}
+              onOpenContract={openContract}
+              onOpenInvoice={(id) => openInvoice({ openId: id })}
+              onOpenInvoices={() => setPage('invoices')}
+              onApproveReminder={(invoice, mail) => approveReminder(invoice, mail, { t, saveInvoice, addTasks, offerUndo })}
             />
           )
         ) : page === 'tasks' ? (
@@ -257,7 +286,8 @@ export function MainShell({ onRestart }: { onRestart: () => void }) {
           else if (kind === 'contract') {
             setContractRequest({ create: true });
             setPage('contracts');
-          } else showSoon();
+          } else if (kind === 'invoice') openInvoice({ create: true });
+          else showSoon();
         }}
       />
       {form !== undefined && records && <TaskForm task={form} records={records} onSave={saveTask} onClose={() => setForm(undefined)} />}

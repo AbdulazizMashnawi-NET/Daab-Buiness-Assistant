@@ -28,6 +28,7 @@ export interface ContractsProps {
   toast: (message: string) => void;
   offerUndo: (message: string, run: () => void) => void;
   onSoon: () => void;
+  onOpenInvoice: (id: string) => void;
   /** Open this contract straight away (from Home). */
   openId?: string | null;
   /** Start a new contract straight away (from the add sheet). */

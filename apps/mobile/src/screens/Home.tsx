@@ -2,7 +2,7 @@
 // Like the web phone layout, «يحتاج انتباهك» and the paid card come after the chart.
 import * as Clipboard from 'expo-clipboard';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Linking, Pressable, TextInput, View, type ViewStyle } from 'react-native';
+import { Pressable, TextInput, View, type ViewStyle } from 'react-native';
 import { buildHomeModel, periodOfDay, type AttentionItem, type HomeModel } from '../../../web/src/screens/home/homeModel';
 import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, plainMoneyText } from '../../../web/src/utils/format';
 import type { Records } from '../data';
@@ -72,7 +72,9 @@ function Pill({ label, onPress, kind, grow }: { label: string; onPress: () => vo
   );
 }
 
-function Suggestion({ model, onSoon }: { model: HomeModel; onSoon: () => void }) {
+type Approve = (invoice: Records['invoices'][number], mail: { subject: string; body: string }) => Promise<boolean>;
+
+function Suggestion({ model, invoices, onEdit, onApprove }: { model: HomeModel; invoices: Records['invoices']; onEdit: (id: string) => void; onApprove: Approve }) {
   const colors = useColors();
   const { t, lang } = useLanguage();
   const S = t.dashboard.suggestions;
@@ -85,11 +87,10 @@ function Suggestion({ model, onSoon }: { model: HomeModel; onSoon: () => void })
   // As on the web: the reminder opens in the user's own mail app (or is copied); Daab sends nothing.
   const approve = async () => {
     if (!current) return;
-    if (current.clientEmail) {
-      const url = `mailto:${encodeURIComponent(current.clientEmail)}?subject=${encodeURIComponent(S.emailSubject(current.invoiceNumber))}&body=${encodeURIComponent(plainMoneyText(draft))}`;
+    const invoice = invoices.find((i) => i.id === current.invoiceId);
+    if (current.clientEmail && invoice) {
       // Leave the card up if no mail app opens; otherwise drop it so it is not sent twice.
-      const id = current.invoiceId;
-      await Linking.openURL(url).then(() => setDismissed((prev) => [...prev, id]), () => {});
+      if (await onApprove(invoice, { subject: S.emailSubject(current.invoiceNumber), body: draft })) setDismissed((prev) => [...prev, invoice.id]);
       return;
     }
     await Clipboard.setStringAsync(plainMoneyText(draft));
@@ -112,7 +113,7 @@ function Suggestion({ model, onSoon }: { model: HomeModel; onSoon: () => void })
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Pill grow kind="solid" label={current.clientEmail ? S.approveSend : copied === current.invoiceId ? S.copied : S.copy} onPress={approve} />
-            <Pill kind="outline" label={S.edit} onPress={onSoon} />
+            <Pill kind="outline" label={S.edit} onPress={() => onEdit(current.invoiceId)} />
             <Pill kind="plain" label={S.dismiss} onPress={() => setDismissed([...dismissed, current.invoiceId])} />
           </View>
         </>
@@ -155,7 +156,7 @@ function Chart({ model }: { model: HomeModel }) {
   );
 }
 
-function Attention({ model, onSoon, onOpenContract }: { model: HomeModel; onSoon: () => void; onOpenContract: (id: string) => void }) {
+function Attention({ model, onViewAll, onOpenContract, onOpenInvoice }: { model: HomeModel; onViewAll: () => void; onOpenContract: (id: string) => void; onOpenInvoice: (id: string) => void }) {
   const colors = useColors();
   const { t, lang } = useLanguage();
   const A = t.dashboard.attention;
@@ -178,11 +179,11 @@ function Attention({ model, onSoon, onOpenContract }: { model: HomeModel; onSoon
     <Card style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Txt display weight="semibold" size={16}>{A.title}</Txt>
-        <TextLink size={13} color="brand-text" label={A.viewAll} onPress={onSoon} />
+        <TextLink size={13} color="brand-text" label={A.viewAll} onPress={onViewAll} />
       </View>
       {model.attention.length === 0 && <Txt size={14} color="ink-muted">{A.empty}</Txt>}
       {model.attention.slice(0, 4).map((item, i) => (
-        <Pressable key={`${item.type}-${item.id}`} accessibilityRole="button" onPress={() => (item.type === 'contract' ? onOpenContract(item.id) : onSoon())} style={{ paddingVertical: 12, gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
+        <Pressable key={`${item.type}-${item.id}`} accessibilityRole="button" onPress={() => (item.type === 'contract' ? onOpenContract(item.id) : onOpenInvoice(item.id))} style={{ paddingVertical: 12, gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
           <View>
             <Txt size={14} weight="medium">{`${item.type === 'invoice' ? `${t.dashboard.search.invoice} ${item.title}` : item.title} · ${item.party}`}</Txt>
             <Txt size={12} color="ink-muted">{detail(item)}</Txt>
@@ -199,7 +200,7 @@ function Attention({ model, onSoon, onOpenContract }: { model: HomeModel; onSoon
   );
 }
 
-function Paid({ model, onSoon }: { model: HomeModel; onSoon: () => void }) {
+function Paid({ model, onViewAll }: { model: HomeModel; onViewAll: () => void }) {
   const colors = useColors();
   const { t, lang } = useLanguage();
   const P = t.dashboard.paid;
@@ -225,7 +226,7 @@ function Paid({ model, onSoon }: { model: HomeModel; onSoon: () => void }) {
               <Txt size={14} weight="medium">{P.remaining(remainingCount)}</Txt>
               <Txt size={12} color="ink-muted">{P.worth(formatMoney(remainingAmount, model.currency, lang, t.dashboard.currency))}</Txt>
             </View>
-            <TextLink size={13} color="brand-text" label={P.viewInvoices} onPress={onSoon} />
+            <TextLink size={13} color="brand-text" label={P.viewInvoices} onPress={onViewAll} />
           </View>
         </>
       ) : (
@@ -263,7 +264,7 @@ function SearchResults({ query, records, onSoon }: { query: string; records: Rec
   );
 }
 
-export function Home({ records, initial, onAdd, onNotifications, onAccount, onSoon, onOpenContract }: {
+export function Home({ records, initial, onAdd, onNotifications, onAccount, onSoon, onOpenContract, onOpenInvoice, onOpenInvoices, onApproveReminder }: {
   records: Records;
   initial: string;
   onAdd: () => void;
@@ -271,6 +272,9 @@ export function Home({ records, initial, onAdd, onNotifications, onAccount, onSo
   onAccount: () => void;
   onSoon: () => void;
   onOpenContract: (id: string) => void;
+  onOpenInvoice: (id: string) => void;
+  onOpenInvoices: () => void;
+  onApproveReminder: Approve;
 }) {
   const colors = useColors();
   const { t, lang } = useLanguage();
@@ -304,10 +308,10 @@ export function Home({ records, initial, onAdd, onNotifications, onAccount, onSo
         <Metric label={D.tasks.label} value={formatNumber(model.tasksToday)} note={model.urgentToday ? D.tasks.urgent(model.urgentToday) : D.tasks.noneUrgent} highlight={model.urgentToday > 0} />
         <Metric label={D.income.label} value={money(model.monthIncome)} note={model.incomeChangePct === null ? D.income.noComparison : D.income.vsLastMonth(model.incomeChangePct)} highlight={model.incomeChangePct !== null} />
       </View>
-      <Suggestion model={model} onSoon={onSoon} />
+      <Suggestion model={model} invoices={records.invoices} onEdit={onOpenInvoice} onApprove={onApproveReminder} />
       <Chart model={model} />
-      <Attention model={model} onSoon={onSoon} onOpenContract={onOpenContract} />
-      <Paid model={model} onSoon={onSoon} />
+      <Attention model={model} onViewAll={onOpenInvoices} onOpenContract={onOpenContract} onOpenInvoice={onOpenInvoice} />
+      <Paid model={model} onViewAll={onOpenInvoices} />
     </View>
   );
 }
