@@ -13,8 +13,12 @@ async function server(configured = true) {
     ...(configured
       ? {
           links: {
+            reset: async (e: string) => {
+              if (e === 'nobody@b.co') throw Object.assign(new Error('There is no user record'), { code: 'auth/user-not-found' });
+              return 'https://x.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=r1';
+            },
             signIn: async (_e: string, url: string) => (urls.push(url), 'https://x.firebaseapp.com/link'),
-            verify: async () => 'https://x.firebaseapp.com/verify',
+            verify: async () => 'https://x.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=v1',
             who: async (t: string) => (t === 'good' ? { email: 'me@x.co', verified: false } : null),
           },
           send: async (to: string, m: { subject: string; text: string }) => void sent.push({ to, ...m }),
@@ -50,5 +54,15 @@ test('the confirmation goes only to the signed-in account’s own address', asyn
 test('without keys the app is told to use Firebase’s email', async () => {
   const s = await server(false);
   assert.equal((await s.post('sign-in-link', { email: 'a@b.co' })).status, 503);
+  s.close();
+});
+
+test('a password reset opens in the app, says nothing about unknown addresses and is limited', async () => {
+  const s = await server();
+  assert.equal((await s.post('password-reset', { email: 'nobody@b.co' })).status, 200);
+  assert.equal(s.sent.length, 0);
+  for (let i = 0; i < MAIL_LIMITS.perAddress; i += 1) assert.equal((await s.post('password-reset', { email: 'a@b.co' })).status, 200);
+  assert.equal((await s.post('password-reset', { email: 'a@b.co' })).status, 429);
+  assert.ok(s.sent[0].text.includes('https://daab.example/?mode=resetPassword&oobCode=r1'));
   s.close();
 });

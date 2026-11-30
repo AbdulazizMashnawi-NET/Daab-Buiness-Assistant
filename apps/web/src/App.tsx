@@ -6,10 +6,12 @@ import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { PreferencesProvider } from './context/PreferencesContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { useOnboardingProfile } from './hooks/useOnboardingProfile';
+import { AccountActionScreen } from './screens/AccountActionScreen';
 import { LandingPage } from './screens/LandingPage';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { SignInScreen, type AuthMode } from './screens/SignInScreen';
 import { VerifyEmailScreen } from './screens/VerifyEmailScreen';
+import { readAccountAction } from './services/accountAction';
 import { BandsLoader } from './ui/BandsLoader';
 
 function AppContent() {
@@ -17,6 +19,8 @@ function AppContent() {
   const { t } = useLanguage();
   // Signed-out visitors land on the marketing page first; its buttons open sign-in or sign-up.
   const [authScreen, setAuthScreen] = useState<'landing' | AuthMode>('landing');
+  // Opened from a button in an account email (new password, confirm address).
+  const [action, setAction] = useState(() => readAccountAction(window.location.search));
   // Each owner (guest or uid) sees the first-run onboarding once.
   const ownerId = user ? user.uid : isGuest ? 'guest' : null;
   const { profile, save } = useOnboardingProfile(ownerId);
@@ -28,6 +32,22 @@ function AppContent() {
           <BandsLoader size={24} />
           <p className="text-sm text-ink-muted">{t.loadingWorkspace}</p>
         </div>
+      </div>
+    );
+  }
+
+  if (action) {
+    return (
+      <div className="daab-page">
+        <AccountActionScreen
+          action={action}
+          onDone={() => {
+            // The one-time code must not stay in the address bar or history.
+            window.history.replaceState(null, '', window.location.pathname);
+            setAction(null);
+            setAuthScreen('signIn');
+          }}
+        />
       </div>
     );
   }

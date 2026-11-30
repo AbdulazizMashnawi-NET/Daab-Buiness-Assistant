@@ -8,7 +8,6 @@ import {
   reauthenticateWithPopup,
   isSignInWithEmailLink,
   signInWithEmailLink,
-  sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -25,7 +24,7 @@ import {
   OperationType,
 } from '../firebase';
 import { clearStore } from '../screens/dauob/chatStore';
-import { LINK_EMAIL_KEY, sendConfirmationEmail, sendSignInEmail } from '../services/authEmail';
+import { LINK_EMAIL_KEY, sendConfirmationEmail, sendResetEmail, sendSignInEmail } from '../services/authEmail';
 
 const GUEST_MODE_STORAGE_KEY = 'daab-guest-mode';
 
@@ -329,7 +328,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       return { ok: false, code: 'missing-email' };
     }
     try {
-      await sendPasswordResetEmail(auth, email.trim());
+      await sendResetEmail(auth, email.trim());
       return { ok: true };
     } catch (error) {
       const code = toAuthErrorCode(error);

@@ -1,5 +1,5 @@
 // Asks our server to send Daab's own account email; where it is not set up, Firebase sends its plain one.
-import { sendEmailVerification, sendSignInLinkToEmail, type Auth, type User } from 'firebase/auth';
+import { sendEmailVerification, sendPasswordResetEmail, sendSignInLinkToEmail, type Auth, type User } from 'firebase/auth';
 
 /** The address a link was asked for, so the same browser can finish signing in without asking again. */
 export const LINK_EMAIL_KEY = 'daab-email-link';
@@ -24,6 +24,13 @@ export async function sendConfirmationEmail(auth: Auth, user: User): Promise<voi
   if (await viaDaab('verification-email', { lang }, await user.getIdToken())) return;
   auth.languageCode = lang;
   await sendEmailVerification(user);
+}
+
+export async function sendResetEmail(auth: Auth, email: string): Promise<void> {
+  const lang = screenLang();
+  if (await viaDaab('password-reset', { email, lang })) return;
+  auth.languageCode = lang;
+  await sendPasswordResetEmail(auth, email);
 }
 
 export async function sendSignInEmail(auth: Auth, email: string): Promise<void> {

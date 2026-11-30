@@ -12,7 +12,8 @@ import { verificationEmail } from './verificationEmail';
 
 export interface AuthLinks {
   signIn: (email: string, continueUrl: string) => Promise<string>;
-  verify: (email: string, continueUrl: string) => Promise<string>;
+  verify: (email: string) => Promise<string>;
+  reset: (email: string) => Promise<string>;
   /** Who a Firebase ID token belongs to; null when it is not valid. */
   who: (idToken: string) => Promise<{ email: string; name?: string; verified: boolean } | null>;
 }
@@ -48,13 +49,26 @@ function firebaseLinks(file: string): AuthLinks {
   const auth = getAuth(app);
   return {
     signIn: (email, url) => auth.generateSignInWithEmailLink(email, { url, handleCodeInApp: true }),
-    verify: (email, url) => auth.generateEmailVerificationLink(email, { url }),
+    // No continue address: only the code is used (appLink), so no authorized domain is needed.
+    verify: (email) => auth.generateEmailVerificationLink(email),
+    reset: (email) => auth.generatePasswordResetLink(email),
     who: async (idToken) => {
       const token = await auth.verifyIdToken(idToken).catch(() => null);
       return token?.email ? { email: token.email, name: token.name as string | undefined, verified: token.email_verified === true } : null;
     },
   };
 }
+
+/** Daab's page replaces Firebase's own: keep the one-time code and open it in the app. */
+function appLink(firebaseLink: string, mode: 'resetPassword' | 'verifyEmail', appUrl: string): string {
+  const code = new URL(firebaseLink).searchParams.get('oobCode');
+  if (!code) throw new Error('The link has no code.');
+  const url = new URL(appUrl);
+  url.search = new URLSearchParams({ mode, oobCode: code }).toString();
+  return url.toString();
+}
+
+const noAccount = (err: unknown) => /user-not-found|email-not-found|EMAIL_NOT_FOUND/.test(`${(err as { code?: string })?.code} ${(err as Error)?.message}`);
 
 function gmailSender(user: string, pass: string): SendMail {
   const transport = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
@@ -89,20 +103,39 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
   const allow = limiter(options.now ?? Date.now);
   const ready = () => Boolean(links && send);
   const langOf = (req: Request) => (req.body?.lang === 'en' ? 'en' : 'ar');
-  const deliver = async (to: string, link: string, lang: 'ar' | 'en', kind: 'verify' | 'signIn', name?: string) =>
+  const deliver = async (to: string, link: string, lang: 'ar' | 'en', kind: 'verify' | 'signIn' | 'reset', name?: string) =>
     send!(to, verificationEmail({ name, link, lang, kind, logoSrc: 'cid:daab-logo' }));
   const failed = (res: Response, err: unknown) => {
     console.warn('Daab could not send an account email:', err instanceof Error ? err.message : err);
     res.status(502).json({ error: 'The email could not be sent.' });
   };
 
-  app.post('/api/auth/sign-in-link', async (req, res) => {
-    if (!ready()) return void res.status(503).json({ error: 'Account email is not configured.' });
+  /** The address a signed-out visitor typed, checked and counted; null once an answer was sent. */
+  const askedAddress = (req: Request, res: Response): string | null => {
+    const refuse = (status: number, error: string) => (res.status(status).json({ error }), null);
+    if (!ready()) return refuse(503, 'Account email is not configured.');
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    if (email.length > 254 || !EMAIL.test(email)) return void res.status(400).json({ error: 'Invalid email.' });
-    if (!allow(`ip:${req.ip}`, MAIL_LIMITS.perCaller) || !allow(`to:${email}`, MAIL_LIMITS.perAddress)) {
-      return void res.status(429).json({ error: 'Too many requests.' });
+    if (email.length > 254 || !EMAIL.test(email)) return refuse(400, 'Invalid email.');
+    if (!allow(`ip:${req.ip}`, MAIL_LIMITS.perCaller) || !allow(`to:${email}`, MAIL_LIMITS.perAddress)) return refuse(429, 'Too many requests.');
+    return email;
+  };
+
+  app.post('/api/auth/password-reset', async (req, res) => {
+    const email = askedAddress(req, res);
+    if (!email) return;
+    try {
+      await deliver(email, appLink(await links!.reset(email), 'resetPassword', continueUrl), langOf(req), 'reset');
+      res.json({ ok: true });
+    } catch (err) {
+      // The same answer for an address with no account, so nobody learns who has one.
+      if (noAccount(err)) return void res.json({ ok: true });
+      failed(res, err);
     }
+  });
+
+  app.post('/api/auth/sign-in-link', async (req, res) => {
+    const email = askedAddress(req, res);
+    if (!email) return;
     try {
       await deliver(email, await links!.signIn(email, continueUrl), langOf(req), 'signIn');
       res.json({ ok: true });
@@ -120,7 +153,7 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
     if (account.verified) return void res.json({ ok: true });
     if (!allow(`to:${account.email}`, MAIL_LIMITS.perAddress)) return void res.status(429).json({ error: 'Too many requests.' });
     try {
-      await deliver(account.email, await links!.verify(account.email, continueUrl), langOf(req), 'verify', account.name);
+      await deliver(account.email, appLink(await links!.verify(account.email), 'verifyEmail', continueUrl), langOf(req), 'verify', account.name);
       res.json({ ok: true });
     } catch (err) {
       failed(res, err);

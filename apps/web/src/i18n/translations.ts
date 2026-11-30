@@ -604,6 +604,24 @@ export interface Translations {
     rememberMe: string;
     forgotPassword: string;
     link: { send: string; sent: (email: string) => string; finishTitle: string; finishBody: string; finish: string };
+    action: {
+      checking: string;
+      resetTitle: string;
+      resetBody: (email: string) => string;
+      newPassword: string;
+      save: string;
+      savedTitle: string;
+      savedBody: string;
+      verifiedTitle: string;
+      verifiedBody: string;
+      expiredTitle: string;
+      expiredReset: string;
+      expiredVerify: string;
+      offlineTitle: string;
+      offlineBody: string;
+      retry: string;
+      continue: string;
+    };
     resetSent: (email: string) => string;
     verify: { title: string; body: (email: string) => string; done: string; resend: string; resent: string; notYet: string; failed: string; signOut: string };
     signInButton: string;
@@ -2056,6 +2074,24 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         finishTitle: 'Finish signing in',
         finishBody: 'Enter the email address the link was sent to.',
         finish: 'Finish',
+      },
+      action: {
+        checking: 'Checking the link',
+        resetTitle: 'Choose a new password',
+        resetBody: (email) => `For the account ${email}.`,
+        newPassword: 'New password',
+        save: 'Save and sign in',
+        savedTitle: 'Password changed',
+        savedBody: 'Sign in with your new password.',
+        verifiedTitle: 'Email confirmed',
+        verifiedBody: 'Your account is ready.',
+        expiredTitle: 'This link no longer works',
+        expiredReset: 'It was used or has expired. Ask for a new one with “Forgot password?” on the sign-in screen.',
+        expiredVerify: 'It was used or has expired. Sign in, then ask for a new confirmation email.',
+        offlineTitle: 'Could not check the link',
+        offlineBody: 'Check your connection and try again.',
+        retry: 'Try again',
+        continue: 'Continue',
       },
       resetSent: (email) => `We sent a reset link to ${email}.`,
       verify: {
@@ -3816,6 +3852,24 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         finishTitle: 'أكمل الدخول',
         finishBody: 'اكتب البريد اللي وصلك عليه الرابط.',
         finish: 'أكمل',
+      },
+      action: {
+        checking: 'نتأكد من الرابط',
+        resetTitle: 'اختر كلمة مرور جديدة',
+        resetBody: (email) => `للحساب ${email}`,
+        newPassword: 'كلمة المرور الجديدة',
+        save: 'احفظ وادخل',
+        savedTitle: 'تغيّرت كلمة المرور',
+        savedBody: 'سجّل دخولك بكلمة المرور الجديدة.',
+        verifiedTitle: 'تأكّد بريدك',
+        verifiedBody: 'حسابك صار جاهز.',
+        expiredTitle: 'الرابط ما عاد يشتغل',
+        expiredReset: 'يمكن استخدمته أو انتهت مدته. اطلب رابط جديد من «نسيت كلمة المرور؟» في شاشة الدخول.',
+        expiredVerify: 'يمكن استخدمته أو انتهت مدته. سجّل دخولك واطلب رسالة تأكيد جديدة.',
+        offlineTitle: 'ما قدرنا نتأكد من الرابط',
+        offlineBody: 'شوف اتصالك وجرّب مرة ثانية.',
+        retry: 'جرّب مرة ثانية',
+        continue: 'متابعة',
       },
       resetSent: (email) => `أرسلنا رابط إعادة التعيين إلى ${email}.`,
       verify: {

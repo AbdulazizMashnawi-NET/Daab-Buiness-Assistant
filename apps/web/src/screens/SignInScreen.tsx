@@ -16,7 +16,7 @@ export interface SignInScreenProps {
   onBack: () => void;
 }
 
-function BrandPanel() {
+export function BrandPanel() {
   const { t } = useLanguage();
   return (
     <div className="relative hidden min-h-dvh overflow-hidden bg-sidebar lg:block" aria-hidden="true">
