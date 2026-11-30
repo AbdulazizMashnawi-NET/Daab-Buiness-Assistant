@@ -1,6 +1,6 @@
 // Sign in / create account — Figma «07 — تسجيل الدخول» / «EN · 07 — Sign in».
 // Email + password (Firebase Auth), Google, and guest mode. Form on the start side, brand panel on the end side.
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { PrivacyPolicyModal } from '../components/PrivacyPolicyModal';
 import { TermsModal } from '../components/TermsModal';
@@ -36,6 +36,23 @@ export function BrandPanel() {
         <p className="font-display text-[40px] font-bold leading-tight text-on-dark xl:text-[46px]">{t.auth.brandLine1}</p>
         <p className="font-display text-[40px] font-bold leading-tight text-brand xl:text-[46px]">{t.auth.brandLine2}</p>
         <p className="font-body text-[16px] text-on-dark-muted">{t.auth.brandBody}</p>
+      </div>
+    </div>
+  );
+}
+
+function SentNotice({ title, email, hint }: { title: string; email: string; hint: string }) {
+  return (
+    <div role="status" className="flex items-start gap-[var(--space-3)] rounded-card border border-line bg-surface-raised p-[var(--space-4)]">
+      <span className="flex size-[40px] shrink-0 items-center justify-center rounded-pill bg-success-bg text-success" aria-hidden="true">
+        <MailCheck size={20} strokeWidth={1.6} />
+      </span>
+      <div className="flex min-w-0 flex-col gap-[var(--space-1)]">
+        <p className="font-display text-[15px] font-semibold leading-[1.6] text-ink">{title}</p>
+        <p className="break-all font-body text-[14px] font-medium text-ink">
+          <bdi dir="ltr">{email}</bdi>
+        </p>
+        <p className="font-body text-[13px] leading-[1.7] text-ink-muted">{hint}</p>
       </div>
     </div>
   );
@@ -125,17 +142,8 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
               </button>
             </div>
           )}
-          {resetSentTo && (
-            <p role="status" className="rounded-field bg-success-bg px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-success">
-              {A.resetSent(resetSentTo)}
-            </p>
-          )}
-
-          {linkSentTo && (
-            <p role="status" className="break-words rounded-field bg-success-bg px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-success">
-              {A.link.sent(linkSentTo)}
-            </p>
-          )}
+          {resetSentTo && <SentNotice title={A.sent.resetTitle} email={resetSentTo} hint={A.sent.resetHint} />}
+          {linkSentTo && <SentNotice title={A.sent.linkTitle} email={linkSentTo} hint={A.sent.linkHint} />}
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-[20px]" noValidate={false}>
             {isSignUp && !pendingLink && <TextField label={A.nameLabel} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />}

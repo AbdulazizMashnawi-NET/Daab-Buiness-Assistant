@@ -603,7 +603,7 @@ export interface Translations {
     hidePassword: string;
     rememberMe: string;
     forgotPassword: string;
-    link: { send: string; sent: (email: string) => string; finishTitle: string; finishBody: string; finish: string };
+    link: { send: string; finishTitle: string; finishBody: string; finish: string };
     action: {
       checking: string;
       resetTitle: string;
@@ -622,7 +622,8 @@ export interface Translations {
       retry: string;
       continue: string;
     };
-    resetSent: (email: string) => string;
+    /** Shown after an email was sent; the address stands on its own line between title and hint. */
+    sent: { linkTitle: string; resetTitle: string; linkHint: string; resetHint: string };
     verify: { title: string; body: (email: string) => string; done: string; resend: string; resent: string; notYet: string; failed: string; signOut: string };
     signInButton: string;
     signUpButton: string;
@@ -2070,7 +2071,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       forgotPassword: 'Forgot password?',
       link: {
         send: 'Email me a sign-in link',
-        sent: (email) => `We sent a sign-in link to ${email}. Open it in this browser, and check the spam folder.`,
         finishTitle: 'Finish signing in',
         finishBody: 'Enter the email address the link was sent to.',
         finish: 'Finish',
@@ -2093,7 +2093,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         retry: 'Try again',
         continue: 'Continue',
       },
-      resetSent: (email) => `We sent a reset link to ${email}.`,
+      sent: {
+        linkTitle: 'Check your email for the sign-in link',
+        resetTitle: 'Check your email to reset the password',
+        linkHint: 'Open the link in this browser. If you cannot find it, look in spam.',
+        resetHint: 'If you cannot find it, look in spam.',
+      },
       verify: {
         title: 'Confirm your email',
         body: (email) => `We sent a confirmation link to ${email}. Open it, then come back here. Check the spam folder if you cannot find it.`,
@@ -3848,7 +3853,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       forgotPassword: 'نسيت كلمة المرور؟',
       link: {
         send: 'أرسل لي رابط دخول',
-        sent: (email) => `أرسلنا رابط الدخول إلى ${email}. افتحه في هذا المتصفح، وشوف البريد غير المرغوب.`,
         finishTitle: 'أكمل الدخول',
         finishBody: 'اكتب البريد اللي وصلك عليه الرابط.',
         finish: 'أكمل',
@@ -3871,7 +3875,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         retry: 'جرّب مرة ثانية',
         continue: 'متابعة',
       },
-      resetSent: (email) => `أرسلنا رابط إعادة التعيين إلى ${email}.`,
+      sent: {
+        linkTitle: 'أرسلنا رابط الدخول إلى بريدك',
+        resetTitle: 'أرسلنا رابط كلمة المرور إلى بريدك',
+        linkHint: 'افتح الرابط في هذا المتصفح. إذا لم تجده، ابحث في البريد غير المرغوب.',
+        resetHint: 'إذا لم تجده، ابحث في البريد غير المرغوب.',
+      },
       verify: {
         title: 'أكّد بريدك',
         body: (email) => `أرسلنا رابط التأكيد إلى ${email}. افتحه ثم ارجع هنا، وإذا ما لقيته شوف البريد غير المرغوب.`,
