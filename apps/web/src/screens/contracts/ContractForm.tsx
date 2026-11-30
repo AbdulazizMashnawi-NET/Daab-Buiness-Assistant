@@ -510,6 +510,9 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
                   </div>
                 </div>
                 {form.endDate && (
+                  <TextField label={F.noticeDays} type="number" inputMode="numeric" min={0} max={365} value={form.noticeDays || ''} onChange={(e) => update({ noticeDays: Math.min(365, Math.max(0, Math.round(Number(e.target.value)))) })} ltrValue />
+                )}
+                {form.endDate && (
                   <p role="status" className={`rounded-field px-[var(--space-4)] py-[var(--space-2)] font-body text-[13px] ${errors.endDate ? 'bg-danger-bg text-danger' : 'bg-success-bg text-success'}`}>
                     {errors.endDate ? F.datesBad : F.datesOk}
                   </p>

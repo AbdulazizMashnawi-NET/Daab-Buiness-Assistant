@@ -307,6 +307,7 @@ export interface Translations {
     noPayments: string;
     scheduleSummary: (n: number) => string;
     datesTitle: string;
+    noticeDays: string;
     startDate: string;
     endDate: string;
     duration: string;
@@ -1324,8 +1325,13 @@ export interface Translations {
       contractReadTitle: string;
       noteTitle: string;
       contractDraftedTitle: string;
+      noticeTitle: (name: string, days: number) => string;
+      noticeBody: (end: string, deadline: string) => string;
+      backlogTitle: (count: number) => string;
+      backlogBody: string;
     };
-    actions: { reviewDraft: string; reviewRenewal: string; review: string; later: string; dismiss: string };
+    actions: { reviewDraft: string; reviewRenewal: string; review: string; later: string; dismiss: string; prepareOutreach: string };
+    outreach: { subject: (title: string) => string; body: (party: string, title: string, end: string) => string };
     /** Message sent to Dauob when the user opens a reminder draft. */
     reminderPrompt: (client: string, invoiceNumber: string) => string;
     summary: {
@@ -1701,6 +1707,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       noPayments: 'No payments yet. Add one to split the total.',
       scheduleSummary: (n) => (n === 1 ? 'One payment' : n === 2 ? 'Two payments' : `${n} payments`),
       datesTitle: 'Dates',
+      noticeDays: 'Non-renewal notice (days before the end)',
       startDate: 'Start date',
       endDate: 'End date',
       duration: 'Duration',
@@ -3030,9 +3037,17 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         paymentBody: (n, amount, full) => (full ? `Invoice ${n} for ${amount} was paid in full.` : `${amount} was paid toward invoice ${n}.`),
         contractReadTitle: 'Dauob classified a new contract',
         noteTitle: 'A note from Dauob',
+        noticeTitle: (name, days) => (days === 0 ? `${name}: the notice period ends today` : `${name}: ${days} ${days === 1 ? 'day' : 'days'} left to give notice`),
+        noticeBody: (end, deadline) => `The contract ends on ${end} and notice of non-renewal is due by ${deadline}. A message is ready for you to review.`,
+        backlogTitle: (count) => `${count} overdue tasks are piling up`,
+        backlogBody: 'Open your tasks and decide what moves and what closes.',
         contractDraftedTitle: 'Dauob drafted a contract',
       },
-      actions: { reviewDraft: 'Review draft', reviewRenewal: 'Review contract', review: 'Review', later: 'Later', dismiss: 'Dismiss' },
+      actions: { reviewDraft: 'Review draft', reviewRenewal: 'Review contract', review: 'Review', later: 'Later', dismiss: 'Dismiss', prepareOutreach: 'Review message' },
+      outreach: {
+        subject: (title) => `About the contract «${title}»`,
+        body: (party, title, end) => `Dear ${party},\nThe contract «${title}» ends on ${end}. We would like to agree on whether to renew it.`,
+      },
       reminderPrompt: (client, n) => `Remind ${client} about invoice ${n}`,
       summary: {
         title: 'Dauob summary',
@@ -3388,6 +3403,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       addPayment: 'إضافة دفعة',
       noPayments: 'ما فيه دفعات. أضف دفعة عشان تقسّم الإجمالي.',
       scheduleSummary: (n) => (n === 1 ? 'دفعة واحدة' : n === 2 ? 'دفعتين' : n <= 10 ? `${n} دفعات` : `${n} دفعة`),
+      noticeDays: 'مهلة الإشعار بعدم التجديد (أيام قبل النهاية)',
       datesTitle: 'التواريخ',
       startDate: 'تاريخ البداية',
       endDate: 'تاريخ النهاية',
@@ -4728,9 +4744,17 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         paymentBody: (n, amount, full) => (full ? `سُدّدت الفاتورة ⁦${n}⁩ بقيمة ${amount} كاملة.` : `وصل ${amount} من الفاتورة ⁦${n}⁩.`),
         contractReadTitle: 'صنّف دؤوب عقدًا جديدًا',
         noteTitle: 'تنبيه من دؤوب',
+        noticeTitle: (name, days) => (days === 0 ? `${name}: مهلة الإشعار تنتهي اليوم` : days === 1 ? `${name}: مهلة الإشعار تنتهي غدًا` : `${name}: باقي ${days} أيام على مهلة الإشعار`),
+        noticeBody: (end, deadline) => `العقد ينتهي ${end}، وآخر يوم للإشعار بعدم التجديد ${deadline}. جهزت لك مسودة تواصل تراجعها.`,
+        backlogTitle: (count) => `تراكمت عليك مهام متأخرة (${count})`,
+        backlogBody: 'افتح مهامك وقرر وش يتأجل ووش يتقفل.',
         contractDraftedTitle: 'صاغ دؤوب مسودة عقد',
       },
-      actions: { reviewDraft: 'راجع المسودة', reviewRenewal: 'راجع العقد', review: 'راجع', later: 'لاحقًا', dismiss: 'تجاهل' },
+      actions: { reviewDraft: 'راجع المسودة', reviewRenewal: 'راجع العقد', review: 'راجع', later: 'لاحقًا', dismiss: 'تجاهل', prepareOutreach: 'راجع الرسالة' },
+      outreach: {
+        subject: (title) => `بخصوص عقد «${title}»`,
+        body: (party, title, end) => `السادة ${party}،\nعقد «${title}» ينتهي بتاريخ ${end}، ونود الاتفاق على تجديده من عدمه.`,
+      },
       reminderPrompt: (client, n) => `ذكّر ${client} بالفاتورة ${n}`,
       summary: {
         title: 'ملخص دؤوب',

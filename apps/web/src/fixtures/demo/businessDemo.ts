@@ -119,6 +119,7 @@ export function buildDemoContracts(now: Date): Contract[] {
   const madar: Contract = {
     ...base('demo-cnt-madar', 'عقد تصميم هوية بصرية', 'استوديو مدار', 18000, -176, 7),
     contractType: 'service',
+    nonRenewalNoticeDays: 4,
     scopeOfWork: 'تصميم الهوية البصرية الكاملة لاستوديو مدار: الشعار، الألوان، الخطوط، ودليل الاستخدام.',
     financialTerms: { totalValue: 18000, currency: 'SAR', paymentSchedule: 'على دفعتين', vatRate: 15 },
     obligations: [

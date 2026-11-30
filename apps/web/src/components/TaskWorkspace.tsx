@@ -37,6 +37,8 @@ import { DocumentUploadModal } from './DocumentUploadModal';
 import { QuickAddMenu, type QuickAddKind } from './QuickAddMenu';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { DauobScreen, type ContractDraft } from '../screens/dauob/DauobScreen';
+import { withIdentity } from '../services/dauobExternal';
+import { formatFullDate } from '../utils/format';
 import { invoiceFromAction, invoiceWithPayment, renewedContract, type DauobAction } from '../services/dauobActions';
 import { withOwnerParty } from '../services/dauobDraftShape';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
@@ -851,6 +853,14 @@ export function TaskWorkspace() {
                 onOpenContract={handleOpenContractFromHome}
                 onOpenTasks={() => handleSelectView('all')}
                 onReviewReminder={(client, invoiceNumber) => openDauob(t.notifications.reminderPrompt(client, invoiceNumber))}
+                onPrepareOutreach={(n) => {
+                  // Opens in the owner's own mail app: he reads it and sends it himself.
+                  const O = t.notifications.outreach;
+                  const owner = ownerParty?.name || user?.displayName || '';
+                  const text = O.body(n.party, n.title, formatFullDate(n.endDate, lang));
+                  const body = owner ? withIdentity(text, owner, lang) : text;
+                  window.location.href = `mailto:${encodeURIComponent(n.email ?? '')}?subject=${encodeURIComponent(O.subject(n.title))}&body=${encodeURIComponent(body)}`;
+                }}
                 onOpenSettings={() => openSettings('notifications')}
               />
             )}

@@ -32,6 +32,8 @@ export interface NotificationsScreenProps {
   onOpenTasks: () => void;
   /** Opens Dauob with a reminder request for this invoice (the draft is reviewed and approved there). */
   onReviewReminder: (client: string, invoiceNumber: string) => void;
+  /** Opens a message about a closing notice period for the owner to review and send. */
+  onPrepareOutreach: (n: Extract<AppNotification, { kind: 'noticeDeadline' }>) => void;
   onOpenSettings: () => void;
 }
 
@@ -53,6 +55,7 @@ export function NotificationsScreen({
   onOpenContract,
   onOpenTasks,
   onReviewReminder,
+  onPrepareOutreach,
   onOpenSettings,
 }: NotificationsScreenProps) {
   const { t, lang } = useLanguage();
@@ -70,7 +73,7 @@ export function NotificationsScreen({
 
   const summaryList = useMemo(() => {
     const phrases = view.awaiting.map((n) =>
-      n.kind === 'invoiceOverdue' ? T.summary.invoiceItem(n.invoiceNumber) : n.kind === 'contractEnding' ? T.summary.contractItem(n.party || n.title) : '',
+      n.kind === 'invoiceOverdue' ? T.summary.invoiceItem(n.invoiceNumber) : n.kind === 'contractEnding' || n.kind === 'noticeDeadline' ? T.summary.contractItem(n.party || n.title) : '',
     ).filter(Boolean);
     const shown = phrases.length > 3 ? [...phrases.slice(0, 2), T.summary.more(phrases.length - 2)] : phrases;
     return new Intl.ListFormat(lang === 'ar' ? 'ar' : 'en', { type: 'conjunction' }).format(shown);
@@ -79,8 +82,8 @@ export function NotificationsScreen({
   const open = (n: AppNotification) => {
     onMarkRead([n.id]);
     if (n.kind === 'invoiceOverdue' || n.kind === 'paymentReceived') onOpenInvoice(n.invoiceId);
-    else if (n.kind === 'contractEnding') onOpenContract(n.contractId);
-    else if (n.kind === 'taskOverdue' || n.kind === 'taskDue') onOpenTasks();
+    else if (n.kind === 'contractEnding' || n.kind === 'noticeDeadline') onOpenContract(n.contractId);
+    else if (n.kind === 'taskOverdue' || n.kind === 'taskDue' || n.kind === 'taskBacklog') onOpenTasks();
     // Dauob activity has no single record to open; opening it only marks it read.
   };
 
@@ -201,7 +204,7 @@ export function NotificationsScreen({
                       onPrimary={() => {
                         const n = item.notification;
                         onMarkRead([n.id]);
-                        if (n.kind === 'invoiceOverdue') onReviewReminder(n.client, n.invoiceNumber);
+                        if (n.kind === 'invoiceOverdue') onReviewReminder(n.client, n.invoiceNumber); else if (n.kind === 'noticeDeadline') onPrepareOutreach(n);
                         else if (n.kind === 'contractEnding') onOpenContract(n.contractId);
                       }}
                       onSecondary={() => {
@@ -277,7 +280,7 @@ function AlertText({ title, hint }: { title: string; hint: string }) {
 
 function iconFor(n: AppNotification): ReactNode {
   if (n.kind === 'invoiceOverdue' || n.kind === 'dauobActivity') return <IconDauob size={20} />;
-  if (n.kind === 'contractEnding') return <IconContracts size={20} />;
+  if (n.kind === 'contractEnding' || n.kind === 'noticeDeadline') return <IconContracts size={20} />;
   if (n.kind === 'paymentReceived') return <IconInvoices size={20} />;
   return <IconTasks size={20} />;
 }
@@ -289,6 +292,10 @@ function texts(n: AppNotification, t: Translations, lang: AppLanguage): { title:
       return { title: I.invoiceOverdueTitle(n.invoiceNumber), body: I.invoiceOverdueBody(n.client, n.days) };
     case 'contractEnding':
       return { title: I.contractEndingTitle(n.party || n.title, n.days), body: I.contractEndingBody(formatFullDate(n.endDate, lang)) };
+    case 'noticeDeadline':
+      return { title: I.noticeTitle(n.party || n.title, n.days), body: I.noticeBody(formatFullDate(n.endDate, lang), formatFullDate(n.deadline, lang)) };
+    case 'taskBacklog':
+      return { title: I.backlogTitle(n.count), body: I.backlogBody };
     case 'taskOverdue':
       return { title: I.taskOverdueTitle(n.title), body: I.taskOverdueBody(n.days) };
     case 'taskDue': {
@@ -339,7 +346,9 @@ function NotificationRow({
       ? { primary: T.actions.reviewDraft, secondary: T.actions.later }
       : n.kind === 'contractEnding'
         ? { primary: T.actions.reviewRenewal, secondary: T.actions.dismiss }
-        : null;
+        : n.kind === 'noticeDeadline'
+          ? { primary: T.actions.prepareOutreach, secondary: T.actions.dismiss }
+          : null;
 
   return (
     <li className={`relative flex items-start gap-[var(--space-3)] py-[var(--space-4)] min-[600px]:gap-[var(--space-4)] ${last ? '' : 'border-b border-line'}`}>

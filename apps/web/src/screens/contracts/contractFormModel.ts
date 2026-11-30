@@ -45,6 +45,8 @@ export interface ContractFormState {
   payments: PaymentRow[];
   startDate: string;
   endDate: string;
+  /** 0 when the contract names no notice period. */
+  noticeDays: number;
   clauses: ContractClause[];
 }
 
@@ -72,6 +74,7 @@ export function emptyForm(owner: PartyForm, todayIso: string): ContractFormState
     payments: [],
     startDate: todayIso,
     endDate: '',
+    noticeDays: 0,
     clauses: [],
   };
 }
@@ -106,6 +109,7 @@ export function formFromContract(c: Partial<Contract> & Pick<Contract, 'title' |
     payments: payments.sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
     startDate: c.startDate,
     endDate: c.endDate ?? '',
+    noticeDays: c.nonRenewalNoticeDays ?? 0,
     clauses: c.clauses,
   };
 }
@@ -152,6 +156,7 @@ export function contractFromForm(f: ContractFormState, status: ContractStatus, s
     },
     startDate: f.startDate,
     endDate: f.endDate || null,
+    ...(f.noticeDays > 0 ? { nonRenewalNoticeDays: f.noticeDays } : {}),
     obligations,
     clauses: f.clauses.filter((c) => c.title.trim() || c.content.trim()),
   };

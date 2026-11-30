@@ -67,6 +67,8 @@ export interface Contract {
   financialTerms: ContractFinancialTerms;
   startDate: string;
   endDate?: string | null;
+  /** Days before the end by which either side must say it will not renew. */
+  nonRenewalNoticeDays?: number;
   obligations: ContractObligation[];
   clauses: ContractClause[];
   attachments: DocumentAttachment[];

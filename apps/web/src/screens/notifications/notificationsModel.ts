@@ -13,6 +13,8 @@ export const CONTRACT_NOTICE_DAYS = 7;
 export const TASK_NOTICE_MINUTES = 60;
 /** Payments and Dauob activity older than this are left out. */
 export const RECENT_DAYS = 7;
+/** This many overdue tasks are reported together as piling up. */
+export const BACKLOG_TASKS = 5;
 
 export type NotificationCategory = 'tasks' | 'contracts' | 'invoices';
 export type NotificationGroup = 'today' | 'yesterday' | 'week' | 'earlier';
@@ -20,6 +22,8 @@ export type NotificationGroup = 'today' | 'yesterday' | 'week' | 'earlier';
 export type NotificationKind =
   | { kind: 'invoiceOverdue'; invoiceId: string; invoiceNumber: string; client: string; days: number; amount: number; currency: string }
   | { kind: 'contractEnding'; contractId: string; title: string; party: string; days: number; endDate: string }
+  | { kind: 'noticeDeadline'; contractId: string; title: string; party: string; email?: string; days: number; deadline: string; endDate: string }
+  | { kind: 'taskBacklog'; count: number }
   | { kind: 'taskOverdue'; taskId: string; title: string; days: number }
   | { kind: 'taskDue'; taskId: string; title: string; dueTime: string | null }
   | { kind: 'paymentReceived'; invoiceId: string; invoiceNumber: string; client: string; amount: number; currency: string; full: boolean }
@@ -97,6 +101,26 @@ export function buildNotifications(tasks: Task[], contracts: Contract[], invoice
       kind: 'contractEnding', id: `contract-ending:${c.id}`, category: 'contracts', at: today, hasTime: false, needsApproval: true,
       contractId: c.id, title: c.title, party: c.secondParty.name, days, endDate: c.endDate as string,
     });
+  }
+
+  // Contracts whose notice period closes within a week: after it, they can no longer be left to end.
+  for (const c of contracts) {
+    if (c.status !== 'active' || !c.endDate || !c.nonRenewalNoticeDays) continue;
+    const toEnd = daysBetween(today, c.endDate);
+    if (toEnd === null) continue;
+    const days = toEnd - c.nonRenewalNoticeDays;
+    if (days < 0 || days > CONTRACT_NOTICE_DAYS) continue;
+    const [y, m, d] = c.endDate.split('-').map(Number);
+    out.push({
+      kind: 'noticeDeadline', id: `contract-notice:${c.id}`, category: 'contracts', at: today, hasTime: false, needsApproval: true,
+      contractId: c.id, title: c.title, party: c.secondParty.name, email: c.secondParty.email, days, endDate: c.endDate,
+      deadline: isoDay(new Date(y, m - 1, d - c.nonRenewalNoticeDays)),
+    });
+  }
+
+  const overdueTasks = tasks.filter((t) => !t.completed && t.dueDate !== null && t.dueDate < today).length;
+  if (overdueTasks >= BACKLOG_TASKS) {
+    out.push({ kind: 'taskBacklog', id: 'task-backlog', category: 'tasks', at: today, hasTime: false, needsApproval: false, count: overdueTasks });
   }
 
   for (const task of tasks) {
