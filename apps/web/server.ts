@@ -132,6 +132,12 @@ async function callWithRetry<T>(fn: () => Promise<T>, label: string, timeoutMs =
 
 async function startServer() {
   const app = express();
+  // Behind Cloudflare / a cloud load balancer: req.ip comes from the forwarded headers.
+  app.set('trust proxy', true);
+  // Registered before the AI guard so health probes need no sign-in.
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
   const firebaseApiKey: string = JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8')).apiKey;
   registerAiGuard(app, firebaseVerifier(firebaseApiKey));
   // The WhatsApp signature is computed over the bytes as received.
@@ -515,7 +521,8 @@ Mark "isLowConfidence": true if confidence < 0.75, and "isMissing": true if a re
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/')) return next();
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

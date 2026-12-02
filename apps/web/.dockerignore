@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/coverage
+.git
+.claude
+**/.env
+**/.env.*
+!**/.env.example
+**/*.tsbuildinfo
+apps/mobile
+docs
+*.log
