@@ -1535,6 +1535,7 @@ export function TaskWorkspace() {
           setActiveView('invoices');
         }}
         onAskDauob={askDauob}
+        onManualEntry={handleQuickAdd}
       />
 
       <AiConsentModal

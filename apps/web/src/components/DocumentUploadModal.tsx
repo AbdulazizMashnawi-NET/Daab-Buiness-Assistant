@@ -12,7 +12,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useDauobDraft } from '../hooks/useDauobDraft';
 import { analyze, invoiceAmounts, type AnalyzedField, type DocumentAnalysisResponse } from '../services/documentAnalysis';
 import { DocumentError, fileToDataUrl } from '../services/documentProcessingService';
-import { FileRefused, inspectFile, safeFileName, type SafeMime } from '../services/fileSafety';
+import { FileRefused, inspectFile, safeFileName, type FileRefusal, type SafeMime } from '../services/fileSafety';
 import { shrinkImage } from '../services/imageShrink';
 import { RECORD_FILE_CHARS, toAttachment } from '../services/attachments';
 import type {
@@ -41,6 +41,8 @@ interface DocumentUploadModalProps {
   onConfirmContract: (contract: Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'>) => void;
   onConfirmInvoice: (invoice: Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'>) => void;
   onAskDauob?: (query: string) => void;
+  /** Opens the empty form, for a document that was refused. */
+  onManualEntry: (kind: 'invoice' | 'contract') => void;
 }
 
 type ModalStep = 'upload' | 'processing' | 'review' | 'confirmed';
@@ -55,6 +57,8 @@ interface Staged {
   fromCamera: boolean;
 }
 
+const blockedPdf = (refusal: FileRefusal) => refusal === 'activePdf' || refusal === 'lockedPdf';
+
 const fileSize = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 export function DocumentUploadModal({
@@ -64,6 +68,7 @@ export function DocumentUploadModal({
   onConfirmContract,
   onConfirmInvoice,
   onAskDauob,
+  onManualEntry,
 }: DocumentUploadModalProps) {
   const { t } = useLanguage();
   const I = t.business.importer;
@@ -87,6 +92,8 @@ export function DocumentUploadModal({
 
   /** Whether sending the same file again could end differently. */
   const [canRetry, setCanRetry] = useState(false);
+  /** A PDF refused for what it carries: a screenshot or typing it in still works. */
+  const [offerFallback, setOfferFallback] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   // The document goes to the AI: the same consent as the rest of Dauob.
@@ -103,6 +110,7 @@ export function DocumentUploadModal({
   const [editableFields, setEditableFields] = useState<AnalyzedField[]>([]);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const screenshotInputRef = useRef<HTMLInputElement | null>(null);
   const cameraFallbackInputRef = useRef<HTMLInputElement | null>(null);
 
   const stopCamera = () => {
@@ -166,6 +174,7 @@ export function DocumentUploadModal({
     if (!files.length) return;
     setError(null);
     setCanRetry(false);
+    setOfferFallback(false);
     if (files.length > 1) {
       setError(I.refusals.oneOnly);
       return;
@@ -180,7 +189,9 @@ export function DocumentUploadModal({
       if (!previewUrl) throw new FileRefused('content');
       if (ticket === checkRef.current) setStaged({ file, name: safeFileName(file.name, mime), mime, previewUrl, fromCamera });
     } catch (err) {
-      if (ticket === checkRef.current) setError(err instanceof FileRefused ? I.refusals[err.refusal] : I.processFailed);
+      if (ticket !== checkRef.current) return;
+      setError(err instanceof FileRefused ? I.refusals[err.refusal] : I.processFailed);
+      setOfferFallback(err instanceof FileRefused && blockedPdf(err.refusal));
     } finally {
       if (ticket === checkRef.current) setChecking(false);
     }
@@ -190,6 +201,7 @@ export function DocumentUploadModal({
     setStaged(null);
     setError(null);
     setCanRetry(false);
+    setOfferFallback(false);
   };
 
   /** Back to choosing: the camera again for a photo, the file dialog for a file. */
@@ -201,6 +213,12 @@ export function DocumentUploadModal({
     removeStaged();
     setImportMethod('camera');
     void startCamera();
+  };
+
+  const enterManually = (kind: 'invoice' | 'contract') => {
+    removeStaged();
+    onClose();
+    onManualEntry(kind);
   };
 
   const handleDrag = (e: DragEvent) => {
@@ -225,6 +243,7 @@ export function DocumentUploadModal({
     stopCamera();
     setError(null);
     setCanRetry(false);
+    setOfferFallback(false);
     if (!(await ensureConsent())) {
       setError(I.errors.consent);
       return;
@@ -260,6 +279,7 @@ export function DocumentUploadModal({
       const refused = err instanceof FileRefused ? err.refusal : null;
       setError(refused ? I.refusals[refused] : code === 'refused' ? err.message : code ? I.errors[code] : I.processFailed);
       setCanRetry(!refused && (!code || code === 'unavailable' || code === 'timeout' || code === 'failed'));
+      setOfferFallback(refused !== null && blockedPdf(refused));
       setStep('upload');
     } finally {
       abortControllerRef.current = null;
@@ -446,6 +466,28 @@ export function DocumentUploadModal({
                   {I.retry}
                 </Button>
               )}
+            </div>
+          )}
+
+          {step === 'upload' && offerFallback && (
+            <div className="flex flex-col gap-[var(--space-2)]">
+              <div className="flex flex-wrap gap-[var(--space-2)]">
+                <Button variant="secondary" onClick={() => screenshotInputRef.current?.click()} icon={<Upload size={18} strokeWidth={1.6} aria-hidden="true" />}>{I.uploadScreenshot}</Button>
+                <Button variant="secondary" onClick={() => enterManually('invoice')}>{I.manualInvoice}</Button>
+                <Button variant="secondary" onClick={() => enterManually('contract')}>{I.manualContract}</Button>
+              </div>
+              <p className="font-body text-[13px] text-ink-muted">{I.fallbackHint}</p>
+              {/* No «capture»: a phone must offer its saved screenshots, not only the camera. */}
+              <input
+                ref={screenshotInputRef}
+                type="file"
+                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                onChange={(e) => {
+                  if (e.target.files) void handleAddFiles(e.target.files);
+                  e.target.value = '';
+                }}
+                className="hidden"
+              />
             </div>
           )}
 

@@ -1304,6 +1304,10 @@ export interface Translations {
       removeFile: string;
       replaceFile: string;
       retake: string;
+      fallbackHint: string;
+      uploadScreenshot: string;
+      manualInvoice: string;
+      manualContract: string;
       checking: string;
       added: string;
       captured: string;
@@ -3094,6 +3098,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         removeFile: 'Remove',
         replaceFile: 'Replace file',
         retake: 'Retake photo',
+        fallbackHint: 'A screenshot covers one page: choose the one with the details.',
+        uploadScreenshot: 'Upload a screenshot',
+        manualInvoice: 'Enter an invoice',
+        manualContract: 'Enter a contract',
         checking: 'Checking the file',
         added: 'File added',
         captured: 'Photo taken',
@@ -3105,8 +3113,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           empty: 'Refused: the file is empty.',
           content: 'Refused: the content is not a sound PDF or picture.',
           dimensions: 'Refused: the picture’s dimensions are too large.',
-          activePdf: 'Refused: this PDF contains scripts, attachments or commands.',
-          lockedPdf: 'Refused: this PDF is locked or encrypted, so it cannot be checked.',
+          activePdf: 'Refused: this PDF contains scripts, attachments or commands. Upload a screenshot of it, or enter the details yourself.',
+          lockedPdf: 'Refused: this PDF is locked or encrypted, so it cannot be checked. Upload a screenshot of it, or enter the details yourself.',
           oneOnly: 'Choose one document at a time.',
         },
         cameraUnavailable: 'The live camera is not available in this browser. Take a photo instead.',
@@ -4916,6 +4924,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         removeFile: 'احذف',
         replaceFile: 'استبدل الملف',
         retake: 'أعد التصوير',
+        fallbackHint: 'اللقطة صفحة واحدة: اختر الصفحة التي فيها البيانات.',
+        uploadScreenshot: 'ارفع لقطة شاشة',
+        manualInvoice: 'أدخل فاتورة يدوياً',
+        manualContract: 'أدخل عقداً يدوياً',
         checking: 'نفحص الملف',
         added: 'تمت إضافة الملف',
         captured: 'تم التقاط الصورة',
@@ -4927,8 +4939,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           empty: 'مرفوض: الملف فارغ.',
           content: 'مرفوض: محتوى الملف ليس PDF أو صورة سليمة.',
           dimensions: 'مرفوض: أبعاد الصورة كبيرة جداً.',
-          activePdf: 'مرفوض: ملف PDF يحتوي على أوامر أو برمجيات أو ملفات مضمّنة.',
-          lockedPdf: 'مرفوض: ملف PDF مقفل أو مشفّر ولا يمكن فحصه.',
+          activePdf: 'مرفوض: ملف PDF يحتوي على أوامر أو برمجيات أو ملفات مضمّنة. ارفع لقطة شاشة منه أو أدخل البيانات يدوياً.',
+          lockedPdf: 'مرفوض: ملف PDF مقفل أو مشفّر ولا يمكن فحصه. ارفع لقطة شاشة منه أو أدخل البيانات يدوياً.',
           oneOnly: 'اختر مستنداً واحداً في كل مرة.',
         },
         cameraUnavailable: 'الكاميرا المباشرة غير متاحة في هذا المتصفح. التقط صورة من الجهاز.',
