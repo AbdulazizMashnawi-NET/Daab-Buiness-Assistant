@@ -602,6 +602,14 @@ export interface Translations {
       copied: string;
       emailSubject: (invoice: string) => string;
       empty: string;
+      later: string;
+      ending: (title: string, party: string, days: number, date: string) => string;
+      waiting: (contact: string, days: number) => string;
+      draftContract: (title: string, party: string) => string;
+      noInvoice: (title: string, party: string, amount: string) => string;
+      firstTemplate: string;
+      steps: { renew: string; conversation: string; review: string; invoice: string; template: string };
+      thresholds: { overdueTitle: string; overdueHint: string; endingTitle: string; endingHint: string; days: (n: number) => string };
     };
     paid: {
       title: string;
@@ -1175,7 +1183,7 @@ export interface Translations {
     };
     suggestions: { report: (month: string) => string; invoices: string; contracts: string; clientNews: string };
     disclaimer: string;
-    summary: { title: string; tasks: string; invoices: string; drafts: string };
+    summary: { title: string; tasks: string; invoices: string; drafts: string; order: string; invoiceStep: (client: string, invoice: string) => string; contractStep: (title: string) => string };
     reply: {
       reminder: (invoiceNumber: string, client: string, days: number, amount: string) => string;
       noOverdue: string;
@@ -2131,6 +2139,20 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         copied: 'Message copied',
         emailSubject: (invoice) => `Payment reminder: invoice ${invoice}`,
         empty: 'No suggestions right now. Dauob will let you know when something needs a follow-up.',
+        later: 'Remind me later',
+        ending: (title, party, days, date) => `“${title}” with ${party} ends ${days === 0 ? 'today' : `in ${days} ${days === 1 ? 'day' : 'days'}`} (${date}). To keep it running, prepare the renewal before it lapses.`,
+        waiting: (contact, days) => `${contact} wrote ${days === 1 ? 'yesterday' : `${days} days ago`} and is waiting for you.`,
+        draftContract: (title, party) => `“${title}”${party ? ` with ${party}` : ''} is still a draft. It takes effect only after you review and approve it.`,
+        noInvoice: (title, party, amount) => `“${title}” with ${party} is active, worth ${amount}, and has no invoice. Until there is one there is nothing to follow up.`,
+        firstTemplate: 'Nothing is urgent. Save your first contract template (in the review step) so the next contract is quicker.',
+        steps: { renew: 'Prepare renewal', conversation: 'Open conversation', review: 'Review contract', invoice: 'Create invoice', template: 'Start a contract' },
+        thresholds: {
+          overdueTitle: 'Suggest a reminder after',
+          overdueHint: 'Days past the due date',
+          endingTitle: 'Raise an ending contract',
+          endingHint: 'Days before it ends',
+          days: (n) => (n === 1 ? '1 day' : `${n} days`),
+        },
       },
       paid: {
         title: "This month's paid invoices",
@@ -2304,8 +2326,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         body: 'Dauob works for you by the rules you choose, and you can change them anytime in Settings.',
         rules: {
           approveMessages: { title: 'Ask me before sending any message', hint: 'Dauob drafts, you approve' },
-          remindInvoices: { title: 'Remind clients about overdue invoices', hint: '3 days after due, once a week' },
-          contractRenewals: { title: 'Alert me about contract renewals', hint: '30 days before they end' },
+          remindInvoices: { title: 'Remind clients about overdue invoices', hint: 'Suggested 5 days after due; change it in Settings' },
+          contractRenewals: { title: 'Alert me about contract renewals', hint: '14 days before they end; change it in Settings' },
           organizeInbox: { title: 'Organize my inbox', hint: 'Sorts client emails and links them to contracts' },
         },
         noPrice: 'Dauob never quotes or negotiates a price. A client’s request comes to you.',
@@ -2993,7 +3015,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         groups: { today: 'Today', yesterday: 'Yesterday', earlier: 'Earlier' },
       },
       disclaimer: 'Dauob can make mistakes.',
-      summary: { title: 'Today', tasks: 'Tasks due', invoices: 'Invoices due or late', drafts: 'Drafts waiting' },
+      summary: { title: 'Today', tasks: 'Tasks due', invoices: 'Invoices due or late', drafts: 'Drafts waiting', order: 'Start in this order', invoiceStep: (client, invoice) => `Follow up ${client} on invoice ${invoice}`, contractStep: (title) => `Decide on renewing “${title}”` },
       suggestions: {
         report: (month) => `Prepare the ${month} report`,
         invoices: 'Show my invoices',
@@ -3066,7 +3088,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         approve: { title: 'Never commits to anything without your approval', hint: 'Always on' },
         noPrice: { title: 'Never quotes or negotiates a price', hint: 'Discount and deferral requests come to you' },
         autoReply: { title: 'Answers clients automatically', hint: 'Acknowledges by email and WhatsApp, in your name. Client messages and attachments are read by Google Gemini and not kept. Needs a signed-in account and the server set up.' },
-        reminders: { title: 'Reminds about invoices 3 days after due', hint: 'One reminder a week' },
+        reminders: { title: 'Suggests reminders for late invoices', hint: 'After the days set in Settings; nothing is sent without you' },
         never: { title: 'Never signs or pays', hint: "Protected and can't be changed" },
       },
       activity: {
@@ -3338,7 +3360,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         title: 'Alerts you receive',
         tasks: { title: 'Tasks', hint: 'One hour before the due time' },
         invoices: { title: 'Overdue invoices', hint: 'From the due date until paid' },
-        contracts: { title: 'Contracts', hint: 'One week before a contract ends' },
+        contracts: { title: 'Contracts', hint: 'Before a contract ends, as early as set in Settings' },
         dailyEmail: { title: 'Daily email summary', hint: 'Every morning at 8:00' },
         notAvailable: 'Not available yet',
         manage: 'Manage all alerts in Settings',
@@ -4000,6 +4022,20 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         copied: 'نسخنا الرسالة',
         emailSubject: (invoice) => `تذكير بسداد الفاتورة ${invoice}`,
         empty: 'ما عندي اقتراحات الحين. بأنبهك أول ما يحتاج شي متابعة.',
+        later: 'ذكّرني لاحقًا',
+        ending: (title, party, days, date) => `عقد «${title}» مع ${party} ينتهي ${days === 0 ? 'اليوم' : `بعد ${arDays(days)}`} (${date}). إذا تبيه يستمر، جهّز التجديد قبل ما ينقطع.`,
+        waiting: (contact, days) => `${contact} كتب لك ${days === 1 ? 'أمس' : `قبل ${arDays(days)}`} وينتظر ردك.`,
+        draftContract: (title, party) => `عقد «${title}»${party ? ` مع ${party}` : ''} لسه مسودة. ما يصير ساري إلا بعد مراجعتك واعتمادك.`,
+        noInvoice: (title, party, amount) => `عقد «${title}» مع ${party} ساري بقيمة ${amount} وما صدرت له فاتورة. بدونها ما فيه مبلغ تتابعه.`,
+        firstTemplate: 'ما فيه شي عاجل. احفظ أول قالب عقد (في خطوة المراجعة) ويصير العقد الجاي أسرع.',
+        steps: { renew: 'جهّز التجديد', conversation: 'افتح المحادثة', review: 'راجع العقد', invoice: 'أنشئ فاتورة', template: 'ابدأ عقد' },
+        thresholds: {
+          overdueTitle: 'اقترح تذكير بعد',
+          overdueHint: 'أيام من تاريخ الاستحقاق',
+          endingTitle: 'نبّهني على انتهاء العقد قبل',
+          endingHint: 'أيام قبل تاريخ الانتهاء',
+          days: (n) => arDays(n),
+        },
       },
       paid: {
         title: 'فواتير الشهر المدفوعة',
@@ -4173,8 +4209,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         body: 'دؤوب يشتغل عنك بالقواعد اللي تختارها، وتقدر تغيّرها بأي وقت من الإعدادات.',
         rules: {
           approveMessages: { title: 'اطلب موافقتي قبل أي رسالة', hint: 'دؤوب يجهّز المسودة وأنت تعتمدها' },
-          remindInvoices: { title: 'ذكّر العملاء بالفواتير المتأخرة', hint: 'بعد 3 أيام من الاستحقاق، مرة كل أسبوع' },
-          contractRenewals: { title: 'نبّهني على تجديد العقود', hint: 'قبل 30 يوم من الانتهاء' },
+          remindInvoices: { title: 'ذكّر العملاء بالفواتير المتأخرة', hint: 'يقترحه بعد 5 أيام من الاستحقاق، وتغيّرها من الإعدادات' },
+          contractRenewals: { title: 'نبّهني على تجديد العقود', hint: 'قبل 14 يوم من الانتهاء، وتغيّرها من الإعدادات' },
           organizeInbox: { title: 'رتّب بريدي الوارد', hint: 'يصنّف رسائل العملاء ويربطها بالعقود' },
         },
         noPrice: 'دؤوب ما يعرض سعر ولا يفاوض. طلبات العملاء توصلك أنت.',
@@ -4862,7 +4898,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         groups: { today: 'اليوم', yesterday: 'أمس', earlier: 'أقدم' },
       },
       disclaimer: 'دؤوب ممكن يغلط',
-      summary: { title: 'ملخص اليوم', tasks: 'مهام مستحقة', invoices: 'فواتير مستحقة أو متأخرة', drafts: 'مسودات تنتظرك' },
+      summary: { title: 'ملخص اليوم', tasks: 'مهام مستحقة', invoices: 'فواتير مستحقة أو متأخرة', drafts: 'مسودات تنتظرك', order: 'ابدأ بهالترتيب', invoiceStep: (client, invoice) => `تابع ${client} على الفاتورة ${invoice}`, contractStep: (title) => `قرّر في تجديد عقد «${title}»` },
       suggestions: {
         report: (month) => `جهّز تقرير ${month}`,
         invoices: 'اعرض فواتيري',
@@ -4935,7 +4971,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         approve: { title: 'ما يلتزم بشي بدون موافقتك', hint: 'مفعّل دائمًا' },
         noPrice: { title: 'ما يعرض سعر ولا يفاوض', hint: 'طلبات الخصم والمهلة توصلك أنت' },
         autoReply: { title: 'يرد على العملاء تلقائيًا', hint: 'يستلم رسائل البريد وواتساب ويرد باسمك. رسائل العملاء ومرفقاتهم يقرأها Google Gemini ولا نحفظ نصها. يحتاج حسابًا مسجلًا وإعداد الخادم.' },
-        reminders: { title: 'يذكّر بالفواتير بعد 3 أيام من الاستحقاق', hint: 'تذكير واحد كل أسبوع' },
+        reminders: { title: 'يقترح تذكير الفواتير المتأخرة', hint: 'بعد المدة اللي تحددها في الإعدادات، وما يرسل بدونك' },
         never: { title: 'ما يوقّع ولا يدفع أبدًا', hint: 'محميّ ولا يتغيّر' },
       },
       activity: {
@@ -5208,7 +5244,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         title: 'تنبيهات تصلك',
         tasks: { title: 'المهام', hint: 'قبل موعد المهمة بساعة' },
         invoices: { title: 'الفواتير المتأخرة', hint: 'من يوم الاستحقاق حتى السداد' },
-        contracts: { title: 'العقود', hint: 'قبل انتهاء العقد بأسبوع' },
+        contracts: { title: 'العقود', hint: 'قبل انتهاء العقد بالمدة اللي في الإعدادات' },
         dailyEmail: { title: 'ملخص يومي على البريد', hint: 'كل صباح الساعة 8:00' },
         notAvailable: 'غير متاح بعد',
         manage: 'إدارة كل التنبيهات من الإعدادات',

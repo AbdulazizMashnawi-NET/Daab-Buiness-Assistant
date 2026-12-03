@@ -5,7 +5,7 @@
 import { FunctionCallingConfigMode, GoogleGenAI, Type, type FunctionDeclaration, type Schema } from '@google/genai';
 import type { Express } from 'express';
 import type { ChatContent, ChatResponse } from './src/services/dauobChat';
-import { ANSWER_TOOL, DAUOB_CHAT_LIMITS, PAYMENT_GUARDRAIL, dauobSystemInstruction, isDauobTool } from './src/services/dauobPolicy';
+import { ANSWER_TOOL, DAUOB_CHAT_LIMITS, PAYMENT_GUARDRAIL, cleanName, dauobSystemInstruction, isDauobTool } from './src/services/dauobPolicy';
 import type { DauobDisplay } from './src/services/dauobActions';
 import { EXTERNAL_LIMITS, sanitizeUnderstanding, type Understanding } from './src/services/dauobExternal';
 import { CLAUSE_TYPES, CONTRACT_TYPES, DRAFT_PROMPT_MAX, sanitizeContractDraft, type DraftRole } from './src/services/dauobDraftShape';
@@ -94,6 +94,7 @@ const chatTools: FunctionDeclaration[] = [
     endingWithinDays: num,
   }),
   tool('list_saved_library', 'Names of the contract clauses and templates the owner saved on this device. Read only.'),
+  tool('plan_day', 'What to start with today, already ordered by the app from dates and dues. Read only.'),
   tool('list_tasks', 'The owner’s tasks.', { filter: oneOf('open', 'today', 'overdue', 'completed') }),
   tool('get_related', 'The contract, invoices and follow-up tasks linked to one record.', { record: { type: Type.STRING, description: 'Invoice number, or contract title or client.' } }, ['record']),
   tool('list_activity', 'What Dauob did recently.'),
@@ -248,6 +249,7 @@ export async function chatRound(body: unknown, callModel: ChatModel, slowMs = CH
     display: validDisplay(display),
     rules: {
       remindInvoices: rules?.remindInvoices !== false,
+      name: cleanName(rules?.name),
       autoReply: rules?.autoReply === true,
       account: (['guest', 'signed_in'] as const).find((a) => a === rules?.account),
       channels: (['whatsapp', 'gmail'] as const).filter((c) => Array.isArray(rules?.channels) && rules.channels.includes(c)),

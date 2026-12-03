@@ -46,6 +46,9 @@ interface ContractsViewProps {
   /** Incrementing counter; each change opens the new-contract form. */
   createRequest?: number;
   onCreateRequestHandled?: () => void;
+  /** Each new `key` opens the renewal form of this contract. */
+  renewRequest?: { contractId: string; key: number } | null;
+  onRenewRequestHandled?: () => void;
   /** Your side of new contracts (from the account / onboarding / your latest contract). */
   ownerParty?: Partial<PartyForm>;
   /** Owner key for the on-device autosave of an unfinished new contract. */
@@ -73,6 +76,8 @@ export function ContractsView({
   onAskDauob,
   createRequest = 0,
   onCreateRequestHandled,
+  renewRequest = null,
+  onRenewRequestHandled,
   ownerParty = {},
   ownerKey = null,
   onCreateTasks,
@@ -157,6 +162,17 @@ export function ContractsView({
   const openRenewWizard = (c: Contract) => {
     setForm({ mode: 'renew', startStep: 1, key: Date.now(), initial: renewalForm(formFromContract(c), todayIso, Date.now().toString(36)) });
   };
+
+  const openRenewRef = useRef((_id: string) => {});
+  openRenewRef.current = (id: string) => {
+    const contract = contracts.find((c) => c.id === id);
+    if (contract) openRenewWizard(contract);
+  };
+  useEffect(() => {
+    if (!renewRequest) return;
+    openRenewRef.current(renewRequest.contractId);
+    onRenewRequestHandled?.();
+  }, [renewRequest, onRenewRequestHandled]);
 
   const ACTION_OF: Partial<Record<ContractStatus, 'activate' | 'approval' | 'draft'>> = { active: 'activate', under_review: 'approval', draft: 'draft' };
 

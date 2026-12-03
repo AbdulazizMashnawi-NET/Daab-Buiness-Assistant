@@ -2,6 +2,8 @@
 // Only the fields picked here ever leave the device: numbers, client names, titles, amounts, dates and
 // statuses. Never email, phone, tax number, address, notes or attachments.
 import type { Contract, Invoice } from '../types/business';
+import { planDay } from '../screens/home/dayPlan';
+import { DEFAULT_THRESHOLDS } from '../screens/home/suggestionsModel';
 import { buildHomeModel, daysBetween, invoiceRemaining, isOpenInvoice, isoDay, primaryCurrency } from '../screens/home/homeModel';
 import { normalize, reminderFor, type DauobData, type ReminderDraft } from '../screens/dauob/dauobModel';
 import { netTotal } from '../utils/invoiceAdjustments';
@@ -175,6 +177,14 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
           templates: list((data.library?.templates ?? []).map((t) => ({ name: safeText(t.name), clauses: t.clauses.length }))),
         },
       };
+    }
+    case 'plan_day': {
+      const steps = planDay(data, now, data.endingDays ?? DEFAULT_THRESHOLDS.endingDays).map((s) => {
+        if (s.kind === 'task') return { task: safeText(s.title), daysLate: s.daysLate, priority: s.priority, time: s.dueTime };
+        if (s.kind === 'invoice') return { invoice: s.invoiceNumber, client: safeText(s.client), daysLate: s.daysLate, remaining: s.amount, currency: s.currency };
+        return { contract: safeText(s.title), client: safeText(s.party), daysToEnd: s.days };
+      });
+      return { response: { inOrder: steps } };
     }
     case 'list_tasks': {
       const filter = str(args.filter) || 'open';

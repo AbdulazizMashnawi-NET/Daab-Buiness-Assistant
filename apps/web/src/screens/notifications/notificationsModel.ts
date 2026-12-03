@@ -78,7 +78,7 @@ function lastPayment(inv: Invoice): string {
 }
 
 /** Every notification the records produce right now, newest first (before user state is applied). */
-export function buildNotifications(tasks: Task[], contracts: Contract[], invoices: Invoice[], activity: DauobActivity[], now: Date): AppNotification[] {
+export function buildNotifications(tasks: Task[], contracts: Contract[], invoices: Invoice[], activity: DauobActivity[], now: Date, contractDays = CONTRACT_NOTICE_DAYS): AppNotification[] {
   const today = isoDay(now);
   const out: AppNotification[] = [];
 
@@ -93,11 +93,11 @@ export function buildNotifications(tasks: Task[], contracts: Contract[], invoice
     });
   }
 
-  // Contracts ending within a week: the user decides whether to renew.
+  // Contracts ending soon (as early as the owner chose): he decides whether to renew.
   for (const c of contracts) {
     if (c.status !== 'active' && c.status !== 'under_review') continue;
     const days = daysBetween(today, c.endDate ?? null);
-    if (days === null || days < 0 || days > CONTRACT_NOTICE_DAYS) continue;
+    if (days === null || days < 0 || days > contractDays) continue;
     out.push({
       kind: 'contractEnding', id: `contract-ending:${c.id}`, category: 'contracts', at: today, hasTime: false, needsApproval: true,
       contractId: c.id, title: c.title, party: c.secondParty.name, days, endDate: c.endDate as string,

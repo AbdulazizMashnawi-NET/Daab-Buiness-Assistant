@@ -9,7 +9,7 @@ import type { OutboundSend } from '../hooks/useOutboundSend';
 import { InvoiceDetail, type PaymentMethod } from '../screens/invoices/InvoiceDetail';
 import { InvoiceForm, type InvoicePayload, type OutgoingMail } from '../screens/invoices/InvoiceForm';
 import { InvoicesList } from '../screens/invoices/InvoicesScreens';
-import { ACTIVITY, emptyInvoiceForm, invoiceFormFromInvoice, nextInvoiceNumber, type InvoiceFormState } from '../screens/invoices/invoiceFormModel';
+import { ACTIVITY, emptyInvoiceForm, invoiceFormForContract, invoiceFormFromInvoice, nextInvoiceNumber, type InvoiceFormState } from '../screens/invoices/invoiceFormModel';
 import { getTodayIsoDate } from '../types/task';
 import type { AttachFile } from './UploadStatus';
 import type { Contract, DocumentParty, Invoice, InvoiceStatus } from '../types/business';
@@ -30,6 +30,9 @@ interface InvoicesViewProps {
   /** Incrementing counter; each change opens the new-invoice form. */
   createRequest?: number;
   onCreateRequestHandled?: () => void;
+  /** Each new `key` opens a new invoice filled from this contract. */
+  contractRequest?: { contractId: string; key: number } | null;
+  onContractRequestHandled?: () => void;
   /** Top-bar search text; filters by invoice number or client. */
   searchQuery?: string;
   /** Your details as the seller on new invoices. */
@@ -55,6 +58,8 @@ export function InvoicesView({
   onOpenContract,
   createRequest = 0,
   onCreateRequestHandled,
+  contractRequest = null,
+  onContractRequestHandled,
   searchQuery = '',
   ownerParty = {},
   ownerKey = null,
@@ -114,6 +119,19 @@ export function InvoicesView({
     openNewRef.current();
     onCreateRequestHandled?.();
   }, [createRequest, onCreateRequestHandled]);
+
+  const openForContractRef = useRef((_id: string) => {});
+  openForContractRef.current = (id: string) => {
+    const contract = contracts.find((c) => c.id === id);
+    if (!contract) return;
+    setForm({ key: Date.now(), initial: invoiceFormForContract(emptyInvoiceForm(todayIso, vendor, nextInvoiceNumber(invoices)), contract, invoices, todayIso) });
+    toTop();
+  };
+  useEffect(() => {
+    if (!contractRequest) return;
+    openForContractRef.current(contractRequest.contractId);
+    onContractRequestHandled?.();
+  }, [contractRequest, onContractRequestHandled]);
 
   const openEdit = (inv: Invoice) => {
     setForm({ key: Date.now(), initial: invoiceFormFromInvoice(inv), originalId: inv.id });

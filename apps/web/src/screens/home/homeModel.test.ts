@@ -71,7 +71,6 @@ test('unpaid totals, overdue ordering and reminder suggestions', () => {
     ['#1042', 'overdue', 'overdueBy'],
     ['#1045', 'overdue', 'overdueBy'],
     ['#1047', 'due', 'dueIn'],
-    ['#1039', 'paid', 'paidAgo'],
   ]);
   assert.deepEqual(m.monthInvoices, { paid: 1, total: 4, remainingCount: 3, remainingAmount: 12400 });
 });

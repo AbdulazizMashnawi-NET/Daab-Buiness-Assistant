@@ -111,7 +111,6 @@ export interface HomeModel {
 
 const ENDING_SOON_DAYS = 30;
 const DUE_SOON_DAYS = 7;
-const RECENT_PAID_DAYS = 3;
 
 function paymentEvents(inv: Invoice): { date: string; amount: number }[] {
   if (inv.paymentHistory?.length) return inv.paymentHistory.map((p) => ({ date: p.date, amount: p.amount }));
@@ -120,7 +119,8 @@ function paymentEvents(inv: Invoice): { date: string; amount: number }[] {
   return [];
 }
 
-export function buildHomeModel(tasks: Task[], contracts: Contract[], invoices: Invoice[], now: Date): HomeModel {
+/** `attentionDays`: how early an ending contract is listed under «يحتاج انتباهك». */
+export function buildHomeModel(tasks: Task[], contracts: Contract[], invoices: Invoice[], now: Date, attentionDays = ENDING_SOON_DAYS): HomeModel {
   const today = isoDay(now);
   const currency = primaryCurrency(invoices);
   const inCurrency = invoices.filter((inv) => inv.currency === currency);
@@ -164,7 +164,7 @@ export function buildHomeModel(tasks: Task[], contracts: Contract[], invoices: I
   const monthly = inCurrency.filter((inv) => inv.issueDate.slice(0, 7) === thisMonth && inv.status !== 'draft' && inv.status !== 'cancelled');
   const monthlyOpen = monthly.filter(isOpenInvoice);
 
-  // Needs attention: overdue → due soon → contracts ending → recently paid
+  // Needs attention, only what is overdue or waiting: overdue → due soon → contracts ending
   const attention: AttentionItem[] = [];
   for (const { inv, days } of overdue) {
     attention.push({
@@ -182,25 +182,10 @@ export function buildHomeModel(tasks: Task[], contracts: Contract[], invoices: I
       title: inv.invoiceNumber, party: inv.client.name, detail: days === 0 ? { kind: 'dueToday' } : { kind: 'dueIn', days },
     });
   }
-  for (const { c } of ending) {
+  for (const { c } of ending.filter((x) => x.days <= attentionDays)) {
     attention.push({
       type: 'contract', id: c.id, status: 'due', amount: c.financialTerms.totalValue, currency: c.financialTerms.currency,
       title: c.title, party: c.secondParty.name, detail: { kind: 'endsOn', date: c.endDate as string },
-    });
-  }
-  const recentlyPaid = inCurrency
-    .filter((inv) => inv.status === 'paid')
-    .map((inv) => {
-      const events = paymentEvents(inv);
-      const last = events.length ? events[events.length - 1].date : inv.updatedAt;
-      return { inv, days: -(daysBetween(today, last) ?? 99) };
-    })
-    .filter(({ days }) => days >= 0 && days <= RECENT_PAID_DAYS)
-    .sort((a, b) => a.days - b.days);
-  for (const { inv, days } of recentlyPaid) {
-    attention.push({
-      type: 'invoice', id: inv.id, status: 'paid', amount: netTotal(inv), currency,
-      title: inv.invoiceNumber, party: inv.client.name, detail: { kind: 'paidAgo', days },
     });
   }
 

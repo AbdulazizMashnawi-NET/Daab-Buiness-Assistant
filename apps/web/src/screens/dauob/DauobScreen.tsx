@@ -9,7 +9,8 @@ import type { OutboundSend } from '../../hooks/useOutboundSend';
 import type { AppLanguage, Translations } from '../../i18n/translations';
 import { useContractLibrary } from '../../hooks/useContractLibrary';
 import { useDauobDraft } from '../../hooks/useDauobDraft';
-import { useOnboardingProfile } from '../../hooks/useOnboardingProfile';
+import { thresholdsOf, useOnboardingProfile } from '../../hooks/useOnboardingProfile';
+import { planDay, type PlanStep } from '../home/dayPlan';
 import { askDauob, chatHistory, suggestReplies } from '../../services/dauobChat';
 import { usePreferences } from '../../context/PreferencesContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -165,10 +166,13 @@ export function DauobScreen({
   const wide = useMinWidth(600);
 
   const now = new Date();
-  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels, library }), [tasks, contracts, invoices, activity, external?.events, external?.channels, library]);
+  const { endingDays } = thresholdsOf(profile);
+  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels, library, endingDays }), [tasks, contracts, invoices, activity, external?.events, external?.channels, library, endingDays]);
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
   // Worked out on every opening and never saved with the chat, so it cannot go stale.
   const summary = useMemo(() => dailySummary(data, new Date()), [data]);
+  const plan = useMemo(() => planDay(data, new Date(), endingDays).slice(0, 3), [data, endingDays]);
+  const planLine = (s: PlanStep) => (s.kind === 'task' ? s.title : s.kind === 'invoice' ? D.summary.invoiceStep(s.client, s.invoiceNumber) : D.summary.contractStep(s.title));
   const pendingCount = entries.filter((e) => 'card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')).length;
 
   // Saved on this device per owner; hooks/useChatSync carries a signed-in owner's to the others.
@@ -196,7 +200,8 @@ export function DauobScreen({
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const same = shownRef.current === store.activeId;
     shownRef.current = store.activeId;
-    el.scrollTo({ top: el.scrollHeight, behavior: same && !reduce ? 'smooth' : 'auto' });
+    // An empty chat opens on its greeting: the summary may be taller than a short screen.
+    el.scrollTo({ top: entries.length ? el.scrollHeight : 0, behavior: same && !reduce ? 'smooth' : 'auto' });
   }, [entries.length, tailKind, store.activeId]);
 
   const updateEntry = (id: string, patch: (entry: ChatEntry) => ChatEntry) =>
@@ -272,6 +277,7 @@ export function DauobScreen({
         lang,
         rules: {
           remindInvoices: profile.rules.remindInvoices,
+          name: firstName,
           autoReply: profile.autoReply,
           account: ownerKey === 'guest' ? 'guest' : ownerKey ? 'signed_in' : undefined,
           channels: external?.channels ?? [],
@@ -322,7 +328,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, external?.channels, ownerKey],
+    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, external?.channels, ownerKey, firstName],
   );
 
   // A question handed over from another screen is sent once per key.
@@ -503,6 +509,19 @@ export function DauobScreen({
                     </div>
                   ))}
                 </dl>
+                {plan.length > 0 && (
+                  <div className="border-t border-line pt-[var(--space-2)]">
+                    <h3 className="font-body text-[13px] text-ink-muted">{D.summary.order}</h3>
+                    <ol className="flex flex-col">
+                      {plan.map((step, i) => (
+                        <li key={`${step.kind}:${step.id}`} className="flex min-w-0 gap-[var(--space-2)] py-[var(--space-1)] font-body text-[13px] text-ink">
+                          <span className="font-display font-semibold">{i + 1}.</span>
+                          <span className="min-w-0 break-words" dir="auto">{planLine(step)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
               </section>
             </div>
           ) : (

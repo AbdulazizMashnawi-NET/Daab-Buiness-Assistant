@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { DEFAULT_THRESHOLDS, type Thresholds } from '../screens/home/suggestionsModel';
 
 // Answers from the first-run onboarding (Figma 08a–08c). There is no backend model for these yet,
 // so they are kept on this device per owner (guest or Firebase uid). Moving them to Firestore means
@@ -19,7 +20,11 @@ export interface OnboardingProfile {
   rules: Record<DauobRule, boolean>;
   /** Dauob answers client messages on the server. */
   autoReply: boolean;
+  /** When Dauob raises a late invoice or an ending contract; see thresholdsOf. */
+  thresholds?: Thresholds;
 }
+
+export const thresholdsOf = (profile: Pick<OnboardingProfile, 'thresholds'>): Thresholds => ({ ...DEFAULT_THRESHOLDS, ...profile.thresholds });
 
 export const DEFAULT_ONBOARDING_PROFILE: OnboardingProfile = {
   completed: false,

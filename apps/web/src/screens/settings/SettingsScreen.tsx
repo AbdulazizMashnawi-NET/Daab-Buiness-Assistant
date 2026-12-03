@@ -14,9 +14,11 @@ import { useTheme, type ThemePreference } from '../../context/ThemeContext';
 import { clearGuestBusinessStorage } from '../../hooks/useBusinessRecords';
 import { useOnboardingProfile, type BusinessType, type TeamSize } from '../../hooks/useOnboardingProfile';
 import { clearContractLibrary } from '../../hooks/useContractLibrary';
+import { clearSuggestionMemory } from '../../hooks/useSuggestionMemory';
 import { GUEST_TASKS_CLEARED_EVENT, GUEST_TASKS_STORAGE_KEY } from '../../hooks/useTasks';
 import { Button, Chip, IconBack, Switch, TextField } from '../../ui';
 import { LimitsCard } from '../dauob/LimitsCard';
+import { AlertThresholds } from './AlertThresholds';
 import { Segmented } from '../../ui/Segmented';
 import {
   SETTINGS_SECTIONS,
@@ -147,6 +149,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
     }
     clearGuestBusinessStorage();
     clearContractLibrary('guest');
+    clearSuggestionMemory('guest');
     window.dispatchEvent(new Event(GUEST_TASKS_CLEARED_EVENT));
     setConfirm(null);
     setNotice({ tone: 'ok', text: t.privacyModal.clearedGuestDataMsg });
@@ -419,6 +422,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
                 </PrefRow>
               ))}
               <p className="pt-[var(--space-2)] font-body text-[13px] text-ink-muted">{S.notifications.note}</p>
+              <AlertThresholds ownerKey={ownerKey} />
             </div>,
           )}
 

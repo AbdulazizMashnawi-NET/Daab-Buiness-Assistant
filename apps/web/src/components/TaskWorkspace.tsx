@@ -67,7 +67,7 @@ import { useBusinessRecords } from '../hooks/useBusinessRecords';
 import { saveFailureText, UploadStatusBar, useAttachFile } from './UploadStatus';
 import { useFlipList } from '../hooks/useFlipList';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { useOnboardingProfile } from '../hooks/useOnboardingProfile';
+import { thresholdsOf, useOnboardingProfile } from '../hooks/useOnboardingProfile';
 
 const VIEW_ORDER: TaskViewFilter[] = ['today', 'upcoming', 'all', 'completed', 'contracts', 'invoices'];
 const CELEBRATION_STORAGE_KEY = 'daab-celebration-date';
@@ -121,6 +121,11 @@ export function TaskWorkspace() {
   const [focusedInvoiceId, setFocusedInvoiceId] = useState<string | null>(null);
   const [contractCreateRequest, setContractCreateRequest] = useState(0);
   const [invoiceCreateRequest, setInvoiceCreateRequest] = useState(0);
+  // Steps taken from Home's suggestions: renew a contract, or invoice one.
+  const [renewRequest, setRenewRequest] = useState<{ contractId: string; key: number } | null>(null);
+  const [invoiceForContract, setInvoiceForContract] = useState<{ contractId: string; key: number } | null>(null);
+  const clearRenewRequest = useCallback(() => setRenewRequest(null), []);
+  const clearInvoiceForContract = useCallback(() => setInvoiceForContract(null), []);
   const clearContractCreateRequest = useCallback(() => setContractCreateRequest(0), []);
   const clearInvoiceCreateRequest = useCallback(() => setInvoiceCreateRequest(0), []);
   const [activeView, setActiveView] = useState<TaskViewFilter>('today');
@@ -196,6 +201,7 @@ export function TaskWorkspace() {
   const ownerKey = user?.uid ?? (guestActive ? 'guest' : null);
   useChatSync(user?.uid);
   const { profile: onboardingProfile } = useOnboardingProfile(ownerKey);
+  const contractDays = thresholdsOf(onboardingProfile).endingDays;
   // Your side of a new contract: your latest contract's first party, else the onboarding business name.
   const ownerParty = useMemo(() => {
     const latest = [...contracts].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0]?.firstParty;
@@ -220,8 +226,8 @@ export function TaskWorkspace() {
   const { entries: dauobActivity } = useDauobActivity(ownerKey);
   const notificationState = useNotificationState(ownerKey);
   const notifications = useMemo(
-    () => buildNotifications(tasks, contracts, invoices, dauobActivity, notificationsNow),
-    [tasks, contracts, invoices, dauobActivity, notificationsNow],
+    () => buildNotifications(tasks, contracts, invoices, dauobActivity, notificationsNow, contractDays),
+    [tasks, contracts, invoices, dauobActivity, notificationsNow, contractDays],
   );
   // Client conversations: the server answers with these settings and returns its brief.
   const externalProfile = useMemo<ExternalProfile | null>(() => {
@@ -964,6 +970,19 @@ export function TaskWorkspace() {
 
             {!pageOpen && activeView === 'today' && (
               <HomeScreen
+                ownerKey={ownerKey}
+                clientEvents={external.events}
+                clearedEvents={notificationState.state.dismissed}
+                onRenewContract={(contractId) => {
+                  setRenewRequest({ contractId, key: Date.now() });
+                  handleSelectView('contracts');
+                }}
+                onInvoiceContract={(contractId) => {
+                  setInvoiceForContract({ contractId, key: Date.now() });
+                  handleSelectView('invoices');
+                }}
+                onOpenNotifications={openNotifications}
+                onNewContract={() => handleQuickAdd('contract')}
                 send={send.api}
                 tasks={tasks}
                 contracts={contracts}
@@ -1167,6 +1186,8 @@ export function TaskWorkspace() {
                     onSaveContract={saveContract}
                     onDeleteContract={deleteContract}
                     createRequest={contractCreateRequest}
+                    renewRequest={renewRequest}
+                    onRenewRequestHandled={clearRenewRequest}
                     onCreateRequestHandled={clearContractCreateRequest}
                     ownerParty={ownerParty}
                     ownerKey={ownerKey}
@@ -1192,6 +1213,8 @@ export function TaskWorkspace() {
                     onSaveInvoice={saveInvoice}
                     onDeleteInvoice={deleteInvoice}
                     createRequest={invoiceCreateRequest}
+                    contractRequest={invoiceForContract}
+                    onContractRequestHandled={clearInvoiceForContract}
                     onCreateRequestHandled={clearInvoiceCreateRequest}
                     searchQuery={searchQuery}
                     ownerParty={ownerParty}

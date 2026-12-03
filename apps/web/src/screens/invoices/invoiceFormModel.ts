@@ -286,6 +286,16 @@ export function applyContractSuggestion(f: InvoiceFormState, s: ContractSuggesti
   };
 }
 
+/** A new invoice for a contract: its payment now due, or else its whole value. */
+export function invoiceFormForContract(base: InvoiceFormState, contract: Contract, invoices: Invoice[], todayIso: string): InvoiceFormState {
+  const due = contractSuggestion([contract], invoices, todayIso);
+  return applyContractSuggestion(
+    { ...base, currency: contract.financialTerms.currency || base.currency },
+    due ?? { contractId: contract.id, contractTitle: contract.title, client: contract.secondParty, description: contract.title, dueDate: '', amount: contract.financialTerms.totalValue },
+    todayIso,
+  );
+}
+
 /** Clients you have invoiced or contracted before, newest details first, for the client picker. */
 export function knownClients(invoices: Invoice[], contracts: Contract[]): ClientForm[] {
   const seen = new Map<string, { client: ClientForm; at: string }>();

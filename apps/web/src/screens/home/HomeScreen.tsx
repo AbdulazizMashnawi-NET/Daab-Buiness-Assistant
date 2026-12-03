@@ -1,23 +1,31 @@
 // Home dashboard — Figma «01 — الرئيسية» (light/dark, AR/EN). All figures come from the user's
 // real tasks, contracts and invoices via buildHomeModel. Layout is authored RTL-first.
-import type { OutboundSend } from '../../hooks/useOutboundSend';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useContractLibrary } from '../../hooks/useContractLibrary';
+import { thresholdsOf, useOnboardingProfile } from '../../hooks/useOnboardingProfile';
+import type { OutboundSend } from '../../hooks/useOutboundSend';
+import { useSuggestionMemory } from '../../hooks/useSuggestionMemory';
+import type { ExternalEvent } from '../../services/dauobInbox';
 import type { AppLanguage, Translations } from '../../i18n/translations';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
-import { Badge, IconDauob, MetricCard } from '../../ui';
-import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, moneyDir, plainMoneyText } from '../../utils/format';
-import { buildHomeModel, periodOfDay, type AttentionItem, type ReminderSuggestion } from './homeModel';
+import { Badge, MetricCard } from '../../ui';
+import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, moneyDir } from '../../utils/format';
+import { buildHomeModel, periodOfDay, type AttentionItem } from './homeModel';
+import { findSuggestions, visibleSuggestions } from './suggestionsModel';
+import { SuggestionsCard, type SuggestionActions } from './SuggestionsCard';
 
-export interface HomeScreenProps {
+export interface HomeScreenProps extends SuggestionActions {
+  /** 'guest' or the Firebase uid: Dauob's rules and what was dismissed. */
+  ownerKey: string | null;
+  clientEvents?: ExternalEvent[];
+  clearedEvents?: string[];
   tasks: Task[];
   contracts: Contract[];
   invoices: Invoice[];
   firstName?: string;
   searchQuery: string;
-  onOpenInvoice: (id: string) => void;
-  onOpenContract: (id: string) => void;
   onOpenInvoices: () => void;
   onOpenTasks: () => void;
   send: OutboundSend;
@@ -107,95 +115,6 @@ function IncomeChart({ model }: { model: ReturnType<typeof buildHomeModel> }) {
         <p className="flex flex-1 items-center font-body text-[14px] text-ink-muted">{D.chart.empty}</p>
       )}
     </Card>
-  );
-}
-
-// ---------- Dauob suggestions ----------
-
-function SuggestionsCard({ suggestions, currency, invoices, send, onEdit }: { suggestions: ReminderSuggestion[]; currency: string; invoices: Invoice[]; send: OutboundSend; onEdit: (id: string) => void }) {
-  const { t, lang } = useLanguage();
-  const S = t.dashboard.suggestions;
-  const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const visible = suggestions.filter((s) => !dismissed.has(s.invoiceId));
-  const current = visible[0];
-
-  const draft = current
-    ? S.draft(current.invoiceNumber, formatMoney(current.amount, currency, lang, t.dashboard.currency), formatDayMonth(current.dueDate, lang))
-    : '';
-
-  const handleApprove = async () => {
-    if (!current) return;
-    const invoice = invoices.find((i) => i.id === current.invoiceId);
-    if (current.clientEmail && invoice) {
-      // Records the reminder and opens it in the user's own mail app; nothing is sent from Daab.
-      const id = current.invoiceId;
-      send.approveReminder(invoice, { subject: S.emailSubject(current.invoiceNumber), body: draft }, () =>
-        setDismissed((prev) => new Set([...prev].filter((x) => x !== id))),
-      );
-      setDismissed((prev) => new Set(prev).add(id));
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(plainMoneyText(draft));
-      setCopiedId(current.invoiceId);
-    } catch {
-      setCopiedId(null);
-    }
-  };
-
-  return (
-    <section aria-labelledby="home-suggestions-title" className={`flex min-w-0 flex-col gap-[var(--space-4)] rounded-card bg-brand p-[var(--space-6)] text-on-brand xl:w-[400px] xl:shrink-0 ${current ? 'daab-breathe' : ''}`}>
-      <div className="flex items-center justify-between gap-[var(--space-3)]">
-        <h2 id="home-suggestions-title" className="flex items-center gap-[10px] font-display text-[20px] font-semibold">
-          <IconDauob />
-          {S.title}
-        </h2>
-        {visible.length > 0 && (
-          <span className="rounded-pill bg-[color-mix(in_srgb,var(--on-brand)_12%,transparent)] px-[10px] py-[var(--space-1)] font-body text-[12px] font-medium">
-            {S.counter(1, visible.length)}
-          </span>
-        )}
-      </div>
-
-      {current ? (
-        <>
-          <p className="font-body text-[15px] font-medium leading-[1.65]">{S.reminder(current.invoiceNumber, current.client, current.daysOverdue)}</p>
-          <div className="flex flex-1 flex-col gap-[6px] rounded-[16px] bg-[color-mix(in_srgb,var(--on-brand)_8%,transparent)] p-[var(--space-4)]">
-            <p className="font-body text-[12px] font-medium">{S.draftLabel}</p>
-            <p className="font-body text-[14px] leading-[1.7]">{draft}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-            <button
-              type="button"
-              onClick={handleApprove}
-              className="daab-focus-ring inline-flex min-h-[var(--size-control)] flex-1 items-center justify-center whitespace-nowrap rounded-pill bg-sidebar px-[var(--space-5)] font-body text-[15px] font-medium text-on-dark max-[599px]:px-[var(--space-3)] hover:bg-[color-mix(in_srgb,var(--sidebar)_85%,var(--on-dark))]"
-            >
-              {current.clientEmail ? S.approveSend : copiedId === current.invoiceId ? S.copied : S.copy}
-            </button>
-            <button
-              type="button"
-              onClick={() => onEdit(current.invoiceId)}
-              className="daab-focus-ring inline-flex min-h-[var(--size-control)] items-center rounded-pill border border-on-brand px-[var(--space-5)] font-body text-[15px] font-medium max-[599px]:px-[var(--space-4)] hover:bg-[color-mix(in_srgb,var(--on-brand)_8%,transparent)]"
-            >
-              {S.edit}
-            </button>
-            <button
-              type="button"
-              onClick={() => setDismissed((prev) => new Set(prev).add(current.invoiceId))}
-              className="daab-focus-ring inline-flex min-h-[var(--size-control)] items-center rounded-pill px-[var(--space-3)] font-body text-[15px] font-medium hover:bg-[color-mix(in_srgb,var(--on-brand)_8%,transparent)]"
-            >
-              {S.dismiss}
-            </button>
-          </div>
-          <p role="status" className="sr-only">
-            {copiedId === current.invoiceId ? S.copied : ''}
-          </p>
-        </>
-      ) : (
-        <p className="font-body text-[15px] leading-[1.65]">{S.empty}</p>
-      )}
-    </section>
   );
 }
 
@@ -376,7 +295,16 @@ export function HomeScreen(props: HomeScreenProps) {
   const D = t.dashboard;
 
   const now = useMemo(() => new Date(), []);
-  const model = useMemo(() => buildHomeModel(tasks, contracts, invoices, now), [tasks, contracts, invoices, now]);
+  const { profile } = useOnboardingProfile(props.ownerKey);
+  const { library } = useContractLibrary(props.ownerKey);
+  const { memory, save: saveMemory } = useSuggestionMemory(props.ownerKey);
+  const thresholds = thresholdsOf(profile);
+  const model = useMemo(() => buildHomeModel(tasks, contracts, invoices, now, thresholds.endingDays), [tasks, contracts, invoices, now, thresholds.endingDays]);
+  const suggestions = visibleSuggestions(
+    findSuggestions({ contracts, invoices, events: props.clientEvents, clearedEvents: props.clearedEvents, rules: profile.rules, thresholds, savedTemplates: library.templates.length }, now),
+    memory,
+    now,
+  );
   const money = (n: number) => formatMoney(n, model.currency, lang, D.currency);
 
   const openAttention = (item: AttentionItem) => (item.type === 'invoice' ? onOpenInvoice(item.id) : onOpenContract(item.id));
@@ -418,7 +346,7 @@ export function HomeScreen(props: HomeScreenProps) {
 
       <div className="flex flex-col gap-[var(--space-4)] max-[599px]:flex-col-reverse xl:flex-row">
         <IncomeChart model={model} />
-        <SuggestionsCard suggestions={model.suggestions} currency={model.currency} invoices={invoices} send={props.send} onEdit={onOpenInvoice} />
+        <SuggestionsCard {...props} suggestions={suggestions} memory={memory} onMemory={saveMemory} />
       </div>
 
       <div className="flex flex-col gap-[var(--space-4)] xl:flex-row">

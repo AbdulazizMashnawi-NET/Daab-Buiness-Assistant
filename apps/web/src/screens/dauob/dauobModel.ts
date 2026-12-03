@@ -26,6 +26,8 @@ export interface DauobData {
   clientChannels?: string[];
   /** Clauses and templates saved on this device. */
   library?: ContractLibrary;
+  /** How early the owner wants an ending contract raised. */
+  endingDays?: number;
 }
 
 export interface ClientNews {
