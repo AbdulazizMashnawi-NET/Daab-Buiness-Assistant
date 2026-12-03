@@ -37,6 +37,18 @@ test('a new device opens on the arriving conversation, and the newer copy wins',
   assert.equal(mergeCloud(said(blank('c'), 'x', 2), chats).activeId, 'c');
 });
 
+test('a device on its newest conversation follows a newer one started elsewhere', () => {
+  const here = said(blank('a'), 'هلا', 1);
+  const elsewhere = cloudWrites(said(blank('b'), 'جديدة', 5), new Map());
+  assert.equal(mergeCloud(here, elsewhere).activeId, 'b');
+
+  // Waiting for words in a new conversation, or reading an older one on purpose.
+  const fresh = openNewSession(here, at(2));
+  assert.equal(mergeCloud(fresh, elsewhere).activeId, fresh.activeId);
+  const two = said(openNewSession(here, at(2)), 'ثانية', 3);
+  assert.equal(mergeCloud({ ...two, activeId: 'a' }, elsewhere).activeId, 'a');
+});
+
 test('running work is not uploaded, and holds back another device’s copy', () => {
   const busy = updateEntries(said(blank('a'), 'هلا', 1), 'a', (prev) => [...prev, { id: 'w', role: 'dauob', event: 'thinking' }], at(2));
   assert.equal(JSON.parse(toCloud(busy.sessions[0])!.entries).length, 1);

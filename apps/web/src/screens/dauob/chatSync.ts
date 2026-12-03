@@ -42,6 +42,17 @@ function fromCloud<E extends ChatItem>(chat: CloudChat): ChatSession<E> | null {
   }
 }
 
+/**
+ * Whether this device should follow another one to `latest`: it was showing its newest conversation
+ * and a newer one has arrived. An older conversation opened on purpose, a new empty one waiting for
+ * words and a reply still on its way all stay open.
+ */
+function movedOn<E extends ChatItem>(store: ChatStore<E>, latest: ChatSession<E>): boolean {
+  const open = store.sessions.find((s) => s.id === store.activeId);
+  if (!open?.entries.length || open.entries.some(isTransient)) return false;
+  return latest.updatedAt > open.updatedAt && store.sessions.every((s) => !s.entries.length || s.updatedAt <= open.updatedAt);
+}
+
 /** The store after what another device saved. Returns the same object when nothing changes. */
 export function mergeCloud<E extends ChatItem>(store: ChatStore<E>, chats: CloudChat[]): ChatStore<E> {
   const sessions = new Map(store.sessions.map((s) => [s.id, s]));
@@ -79,7 +90,8 @@ export function mergeCloud<E extends ChatItem>(store: ChatStore<E>, chats: Cloud
   }
   // A device with nothing of its own yet opens on the latest conversation.
   const stay = list.some((s) => s.id === store.activeId) && (hadWords || Boolean(active?.entries.length));
-  const activeId = stay ? store.activeId : (list.find((s) => s.entries.length) ?? list[0]).id;
+  const latest = list.find((s) => s.entries.length);
+  const activeId = stay && !(latest && movedOn(store, latest)) ? store.activeId : (latest ?? list[0]).id;
   return { activeId, sessions: list, removed };
 }
 
