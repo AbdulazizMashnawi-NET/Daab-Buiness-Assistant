@@ -2651,7 +2651,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'Daab collects only what it needs to manage your business operations and workflows, and you can delete all of it from inside the app.',
       policyMeta:
-        'Last updated 29 November 2026 · Operator: <DEVELOPER NAME> · Contact: <PRIVACY EMAIL>',
+        'Last updated 3 December 2026 · Operator: <DEVELOPER NAME> · Contact: <PRIVACY EMAIL>',
       collectTableHeaders: ['Data', 'Why', 'Where it lives'],
       collectTableRows: [
         {
@@ -2680,6 +2680,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: "Sent to Google's Gemini API; not stored by Daab after processing",
         },
         {
+          data: 'Your IP address and signals about your browser and device, when you use the AI features on the web',
+          why: 'To tell people from bots and limit abuse of these features',
+          where: 'Checked by Cloudflare Turnstile; Daab keeps the address only temporarily in server memory to limit requests',
+        },
+        {
           data: 'Guest operations (guest mode only)',
           why: 'To let you try Daab without an account',
           where: 'Your browser only; never sent to us',
@@ -2704,6 +2709,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             "Google provides sign-in and Cloud Firestore storage for Daab. Google processes your data only on our behalf, to run the app, under data-processing terms that give it protection equal to this policy. Your data is stored in Google's data centers, which may be outside your country.",
             "When you use smart parsing, the text you enter is sent to Google's Gemini API to extract operations and deadlines. When you ask Dauob to draft a contract, your request and business name are sent to it, and when you ask it to change a draft, the draft’s text is sent without contact details. When you chat with Dauob, your recent messages are sent with the parts of your records it needs to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses. Email addresses, phone numbers, tax numbers, addresses, notes and attachments are not sent from your records.",
+            'The connection between your browser and the web version of Daab passes through Cloudflare’s network. We use Cloudflare Turnstile to check that requests to the AI features come from a person and not a bot: when you use them, Cloudflare processes your IP address and signals about your browser and device. Turnstile is not given your messages or records.',
           ],
         },
         {
@@ -4440,7 +4446,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'يجمع دأب فقط ما يحتاجه لإدارة عملياتك وسير أعمالك، ويمكنك حذف كل ذلك من داخل التطبيق.',
       policyMeta:
-        'آخر تحديث: 29 نوفمبر 2026 · المشغّل: ⁦<DEVELOPER NAME>⁩ · للتواصل: ⁦<PRIVACY EMAIL>⁩',
+        'آخر تحديث: 3 ديسمبر 2026 · المشغّل: ⁦<DEVELOPER NAME>⁩ · للتواصل: ⁦<PRIVACY EMAIL>⁩',
       collectTableHeaders: ['البيانات', 'السبب', 'مكان الحفظ'],
       collectTableRows: [
         {
@@ -4469,6 +4475,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'يُرسل إلى Google Gemini API؛ ولا يحتفظ به دأب بعد المعالجة',
         },
         {
+          data: 'عنوان IP وإشارات عن متصفحك وجهازك، عند استخدام مزايا الذكاء الاصطناعي في الويب',
+          why: 'للتمييز بين الإنسان والبرامج الآلية والحد من إساءة استخدام هذه المزايا',
+          where: 'يفحصها Cloudflare Turnstile؛ ولا يحتفظ دأب بالعنوان إلا مؤقتاً في ذاكرة الخادم لتحديد عدد الطلبات',
+        },
+        {
           data: 'عمليات وضع الضيف (في وضع الضيف فقط)',
           why: 'لإتاحة تجربة دأب دون حساب',
           where: 'متصفحك فقط؛ لا تُرسل إلينا مطلقاً',
@@ -4493,6 +4504,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             'توفّر Google تسجيل الدخول وتخزين Cloud Firestore لتطبيق دأب. وتعالج Google بياناتك نيابةً عنا فقط لتشغيل التطبيق وبموجب شروط معالجة بيانات تمنحها حماية مساوية لهذه السياسة. تُحفظ بياناتك في مراكز بيانات Google، والتي قد تكون خارج بلدك.',
             'عند استخدامك للتحليل الذكي، يُرسل النص الذي تدخله إلى Google Gemini API لاستخراج بنود العمليات. وعند طلب صياغة عقد من دؤوب، يُرسل إليه طلبك واسم منشأتك، وعند طلب تعديل مسودة يُرسل نصها دون بيانات التواصل. وعند محادثة دؤوب، تُرسل رسائلك الأخيرة ومعها ما يحتاجه من سجلاتك للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات. ولا يُرسل من سجلاتك البريد أو الجوال أو الرقم الضريبي أو العنوان أو الملاحظات أو المرفقات.',
+            'يمر الاتصال بين متصفحك ونسخة الويب من دأب عبر شبكة Cloudflare. ونستخدم خدمة Cloudflare Turnstile للتأكد من أن طلبات مزايا الذكاء الاصطناعي صادرة من إنسان لا من برنامج آلي: عند استخدامك لهذه المزايا تعالج Cloudflare عنوان IP وإشارات عن متصفحك وجهازك. ولا تُسلَّم إلى Turnstile رسائلك ولا سجلاتك.',
           ],
         },
         {
