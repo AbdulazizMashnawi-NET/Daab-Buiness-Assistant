@@ -8,6 +8,7 @@ import { registerDauobAgent, understandMessage } from './dauobAgent';
 import { registerDauobExternal } from './src/server/webhooks';
 import { registerAuthEmails } from './src/server/email';
 import { registerAiGuard } from './src/server/aiGuard';
+import { DOCUMENT_LIMITS } from './src/services/documentLimits';
 import { firebaseVerifier } from './src/server/webhooks/auth';
 import { cors } from './src/server/cors';
 import { turnstileGate } from './src/server/turnstile';
@@ -145,7 +146,7 @@ async function startServer() {
   const firebaseApiKey: string = JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8')).apiKey;
   registerAiGuard(app, firebaseVerifier(firebaseApiKey), Date.now, turnstileGate({ secret: process.env.TURNSTILE_SECRET_KEY, production }));
   // The WhatsApp signature is computed over the bytes as received.
-  app.use(express.json({ limit: '15mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
+  app.use(express.json({ limit: '22mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
   registerDauobAgent(app);
   registerAuthEmails(app, { env: process.env });
   registerDauobExternal(app, {
@@ -353,29 +354,21 @@ async function startServer() {
       return;
     }
 
-    const body = req.body as {
-      fileBase64?: string;
-      fileName?: string;
-      fileSize?: number;
-      mimeType?: string;
-    };
-
-    if (!body.fileBase64 || !body.mimeType) {
-      res.status(400).json({ error: 'fileBase64 and mimeType are required.' });
+    const body = req.body as { pages?: unknown; fileName?: string };
+    const pages = (Array.isArray(body.pages) ? body.pages : []) as { data?: unknown; mimeType?: unknown }[];
+    const allowedMimes = ['application/pdf', 'image/jpeg', 'image/png'];
+    if (
+      !pages.length ||
+      pages.length > DOCUMENT_LIMITS.pages ||
+      !pages.every((p) => typeof p?.data === 'string' && p.data && allowedMimes.includes(String(p.mimeType)))
+    ) {
+      res.status(400).json({ error: 'Send 1 to 10 pages, each PDF, JPG or PNG.' });
       return;
     }
-
-    const allowedMimes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
-    if (!allowedMimes.includes(body.mimeType.toLowerCase())) {
-      res.status(400).json({
-        error: `Unsupported file type: ${body.mimeType}. Supported formats: PDF, JPG, JPEG, PNG.`,
-      });
-      return;
-    }
-
-    // Size limit: 15MB
-    if (body.fileSize && body.fileSize > 15 * 1024 * 1024) {
-      res.status(400).json({ error: 'File size exceeds maximum 15MB limit.' });
+    const parts = pages as { data: string; mimeType: string }[];
+    const size = parts.reduce((sum, p) => sum + p.data.length, 0);
+    if (size > DOCUMENT_LIMITS.base64Chars) {
+      res.status(413).json({ error: 'The document is too large.' });
       return;
     }
 
@@ -386,8 +379,8 @@ async function startServer() {
       kind: 'unknown',
       classificationConfidence: 0,
       fileName: body.fileName || 'document',
-      fileSize: body.fileSize || 0,
-      mimeType: body.mimeType,
+      fileSize: Math.round(size * 0.75),
+      mimeType: parts[0].mimeType,
       submittedAt: new Date().toISOString(),
     };
 
@@ -407,7 +400,9 @@ async function startServer() {
         });
 
         const prompt = `You are an expert bilingual (Arabic and English) document analysis and OCR engine for business management.
-Analyze the attached document (contract or invoice, including multi-page PDFs).
+Analyze the attached document (contract or invoice). Several attachments are the pages of one document, in order.
+Report only what the document shows: never invent a name, number, date or amount. Anything not shown is missing.
+If it is neither a contract nor an invoice, or cannot be read, use "kind": "unknown".
 
 Return valid JSON matching this exact TypeScript structure:
 {
@@ -434,6 +429,7 @@ Return valid JSON matching this exact TypeScript structure:
   "invoiceData": {
     "invoiceNumber": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
     "clientName": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
+    "clientTaxId": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
     "vendorName": { "value": string, "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
     "issueDate": { "value": "YYYY-MM-DD", "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
     "dueDate": { "value": "YYYY-MM-DD", "confidence": number, "isLowConfidence": boolean, "isMissing": boolean },
@@ -461,15 +457,7 @@ Mark "isLowConfidence": true if confidence < 0.75, and "isMissing": true if a re
             ai.models.generateContent({
               model: 'gemini-3.1-flash-lite',
               contents: {
-                parts: [
-                  {
-                    inlineData: {
-                      mimeType: body.mimeType!,
-                      data: body.fileBase64!,
-                    },
-                  },
-                  { text: prompt },
-                ],
+                parts: [...parts.map((p) => ({ inlineData: { mimeType: p.mimeType, data: p.data } })), { text: prompt }],
               },
               config: {
                 responseMimeType: 'application/json',
@@ -482,8 +470,8 @@ Mark "isLowConfidence": true if confidence < 0.75, and "isMissing": true if a re
         const rawJsonText = (response.text ?? '{}').trim();
         const extracted = JSON.parse(rawJsonText);
 
-        job.kind = extracted.kind || (extracted.invoiceData ? 'invoice' : 'contract');
-        job.classificationConfidence = extracted.classificationConfidence ?? 0.95;
+        job.kind = extracted.kind || 'unknown';
+        job.classificationConfidence = extracted.classificationConfidence ?? 0;
         job.contractData = extracted.contractData;
         job.invoiceData = extracted.invoiceData;
         job.rawTextPreview = extracted.rawTextPreview || extracted.summary?.value;

@@ -1,32 +1,10 @@
-import type { CloudProcessingResult, DocumentProcessingStatus } from '../types/business';
+// Reads files and runs a document through the server's extraction job (/api/documents/*).
+import type { CloudProcessingResult } from '../types/business';
 import { apiFetch, refusalMessage } from './apiFetch';
+import { DOCUMENT_LIMITS } from './documentLimits';
+import { TURNSTILE_REFUSED } from './turnstileProtocol';
 
-export interface DocumentUploadOptions {
-  file: File;
-  onProgress?: (progressPercent: number) => void;
-  onStatusChange?: (status: DocumentProcessingStatus, jobId?: string) => void;
-  pollIntervalMs?: number;
-  maxPollTimeMs?: number;
-}
-
-export async function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      const commaIdx = result.indexOf(',');
-      if (commaIdx !== -1) {
-        resolve(result.slice(commaIdx + 1));
-      } else {
-        resolve(result);
-      }
-    };
-    reader.onerror = () => reject(new Error('Failed to read file.'));
-    reader.readAsDataURL(file);
-  });
-}
-
-export async function fileToDataUrl(file: File): Promise<string> {
+export async function fileToDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
@@ -47,8 +25,7 @@ export function validateDocumentFile(file: File): string | null {
     }
   }
 
-  const maxBytes = 15 * 1024 * 1024; // 15MB
-  if (file.size > maxBytes) {
+  if (file.size > DOCUMENT_LIMITS.fileBytes) {
     return 'File size exceeds maximum allowed size (15MB).';
   }
 
@@ -59,78 +36,76 @@ export function validateDocumentFile(file: File): string | null {
   return null;
 }
 
-/**
- * Submits document to the Cloud Document Processing API and polls until job finishes
- */
-export async function submitDocumentForProcessing({
-  file,
-  onProgress,
-  onStatusChange,
-  pollIntervalMs = 2000,
-  maxPollTimeMs = 60000,
-}: DocumentUploadOptions): Promise<CloudProcessingResult> {
-  const validationError = validateDocumentFile(file);
-  if (validationError) {
-    throw new Error(validationError);
+export type DocumentErrorCode = 'refused' | 'unavailable' | 'tooLarge' | 'timeout' | 'failed' | 'unrecognized';
+
+/** Why no data came out of a document. `refused` carries words already in the user's language. */
+export class DocumentError extends Error {
+  constructor(readonly code: DocumentErrorCode, message: string = code) {
+    super(message);
+    this.name = 'DocumentError';
   }
+}
 
-  onProgress?.(10);
-  const fileBase64 = await fileToBase64(file);
-  const fileDataUrl = await fileToDataUrl(file);
+export interface DocumentPart {
+  /** Base64, without the data URL prefix. */
+  data: string;
+  mimeType: string;
+}
 
-  onProgress?.(25);
+export interface ExtractOptions {
+  fileName: string;
+  signal?: AbortSignal;
+  onSubmitted?: () => void;
+  pollIntervalMs?: number;
+  /** The server tries a busy model up to three times, 45 seconds each. */
+  maxPollTimeMs?: number;
+  fetchFn?: typeof fetch;
+}
 
-  // Submit job to Cloud API
-  const submitRes = await apiFetch('/api/documents/process', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      fileBase64,
-      fileName: file.name,
-      fileSize: file.size,
-      mimeType: file.type || 'application/pdf',
-    }),
+const wait = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const aborted = () => reject(new DOMException('Aborted', 'AbortError'));
+    if (signal?.aborted) return aborted();
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', stop);
+      resolve();
+    }, ms);
+    const stop = () => {
+      clearTimeout(timer);
+      aborted();
+    };
+    signal?.addEventListener('abort', stop, { once: true });
   });
 
-  if (!submitRes.ok) {
-    const errData = await submitRes.json().catch(() => ({}));
-    throw new Error(refusalMessage(submitRes.status) || errData.error || `Upload failed with status ${submitRes.status}`);
+/** Sends the pages of one document and waits for what the server read in them. */
+export async function extractDocument(parts: DocumentPart[], { fileName, signal, onSubmitted, pollIntervalMs = 2000, maxPollTimeMs = 150_000, fetchFn }: ExtractOptions): Promise<CloudProcessingResult> {
+  const size = parts.reduce((sum, p) => sum + p.data.length, 0);
+  if (parts.length > DOCUMENT_LIMITS.pages || size > DOCUMENT_LIMITS.base64Chars) throw new DocumentError('tooLarge');
+
+  const submitted = await apiFetch(
+    '/api/documents/process',
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pages: parts, fileName }), signal },
+    fetchFn,
+  );
+  if (!submitted.ok) {
+    const body = (await submitted.json().catch(() => ({}))) as { error?: string; code?: string };
+    const words = refusalMessage(submitted.status) ?? (body.code === TURNSTILE_REFUSED ? body.error : undefined);
+    if (words) throw new DocumentError('refused', words);
+    throw new DocumentError(submitted.status === 413 ? 'tooLarge' : 'unavailable');
   }
+  const { jobId } = (await submitted.json()) as { jobId: string };
+  onSubmitted?.();
 
-  const { jobId } = (await submitRes.json()) as { jobId: string };
-  onStatusChange?.('queued', jobId);
-  onProgress?.(45);
-
-  // Poll for completion
-  const startTime = Date.now();
-  let progressStep = 45;
-
-  while (Date.now() - startTime < maxPollTimeMs) {
-    await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
-    progressStep = Math.min(progressStep + 10, 92);
-    onProgress?.(progressStep);
-
-    const pollRes = await apiFetch(`/api/documents/jobs/${jobId}`);
-    if (!pollRes.ok) {
-      continue;
-    }
-
-    const jobData: CloudProcessingResult = await pollRes.json();
-    onStatusChange?.(jobData.status, jobId);
-
-    if (jobData.status === 'completed') {
-      onProgress?.(100);
-      return {
-        ...jobData,
-        fileDataUrl,
-      };
-    }
-
-    if (jobData.status === 'failed') {
-      throw new Error(jobData.error || 'Cloud document processing failed.');
-    }
+  const started = Date.now();
+  while (Date.now() - started < maxPollTimeMs) {
+    await wait(pollIntervalMs, signal);
+    const res = await apiFetch(`/api/documents/jobs/${jobId}`, { signal }, fetchFn);
+    // Jobs live in the server's memory: one that is gone will not come back.
+    if (res.status === 404) throw new DocumentError('failed');
+    if (!res.ok) continue;
+    const job = (await res.json()) as CloudProcessingResult;
+    if (job.status === 'completed') return job;
+    if (job.status === 'failed') throw new DocumentError('failed');
   }
-
-  onStatusChange?.('failed', jobId);
-  throw new Error('Document processing timed out. Please try again.');
+  throw new DocumentError('timeout');
 }

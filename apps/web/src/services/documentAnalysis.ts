@@ -1,5 +1,8 @@
-import type { DocumentKind } from '../types/business';
-import { fileToBase64, fileToDataUrl, validateDocumentFile } from './documentProcessingService';
+// Turns an uploaded contract or invoice into fields to review. Only what the model read in the
+// document comes out: when it cannot be read there is an error, never sample data.
+import type { CloudProcessingResult, DocumentKind } from '../types/business';
+import { DocumentError, extractDocument, fileToDataUrl, validateDocumentFile, type DocumentPart } from './documentProcessingService';
+import { shrinkImage } from './imageShrink';
 
 export interface AnalyzedField {
   key: string;
@@ -18,17 +21,21 @@ export interface AnalyzedPage {
   dataUrl: string;
 }
 
+/** The invoice's own sums, where the document shows them. */
+export interface ExtractedAmounts {
+  taxRate?: number;
+  taxAmount?: number;
+}
+
 export interface DocumentAnalysisResponse {
   documentType: Exclude<DocumentKind, 'unknown'>;
   classificationConfidence: number;
   fields: AnalyzedField[];
-  missingFields: string[];
   pages: AnalyzedPage[];
-  isMock: boolean;
-  notice?: string;
+  amounts?: ExtractedAmounts;
   rawSummary?: string;
   obligations?: Array<{ description: string; responsibleParty: string; dueDate?: string }>;
-  lineItems?: Array<{ description: string; quantity: number; unitPrice: number; discount: number; taxRate: number }>;
+  lineItems?: Array<{ description: string; quantity: number; unitPrice: number }>;
 }
 
 export interface AnalyzeOptions {
@@ -36,134 +43,102 @@ export interface AnalyzeOptions {
   onStage?: (stage: 'uploading' | 'analyzing' | 'structuring', progress: number) => void;
 }
 
-const ENDPOINT = (import.meta as any).env?.VITE_DOCUMENT_ANALYSIS_ENDPOINT?.trim?.() || '';
+/** A picture sent to be read: sharp enough for small print, far smaller than a phone photo. */
+const SENT_IMAGE_CHARS = 1_800_000;
 
-function buildMockAnalysis(files: File[], pages: AnalyzedPage[]): DocumentAnalysisResponse {
-  const primary = files[0];
-  const looksLikeInvoice = /inv|فاتور|bill|receipt/i.test(primary?.name || '');
-  const today = new Date().toISOString().slice(0, 10);
-  const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+type Read = { value?: unknown; confidence?: unknown; isMissing?: boolean; isLowConfidence?: boolean } | undefined;
 
-  if (looksLikeInvoice) {
-    return {
-      documentType: 'invoice',
-      classificationConfidence: 0.89,
-      isMock: true,
-      notice: 'Demo extraction — not a real cloud analysis',
-      pages,
-      missingFields: ['clientTaxId'],
-      fields: [
-        { key: 'titleOrNumber', label: 'Invoice Number', value: `INV-${new Date().getFullYear()}-0482`, confidence: 0.94 },
-        { key: 'firstParty', label: 'Seller / Vendor', value: 'Al-Noor Enterprise Solutions', confidence: 0.91 },
-        { key: 'secondParty', label: 'Customer / Client', value: 'Daab Partner Co.', confidence: 0.71, isLowConfidence: true },
-        { key: 'clientTaxId', label: 'Customer Tax ID', value: '', confidence: 0.25, isMissing: true },
-        { key: 'totalValue', label: 'Total Amount', value: 23000, confidence: 0.69, isLowConfidence: true },
-        { key: 'currency', label: 'Currency', value: 'SAR', confidence: 0.98 },
-        { key: 'startDate', label: 'Issue Date', value: today, confidence: 0.92 },
-        { key: 'endDate', label: 'Due Date', value: nextMonth, confidence: 0.85 },
-      ],
-      lineItems: [
-        { description: 'Cloud Infrastructure & Support', quantity: 1, unitPrice: 20000, discount: 0, taxRate: 15 },
-      ],
-    };
-  }
+const text = (read: Read): string => {
+  const value = String(read?.value ?? '').trim();
+  return read?.isMissing || value === 'null' ? '' : value;
+};
 
+const amount = (read: Read): number | undefined => {
+  const raw = text(read).replace(/,/g, '');
+  const value = Number(raw);
+  return raw && Number.isFinite(value) ? value : undefined;
+};
+
+const date = (read: Read): string => (/^\d{4}-\d{2}-\d{2}$/.test(text(read)) ? text(read) : '');
+
+function field(key: string, read: Read, value: string | number | undefined): AnalyzedField {
+  const missing = value === undefined || value === '';
+  const confidence = missing ? 0 : Number(read?.confidence) || 0;
+  return { key, label: key, value: value ?? 0, confidence, isMissing: missing, isLowConfidence: !missing && (read?.isLowConfidence === true || confidence < 0.75) };
+}
+
+/** The server's job result as the fields the review screen shows. */
+export function toAnalysis(job: CloudProcessingResult, pages: AnalyzedPage[]): DocumentAnalysisResponse {
+  const invoice = job.kind === 'invoice';
+  const data = (invoice ? job.invoiceData : job.contractData) as Record<string, any> | undefined;
+  if ((!invoice && job.kind !== 'contract') || !data) throw new DocumentError('unrecognized');
+  const words = (key: string, from: string) => field(key, data[from], text(data[from]));
+  const day = (key: string, from: string) => field(key, data[from], date(data[from]));
+  const total = invoice ? 'total' : 'totalValue';
+  const fields = [
+    words('titleOrNumber', invoice ? 'invoiceNumber' : 'title'),
+    words('firstParty', invoice ? 'vendorName' : 'firstPartyName'),
+    words('secondParty', invoice ? 'clientName' : 'secondPartyName'),
+    ...(invoice ? [words('clientTaxId', 'clientTaxId')] : []),
+    field('totalValue', data[total], amount(data[total])),
+    words('currency', 'currency'),
+    day('startDate', invoice ? 'issueDate' : 'startDate'),
+    day('endDate', invoice ? 'dueDate' : 'endDate'),
+  ];
+  // A document with nothing readable in it is not a result.
+  if (fields.every((f) => f.isMissing)) throw new DocumentError('unrecognized');
+  const list = (value: unknown): Record<string, any>[] => (Array.isArray(value) ? value : []);
   return {
-    documentType: 'contract',
-    classificationConfidence: 0.92,
-    isMock: true,
-    notice: 'Demo extraction — not a real cloud analysis',
+    documentType: invoice ? 'invoice' : 'contract',
+    classificationConfidence: Number(job.classificationConfidence) || 0,
+    fields,
     pages,
-    missingFields: ['endDate'],
-    fields: [
-      {
-        key: 'titleOrNumber',
-        label: 'Contract Title',
-        value: primary?.name?.replace(/\.[^.]+$/, '') || 'Service Agreement',
-        confidence: 0.88,
-      },
-      { key: 'firstParty', label: 'First Party', value: 'Daab Technologies Ltd.', confidence: 0.93 },
-      { key: 'secondParty', label: 'Second Party', value: 'Horizon Business Group', confidence: 0.72, isLowConfidence: true },
-      { key: 'totalValue', label: 'Contract Value', value: 95000, confidence: 0.67, isLowConfidence: true },
-      { key: 'currency', label: 'Currency', value: 'SAR', confidence: 0.98 },
-      { key: 'startDate', label: 'Start Date', value: today, confidence: 0.9 },
-      { key: 'endDate', label: 'End Date', value: '', confidence: 0.3, isMissing: true },
-    ],
-    obligations: [
-      { description: 'Deliver initial system setup and onboarding', responsibleParty: 'Daab Technologies Ltd.', dueDate: nextMonth },
-    ],
-    rawSummary: 'Demo structured contract summary extracted from uploaded document.',
+    rawSummary: String((job as { rawTextPreview?: unknown }).rawTextPreview ?? data.summary?.value ?? '') || undefined,
+    ...(invoice
+      ? {
+          amounts: { taxRate: amount(data.taxRate), taxAmount: amount(data.taxAmount) },
+          lineItems: list(data.lineItems)
+            .map((item) => ({ description: text(item.description), quantity: amount(item.quantity) ?? 1, unitPrice: amount(item.unitPrice) ?? amount(item.amount) ?? 0 }))
+            .filter((item) => item.description),
+        }
+      : {
+          obligations: list(data.obligations)
+            .map((o) => ({ description: text(o.description), responsibleParty: text(o.responsibleParty), dueDate: date(o.dueDate) || undefined }))
+            .filter((o) => o.description),
+        }),
   };
 }
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** An imported invoice's total split by the VAT the document shows; none is assumed. */
+export function invoiceAmounts(total: number, found: ExtractedAmounts = {}) {
+  let rate = found.taxRate ?? 0;
+  if (rate > 0 && rate < 1) rate *= 100;
+  if (found.taxRate === undefined && found.taxAmount && total > found.taxAmount) rate = (found.taxAmount / (total - found.taxAmount)) * 100;
+  rate = round2(Math.max(0, rate));
+  const subtotal = round2(total / (1 + rate / 100));
+  return { taxRate: rate, subtotal, taxAmount: round2(total - subtotal) };
+}
+
+async function toPart(file: File): Promise<DocumentPart> {
+  const mimeType = file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : /\.png$/i.test(file.name) ? 'image/png' : 'image/jpeg');
+  const shrunk = mimeType.startsWith('image/') ? await shrinkImage(file, SENT_IMAGE_CHARS) : null;
+  const url = shrunk ?? (await fileToDataUrl(file));
+  return { data: url.slice(url.indexOf(',') + 1), mimeType: shrunk ? 'image/jpeg' : mimeType };
+}
+
 export async function analyze(files: File[], options: AnalyzeOptions = {}): Promise<DocumentAnalysisResponse> {
-  if (!files || files.length === 0) {
-    throw new Error('At least one file is required.');
-  }
-
-  for (const file of files) {
-    const err = validateDocumentFile(file);
-    if (err) throw new Error(`${file.name}: ${err}`);
-  }
-
+  if (!files.length || files.some((file) => validateDocumentFile(file))) throw new DocumentError('failed');
   options.onStage?.('uploading', 20);
   const pages: AnalyzedPage[] = [];
-  for (let i = 0; i < files.length; i += 1) {
+  const parts: DocumentPart[] = [];
+  for (const [index, file] of files.entries()) {
     if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const f = files[i];
-    const dataUrl = await fileToDataUrl(f);
-    pages.push({
-      index: i,
-      fileName: f.name,
-      mimeType: f.type || 'application/pdf',
-      size: f.size,
-      dataUrl,
-    });
+    pages.push({ index, fileName: file.name, mimeType: file.type || 'application/pdf', size: file.size, dataUrl: await fileToDataUrl(file) });
+    parts.push(await toPart(file));
   }
-
-  options.onStage?.('analyzing', 55);
-
-  if (!ENDPOINT) {
-    await new Promise((resolve, reject) => {
-      const timer = window.setTimeout(resolve, 900);
-      options.signal?.addEventListener('abort', () => {
-        window.clearTimeout(timer);
-        reject(new DOMException('Aborted', 'AbortError'));
-      });
-    });
-    if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    options.onStage?.('structuring', 90);
-    await new Promise((r) => window.setTimeout(r, 350));
-    return buildMockAnalysis(files, pages);
-  }
-
-  // Real configured endpoint
-  const primary = files[0];
-  const fileBase64 = await fileToBase64(primary);
-  const res = await fetch(ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal: options.signal,
-    body: JSON.stringify({
-      fileBase64,
-      fileName: primary.name,
-      fileSize: primary.size,
-      mimeType: primary.type || 'application/pdf',
-    }),
-  });
-
-  if (!res.ok) {
-    const errBody = await res.json().catch(() => ({}));
-    throw new Error(errBody.error || `Document analysis failed (${res.status})`);
-  }
-
-  options.onStage?.('structuring', 90);
-  const data = await res.json();
-
-  // Support either direct response or job polling if jobId returned
-  if (data.fields && data.documentType) {
-    return { ...data, pages, isMock: false };
-  }
-
-  return buildMockAnalysis(files, pages);
+  const job = await extractDocument(parts, { fileName: files[0].name, signal: options.signal, onSubmitted: () => options.onStage?.('analyzing', 60) });
+  options.onStage?.('structuring', 95);
+  return toAnalysis(job, pages);
 }

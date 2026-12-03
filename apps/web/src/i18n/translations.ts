@@ -1314,7 +1314,8 @@ export interface Translations {
       saveAs: string;
       asContract: string;
       asInvoice: string;
-      demoNotice: string;
+      errors: Record<'consent' | 'unavailable' | 'tooLarge' | 'timeout' | 'failed' | 'unrecognized', string>;
+      importedItem: string;
       zoomIn: string;
       zoomOut: string;
       prevPage: string;
@@ -3100,7 +3101,15 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         saveAs: 'Save as',
         asContract: 'Contract',
         asInvoice: 'Invoice',
-        demoNotice: 'Demo extraction, not a real analysis',
+        errors: {
+          consent: 'Reading a document needs the AI. Allow it in Settings, then try again.',
+          unavailable: 'Document reading is not available right now.',
+          tooLarge: 'Too large. Send up to 10 pages, 15MB together.',
+          timeout: 'Reading took too long. Try again.',
+          failed: 'The AI could not read the document.',
+          unrecognized: 'We could not read a contract or invoice in this file. Try a clearer photo.',
+        },
+        importedItem: 'Imported invoice item',
         zoomIn: 'Zoom in',
         zoomOut: 'Zoom out',
         prevPage: 'Previous page',
@@ -4898,7 +4907,15 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         saveAs: 'احفظه كـ',
         asContract: 'عقد',
         asInvoice: 'فاتورة',
-        demoNotice: 'استخراج تجريبي وليس تحليلاً حقيقياً',
+        errors: {
+          consent: 'قراءة المستند تحتاج الذكاء الاصطناعي. اسمح به من الإعدادات ثم أعد المحاولة.',
+          unavailable: 'قراءة المستندات غير متاحة حالياً.',
+          tooLarge: 'الحجم كبير. المسموح حتى 10 صفحات و\u206615MB\u2069 لها كلها.',
+          timeout: 'طالت القراءة. أعد المحاولة.',
+          failed: 'خطأ: الذكاء الاصطناعي ما قدر يقرأ المستند.',
+          unrecognized: 'ما قدرنا نقرأ عقداً أو فاتورة في هذا الملف. جرّب صورة أوضح.',
+        },
+        importedItem: 'بند من فاتورة مستوردة',
         zoomIn: 'كبّر',
         zoomOut: 'صغّر',
         prevPage: 'الصفحة السابقة',

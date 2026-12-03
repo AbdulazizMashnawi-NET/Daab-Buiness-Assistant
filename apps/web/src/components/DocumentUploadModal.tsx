@@ -13,8 +13,10 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { analyze, type AnalyzedField, type DocumentAnalysisResponse } from '../services/documentAnalysis';
-import { fileToDataUrl, validateDocumentFile } from '../services/documentProcessingService';
+import { useDauobDraft } from '../hooks/useDauobDraft';
+import { analyze, invoiceAmounts, type AnalyzedField, type DocumentAnalysisResponse } from '../services/documentAnalysis';
+import { DocumentError, fileToDataUrl, validateDocumentFile } from '../services/documentProcessingService';
+import { DOCUMENT_LIMITS } from '../services/documentLimits';
 import type {
   ArchivedDocument,
   Contract,
@@ -77,6 +79,8 @@ export function DocumentUploadModal({
   const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  // The document goes to the AI: the same consent as the rest of Dauob.
+  const { ensureConsent, consentModal } = useDauobDraft(null);
 
   // Camera states
   const [cameraActive, setCameraActive] = useState(false);
@@ -172,7 +176,8 @@ export function DocumentUploadModal({
       });
     }
     if (nextPages.length > 0) {
-      setStagedPages((prev) => [...prev, ...nextPages]);
+      if (stagedPages.length + nextPages.length > DOCUMENT_LIMITS.pages) setError(I.errors.tooLarge);
+      setStagedPages((prev) => [...prev, ...nextPages].slice(0, DOCUMENT_LIMITS.pages));
     }
   };
 
@@ -214,6 +219,10 @@ export function DocumentUploadModal({
     if (stagedPages.length === 0) return;
     stopCamera();
     setError(null);
+    if (!(await ensureConsent())) {
+      setError(I.errors.consent);
+      return;
+    }
     setStep('processing');
     setProcessStage('uploading');
     setUploadProgress(15);
@@ -244,7 +253,9 @@ export function DocumentUploadModal({
         setStep('upload');
         return;
       }
-      setError(err.message || I.processFailed);
+      // A server's own words are English: each kind of failure has ours.
+      const code = err instanceof DocumentError ? err.code : null;
+      setError(code === 'refused' ? err.message : code ? I.errors[code] : I.processFailed);
       setStep('upload');
     } finally {
       abortControllerRef.current = null;
@@ -309,8 +320,7 @@ export function DocumentUploadModal({
     const endDate = String(getFieldVal('endDate', ''));
 
     if (reviewKind === 'invoice') {
-      const subtotalVal = Math.round((totalValue / 1.15) * 100) / 100;
-      const taxAmountVal = Math.round((totalValue - subtotalVal) * 100) / 100;
+      const { subtotal: subtotalVal, taxAmount: taxAmountVal, taxRate } = invoiceAmounts(totalValue, analysisResult.amounts);
       onConfirmInvoice({
         invoiceNumber: titleOrNumber || `INV-${Date.now()}`,
         status: 'draft',
@@ -320,26 +330,12 @@ export function DocumentUploadModal({
         client: { name: secondParty, role: 'client', taxId: String(getFieldVal('clientTaxId', '')) || undefined },
         issueDate: startDate || new Date().toISOString().slice(0, 10),
         dueDate: endDate || new Date().toISOString().slice(0, 10),
-        items: analysisResult.lineItems?.map((it, idx) => ({
-          id: `item_${idx}`,
-          description: it.description,
-          quantity: it.quantity,
-          unitPrice: it.unitPrice,
-          discount: it.discount,
-          taxRate: it.taxRate,
-          amount: it.quantity * it.unitPrice,
-        })) || [
-          {
-            id: 'item_1',
-            description: 'Imported invoice item',
-            quantity: 1,
-            unitPrice: subtotalVal,
-            amount: subtotalVal,
-          },
-        ],
+        items: analysisResult.lineItems?.length
+          ? analysisResult.lineItems.map((it, idx) => ({ id: `item_${idx}`, ...it, taxRate, amount: it.quantity * it.unitPrice }))
+          : [{ id: 'item_1', description: I.importedItem, quantity: 1, unitPrice: subtotalVal, taxRate, amount: subtotalVal }],
         subtotal: subtotalVal,
         discount: 0,
-        taxRate: 15,
+        taxRate,
         taxAmount: taxAmountVal,
         total: totalValue,
         amountPaid: 0,
@@ -357,11 +353,7 @@ export function DocumentUploadModal({
         sourceDocumentIds,
         firstParty: { name: firstParty, role: 'vendor' },
         secondParty: { name: secondParty, role: 'client' },
-        financialTerms: {
-          totalValue,
-          currency,
-          vatRate: 15,
-        },
+        financialTerms: { totalValue, currency },
         startDate: startDate || new Date().toISOString().slice(0, 10),
         endDate: endDate || null,
         obligations: analysisResult.obligations?.map((ob, idx) => ({
@@ -430,7 +422,7 @@ export function DocumentUploadModal({
         confirm
         open={open}
         onClose={handleClose}
-        disabled={confirmRejectOpen}
+        disabled={confirmRejectOpen || Boolean(consentModal)}
         titleId="document-import-title"
         title={I.title}
         closeAriaLabel={t.privacyModal.closeAria}
@@ -606,10 +598,6 @@ export function DocumentUploadModal({
 
           {step === 'review' && analysisResult && (
             <>
-              {analysisResult.isMock && (
-                <p className="rounded-field bg-surface px-[var(--space-4)] py-[var(--space-3)] font-body text-[14px] text-ink-muted">{I.demoNotice}</p>
-              )}
-
               <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
                 <p className="font-body text-[14px] text-ink">
                   {I.classified(analysisResult.documentType === 'invoice', Math.round(analysisResult.classificationConfidence * 100))}
@@ -750,6 +738,8 @@ export function DocumentUploadModal({
           )}
         </div>
       </ResponsiveModal>
+
+      {consentModal}
 
       <ConfirmDialog
         open={confirmRejectOpen}
