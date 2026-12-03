@@ -68,10 +68,17 @@ test('a model that never stops calling tools is cut off', async () => {
   assert.equal(allowed.at(-1), false);
 });
 
-test('an unknown function, a model error or a long message gives no answer, so the screen falls back', async () => {
+test('an unknown function or a model error gives no answer; a long message is refused in words', async () => {
   assert.equal(await ask(async () => call('delete_invoice')), null);
   assert.equal(await ask(async () => { throw new Error('503 busy'); }), null);
-  assert.equal(await ask(async () => say('x'), 'a'.repeat(DAUOB_CHAT_LIMITS.message + 1)), null);
+  assert.match((await ask(async () => say('x'), 'a'.repeat(DAUOB_CHAT_LIMITS.message + 1)))?.reply ?? '', /طويلة/);
+});
+
+test('a refusing server gives no answer and passes its status on', async () => {
+  const seen: number[] = [];
+  const refuse = (async () => new Response('{}', { status: 429 })) as unknown as typeof fetch;
+  assert.equal(await askDauob('وش المتأخر؟', [], data, { lang: 'ar', rules, now: NOW, fetchFn: refuse, onRefused: (s) => seen.push(s) }), null);
+  assert.deepEqual(seen, [429]);
 });
 
 test('the server refuses foreign parts and oversized conversations', () => {

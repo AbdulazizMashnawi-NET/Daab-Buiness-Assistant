@@ -1,7 +1,7 @@
 // Dauob screen (Figma «06 — دؤوب», phone «M11 — دؤوب»): a conversation with the agent beside its limits
 // and activity log. Typed questions go to the read-only Gemini agent (services/dauobChat) once allowed,
-// and to the rules in dauobModel.ts otherwise or when it fails. Nothing is sent to anyone
-// without approval: an approved reminder opens in the user's own email app and adds a follow-up task.
+// and to the rules in dauobModel.ts otherwise; a question the agent fails to answer shows an error
+// with a retry, never a rule's guess. Nothing is sent to anyone without approval: an approved reminder opens in the user's own email app and adds a follow-up task.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { removeDauobActivity, useDauobActivity, type DauobActivity } from '../../hooks/useDauobActivity';
@@ -17,7 +17,7 @@ import { draftSummary, type DraftChange, type DraftRole } from '../../services/d
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
 import { BandsLoader, Button, Chip, IconBack, IconDauob, IconSend } from '../../ui';
-import { List, Plus } from 'lucide-react';
+import { CircleAlert, List, Plus, RotateCcw } from 'lucide-react';
 import { LimitsCard } from './LimitsCard';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
 import { activeSession, openNewSession, readStore, removeSession, updateEntries, writeStore, type ChatSession } from './chatStore';
@@ -44,9 +44,14 @@ interface ReminderCardState {
   approvedAt?: string;
 }
 
+/** The agent did not answer `question` (the owner's entry `userId`); `reason` when the server said why. */
+type NoReplyEntry = { id: string; role: 'dauob'; event: 'noReply'; question: string; userId: string; reason?: 'signIn' | 'limit' };
+
 type ChatEntry =
   | { id: string; role: 'user'; text: string }
+  | NoReplyEntry
   | { id: string; role: 'dauob'; reply: DauobReply; card?: ReminderCardState; offline?: boolean }
+  /** `offline`: a rule's reply shown for an unanswered question, only in conversations saved earlier. */
   /** The agent's own words; `question` is kept so the next one has context. */
   /** `hidden` when a draft card speaks for itself: the words are kept for context only. */
   | { id: string; role: 'dauob'; ai: string; question: string; hidden?: boolean; suggestions?: string[] }
@@ -175,6 +180,9 @@ export function DauobScreen({
     return () => window.removeEventListener(CHAT_CHANGED_EVENT, reload);
   }, [ownerKey]);
 
+  // The wait turning into an answer or an error grows the last bubble without adding one.
+  const tail = entries[entries.length - 1];
+  const tailKind = tail && 'event' in tail ? tail.event : '';
   // Keep the newest message in view; opening a conversation jumps there at once.
   useEffect(() => {
     const el = scrollRef.current;
@@ -183,22 +191,23 @@ export function DauobScreen({
     const same = shownRef.current === store.activeId;
     shownRef.current = store.activeId;
     el.scrollTo({ top: el.scrollHeight, behavior: same && !reduce ? 'smooth' : 'auto' });
-  }, [entries.length, store.activeId]);
+  }, [entries.length, tailKind, store.activeId]);
 
   const updateEntry = (id: string, patch: (entry: ChatEntry) => ChatEntry) =>
     setEntries((prev) => prev.map((e) => (e.id === id ? patch(e) : e)));
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, retry?: NoReplyEntry) => {
       const clean = text.trim();
       if (!clean) return;
-      setDraft('');
+      // A retry leaves whatever is being typed alone.
+      if (!retry) setDraft('');
       // A reply belongs to the conversation it was asked in, even if another one is opened meanwhile.
       const sid = storeRef.current.activeId;
       const setEntries = (change: (prev: ChatEntry[]) => ChatEntry[]) => setEntriesFor(sid, change);
       const current = () => storeRef.current.sessions.find((s) => s.id === sid)?.entries ?? [];
       const reply = answer(clean, data, new Date());
-      const userEntry: ChatEntry = { id: newId(), role: 'user', text: clean };
+      const userEntry: ChatEntry = { id: retry?.userId ?? newId(), role: 'user', text: clean };
 
       /** Replaces the `pendingId` entry with the finished draft card. */
       const runDraft = async (request: string, pendingId: string, role?: DraftRole) => {
@@ -211,15 +220,15 @@ export function DauobScreen({
         }
       };
 
-      const entryFor = (r: DauobReply, offline?: boolean): ChatEntry =>
+      const entryFor = (r: DauobReply): ChatEntry =>
         r.kind === 'reminder'
-          ? { id: newId(), role: 'dauob', reply: r, offline, card: { status: 'pending', deadline: r.reminder.deadline } }
-          : { id: newId(), role: 'dauob', reply: r, offline };
+          ? { id: newId(), role: 'dauob', reply: r, card: { status: 'pending', deadline: r.reminder.deadline } }
+          : { id: newId(), role: 'dauob', reply: r };
       const logSummary = () => {
         if (reply.kind === 'monthReport') log('reportPrepared', reply.month);
         if (reply.kind === 'monthContracts') log('contractsSummarized', reply.month);
       };
-      const answerLocally = (added: ChatEntry[], replacing?: string, offline?: boolean) => {
+      const answerLocally = (added: ChatEntry[], replacing?: string) => {
         // Without the agent a contract request goes straight to drafting.
         if (reply.kind === 'draftContract') {
           const draftId = newId();
@@ -227,7 +236,7 @@ export function DauobScreen({
           void runDraft(clean, draftId);
           return;
         }
-        setEntries((prev) => [...prev.filter((e) => e.id !== replacing), ...added, entryFor(reply, offline)]);
+        setEntries((prev) => [...prev.filter((e) => e.id !== replacing), ...added, entryFor(reply)]);
         logSummary();
       };
 
@@ -235,13 +244,15 @@ export function DauobScreen({
       // A bare «إيه» after the agent's own question answers that question, not a reminder.
       const last = current().at(-1);
       const answeringAgent = last !== undefined && 'ai' in last && clean.split(/\s+/).length <= 2;
-      if (reply.kind === 'safety' || (!answeringAgent && isPlainReminder(clean, data.invoices))) {
+      if (!retry && (reply.kind === 'safety' || (!answeringAgent && isPlainReminder(clean, data.invoices)))) {
         answerLocally([userEntry]);
         return;
       }
 
       const pendingId = newId();
-      setEntries((prev) => [...prev, userEntry, { id: pendingId, role: 'dauob', event: 'thinking' }]);
+      const thinking: ChatEntry = { id: pendingId, role: 'dauob', event: 'thinking' };
+      // A retry puts the wait where the error was: the question is already in the chat.
+      setEntries((prev) => (retry ? prev.map((e) => (e.id === retry.id ? thinking : e)) : [...prev, userEntry, thinking]));
       if (!(await ensureConsent())) {
         answerLocally([], pendingId);
         return;
@@ -249,7 +260,8 @@ export function DauobScreen({
       const drafts = current().flatMap((e) => ('event' in e && e.event === 'draftReady' ? [e] : []));
       const lastDraft = drafts[drafts.length - 1];
       const open = lastDraft && !lastDraft.saved ? lastDraft : undefined;
-      const history = chatHistory(current(), userEntry.id);
+      const history = chatHistory(current().filter((e) => e.id !== retry?.id), userEntry.id);
+      let reason: NoReplyEntry['reason'];
       const result = await askDauob(clean, history, data, {
         lang,
         rules: {
@@ -264,9 +276,11 @@ export function DauobScreen({
         openParty: open?.draft.secondParty.name,
         draftSaved: lastDraft?.saved,
         display: { theme, resolvedTheme, language: lang },
+        onRefused: (status) => { reason = status === 401 ? 'signIn' : status === 429 ? 'limit' : undefined; },
       });
       if (!result) {
-        answerLocally([], pendingId, true);
+        const failed: NoReplyEntry = { id: pendingId, role: 'dauob', event: 'noReply', question: clean, userId: userEntry.id, reason };
+        setEntries((prev) => prev.map((e) => (e.id === pendingId ? failed : e)));
         return;
       }
       const editing = result.draftEdit && open ? open : undefined;
@@ -514,6 +528,22 @@ export function DauobScreen({
                           setDraft(D.actions.editPrompt(what).slice(0, 500));
                         }}
                       />
+                    </DauobBubble>
+                  );
+                case 'noReply':
+                  return (
+                    <DauobBubble key={entry.id}>
+                      <p className="flex items-start gap-[var(--space-2)] text-danger">
+                        <CircleAlert size={18} aria-hidden="true" className="mt-[4px] shrink-0" />
+                        {entry.reason ? D.reply.noReplyReason[entry.reason] : D.reply.noReply}
+                      </p>
+                      {/* Only the last turn can be asked again: a later answer would land out of order. Signing in is no retry. */}
+                      {entry === last && entry.reason !== 'signIn' && (
+                        <Button variant="secondary" className="self-start" onClick={() => void send(entry.question, entry)}>
+                          <RotateCcw size={16} aria-hidden="true" />
+                          {D.reply.retry}
+                        </Button>
+                      )}
                     </DauobBubble>
                   );
                 case 'editFailed':

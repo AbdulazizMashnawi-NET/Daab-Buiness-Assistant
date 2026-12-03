@@ -1,6 +1,6 @@
 // The browser side of the Dauob chat: asks /api/dauob/chat, runs the tools it requests over local
-// records, and repeats until there is a reply. Any failure returns null so the caller can fall back
-// to the rule-based answer.
+// records, and repeats until there is a reply. Any failure returns null so the caller can say that
+// no answer came.
 import { isoDay } from '../screens/home/homeModel';
 import { apiFetch } from './apiFetch';
 import type { DauobData, ReminderDraft } from '../screens/dauob/dauobModel';
@@ -52,6 +52,11 @@ function notSaid(tool: string, history: ChatTurn[], message: string): { reason: 
   return null;
 }
 
+const TOO_LONG = {
+  ar: `رسالتك طويلة. اختصرها في ${DAUOB_CHAT_LIMITS.message} حرف وأرسلها.`,
+  en: `That message is too long. Keep it within ${DAUOB_CHAT_LIMITS.message} characters and send it.`,
+};
+
 const NO_CARD = {
   ar: 'ما جهزت أي بطاقة. اكتب لي الطلب كامل في رسالة وحدة وأجهزها لك.',
   en: 'I have not prepared a card. Send the whole request in one message and I will.',
@@ -88,7 +93,8 @@ export function chatHistory(entries: ShownEntry[], skip?: string): ChatTurn[] {
     else if (typeof e.ai === 'string') add('model', e.ai);
     else if (e.event === 'action') add('model', `[app: card ${JSON.stringify(e.action).slice(0, 300)} status ${e.status}]`);
     else if (e.event === 'draftReady') add('model', '[app: contract draft card shown]');
-    else if (e.reply) add('model', '[app: a basic reply was shown because the model did not answer]');
+    else if (e.event === 'noReply') add('model', '[app: an error was shown because the model did not answer]');
+    else if (e.reply) add('model', '[app: a basic reply from the app was shown]');
   }
   return turns;
 }
@@ -125,9 +131,10 @@ export async function askDauob(
   message: string,
   history: ChatTurn[],
   data: DauobData,
-  options: { lang: 'ar' | 'en'; rules: DauobRules; openDraft?: string; openParty?: string; draftSaved?: boolean; display?: DauobDisplay; now?: Date; endpoint?: string; fetchFn?: typeof fetch },
+  options: { lang: 'ar' | 'en'; rules: DauobRules; openDraft?: string; openParty?: string; draftSaved?: boolean; display?: DauobDisplay; now?: Date; endpoint?: string; fetchFn?: typeof fetch; onRefused?: (status: number) => void },
 ): Promise<DauobChatResult | null> {
-  if (message.length > DAUOB_CHAT_LIMITS.message) return null;
+  // No retry would help: say what to change.
+  if (message.length > DAUOB_CHAT_LIMITS.message) return { reply: TOO_LONG[options.lang], actions: [] };
   const refusal = limitRefusal(message, options.rules, options.lang);
   if (refusal) return { reply: refusal, actions: [] };
   const now = options.now ?? new Date();
@@ -164,8 +171,11 @@ export async function askDauob(
         signal,
       }, fetchFn);
       if (!res.ok) {
-        // The model is sometimes busy: one more try before the basic reply.
-        if (res.status !== 502 || retried) return null;
+        // The model is sometimes busy: one more try before giving up.
+        if (res.status !== 502 || retried) {
+          options.onRefused?.(res.status);
+          return null;
+        }
         retried = true;
         step -= 1;
         continue;

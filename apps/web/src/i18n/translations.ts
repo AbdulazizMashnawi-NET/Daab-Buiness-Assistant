@@ -1145,6 +1145,7 @@ export interface Translations {
       endingLine: (title: string, party: string, days: number) => string;
       noneEnding: string;
       drafting: string; offline: string; safety: string; editFailed: string;
+      noReply: string; noReplyReason: Record<'signIn' | 'limit', string>; retry: string;
       draftEdited: (parts: string) => string;
       changeNames: Record<'title' | 'description' | 'scope' | 'parties' | 'value' | 'dates' | 'payments' | 'obligations' | 'clauses', string>;
       draftReady: (title: string) => string;
@@ -2913,6 +2914,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         draftEdited: (parts) => `I changed the same draft: ${parts}. Review it before you save:`,
         changeNames: { title: 'title', description: 'description', scope: 'scope', parties: 'parties', value: 'value', dates: 'dates', payments: 'payments', obligations: 'obligations', clauses: 'clauses' },
         offline: 'Dauob’s AI did not answer, so this is the basic reply.',
+        noReply: 'Dauob’s AI did not answer.',
+        noReplyReason: { signIn: 'Sign in to use AI.', limit: 'You reached the AI request limit. Try again later.' },
+        retry: 'Try again',
         safety: 'I am sorry you feel this way, and you do not have to face it alone. If you are in danger now, call 911 or the ambulance on 997. Talk to someone close to you or a mental health specialist today.',
         draftReady: (title) => `I drafted «${title}». Review it before you save:`,
         draftFailed: "I couldn't draft that contract. Try describing it again.",
@@ -4708,6 +4712,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         draftEdited: (parts) => `عدلت نفس المسودة: ${parts}. راجعها قبل ما تحفظها:`,
         changeNames: { title: 'العنوان', description: 'الوصف', scope: 'نطاق العمل', parties: 'بيانات الأطراف', value: 'المبلغ', dates: 'التواريخ', payments: 'الدفعات', obligations: 'الالتزامات', clauses: 'البنود' },
         offline: 'الذكاء الاصطناعي ما رد، وهذا الرد الأساسي.',
+        noReply: 'صار خطأ: الذكاء الاصطناعي ما رد.',
+        noReplyReason: { signIn: 'سجّل دخولك عشان تستخدم الذكاء الاصطناعي.', limit: 'وصلت حد طلبات الذكاء الاصطناعي. جرّب بعدين.' },
+        retry: 'أعد المحاولة',
         safety: 'يعز علي إنك تحس كذا، وما أنت مضطر تشيله لحالك. إذا أنت في خطر الحين اتصل على 911 أو الإسعاف 997. وكلّم اليوم أحد قريب منك أو مختص نفسي.',
         draftReady: (title) => `صغت لك «${title}». راجعه قبل ما تحفظه:`,
         draftFailed: 'ما قدرت أصيغ العقد. جرّب توصفه مرة ثانية.',
