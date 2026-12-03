@@ -2651,7 +2651,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'Daab collects only what it needs to manage your business operations and workflows, and you can delete all of it from inside the app.',
       policyMeta:
-        'Last updated 3 December 2026 · Operator: <DEVELOPER NAME> · Contact: <PRIVACY EMAIL>',
+        'Last updated 3 December 2026 · Operator: Abdulaziz Mashnawi · Contact: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
       collectTableHeaders: ['Data', 'Why', 'Where it lives'],
       collectTableRows: [
         {
@@ -2733,7 +2733,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
             'Delete any operation or entry, or all operations, at any time.',
             'Delete your account in Settings → Privacy & Account → Delete my account and data. It needs no email or call.',
             'Withdraw consent by turning off smart parsing in Privacy & Account, or signing out and removing Daab from the third-party connections in your Google Account.',
-            'Ask for a copy of your data or a correction by emailing <PRIVACY EMAIL>.',
+            'Ask for a copy of your data or a correction by emailing 253412782+AbdulazizMashnawi-NET@users.noreply.github.com.',
           ],
         },
         {
@@ -2760,7 +2760,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         {
           id: 'contact',
           heading: 'Contact',
-          paragraphs: ['<PRIVACY EMAIL>'],
+          paragraphs: ['253412782+AbdulazizMashnawi-NET@users.noreply.github.com'],
         },
       ],
       aiConsentHeading: 'Smart operations parsing (Gemini AI)',
@@ -2800,7 +2800,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       title: 'Terms of use',
       closeAria: 'Close Terms of Use',
       eyebrow: 'TERMS',
-      meta: 'Last updated 28 November 2026 · Operator: <DEVELOPER NAME> · Contact: <PRIVACY EMAIL>',
+      meta: 'Last updated 3 December 2026 · Operator: Abdulaziz Mashnawi · Contact: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
       intro: 'By using Daab, you agree to these terms governing access to your AI-powered business management platform.',
       sections: [
         {
@@ -4446,7 +4446,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'يجمع دأب فقط ما يحتاجه لإدارة عملياتك وسير أعمالك، ويمكنك حذف كل ذلك من داخل التطبيق.',
       policyMeta:
-        'آخر تحديث: 3 ديسمبر 2026 · المشغّل: ⁦<DEVELOPER NAME>⁩ · للتواصل: ⁦<PRIVACY EMAIL>⁩',
+        'آخر تحديث: 3 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
       collectTableHeaders: ['البيانات', 'السبب', 'مكان الحفظ'],
       collectTableRows: [
         {
@@ -4528,7 +4528,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
             'حذف أي عملية أو بند، أو جميع العمليات، في أي وقت.',
             'حذف حسابك من الإعدادات ← الخصوصية والحساب ← حذف حسابي وبياناتي، دون الحاجة إلى بريد إلكتروني أو اتصال.',
             'سحب الموافقة عبر إيقاف التحليل الذكي في الخصوصية والحساب، أو تسجيل الخروج وإزالة دأب من الاتصالات الخارجية في حسابك على Google.',
-            'طلب نسخة من بياناتك أو تصحيحها عبر مراسلة ⁦<PRIVACY EMAIL>⁩.',
+            'طلب نسخة من بياناتك أو تصحيحها عبر مراسلة ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩.',
           ],
         },
         {
@@ -4555,7 +4555,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         {
           id: 'contact',
           heading: 'التواصل',
-          paragraphs: ['⁦<PRIVACY EMAIL>⁩'],
+          paragraphs: ['⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩'],
         },
       ],
       aiConsentHeading: 'تحليل العمليات الذكي (Gemini AI)',
@@ -4595,7 +4595,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       title: 'شروط الاستخدام',
       closeAria: 'إغلاق شروط الاستخدام',
       eyebrow: 'TERMS',
-      meta: 'آخر تحديث: 28 نوفمبر 2026 · المشغّل: ⁦<DEVELOPER\u00a0NAME>⁩ · للتواصل: ⁦<PRIVACY\u00a0EMAIL>⁩',
+      meta: 'آخر تحديث: 3 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
       intro: 'باستخدامك لتطبيق دأب، فإنك توافق على الشروط التالية التي تنظم استخدام منصة إدارة الأعمال المدعومة بالذكاء الاصطناعي.',
       sections: [
         {
