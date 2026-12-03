@@ -2677,7 +2677,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         {
           data: 'Text you enter for smart parsing, your messages and contract requests to Dauob, and what Dauob looks up to answer you: invoice numbers, client names, contract and task titles, amounts, dates and statuses',
           why: 'To extract operations and deadlines, answer your questions and draft contracts',
-          where: "Sent to Google's Gemini API; not stored by Daab after processing",
+          where: "Sent to Google's Gemini API for processing. Daab keeps no separate copy there; your Dauob conversations are saved as the conversations row says",
         },
         {
           data: 'Your IP address and signals about your browser and device, when you use the AI features on the web',
@@ -2792,7 +2792,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       closeAria: 'Close consent dialog',
       body: "When you use smart parsing or Dauob, Daab sends your text to our server and Google's Gemini API. A contract request includes your business name, and changing a draft sends its text without contact details. To answer a chat question, Dauob also sends what it looks up: invoice numbers, client names, contract and task titles, amounts, dates and statuses, never contact details, notes or attachments.",
       details:
-        'Dauob changes nothing without your approval on a card. Daab does not store what is sent after processing. If you choose Not now, entries are saved as typed, Dauob gives basic replies and a sample draft without AI. You can change this anytime in Privacy & Account.',
+        'Dauob changes nothing without your approval on a card. Daab keeps no separate copy of what is sent for processing; when you are signed in, your conversations with Dauob are saved in your account. If you choose Not now, entries are saved as typed, Dauob gives basic replies and a sample draft without AI. You can change this anytime in Privacy & Account.',
       allowBtn: 'Allow',
       notNowBtn: 'Not now',
     },
@@ -4472,7 +4472,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         {
           data: 'نص التحليل الذكي، ورسائلك وطلبات العقود لدؤوب، وما يرجع له دؤوب للرد عليك: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات',
           why: 'لاستخراج بنود العمليات والالتزامات والإجابة عن أسئلتك وصياغة العقود',
-          where: 'يُرسل إلى Google Gemini API؛ ولا يحتفظ به دأب بعد المعالجة',
+          where: 'يُرسل إلى Google Gemini API للمعالجة، ولا يحتفظ دأب بنسخة منفصلة منه؛ أما محادثاتك مع دؤوب فتُحفظ كما في صف المحادثات',
         },
         {
           data: 'عنوان IP وإشارات عن متصفحك وجهازك، عند استخدام مزايا الذكاء الاصطناعي في الويب',
@@ -4587,7 +4587,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       closeAria: 'إغلاق نافذة الموافقة',
       body: 'عند استخدام التحليل الذكي أو دؤوب، يرسل دأب نصك إلى خادمنا وGoogle Gemini API، ومعه اسم منشأتك في طلبات العقود، ونص المسودة دون بيانات التواصل عند طلب تعديلها. وللرد على سؤالك في المحادثة يرسل دؤوب أيضًا ما يرجع له: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات، دون بيانات التواصل أو الملاحظات أو المرفقات.',
       details:
-        'دؤوب ما يغيّر شيئًا إلا بعد اعتمادك على البطاقة. ولا يحتفظ دأب بما يُرسل بعد إتمام المعالجة. إذا اخترت "ليس الآن"، تُحفظ مدخلاتك كما كتبتها ويعطيك دؤوب ردودًا أساسية ومسودة تجريبية بدون ذكاء اصطناعي. يمكنك تغيير ذلك في أي وقت من الخصوصية والحساب.',
+        'دؤوب ما يغيّر شيئًا إلا بعد اعتمادك على البطاقة. ولا يحتفظ دأب بنسخة منفصلة مما يُرسل للمعالجة، ومع تسجيل الدخول تُحفظ محادثاتك مع دؤوب في حسابك. إذا اخترت "ليس الآن"، تُحفظ مدخلاتك كما كتبتها ويعطيك دؤوب ردودًا أساسية ومسودة تجريبية بدون ذكاء اصطناعي. يمكنك تغيير ذلك في أي وقت من الخصوصية والحساب.',
       allowBtn: 'سماح',
       notNowBtn: 'ليس الآن',
     },

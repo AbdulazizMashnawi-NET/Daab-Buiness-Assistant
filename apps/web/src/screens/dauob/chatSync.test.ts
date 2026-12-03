@@ -51,6 +51,12 @@ test('a deletion reaches the other device and is not undone by an old copy', () 
   assert.deepEqual([marker.id, marker.deleted, marker.entries, marker.title], ['a', true, '[]', '']);
   assert.equal(mergeCloud(here, cloudWrites(both, new Map())), here);
 
+  // A new conversation opened before the cloud heard of it keeps the deletion waiting.
+  const started = openNewSession(removeSession(said(blank('a'), 'هلا', 1), 'a', at(3)), at(4));
+  const next = openNewSession(said(started, 'جديدة', 5), at(6));
+  assert.ok(cloudWrites(next, cloud).some((c) => c.id === 'a' && c.deleted));
+  assert.ok(!mergeCloud(next, cloudWrites(both, new Map())).sessions.some((s) => s.id === 'a'));
+
   const there = mergeCloud(both, [marker]);
   assert.ok(!there.sessions.some((s) => s.id === 'a'));
   assert.deepEqual(cloudWrites(there, new Map([['a', marker]])), []);

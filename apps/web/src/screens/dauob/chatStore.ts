@@ -58,7 +58,7 @@ export function openNewSession<E extends ChatItem>(store: ChatStore<E>, now = ne
   const empty = store.sessions.find((s) => !s.entries.length);
   if (empty) return { ...store, activeId: empty.id };
   const next = newSession<E>(now);
-  return { activeId: next.id, sessions: [next, ...store.sessions].slice(0, MAX_SESSIONS) };
+  return { ...store, activeId: next.id, sessions: [next, ...store.sessions].slice(0, MAX_SESSIONS) };
 }
 
 export function removeSession<E extends ChatItem>(store: ChatStore<E>, id: string, now = new Date()): ChatStore<E> {
