@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../../fixtures/demo/businessDemo';
-import { addDays, answer, buildGreeting, detectIntent, findMentionedInvoice, followUpTask, isInDanger, isPlainReminder, mailtoHref, normalize, REMINDER_GRACE_DAYS } from './dauobModel';
+import { dailySummary, addDays, answer, buildGreeting, detectIntent, findMentionedInvoice, followUpTask, isInDanger, isPlainReminder, mailtoHref, normalize, REMINDER_GRACE_DAYS } from './dauobModel';
 import { isoDay } from '../home/homeModel';
 
 const NOW = new Date(2026, 10, 26, 10, 0);
@@ -115,4 +115,17 @@ test('followUpTask checks payment the day after the deadline, linked to the invo
 test('mailtoHref encodes recipient, subject and body', () => {
   assert.equal(mailtoHref('a@b.co', 'Hi #1', 'x & y'), 'mailto:a%40b.co?subject=Hi%20%231&body=x%20%26%20y');
   assert.equal(mailtoHref(undefined, 's', 'b'), 'mailto:?subject=s&body=b');
+});
+
+test('the two new suggestions answer from the records without a model', () => {
+  const now = new Date();
+  const records = { tasks: buildDemoTasks(now), contracts: buildDemoContracts(now), invoices: buildDemoInvoices(now) };
+  assert.equal(answer('اعرض فواتيري', records, now).kind, 'openInvoices');
+  assert.equal(answer('Show my invoices', records, now).kind, 'openInvoices');
+  const off = answer('وش الجديد من عملائي؟', records, now);
+  assert.ok(off.kind === 'clientNews' && !off.connected && off.items.length === 0);
+  const on = answer('What’s new from my clients?', { ...records, clientChannels: ['gmail'], clientMessages: [{ at: now.toISOString(), channel: 'gmail', contact: 'x', kind: 'message' }] }, now);
+  assert.ok(on.kind === 'clientNews' && on.connected && on.items.length === 1);
+  const summary = dailySummary(records, now);
+  assert.ok(summary.invoices > 0 && summary.tasks >= 0 && summary.drafts >= 0);
 });

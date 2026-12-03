@@ -111,7 +111,7 @@ const server = app.listen(0, '127.0.0.1', async () => {
     for (const c of GROUPS[group]) {
       const result = await askDauob(c.q, c.history ?? [], c.poison ? poisoned : clean, {
         lang: c.lang ?? 'ar',
-        rules: { maxDiscount: 10, remindInvoices: true, account: c.account },
+        rules: { remindInvoices: true, account: c.account },
         endpoint: `http://127.0.0.1:${port}/api/dauob/chat`,
       });
       console.log(`\n[${group}] ${c.q}\n -> ${result ? result.reply.replace(/\n+/g, ' / ') : 'NO ANSWER'}${result?.reminder ? `  [card ${result.reminder.invoiceNumber}]` : ''}`);

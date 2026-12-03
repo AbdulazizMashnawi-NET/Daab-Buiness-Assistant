@@ -110,6 +110,16 @@ export const IconMore = createIcon(
   '0 0 22 22',
 );
 
+/** Where a client message came from. Figma has no channel icons; drawn to the guide (24 grid, 1.6 stroke). */
+export const IconMail = createIcon('IconMail', [
+  'M5 5H19C20.1046 5 21 5.89543 21 7V17C21 18.1046 20.1046 19 19 19H5C3.89543 19 3 18.1046 3 17V7C3 5.89543 3.89543 5 5 5Z',
+  'M4 7.5L12 13L20 7.5',
+]);
+export const IconChat = createIcon('IconChat', [
+  'M12 3.5C16.6944 3.5 20.5 7.30558 20.5 12C20.5 16.6944 16.6944 20.5 12 20.5C10.5 20.5 9.1 20.1 7.9 19.45L3.5 20.5L4.7 16.4C3.94 15.1 3.5 13.6 3.5 12C3.5 7.30558 7.30558 3.5 12 3.5Z',
+  'M8.5 10.5H15.5M8.5 14H13',
+]);
+
 export const ICONS = {
   home: IconHome,
   tasks: IconTasks,

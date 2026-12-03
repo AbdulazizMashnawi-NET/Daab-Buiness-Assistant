@@ -2,12 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { identityLine } from '../../services/dauobExternal';
 import { createInbound } from './inbound';
-import { emptyState, memoryStore } from './store';
+import { emptyState, memoryStore, withoutWords } from './store';
 
 const profile = {
   ownerName: 'عبدالعزيز',
   autoReply: true,
-  limits: { maxDiscount: 10, maxDeferralDays: 14 },
   contacts: [{ name: 'مؤسسة النخبة', phone: '0551234567', email: 'pay@nokhba.sa' }],
 };
 
@@ -35,32 +34,38 @@ test('a client is answered in Dauob’s name and the owner gets the brief', asyn
   assert.ok(sent[0].startsWith(identityLine('عبدالعزيز', 'ar')));
 });
 
-test('no offer leaves before approval, and approval sends one within the limit', async () => {
-  const { sent, hear, inbound } = setup();
-  const asked = (await hear('نبي خصم 8%'))!;
-  assert.equal(asked.kind, 'negotiation_request');
-  assert.doesNotMatch(sent[0], /\d/);
-  const decided = await inbound.decide(asked.id, true);
-  assert.equal(decided.event?.negotiation?.offer, 5);
-  assert.match(sent[1], /5%/);
-  assert.ok(sent[1].startsWith(identityLine('عبدالعزيز', 'ar')));
-  assert.equal((await inbound.decide(asked.id, true)).ok, false);
-  // Past the limit he stops and goes back to the owner.
-  const over = (await hear('لا، نبي 40%'))!;
-  assert.equal(over.kind, 'negotiation_over_limit');
-  assert.doesNotMatch(sent[2], /%/);
+test('a request about money is passed on with nothing offered, and no words are kept', async () => {
+  const { sent, hear, store } = setup();
+  const event = (await hear('نبي خصم 8% على الفاتورة يا طويل العمر'))!;
+  assert.equal(event.kind, 'discount_request');
+  assert.equal(event.requested, 8);
+  assert.equal(event.replied, true);
+  assert.doesNotMatch(sent[0], /\d|%/);
+  const kept = JSON.stringify(store.read());
+  assert.ok(!kept.includes('طويل العمر'));
+  assert.ok(!kept.includes(sent[0].split('\n')[1]));
 });
 
-test('a dismissed request is never negotiated', async () => {
-  const { sent, hear, inbound } = setup();
-  const asked = (await hear('ممكن تأجيل 7 أيام'))!;
-  assert.ok((await inbound.decide(asked.id, false)).ok);
-  assert.equal(sent.length, 1);
+test('what an earlier version stored loses the words and the negotiation', () => {
+  const old = {
+    ...emptyState(),
+    profile: { ...profile, limits: { maxDiscount: 10 } },
+    threads: { 'whatsapp:1': { day: '2026-12-01', replies: 2, lastMessageId: 'm', negotiation: { kind: 'discount', requested: 8, offer: 5, status: 'active' } } },
+    events: [
+      { id: 'e', at: '2026-12-01T10:00:00Z', thread: 'whatsapp:1', channel: 'whatsapp', contact: 'مؤسسة النخبة', kind: 'negotiation_request', said: 'كلام العميل', reply: 'رد دؤوب', negotiation: { kind: 'discount', requested: 8, offer: 0, status: 'awaiting_approval' } },
+    ],
+  };
+  const clean = withoutWords(old as never);
+  assert.doesNotMatch(JSON.stringify(clean), /كلام العميل|رد دؤوب|negotiation|maxDiscount/);
+  assert.equal(clean.events[0].kind, 'discount_request');
+  assert.equal(clean.events[0].replied, true);
+  assert.equal(clean.events[0].requested, 8);
+  assert.equal(clean.threads['whatsapp:1'].replies, 2);
 });
 
 test('with replies off nothing is sent; strangers’ mail is not kept; replies are capped', async () => {
   const off = setup({ autoReply: false });
-  assert.equal((await off.hear('السلام عليكم'))?.reply, null);
+  assert.equal((await off.hear('السلام عليكم'))?.replied, false);
   assert.equal(off.sent.length, 0);
 
   const on = setup();

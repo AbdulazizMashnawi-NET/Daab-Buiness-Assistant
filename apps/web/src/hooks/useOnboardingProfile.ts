@@ -8,7 +8,6 @@ export type BusinessType = 'design' | 'consulting' | 'tech' | 'ecommerce' | 'ser
 export type TeamSize = 'solo' | 'small' | 'medium' | 'large';
 export type EmailProvider = 'gmail' | 'outlook' | 'other';
 export type DauobRule = 'approveMessages' | 'remindInvoices' | 'contractRenewals' | 'organizeInbox';
-export type DiscountLimit = 0 | 5 | 10 | 15;
 
 export interface OnboardingProfile {
   completed: boolean;
@@ -18,9 +17,6 @@ export interface OnboardingProfile {
   /** Provider the user picked. Mailbox connection itself is not implemented yet. */
   emailProvider: EmailProvider | null;
   rules: Record<DauobRule, boolean>;
-  maxDiscount: DiscountLimit;
-  /** Longest payment deferral in days Dauob may offer; 0 forbids it. */
-  maxDeferralDays: number;
   /** Dauob answers client messages on the server. */
   autoReply: boolean;
 }
@@ -33,8 +29,6 @@ export const DEFAULT_ONBOARDING_PROFILE: OnboardingProfile = {
   emailProvider: null,
   // Defaults match the Figma 08c screen: approval on, reminders on, renewals on, inbox sorting off, 10%.
   rules: { approveMessages: true, remindInvoices: true, contractRenewals: true, organizeInbox: false },
-  maxDiscount: 10,
-  maxDeferralDays: 7,
   autoReply: false,
 };
 

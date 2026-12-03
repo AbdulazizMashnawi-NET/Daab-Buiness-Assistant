@@ -14,10 +14,10 @@ export function initialOf(name: string | null | undefined): string {
 
 /**
  * How many of Dauob's limits are active, counting the rows of the Limits card: approval and
- * "never signs or pays" are always on; the discount cap and invoice reminders can be switched off.
+ * "never quotes a price" and "never signs or pays" are always on; invoice reminders can be switched off.
  */
-export function activeLimitCount(profile: Pick<OnboardingProfile, 'maxDiscount' | 'rules'>): number {
-  return 2 + (profile.maxDiscount > 0 ? 1 : 0) + (profile.rules.remindInvoices ? 1 : 0);
+export function activeLimitCount(profile: Pick<OnboardingProfile, 'rules'>): number {
+  return 3 + (profile.rules.remindInvoices ? 1 : 0);
 }
 
 /** The editable fields of the Account and Business cards, saved together by «حفظ التغييرات». */

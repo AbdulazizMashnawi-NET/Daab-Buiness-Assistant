@@ -3,8 +3,6 @@
 import {
   EXTERNAL_LIMITS,
   handleClientMessage,
-  languageOf,
-  startNegotiation,
   understandWithoutModel,
   type Channel,
   type Understanding,
@@ -99,16 +97,14 @@ export function createInbound(deps: InboundDeps) {
         const threadKey = `${message.channel}:${message.from.toLowerCase()}`;
         const today = now().toISOString().slice(0, 10);
         const before = state.threads[threadKey];
-        const thread: Thread = { negotiation: before?.negotiation ?? null, day: today, replies: before?.day === today ? before.replies : 0, lastMessageId: message.id };
+        const thread: Thread = { day: today, replies: before?.day === today ? before.replies : 0 };
         const text = message.text.slice(0, EXTERNAL_LIMITS.message);
         // With replies off the owner has not agreed to a model reading his clients: the words stay here.
         const understanding = profile.autoReply ? await read(deps, text, message.attachment) : understandWithoutModel(text);
-        const outcome = handleClientMessage(text, understanding, { ownerName: profile.ownerName, limits: profile.limits, negotiation: thread.negotiation });
+        const outcome = handleClientMessage(text, understanding, { ownerName: profile.ownerName });
 
         const mayReply = profile.autoReply && thread.replies < EXTERNAL_LIMITS.repliesPerDay;
         const sent = mayReply && (await trySend(message.channel, message.from, outcome.reply, message.id));
-        // An offer the client never received did not happen.
-        if (sent || outcome.brief !== 'negotiation_offer') thread.negotiation = outcome.negotiation;
         if (sent) thread.replies += 1;
 
         const event: ExternalEvent = {
@@ -118,45 +114,15 @@ export function createInbound(deps: InboundDeps) {
           channel: message.channel,
           contact: known?.name ?? message.name?.slice(0, 120) ?? message.from,
           kind: outcome.brief,
-          said: text.slice(0, 300),
-          reply: sent ? outcome.reply : null,
+          replied: sent,
           hasAttachment: message.hasAttachment || Boolean(message.attachment),
-          negotiation: thread.negotiation,
+          ...(outcome.requested ? { requested: outcome.requested } : {}),
           ...(outcome.brief === 'payment_claim'
             ? { claim: { amount: understanding.amount, date: understanding.date, reference: understanding.reference, invoiceNumber: understanding.invoiceNumber } }
             : {}),
         };
         save(threadKey, thread, event, seen);
         return event;
-      }),
-
-    /** The owner's answer to «start negotiating?». Returns the event of the opening offer, if one was sent. */
-    decide: (eventId: string, approve: boolean): Promise<{ ok: boolean; event?: ExternalEvent }> =>
-      inTurn(async () => {
-        const state = deps.store.read();
-        const asked = state.events.find((e) => e.id === eventId);
-        const thread = asked && state.threads[asked.thread];
-        const profile = state.profile;
-        if (!asked || !thread?.negotiation || !profile || asked.decided || thread.negotiation.status !== 'awaiting_approval') return { ok: false };
-        const mark = (decided: 'approved' | 'dismissed') => {
-          const current = deps.store.read();
-          deps.store.write({ ...current, events: current.events.map((e) => (e.id === eventId ? { ...e, decided } : e)) });
-        };
-
-        if (!approve) {
-          const current = deps.store.read();
-          deps.store.write({ ...current, threads: { ...current.threads, [asked.thread]: { ...thread, negotiation: { ...thread.negotiation, status: 'closed' } } } });
-          mark('dismissed');
-          return { ok: true };
-        }
-        const outcome = startNegotiation(thread.negotiation, profile.limits, profile.ownerName, languageOf(asked.said));
-        const to = asked.thread.slice(asked.channel.length + 1);
-        const replyTo = thread.lastMessageId ?? '';
-        if (!outcome || !(await trySend(asked.channel, to, outcome.reply, replyTo))) return { ok: false };
-        const event: ExternalEvent = { ...asked, id: newId(), at: now().toISOString(), kind: outcome.brief, reply: outcome.reply, negotiation: outcome.negotiation, hasAttachment: false };
-        save(asked.thread, { ...thread, negotiation: outcome.negotiation }, event);
-        mark('approved');
-        return { ok: true, event };
       }),
   };
 }

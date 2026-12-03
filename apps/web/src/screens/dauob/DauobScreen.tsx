@@ -29,7 +29,9 @@ import type { DauobAction } from '../../services/dauobActions';
 import { contractTypeLabel } from '../../utils/businessLabels';
 import { formatDayMonth, formatMoney, formatMonth, formatTime, moneyDir } from '../../utils/format';
 import { isoDay, periodOfDay } from '../home/homeModel';
-import { addDays, answer, buildGreeting, followUpTask, isPlainReminder, mailtoHref, type DauobReply, type ReminderDraft } from './dauobModel';
+import { addDays, answer, buildGreeting,
+  dailySummary,
+  type ClientNews, followUpTask, isPlainReminder, mailtoHref, type DauobReply, type ReminderDraft } from './dauobModel';
 
 /** `dauobCardId` ties the draft to its chat card, so saving it locks that card. */
 export type ContractDraft = DauobContractDraftResult['draft'] & { dauobCardId?: string };
@@ -66,7 +68,7 @@ type ChatEntry =
 
 export interface DauobScreenProps {
   /** Client conversations: which channels are connected and the brief. */
-  external?: { channels: ('whatsapp' | 'gmail')[]; events: { at: string; channel: string; contact: string; kind: string }[] };
+  external?: { channels: ('whatsapp' | 'gmail')[]; events: ClientNews[] };
   /** A card raised outside the chat (a client's payment claim), waiting for approval here. */
   proposal?: { action: DauobAction; key: number } | null;
   tasks: Task[];
@@ -161,8 +163,10 @@ export function DauobScreen({
   const wide = useMinWidth(600);
 
   const now = new Date();
-  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events }), [tasks, contracts, invoices, activity, external?.events]);
+  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels }), [tasks, contracts, invoices, activity, external?.events, external?.channels]);
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
+  // Worked out on every opening and never saved with the chat, so it cannot go stale.
+  const summary = useMemo(() => dailySummary(data, new Date()), [data]);
   const pendingCount = entries.filter((e) => 'card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')).length;
 
   // Saved on this device per owner; hooks/useChatSync carries a signed-in owner's to the others.
@@ -265,9 +269,7 @@ export function DauobScreen({
       const result = await askDauob(clean, history, data, {
         lang,
         rules: {
-          maxDiscount: profile.maxDiscount,
           remindInvoices: profile.rules.remindInvoices,
-          maxDeferralDays: profile.maxDeferralDays,
           autoReply: profile.autoReply,
           account: ownerKey === 'guest' ? 'guest' : ownerKey ? 'signed_in' : undefined,
           channels: external?.channels ?? [],
@@ -318,7 +320,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.maxDiscount, profile.rules.remindInvoices, profile.maxDeferralDays, profile.autoReply, external?.channels, ownerKey],
+    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, external?.channels, ownerKey],
   );
 
   // A question handed over from another screen is sent once per key.
@@ -431,7 +433,7 @@ export function DauobScreen({
   );
   const headerButton = 'daab-focus-ring inline-flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-pill bg-surface-raised text-ink min-[600px]:bg-surface xl:hidden';
   const drafting = busy;
-  const starters = [D.suggestions.report(formatMonth(now, lang)), D.suggestions.dueThisWeek, D.suggestions.contracts];
+  const starters = [D.suggestions.invoices, D.suggestions.clientNews, D.suggestions.report(formatMonth(now, lang)), D.suggestions.contracts];
   const last = entries[entries.length - 1];
   const answered = [...entries].reverse().find((e) => e.role === 'user' || 'ai' in e);
   const fromAgent = answered && 'ai' in answered ? answered.suggestions : undefined;
@@ -489,6 +491,17 @@ export function DauobScreen({
               <p className="max-w-[360px] font-body text-[14px] text-ink-muted">
                 {greeting.overdue > 0 ? D.greeting(t.dashboard.greeting(periodOfDay(now), firstName), greeting.decisions, greeting.overdue) : D.chats.emptyHint}
               </p>
+              <section aria-labelledby="dauob-today" className="mt-[var(--space-2)] w-full max-w-[360px] rounded-[16px] border border-line bg-surface px-[var(--space-4)] py-[var(--space-3)] text-start min-[600px]:bg-surface-raised">
+                <h2 id="dauob-today" className="font-display text-[14px] font-semibold text-ink">{D.summary.title}</h2>
+                <dl>
+                  {(['tasks', 'invoices', 'drafts'] as const).map((key) => (
+                    <div key={key} className="flex items-center justify-between gap-[var(--space-3)] border-b border-line py-[var(--space-2)] last:border-b-0">
+                      <dt className="font-body text-[13px] text-ink-muted">{D.summary[key]}</dt>
+                      <dd className="font-display text-[15px] font-semibold text-ink">{summary[key]}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             </div>
           ) : (
             <p className="text-center font-body text-[12px] text-ink-muted">{formatDayMonth(isoDay(new Date(session.updatedAt)), lang)}</p>
@@ -635,11 +648,12 @@ export function DauobScreen({
             disabled={!draft.trim() || drafting}
             aria-label={D.send}
             title={D.send}
-            className="daab-focus-ring inline-flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-pill bg-sidebar text-on-dark transition-opacity disabled:opacity-50 motion-reduce:transition-none"
+            className={`daab-focus-ring inline-flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-pill transition-[background-color,color,opacity] disabled:opacity-50 motion-reduce:transition-none ${draft.trim() ? 'bg-brand text-on-brand' : 'bg-sidebar text-on-dark'}`}
           >
             <IconSend size={20} />
           </button>
         </form>
+        <p className="-mt-[var(--space-1)] shrink-0 text-center font-body text-[12px] text-ink-muted">{D.disclaimer}</p>
       </section>
 
       <ResponsiveModal open={panel === 'chats'} onClose={() => setPanel((p) => (p === 'chats' ? null : p))} titleId="dauob-chats-title" title={D.chats.title} closeAriaLabel={t.privacyModal.closeAria} sheet>
@@ -727,6 +741,40 @@ function ReplyText({ reply, lang, t, money }: { reply: DauobReply; lang: AppLang
       return <p>{R.invoicePaid(reply.invoiceNumber, reply.client)}</p>;
     case 'invoiceNotDue':
       return <p>{R.invoiceNotDue(reply.invoiceNumber, reply.client, money(reply.amount, reply.currency), day(reply.dueDate))}</p>;
+    case 'openInvoices':
+      return (
+        <>
+          <p>{reply.items.length ? R.openInvoices(reply.items.length, money(reply.total, reply.currency)) : R.openInvoicesNone}</p>
+          {reply.items.length > 0 && (
+            <ul className="flex flex-col gap-[var(--space-1)] ps-[var(--space-4)] [list-style:disc]">
+              {reply.items.slice(0, 10).map((item) => (
+                <li key={item.invoiceId}>{R.dueLine(item.invoiceNumber, item.client, money(item.amount, reply.currency), day(item.dueDate))}</li>
+              ))}
+            </ul>
+          )}
+          {reply.overdueCount > 0 && <p>{R.overdueAmong(reply.overdueCount)}</p>}
+        </>
+      );
+    case 'clientNews': {
+      const B = t.notifications.brief;
+      if (!reply.items.length) return <p>{reply.connected ? R.clientNewsNone : R.clientNewsOff}</p>;
+      return (
+        <>
+          <p>{R.clientNews}</p>
+          <ul className="flex flex-col gap-[var(--space-1)] ps-[var(--space-4)] [list-style:disc]">
+            {reply.items.map((m) => (
+              <li key={`${m.at}-${m.contact}`}>
+                {m.kind === 'payment_claim' ? B.heading.payment_claim(m.contact, m.claim?.amount ? money(m.claim.amount, 'SAR') : undefined)
+                  : m.kind === 'discount_request' ? B.heading.discount_request(m.contact, m.requested)
+                  : m.kind === 'deferral_request' ? B.heading.deferral_request(m.contact, m.requested)
+                  : B.heading.message(m.contact)}
+                {` · ${B.channel[m.channel]}`}
+              </li>
+            ))}
+          </ul>
+        </>
+      );
+    }
     case 'dueThisWeek':
       return (
         <>

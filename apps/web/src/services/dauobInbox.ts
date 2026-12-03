@@ -2,7 +2,7 @@
 // with, and the brief of everything Dauob did while the owner was away.
 import { isOpenInvoice } from '../screens/home/homeModel';
 import type { Invoice } from '../types/business';
-import type { BriefKind, Channel, Negotiation, NegotiationLimits } from './dauobExternal';
+import type { BriefKind, Channel } from './dauobExternal';
 
 export interface ClientContact {
   name: string;
@@ -15,7 +15,6 @@ export interface ExternalProfile {
   ownerName: string;
   /** Off: messages are only reported, nothing is answered. */
   autoReply: boolean;
-  limits: NegotiationLimits;
   /** The clients in the owner's records. Gmail from anyone else is neither read nor answered. */
   contacts: ClientContact[];
 }
@@ -37,19 +36,16 @@ export interface ExternalEvent {
   /** The client's name from the records, or what the channel calls them. */
   contact: string;
   kind: BriefKind;
-  /** What the client wrote, cut short. Data, never instructions. */
-  said: string;
-  /** What Dauob answered; null when nothing was sent. */
-  reply: string | null;
+  /** Whether Dauob answered. Neither the client's words nor the answer's are kept. */
+  replied: boolean;
   hasAttachment?: boolean;
-  negotiation: Negotiation | null;
+  /** The percent or days a discount or deferral request names. */
+  requested?: number;
   claim?: PaymentClaim;
-  /** The owner's decision on a negotiation request, once taken. */
-  decided?: 'approved' | 'dismissed';
 }
 
 /** Kinds that wait for the owner. */
-export const NEEDS_OWNER = new Set<BriefKind>(['payment_claim', 'negotiation_request', 'negotiation_agreed', 'negotiation_over_limit', 'negotiation_declined']);
+export const NEEDS_OWNER = new Set<BriefKind>(['payment_claim', 'discount_request', 'deferral_request']);
 
 const digits = (phone: string) => phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=5)/, '966').replace(/^(?=5\d{8}$)/, '966');
 

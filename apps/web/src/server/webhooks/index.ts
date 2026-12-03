@@ -30,7 +30,6 @@ export function sanitizeProfile(raw: unknown): ExternalProfile | null {
   const r = (raw ?? {}) as Record<string, any>;
   const ownerName = str(r.ownerName, 80);
   if (!ownerName) return null;
-  const bounded = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0);
   const contacts = (Array.isArray(r.contacts) ? r.contacts.slice(0, 500) : []).flatMap((c: any): ClientContact[] => {
     const name = str(c?.name, 120);
     const email = str(c?.email, 200);
@@ -40,7 +39,6 @@ export function sanitizeProfile(raw: unknown): ExternalProfile | null {
   return {
     ownerName,
     autoReply: r.autoReply === true,
-    limits: { maxDiscount: bounded(r.limits?.maxDiscount, 15), maxDeferralDays: bounded(r.limits?.maxDeferralDays, 30) },
     contacts,
   };
 }
@@ -109,16 +107,6 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
     }
     store!.write({ ...store!.read(), profile });
     res.json({ ok: true });
-  });
-
-  app.post('/api/dauob/external/events/:id/negotiation', guard, async (req: Request, res: Response) => {
-    const approve = req.body?.approve;
-    if (typeof approve !== 'boolean') {
-      res.status(400).json({ error: 'Say whether to approve.' });
-      return;
-    }
-    const result = await inbound.decide(req.params.id, approve).catch(() => ({ ok: false }));
-    res.status(result.ok ? 200 : 409).json(result);
   });
 
   app.get('/webhooks/whatsapp', (req, res) => {

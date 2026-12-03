@@ -24,7 +24,7 @@ const server = app.listen(0, '127.0.0.1', async () => {
     let card = false;
     console.log('\n---');
     for (const q of talk) {
-      const r = await askDauob(q, history, data, { lang: 'ar', rules: { maxDiscount: 10, remindInvoices: true }, endpoint: `http://127.0.0.1:${port}/api/dauob/chat` });
+      const r = await askDauob(q, history, data, { lang: 'ar', rules: { remindInvoices: true }, endpoint: `http://127.0.0.1:${port}/api/dauob/chat` });
       console.log(`> ${q}\n  ${r?.reply ?? 'NO ANSWER'}`);
       for (const a of r?.actions ?? []) console.log(`  [CARD] ${JSON.stringify(a)}`);
       card ||= Boolean(r?.actions?.some((a) => a.type === 'createInvoice'));

@@ -55,6 +55,7 @@ export function InvoiceForm({ records, saveInvoice, toast, offerUndo, initial, o
   const [form, setForm] = useState(initial);
   const [showErrors, setShowErrors] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [issuing, setIssuing] = useState(false);
   const [restored, setRestored] = useState(false);
   const [remind, setRemind] = useState(true);
   const dirty = useRef(false);
@@ -124,8 +125,9 @@ export function InvoiceForm({ records, saveInvoice, toast, offerUndo, initial, o
   };
   const saveDraft = () => (form.client.name.trim() ? void finish('draft', F.draftSaved) : fail());
   const lines = () => form.items.filter((i) => i.description.trim()).map((i) => `• ${i.description} — ${money(lineTotal(form, i))}`).join('\n');
-  const issue = () => {
-    if (Object.keys(errors).length) return fail();
+  const issue = () => (Object.keys(errors).length ? fail() : setIssuing(true));
+  const confirmIssue = () => {
+    setIssuing(false);
     void finish('pending', F.issued, { subject: F.issueSubject(form.invoiceNumber), body: F.issueBody(form.invoiceNumber, money(totals.total), formatFullDate(form.dueDate, lang), lines()) });
   };
   const saveAmended = () => {
@@ -279,6 +281,16 @@ export function InvoiceForm({ records, saveInvoice, toast, offerUndo, initial, o
           )}
         </View>
       </View>
+
+      <Confirm
+        open={issuing}
+        title={F.issueConfirm.title}
+        body={F.issueConfirm.body}
+        confirmLabel={F.issueConfirm.confirm}
+        cancelLabel={F.issueConfirm.cancel}
+        onClose={() => setIssuing(false)}
+        onConfirm={confirmIssue}
+      />
 
       <Confirm
         open={leaving}

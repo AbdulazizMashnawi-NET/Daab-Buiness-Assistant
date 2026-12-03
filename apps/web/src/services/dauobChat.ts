@@ -6,7 +6,7 @@ import { apiFetch } from './apiFetch';
 import type { DauobData, ReminderDraft } from '../screens/dauob/dauobModel';
 import type { DauobAction, DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
-import { DAUOB_CHAT_LIMITS, limitRefusal, type DauobRules } from './dauobPolicy';
+import { DAUOB_CHAT_LIMITS, fixedRefusal, type DauobRules } from './dauobPolicy';
 import { runDauobTool } from './dauobTools';
 
 // The lighter model sometimes says it changed a draft without calling the tool: checked here, not trusted.
@@ -135,7 +135,7 @@ export async function askDauob(
 ): Promise<DauobChatResult | null> {
   // No retry would help: say what to change.
   if (message.length > DAUOB_CHAT_LIMITS.message) return { reply: TOO_LONG[options.lang], actions: [] };
-  const refusal = limitRefusal(message, options.rules, options.lang);
+  const refusal = fixedRefusal(message, options.lang);
   if (refusal) return { reply: refusal, actions: [] };
   const now = options.now ?? new Date();
   const fetchFn = options.fetchFn ?? fetch;

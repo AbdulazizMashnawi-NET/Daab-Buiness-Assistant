@@ -2,7 +2,7 @@
 import { Check, Clock } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
-import type { BusinessType, DauobRule, DiscountLimit, EmailProvider, TeamSize } from '../../../web/src/hooks/useOnboardingProfile';
+import type { BusinessType, DauobRule, EmailProvider, TeamSize } from '../../../web/src/hooks/useOnboardingProfile';
 import { useLanguage } from '../i18n';
 import { DEFAULT_PROFILE, type OnboardingProfile } from '../profile';
 import { radius, useColors } from '../theme';
@@ -16,7 +16,6 @@ const PROVIDERS: { id: EmailProvider; glyph: string }[] = [
   { id: 'other', glyph: '@' },
 ];
 const RULES: DauobRule[] = ['approveMessages', 'remindInvoices', 'contractRenewals', 'organizeInbox'];
-const DISCOUNTS: DiscountLimit[] = [0, 5, 10, 15];
 
 function Option({ selected, onPress, style, children }: { selected: boolean; onPress: () => void; style?: ViewStyle; children: ReactNode }) {
   const colors = useColors();
@@ -51,7 +50,7 @@ export function Onboarding({ onDone }: { onDone: (profile: OnboardingProfile) =>
     const rows = [
       ...(business ? [{ text: business, done: true }] : []),
       { text: profile.emailProvider ? O.done.emailPending(providerName) : O.done.emailSkipped, done: false },
-      { text: O.done.limits(profile.rules.approveMessages, profile.maxDiscount), done: true },
+      { text: O.done.limits(profile.rules.approveMessages), done: true },
     ];
     return (
       <Screen top={80} gap={20}>
@@ -156,14 +155,7 @@ export function Onboarding({ onDone }: { onDone: (profile: OnboardingProfile) =>
               </View>
             ))}
           </View>
-          <View style={{ gap: 12 }}>
-            <Txt size={14} weight="medium">{O.limits.discountTitle}</Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {DISCOUNTS.map((value) => (
-                <Chip key={value} label={value === 0 ? O.limits.noDiscount : `⁦${value}%⁩`} selected={profile.maxDiscount === value} onPress={() => update({ maxDiscount: value })} />
-              ))}
-            </View>
-          </View>
+          <Txt size={13} color="ink-muted" line={1.7}>{O.limits.noPrice}</Txt>
         </>
       )}
 

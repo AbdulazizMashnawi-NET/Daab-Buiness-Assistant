@@ -2,6 +2,7 @@
 // real tasks, contracts and invoices: it never invents records. Replies are structured data; the
 // screen turns them into text through translations.ts so both languages stay in one place.
 // Kept free of React so it can be tested with node:test (see dauobModel.test.ts).
+import type { BriefKind } from '../../services/dauobExternal';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
 import { buildHomeModel, daysBetween, invoiceRemaining, isOpenInvoice, isoDay, primaryCurrency } from '../home/homeModel';
@@ -19,8 +20,22 @@ export interface DauobData {
   /** Dauob's own log, newest first. */
   activity?: { at: string; kind: string; subject?: string }[];
   /** The brief of client conversations, without what the clients wrote. */
-  clientMessages?: { at: string; channel: string; contact: string; kind: string }[];
+  clientMessages?: ClientNews[];
+  /** Channels the server has keys for; empty or missing means client messages are not connected. */
+  clientChannels?: string[];
 }
+
+export interface ClientNews {
+  at: string;
+  channel: 'whatsapp' | 'gmail';
+  contact: string;
+  kind: BriefKind;
+  requested?: number;
+  claim?: { amount?: number };
+}
+
+/** Client messages listed in one answer. */
+const NEWS_ROWS = 5;
 
 export interface ReminderDraft {
   invoiceId: string;
@@ -71,11 +86,13 @@ export type DauobReply =
       currency: string;
       endingSoon: { id: string; title: string; party: string; days: number }[];
     }
+  | { kind: 'openInvoices'; items: DueItem[]; total: number; currency: string; overdueCount: number }
+  | { kind: 'clientNews'; connected: boolean; items: ClientNews[] }
   | { kind: 'draftContract'; prompt: string }
   | { kind: 'help' }
   | { kind: 'safety' };
 
-export type DauobIntent = 'reminder' | 'dueThisWeek' | 'monthReport' | 'monthContracts' | 'draftContract' | 'help';
+export type DauobIntent = 'invoices' | 'clientNews' | 'reminder' | 'dueThisWeek' | 'monthReport' | 'monthContracts' | 'draftContract' | 'help';
 
 /** Lower-case, drop Arabic diacritics and tatweel, and unify alef / yaa / taa marbuta forms. */
 export function normalize(text: string): string {
@@ -90,6 +107,8 @@ export function normalize(text: string): string {
 }
 
 const DRAFT_CONTRACT = /((صغ|اكتب|جهز|سو|انشي|انشئ|اعمل|ابي|ابغي|ابغا|حضر)\S*\s+(لي\s+|لنا\s+)?عقد)|(\bdraft\b.*\bcontract)|(\b(write|create|new|prepare)\b.*\bcontract\b)/;
+const MY_INVOICES = /(اعرض|وريني|ورني)\s+(لي\s+)?(كل\s+)?فواتيري|\b(show|list)\b( me)? my invoices/;
+const CLIENT_NEWS = /(الجديد|جديد)\s+(من|عند)\s+(عملائي|عملاي|العملاء)|\bnew from (my )?clients\b/;
 const CONTRACTS = /عقود|عقد|\bcontracts?\b/;
 const REPORT = /تقرير|دخل|ايراد|\breport\b|\bincome\b|\brevenue\b/;
 const DUE = /مستحق|هالاسبوع|الاسبوع|هذا الاسبوع|\bthis week\b|\bdue\b/;
@@ -100,6 +119,8 @@ const YES = /^(ايه|اي|ايوه|نعم|اكيد|طيب|تمام|ابدا|ي�
 export function detectIntent(text: string): DauobIntent {
   const q = normalize(text);
   if (DRAFT_CONTRACT.test(q)) return 'draftContract';
+  if (CLIENT_NEWS.test(q)) return 'clientNews';
+  if (MY_INVOICES.test(q)) return 'invoices';
   if (REPORT.test(q)) return 'monthReport';
   if (CONTRACTS.test(q)) return 'monthContracts';
   if (REMINDER.test(q)) return 'reminder';
@@ -167,6 +188,16 @@ export function buildGreeting(data: DauobData, now: Date): { decisions: number; 
   return { decisions: model.attention.filter((item) => item.status !== 'paid').length, overdue: model.overdueCount };
 }
 
+/** What opens a new chat: tasks due, invoices due this week or late, and drafts waiting for the owner. */
+export function dailySummary(data: DauobData, now: Date): { tasks: number; invoices: number; drafts: number } {
+  const today = isoDay(now);
+  return {
+    tasks: data.tasks.filter((task) => !task.completed && task.dueDate && task.dueDate.slice(0, 10) <= today).length,
+    invoices: data.invoices.filter((inv) => isOpenInvoice(inv) && (daysBetween(today, inv.dueDate) ?? Infinity) <= WEEK_DAYS).length,
+    drafts: data.invoices.filter((inv) => inv.status === 'draft').length + data.contracts.filter((c) => c.status === 'draft').length,
+  };
+}
+
 /** Dauob's answer to one message. */
 export function answer(text: string, data: DauobData, now: Date): DauobReply {
   const today = isoDay(now);
@@ -193,6 +224,18 @@ export function answer(text: string, data: DauobData, now: Date): DauobReply {
   }
 
   switch (intent) {
+    case 'clientNews':
+      return { kind: 'clientNews', connected: Boolean(data.clientChannels?.length), items: (data.clientMessages ?? []).slice(0, NEWS_ROWS) };
+    case 'invoices': {
+      const open = data.invoices.filter((inv) => isOpenInvoice(inv) && inv.currency === currency).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      return {
+        kind: 'openInvoices',
+        items: open.map((inv) => ({ invoiceId: inv.id, invoiceNumber: inv.invoiceNumber, client: inv.client.name, amount: invoiceRemaining(inv), dueDate: inv.dueDate })),
+        total: open.reduce((sum, inv) => sum + invoiceRemaining(inv), 0),
+        currency,
+        overdueCount: open.filter((inv) => isOverdue(inv, today)).length,
+      };
+    }
     case 'reminder': {
       const overdue = data.invoices
         .filter((inv) => isOverdue(inv, today))

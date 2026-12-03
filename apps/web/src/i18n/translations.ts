@@ -155,6 +155,7 @@ export interface Translations {
   };
   /** New / edit invoice (Figma 13a, 13b and M15a, M15b). */
   invoiceForm: {
+    issueConfirm: { title: string; body: string; confirm: string; cancel: string };
     titleNew: string;
     titleEdit: (invoiceNumber: string) => string;
     titleEditShort: (invoiceNumber: string) => string;
@@ -691,9 +692,7 @@ export interface Translations {
       title: string;
       body: string;
       rules: Record<'approveMessages' | 'remindInvoices' | 'contractRenewals' | 'organizeInbox', { title: string; hint: string }>;
-      discountTitle: string;
-      discountHint: string;
-      noDiscount: string;
+      noPrice: string;
       start: string;
     };
     done: {
@@ -703,7 +702,7 @@ export interface Translations {
       business: (name: string, type: string) => string;
       emailPending: (provider: string) => string;
       emailSkipped: string;
-      limits: (approve: boolean, discount: number) => string;
+      limits: (approve: boolean) => string;
       goToDashboard: string;
     };
   };
@@ -1126,7 +1125,9 @@ export interface Translations {
       delete: (title: string) => string;
       groups: Record<'today' | 'yesterday' | 'earlier', string>;
     };
-    suggestions: { report: (month: string) => string; dueThisWeek: string; contracts: string };
+    suggestions: { report: (month: string) => string; invoices: string; contracts: string; clientNews: string };
+    disclaimer: string;
+    summary: { title: string; tasks: string; invoices: string; drafts: string };
     reply: {
       reminder: (invoiceNumber: string, client: string, days: number, amount: string) => string;
       noOverdue: string;
@@ -1144,6 +1145,12 @@ export interface Translations {
       activeValue: (amount: string) => string;
       endingLine: (title: string, party: string, days: number) => string;
       noneEnding: string;
+      openInvoices: (count: number, total: string) => string;
+      openInvoicesNone: string;
+      overdueAmong: (count: number) => string;
+      clientNews: string;
+      clientNewsNone: string;
+      clientNewsOff: string;
       drafting: string; offline: string; safety: string; editFailed: string;
       noReply: string; noReplyReason: Record<'signIn' | 'limit', string>; retry: string;
       draftEdited: (parts: string) => string;
@@ -1173,13 +1180,10 @@ export interface Translations {
     };
     limits: {
       title: string;
-      edit: string;
-      done: string;
       approve: { title: string; hint: string };
-      discount: { title: (pct: number) => string; off: string; hint: string; label: string };
+      noPrice: { title: string; hint: string };
       reminders: { title: string; hint: string };
       never: { title: string; hint: string };
-      deferral: { title: (days: number) => string; off: string; hint: string; label: string; days: (days: number) => string };
       autoReply: { title: string; hint: string };
     };
     activity: {
@@ -1375,18 +1379,17 @@ export interface Translations {
     outreach: { subject: (title: string) => string; body: (party: string, title: string, end: string) => string };
     brief: {
       title: string;
-      heading: Record<'payment_claim' | 'negotiation_request' | 'negotiation_offer' | 'negotiation_agreed' | 'negotiation_over_limit' | 'negotiation_declined' | 'message', (client: string, offer: string) => string>;
-      step: Record<'payment_claim' | 'negotiation_request' | 'negotiation_offer' | 'negotiation_agreed' | 'negotiation_over_limit' | 'negotiation_declined' | 'message', string>;
+      heading: {
+        payment_claim: (client: string, amount?: string) => string;
+        discount_request: (client: string, percent?: number) => string;
+        deferral_request: (client: string, days?: number) => string;
+        message: (client: string) => string;
+      };
+      step: Record<'payment_claim' | 'discount_request' | 'deferral_request' | 'message', string>;
       channel: Record<'whatsapp' | 'gmail', string>;
-      decided: Record<'approved' | 'dismissed', string>;
-      discount: (percent: number) => string;
-      deferral: (days: number) => string;
-      said: (text: string) => string;
-      replied: (text: string) => string;
+      replied: string;
       next: (step: string) => string;
       noReply: string;
-      start: string;
-      refuse: string;
       verify: string;
       handled: string;
       failed: string;
@@ -1584,6 +1587,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       deleted: 'Invoice deleted.',
     },
     invoiceForm: {
+      issueConfirm: { title: 'Issue this invoice?', body: 'Issuing approves the invoice and records it as due from the client.', confirm: 'Approve and issue', cancel: 'Go back' },
       titleNew: 'New invoice',
       titleEdit: (n) => `Edit invoice ${n}`,
       titleEditShort: (n) => `Edit ${n}`,
@@ -2205,9 +2209,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           contractRenewals: { title: 'Alert me about contract renewals', hint: '30 days before they end' },
           organizeInbox: { title: 'Organize my inbox', hint: 'Sorts client emails and links them to contracts' },
         },
-        discountTitle: 'Maximum discount Dauob can offer',
-        discountHint: 'When negotiating price or late payment',
-        noDiscount: 'No discount',
+        noPrice: 'Dauob never quotes or negotiates a price. A client’s request comes to you.',
         start: 'Start with Dauob',
       },
       done: {
@@ -2217,8 +2219,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         business: (name, type) => `${name} · ${type}`,
         emailPending: (provider) => `Email: ${provider} · finish connecting in Settings`,
         emailSkipped: 'Email not connected yet',
-        limits: (approve, discount) =>
-          `Dauob's limits: ${approve ? 'your approval before any message' : 'sends without asking'}, ${discount ? `up to ${discount}% discount` : 'no discount'}`,
+        limits: (approve) => `Dauob's limits: ${approve ? 'your approval before any message' : 'sends without asking'}, no price negotiation`,
         goToDashboard: 'Go to dashboard',
       },
     },
@@ -2271,13 +2272,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         points: [
           'Never sends a message or offer without your approval',
           'Never signs a contract or makes a payment',
-          'You set the discount limit and reminder schedule',
+          'Never quotes or negotiates a price: that stays with you',
           'A clear log of everything it did, when and why',
         ],
         limitsTitle: "Dauob's limits",
         limits: [
           { label: 'Never sends a message without your approval', on: true },
-          { label: 'Can negotiate up to 10% off', on: true },
+          { label: 'Quotes or negotiates a price', on: false },
           { label: 'Reminds 3 days after due', on: true },
           { label: 'Signs or pays', on: false },
         ],
@@ -2892,9 +2893,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         delete: (title) => `Delete «${title}»`,
         groups: { today: 'Today', yesterday: 'Yesterday', earlier: 'Earlier' },
       },
+      disclaimer: 'Dauob can make mistakes.',
+      summary: { title: 'Today', tasks: 'Tasks due', invoices: 'Invoices due or late', drafts: 'Drafts waiting' },
       suggestions: {
         report: (month) => `Prepare the ${month} report`,
-        dueThisWeek: 'Which invoices are due this week?',
+        invoices: 'Show my invoices',
+        clientNews: 'What’s new from my clients?',
         contracts: "Summarise this month's contracts",
       },
       reply: {
@@ -2904,6 +2908,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         invoicePaid: (invoiceNumber, client) => `Invoice ${invoiceNumber} from ${client} is already paid.`,
         invoiceNotDue: (invoiceNumber, client, amount, dueDate) =>
           `Invoice ${invoiceNumber} for ${client} (${amount}) isn't due until ${dueDate}, so no reminder is needed yet.`,
+        openInvoices: (count, total) => `${count === 1 ? '1 open invoice' : `${count} open invoices`}, ${total} outstanding:`,
+        openInvoicesNone: 'You have no open invoices.',
+        overdueAmong: (count) => `${count} of them ${count === 1 ? 'is' : 'are'} overdue.`,
+        clientNews: 'The latest from your clients:',
+        clientNewsNone: 'Nothing new from your clients.',
+        clientNewsOff: 'Client messages are not connected yet. They need the server set up and a signed-in account.',
         dueThisWeek: (count, total) => `${count === 1 ? '1 invoice is' : `${count} invoices are`} due in the next 7 days, ${total} in total:`,
         dueThisWeekNone: 'No invoices are due in the next 7 days.',
         dueLine: (invoiceNumber, client, amount, dueDate) => `${invoiceNumber} · ${client} · ${amount} · ${dueDate}`,
@@ -2918,16 +2928,16 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         endingLine: (title, party, days) => `${title} · ${party} · ends in ${days === 1 ? '1 day' : `${days} days`}`,
         noneEnding: 'No contracts end in the next 30 days.',
         drafting: 'Drafting the contract…',
-        editFailed: 'I couldn’t change the draft. Say exactly what to change.',
+        editFailed: 'Something went wrong: I couldn’t change the draft. Say exactly what to change.',
         draftEdited: (parts) => `I changed the same draft: ${parts}. Review it before you save:`,
         changeNames: { title: 'title', description: 'description', scope: 'scope', parties: 'parties', value: 'value', dates: 'dates', payments: 'payments', obligations: 'obligations', clauses: 'clauses' },
         offline: 'Dauob’s AI did not answer, so this is the basic reply.',
-        noReply: 'Dauob’s AI did not answer.',
-        noReplyReason: { signIn: 'Sign in to use AI.', limit: 'You reached the AI request limit. Try again later.' },
+        noReply: 'Something went wrong: Dauob could not answer.',
+        noReplyReason: { signIn: 'Something went wrong: sign in to use AI.', limit: 'Something went wrong: you reached the AI request limit. Try again later.' },
         retry: 'Try again',
         safety: 'I am sorry you feel this way, and you do not have to face it alone. If you are in danger now, call 911 or the ambulance on 997. Talk to someone close to you or a mental health specialist today.',
         draftReady: (title) => `I drafted «${title}». Review it before you save:`,
-        draftFailed: "I couldn't draft that contract. Try describing it again.",
+        draftFailed: "Something went wrong: I couldn't draft that contract. Try describing it again.",
         openDraft: 'Review the draft',
         help: 'I can draft reminders for overdue invoices, list what is due this week, prepare the monthly report, summarise your contracts, or draft a new contract. Try one of the suggestions below.',
         reminderApproved: (deadline, followUp) =>
@@ -2954,12 +2964,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       limits: {
         title: "Dauob's limits",
-        edit: 'Edit',
-        done: 'Done',
-        approve: { title: 'Never negotiates or commits without your approval', hint: 'Always on' },
-          deferral: { title: (n) => `Gives up to ${n} more days to pay`, off: 'Never defers a payment', hint: 'Used only in a negotiation you started', label: 'Longest deferral', days: (n) => `${n} days` },
-          autoReply: { title: 'Answers clients automatically', hint: 'Acknowledges by email and WhatsApp, in your name. Client messages and attachments are read by Google Gemini. Needs a signed-in account and the server set up.' },
-        discount: { title: (pct) => `Negotiates a discount up to ${pct}%`, off: 'Never offers a discount', hint: 'You can change the percentage', label: 'Maximum discount' },
+        approve: { title: 'Never commits to anything without your approval', hint: 'Always on' },
+        noPrice: { title: 'Never quotes or negotiates a price', hint: 'Discount and deferral requests come to you' },
+        autoReply: { title: 'Answers clients automatically', hint: 'Acknowledges by email and WhatsApp, in your name. Client messages and attachments are read by Google Gemini and not kept. Needs a signed-in account and the server set up.' },
         reminders: { title: 'Reminds about invoices 3 days after due', hint: 'One reminder a week' },
         never: { title: 'Never signs or pays', hint: "Protected and can't be changed" },
       },
@@ -3196,33 +3203,21 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       brief: {
         title: 'Client messages',
         heading: {
-          payment_claim: (c) => `${c} says they paid`,
-          negotiation_request: (c, offer) => `${c} is asking for ${offer}`,
-          negotiation_offer: (c, offer) => `Dauob offered ${c} ${offer}`,
-          negotiation_agreed: (c, offer) => `Agreement reached with ${c}: ${offer}`,
-          negotiation_over_limit: (c) => `${c} is asking for more than your limit`,
-          negotiation_declined: (c) => `${c} turned down your limit`,
+          payment_claim: (c, amount) => (amount ? `${c} says they paid ${amount}` : `${c} says they paid`),
+          discount_request: (c, n) => (n ? `${c} is asking for a ${n}% discount` : `${c} is asking for a discount`),
+          deferral_request: (c, n) => (n ? `${c} is asking for ${n} more days to pay` : `${c} is asking for more time to pay`),
           message: (c) => `A message from ${c}`,
         },
         step: {
           payment_claim: 'Check your bank account, then verify the payment.',
-          negotiation_request: 'Decide whether Dauob starts negotiating within your limits.',
-          negotiation_offer: 'Waiting for the client’s answer.',
-          negotiation_agreed: 'Confirm it with the client yourself, then update the invoice.',
-          negotiation_over_limit: 'Decide and answer the client yourself.',
-          negotiation_declined: 'Decide and answer the client yourself.',
-          message: 'Read it and reply if it needs you.',
+          discount_request: 'Decide and answer the client yourself.',
+          deferral_request: 'Decide and answer the client yourself.',
+          message: 'Open the message where it came from and reply if it needs you.',
         },
-        channel: { whatsapp: 'WhatsApp', gmail: 'Email' },
-        decided: { approved: 'Negotiation started.', dismissed: 'Dauob will not negotiate this.' },
-        discount: (n) => `a ${n}% discount`,
-        deferral: (n) => `${n} more days`,
-        said: (text) => `Client: ${text}`,
-        replied: (text) => `Dauob: ${text}`,
+        channel: { whatsapp: 'From WhatsApp', gmail: 'From email' },
+        replied: 'Dauob acknowledged it.',
         next: (step) => `Next step: ${step}`,
         noReply: 'Dauob did not reply.',
-        start: 'Start negotiating',
-        refuse: 'Do not negotiate',
         verify: 'Verify payment',
         handled: 'Handled',
         failed: 'Could not be done. Find the invoice or answer the client yourself.',
@@ -3401,6 +3396,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       deleted: 'انحذفت الفاتورة.',
     },
     invoiceForm: {
+      issueConfirm: { title: 'متأكد من إصدار الفاتورة؟', body: 'بعد الإصدار تُعتمد الفاتورة وتُسجّل مستحقة على العميل.', confirm: 'اعتمد وأصدر', cancel: 'رجوع' },
       titleNew: 'فاتورة جديدة',
       titleEdit: (n) => `تعديل فاتورة ⁦${n}⁩`,
       titleEditShort: (n) => `تعديل ⁦${n}⁩`,
@@ -4031,9 +4027,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           contractRenewals: { title: 'نبّهني على تجديد العقود', hint: 'قبل 30 يوم من الانتهاء' },
           organizeInbox: { title: 'رتّب بريدي الوارد', hint: 'يصنّف رسائل العملاء ويربطها بالعقود' },
         },
-        discountTitle: 'أقصى خصم يقدر دؤوب يعرضه',
-        discountHint: 'وقت التفاوض على السعر أو تأخر السداد',
-        noDiscount: 'بدون خصم',
+        noPrice: 'دؤوب ما يعرض سعر ولا يفاوض. طلبات العملاء توصلك أنت.',
         start: 'ابدأ مع دؤوب',
       },
       done: {
@@ -4043,8 +4037,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         business: (name, type) => `${name} · ${type}`,
         emailPending: (provider) => `البريد: ${provider} · كمّل الربط من الإعدادات`,
         emailSkipped: 'البريد لسا ما انربط',
-        limits: (approve, discount) =>
-          `حدود دؤوب: ${approve ? 'موافقتك قبل أي رسالة' : 'يرسل بدون ما يسألك'}، ${discount ? `وخصم حتى ${discount}%` : 'وبدون خصم'}`,
+        limits: (approve) => `حدود دؤوب: ${approve ? 'موافقتك قبل أي رسالة' : 'يرسل بدون ما يسألك'}، وما يفاوض على السعر`,
         goToDashboard: 'ادخل لوحة التحكم',
       },
     },
@@ -4097,13 +4090,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         points: [
           'ما يرسل أي رسالة أو عرض بدون موافقتك',
           'ما يوقّع عقد ولا يدفع مبلغ أبدًا',
-          'تحدد له نسبة الخصم ومواعيد التذكير',
+          'ما يعرض سعر ولا يفاوض، القرار يبقى لك',
           'سجل واضح لكل شي سواه، متى وليش',
         ],
         limitsTitle: 'حدود دؤوب',
         limits: [
           { label: 'ما يرسل أي رسالة بدون موافقتك', on: true },
-          { label: 'يفاوض على خصم حتى 10%', on: true },
+          { label: 'يعرض سعر أو يفاوض', on: false },
           { label: 'يذكّر بالفواتير بعد 3 أيام', on: true },
           { label: 'يوقّع أو يدفع', on: false },
         ],
@@ -4718,9 +4711,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         delete: (title) => `احذف «${title}»`,
         groups: { today: 'اليوم', yesterday: 'أمس', earlier: 'أقدم' },
       },
+      disclaimer: 'دؤوب ممكن يغلط',
+      summary: { title: 'ملخص اليوم', tasks: 'مهام مستحقة', invoices: 'فواتير مستحقة أو متأخرة', drafts: 'مسودات تنتظرك' },
       suggestions: {
         report: (month) => `جهّز تقرير ${month}`,
-        dueThisWeek: 'وش الفواتير المستحقة هالأسبوع؟',
+        invoices: 'اعرض فواتيري',
+        clientNews: 'وش الجديد من عملائي؟',
         contracts: 'لخّص عقود الشهر',
       },
       reply: {
@@ -4730,6 +4726,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         invoicePaid: (invoiceNumber, client) => `الفاتورة ⁦${invoiceNumber}⁩ من ${client} مدفوعة.`,
         invoiceNotDue: (invoiceNumber, client, amount, dueDate) =>
           `الفاتورة ⁦${invoiceNumber}⁩ لـ${client} بقيمة ${amount} تستحق ${dueDate}، فما تحتاج تذكير للحين.`,
+        openInvoices: (count, total) => `عندك ${arInvoices(count)} مفتوحة، الباقي فيها ${total}:`,
+        openInvoicesNone: 'ما عندك فواتير مفتوحة.',
+        overdueAmong: (count) => `المتأخر منها: ${count}.`,
+        clientNews: 'آخر اللي وصل من عملائك:',
+        clientNewsNone: 'ما فيه جديد من عملائك.',
+        clientNewsOff: 'رسائل العملاء لسا ما انربطت. تحتاج إعداد الخادم وحساب مسجّل.',
         dueThisWeek: (count, total) => `عندك ${arInvoices(count)} تستحق خلال 7 أيام، مجموعها ${total}:`,
         dueThisWeekNone: 'ما فيه فواتير تستحق خلال الأيام السبعة الجاية.',
         dueLine: (invoiceNumber, client, amount, dueDate) => `⁦${invoiceNumber}⁩ · ${client} · ${amount} · ${dueDate}`,
@@ -4744,16 +4746,16 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         endingLine: (title, party, days) => `${title} · ${party} · ينتهي بعد ${arDays(days)}`,
         noneEnding: 'ما فيه عقود تنتهي خلال 30 يوم.',
         drafting: 'جاري صياغة العقد…',
-        editFailed: 'ما قدرت أعدل المسودة. قل لي بالضبط وش تبي أغيّر.',
+        editFailed: 'حدث خطأ: ما قدرت أعدل المسودة. قل لي بالضبط وش تبي أغيّر.',
         draftEdited: (parts) => `عدلت نفس المسودة: ${parts}. راجعها قبل ما تحفظها:`,
         changeNames: { title: 'العنوان', description: 'الوصف', scope: 'نطاق العمل', parties: 'بيانات الأطراف', value: 'المبلغ', dates: 'التواريخ', payments: 'الدفعات', obligations: 'الالتزامات', clauses: 'البنود' },
         offline: 'الذكاء الاصطناعي ما رد، وهذا الرد الأساسي.',
-        noReply: 'صار خطأ: الذكاء الاصطناعي ما رد.',
-        noReplyReason: { signIn: 'سجّل دخولك عشان تستخدم الذكاء الاصطناعي.', limit: 'وصلت حد طلبات الذكاء الاصطناعي. جرّب بعدين.' },
+        noReply: 'حدث خطأ: دؤوب ما قدر يرد.',
+        noReplyReason: { signIn: 'حدث خطأ: سجّل دخولك عشان تستخدم الذكاء الاصطناعي.', limit: 'حدث خطأ: وصلت حد طلبات الذكاء الاصطناعي. جرّب بعدين.' },
         retry: 'أعد المحاولة',
         safety: 'يعز علي إنك تحس كذا، وما أنت مضطر تشيله لحالك. إذا أنت في خطر الحين اتصل على 911 أو الإسعاف 997. وكلّم اليوم أحد قريب منك أو مختص نفسي.',
         draftReady: (title) => `صغت لك «${title}». راجعه قبل ما تحفظه:`,
-        draftFailed: 'ما قدرت أصيغ العقد. جرّب توصفه مرة ثانية.',
+        draftFailed: 'حدث خطأ: ما قدرت أصيغ العقد. جرّب توصفه مرة ثانية.',
         openDraft: 'راجع المسودة',
         help: 'أقدر أصيغ تذكيرات للفواتير المتأخرة، وأعرض المستحق هالأسبوع، وأجهّز تقرير الشهر، وألخّص عقودك، وأصيغ عقد جديد. جرّب وحدة من الاقتراحات تحت.',
         reminderApproved: (deadline, followUp) =>
@@ -4780,12 +4782,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       limits: {
         title: 'حدود دؤوب',
-        edit: 'تعديل',
-        done: 'تم',
-        approve: { title: 'ما يتفاوض ولا يلتزم بشي بدون موافقتك', hint: 'مفعّل دائمًا' },
-          deferral: { title: (n) => `يمهل العميل حتى ${n} ${n >= 3 && n <= 10 ? 'أيام' : 'يوم'}`, off: 'ما يؤجل السداد', hint: 'فقط في تفاوض وافقت تبدأه', label: 'أطول مهلة', days: (n) => `${n} ${n >= 3 && n <= 10 ? 'أيام' : 'يوم'}` },
-          autoReply: { title: 'يرد على العملاء تلقائيًا', hint: 'يستلم رسائل البريد وواتساب ويرد باسمك. رسائل العملاء ومرفقاتهم يقرأها Google Gemini. يحتاج حسابًا مسجلًا وإعداد الخادم.' },
-        discount: { title: (pct) => `يفاوض على خصم حتى ${pct}%`, off: 'ما يعرض أي خصم', hint: 'تقدر تغيّر النسبة', label: 'أعلى خصم' },
+        approve: { title: 'ما يلتزم بشي بدون موافقتك', hint: 'مفعّل دائمًا' },
+        noPrice: { title: 'ما يعرض سعر ولا يفاوض', hint: 'طلبات الخصم والمهلة توصلك أنت' },
+        autoReply: { title: 'يرد على العملاء تلقائيًا', hint: 'يستلم رسائل البريد وواتساب ويرد باسمك. رسائل العملاء ومرفقاتهم يقرأها Google Gemini ولا نحفظ نصها. يحتاج حسابًا مسجلًا وإعداد الخادم.' },
         reminders: { title: 'يذكّر بالفواتير بعد 3 أيام من الاستحقاق', hint: 'تذكير واحد كل أسبوع' },
         never: { title: 'ما يوقّع ولا يدفع أبدًا', hint: 'محميّ ولا يتغيّر' },
       },
@@ -5023,33 +5022,21 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       brief: {
         title: 'رسائل العملاء',
         heading: {
-          payment_claim: (c) => `${c} يفيد بأنه سدّد`,
-          negotiation_request: (c, offer) => `${c} يطلب ${offer}`,
-          negotiation_offer: (c, offer) => `دؤوب عرض على ${c} ${offer}`,
-          negotiation_agreed: (c, offer) => `نجح الاتفاق مع ${c} على ${offer}`,
-          negotiation_over_limit: (c) => `${c} يطلب أكثر من الحد المسموح`,
-          negotiation_declined: (c) => `${c} ما قبل حدّك`,
+          payment_claim: (c, amount) => (amount ? `${c} يفيد بأنه سدّد ${amount}` : `${c} يفيد بأنه سدّد`),
+          discount_request: (c, n) => (n ? `${c} يطلب خصم ${n}%` : `${c} يطلب خصم`),
+          deferral_request: (c, n) => (n ? `${c} يطلب مهلة سداد ${arDays(n)}` : `${c} يطلب مهلة سداد`),
           message: (c) => `رسالة من ${c}`,
         },
         step: {
           payment_claim: 'تأكد من حسابك البنكي، ثم تحقق من الدفعة.',
-          negotiation_request: 'قرر إذا يبدأ دؤوب التفاوض ضمن حدودك.',
-          negotiation_offer: 'بانتظار رد العميل.',
-          negotiation_agreed: 'أكّد الاتفاق للعميل بنفسك، ثم حدّث الفاتورة.',
-          negotiation_over_limit: 'القرار لك، ورد على العميل بنفسك.',
-          negotiation_declined: 'القرار لك، ورد على العميل بنفسك.',
-          message: 'اقرأها ورد إذا تحتاجك.',
+          discount_request: 'القرار لك، ورد على العميل بنفسك.',
+          deferral_request: 'القرار لك، ورد على العميل بنفسك.',
+          message: 'افتح الرسالة من مصدرها ورد إذا تحتاجك.',
         },
-        channel: { whatsapp: 'واتساب', gmail: 'البريد' },
-        decided: { approved: 'بدأ التفاوض.', dismissed: 'دؤوب ما راح يتفاوض على هذا الطلب.' },
-        discount: (n) => `خصم ${n}%`,
-        deferral: (n) => `تأجيل ${n} ${n >= 3 && n <= 10 ? 'أيام' : 'يوم'}`,
-        said: (text) => `العميل: ${text}`,
-        replied: (text) => `دؤوب: ${text}`,
+        channel: { whatsapp: 'من واتساب', gmail: 'من البريد' },
+        replied: 'دؤوب أكّد له الاستلام.',
         next: (step) => `الخطوة الجاية: ${step}`,
         noReply: 'دؤوب ما رد.',
-        start: 'ابدأ التفاوض',
-        refuse: 'لا تتفاوض',
         verify: 'تحقق من الدفعة',
         handled: 'خلصت منها',
         failed: 'ما تنفذت. دوّر الفاتورة أو رد على العميل بنفسك.',

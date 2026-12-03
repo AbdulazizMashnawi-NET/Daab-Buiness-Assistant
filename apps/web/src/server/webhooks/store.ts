@@ -1,16 +1,14 @@
 // What the server remembers between messages, in one JSON file on its own disk: the owner's settings,
-// each conversation's negotiation and the brief. It holds no copy of the owner's records.
+// each conversation's reply count and the brief. It holds no copy of the owner's records and none of
+// the words of a conversation.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import type { Negotiation } from '../../services/dauobExternal';
+import type { BriefKind } from '../../services/dauobExternal';
 import type { ExternalEvent, ExternalProfile } from '../../services/dauobInbox';
 
 export interface Thread {
-  negotiation: Negotiation | null;
   /** Automatic replies sent on `day`. */
   day: string;
   replies: number;
-  /** The client's latest message, to answer in its thread. */
-  lastMessageId?: string;
 }
 
 export interface InboxState {
@@ -37,6 +35,25 @@ export function memoryStore(initial: InboxState = emptyState()): InboxStore {
   return { read: () => state, write: (next) => void (state = next) };
 }
 
+const KINDS: BriefKind[] = ['payment_claim', 'discount_request', 'deferral_request', 'message'];
+
+/** A state written by an earlier version, without the conversation words and negotiations it held. */
+export function withoutWords(state: InboxState): InboxState {
+  const events = state.events.map((raw) => {
+    const { said, reply, replied, negotiation, decided, kind, profile, ...kept } = raw as ExternalEvent & Record<string, any>;
+    const asked = negotiation?.kind === 'discount' || negotiation?.kind === 'deferral' ? (`${negotiation.kind}_request` as BriefKind) : 'message';
+    return {
+      ...kept,
+      kind: KINDS.includes(kind) ? kind : asked,
+      replied: replied === true || typeof reply === 'string',
+      ...(negotiation?.requested ? { requested: negotiation.requested } : {}),
+    } as ExternalEvent;
+  });
+  const threads = Object.fromEntries(Object.entries(state.threads).map(([key, t]) => [key, { day: t.day, replies: t.replies }]));
+  const profile = state.profile && { ownerName: state.profile.ownerName, autoReply: state.profile.autoReply, contacts: state.profile.contacts };
+  return { ...state, profile, threads, events };
+}
+
 export function fileStore(file: string): InboxStore {
   let initial = emptyState();
   try {
@@ -45,13 +62,13 @@ export function fileStore(file: string): InboxStore {
     // A missing file is a first run; a broken one must not be silently overwritten.
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
   }
-  const memory = memoryStore(initial);
-  return {
-    read: memory.read,
-    write(next) {
-      memory.write(next);
-      writeFileSync(`${file}.tmp`, JSON.stringify(next), { mode: 0o600 });
-      renameSync(`${file}.tmp`, file);
-    },
+  const memory = memoryStore(withoutWords(initial));
+  const write = (next: InboxState) => {
+    memory.write(next);
+    writeFileSync(`${file}.tmp`, JSON.stringify(next), { mode: 0o600 });
+    renameSync(`${file}.tmp`, file);
   };
+  // What an earlier version kept leaves the disk at once, not at the next message.
+  if (JSON.stringify(memory.read()) !== JSON.stringify(initial)) write(memory.read());
+  return { read: memory.read, write };
 }

@@ -232,13 +232,12 @@ export function TaskWorkspace() {
     return {
       ownerName,
       autoReply: onboardingProfile.autoReply,
-      limits: { maxDiscount: onboardingProfile.maxDiscount, maxDeferralDays: onboardingProfile.maxDeferralDays },
       contacts: [...contacts.values()].slice(0, 500),
     };
   }, [user, onboardingProfile, contracts, invoices, businessLoading]);
   const getToken = useMemo(() => (user ? () => user.getIdToken() : null), [user]);
   const external = useDauobExternal(getToken, externalProfile);
-  const openClaims = external.events.filter((e) => NEEDS_OWNER.has(e.kind) && !e.decided && !notificationState.state.dismissed.includes(e.id)).length;
+  const openClaims = external.events.filter((e) => NEEDS_OWNER.has(e.kind) && !notificationState.state.dismissed.includes(e.id)).length;
   const unreadNotifications = useMemo(
     () => buildView(notifications, notificationState.state, 'all', true, notificationsNow).unreadCount + openClaims,
     [notifications, notificationState.state, notificationsNow, openClaims],
@@ -884,7 +883,6 @@ export function TaskWorkspace() {
                     events={external.events}
                     dismissed={notificationState.state.dismissed}
                     onDismiss={notificationState.dismiss}
-                    onDecide={external.decide}
                     onVerifyPayment={(event) => {
                       // The claim only builds a card; the invoice changes when the owner approves it.
                       const invoice = claimedInvoice(invoices, event);

@@ -12,11 +12,7 @@ test('initialOf takes the first letter of the name', () => {
 
 test('activeLimitCount matches the rows of the Limits card', () => {
   assert.equal(activeLimitCount(DEFAULT_ONBOARDING_PROFILE), 4);
-  assert.equal(activeLimitCount({ ...DEFAULT_ONBOARDING_PROFILE, maxDiscount: 0 }), 3);
-  assert.equal(
-    activeLimitCount({ maxDiscount: 0, rules: { ...DEFAULT_ONBOARDING_PROFILE.rules, remindInvoices: false } }),
-    2,
-  );
+  assert.equal(activeLimitCount({ rules: { ...DEFAULT_ONBOARDING_PROFILE.rules, remindInvoices: false } }), 3);
 });
 
 test('isDraftDirty ignores surrounding spaces', () => {

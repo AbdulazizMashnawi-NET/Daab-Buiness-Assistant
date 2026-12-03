@@ -8,7 +8,7 @@ import { runDauobTool, safeText } from './dauobTools';
 
 const NOW = new Date(2026, 10, 26, 10, 0);
 const data = { tasks: buildDemoTasks(NOW), contracts: buildDemoContracts(NOW), invoices: buildDemoInvoices(NOW) };
-const rules = { maxDiscount: 10, remindInvoices: true };
+const rules = { remindInvoices: true };
 
 /** The browser loop talking to the real server round, with a fake model behind it. */
 function via(model: ChatModel): typeof fetch {

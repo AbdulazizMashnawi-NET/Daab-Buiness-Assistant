@@ -6,7 +6,6 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type {
   BusinessType,
   DauobRule,
-  DiscountLimit,
   EmailProvider,
   OnboardingProfile,
   TeamSize,
@@ -21,7 +20,6 @@ const PROVIDERS: { id: EmailProvider; glyph: string }[] = [
   { id: 'other', glyph: '@' },
 ];
 const RULES: DauobRule[] = ['approveMessages', 'remindInvoices', 'contractRenewals', 'organizeInbox'];
-const DISCOUNTS: DiscountLimit[] = [0, 5, 10, 15];
 const TOTAL_STEPS = 3;
 
 export interface OnboardingScreenProps {
@@ -227,19 +225,7 @@ export function OnboardingScreen({ initialProfile, firstName, onComplete }: Onbo
                   );
                 })}
               </ul>
-              <fieldset className="flex flex-col gap-[var(--space-3)]">
-                <legend className="mb-[var(--space-3)] flex flex-col gap-0.5">
-                  <span className="font-body text-[15px] font-medium text-ink">{O.limits.discountTitle}</span>
-                  <span className="font-body text-[13px] text-ink-muted">{O.limits.discountHint}</span>
-                </legend>
-                <div className="flex flex-wrap gap-[var(--space-2)]">
-                  {DISCOUNTS.map((value) => (
-                    <Chip key={value} selected={profile.maxDiscount === value} onClick={() => update({ maxDiscount: value })}>
-                      {value === 0 ? O.limits.noDiscount : <span dir="ltr">{value}%</span>}
-                    </Chip>
-                  ))}
-                </div>
-              </fieldset>
+              <p className="font-body text-[13px] leading-[1.7] text-ink-muted">{O.limits.noPrice}</p>
               <div className="flex items-center justify-between pt-[var(--space-2)]">
                 <Button variant="secondary" className="border-transparent" onClick={() => setStep(2)}>
                   {O.back}
@@ -267,7 +253,7 @@ export function OnboardingScreen({ initialProfile, firstName, onComplete }: Onbo
                   </CheckRow>
                 )}
                 <CheckRow done={false}>{profile.emailProvider ? O.done.emailPending(providerName) : O.done.emailSkipped}</CheckRow>
-                <CheckRow>{O.done.limits(profile.rules.approveMessages, profile.maxDiscount)}</CheckRow>
+                <CheckRow>{O.done.limits(profile.rules.approveMessages)}</CheckRow>
               </ul>
               <Button fullWidth onClick={finish}>
                 {O.done.goToDashboard}

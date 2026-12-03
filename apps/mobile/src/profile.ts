@@ -11,8 +11,6 @@ export const DEFAULT_PROFILE: OnboardingProfile = {
   teamSize: null,
   emailProvider: null,
   rules: { approveMessages: true, remindInvoices: true, contractRenewals: true, organizeInbox: false },
-  maxDiscount: 10,
-  maxDeferralDays: 7,
   autoReply: false,
 };
 

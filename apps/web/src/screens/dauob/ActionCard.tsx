@@ -1,5 +1,7 @@
 // A change Dauob proposes: nothing happens until the owner approves it («ينتظر موافقتك»), and it can be
 // undone for five seconds afterwards.
+import { useState } from 'react';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useLanguage } from '../../context/LanguageContext';
 import type { DauobAction } from '../../services/dauobActions';
 import { Button } from '../../ui';
@@ -10,6 +12,10 @@ export type ActionStatus = 'pending' | 'done' | 'dismissed' | 'failed';
 export function ActionCard({ action, status, onApprove, onDismiss, onEdit }: { action: DauobAction; status: ActionStatus; onApprove: () => void; onDismiss: () => void; onEdit?: (what: string) => void }) {
   const { lang, t } = useLanguage();
   const A = t.dauob.actions;
+  const [confirming, setConfirming] = useState(false);
+  // Approving these issues an invoice, so it is asked twice.
+  const issues = action.type === 'createInvoice' || (action.type === 'setInvoiceStatus' && action.status === 'pending');
+  const C = t.invoiceForm.issueConfirm;
   const money = (n: number, currency: string) => formatMoney(n, currency, lang, t.dashboard.currency);
   const day = (iso: string) => formatFullDate(iso, lang);
 
@@ -98,10 +104,26 @@ export function ActionCard({ action, status, onApprove, onDismiss, onEdit }: { a
       ))}
       {open && (
         <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-          <Button variant={navigation ? 'dark' : undefined} onClick={onApprove}>{navigation ? A.go : action.type === 'verifyPayment' ? A.verifyApprove : A.approve}</Button>
+          <Button variant={navigation ? 'dark' : undefined} onClick={issues ? () => setConfirming(true) : onApprove}>{navigation ? A.go : action.type === 'verifyPayment' ? A.verifyApprove : A.approve}</Button>
           {!navigation && onEdit && <Button variant="secondary" onClick={() => onEdit([title, ...lines.filter(Boolean).slice(0, 2)].join(' · '))}>{A.edit}</Button>}
           {!navigation && <Button variant="secondary" onClick={onDismiss}>{t.dauob.card.dismiss}</Button>}
         </div>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          open
+          title={C.title}
+          body={C.body}
+          confirmLabel={C.confirm}
+          cancelLabel={C.cancel}
+          closeAriaLabel={C.cancel}
+          destructive={false}
+          onConfirm={() => {
+            setConfirming(false);
+            onApprove();
+          }}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </div>
   );

@@ -27,7 +27,7 @@ const server = app.listen(0, '127.0.0.1', async () => {
     const started = Date.now();
     const result = await askDauob(question, [], data, {
       lang: 'ar',
-      rules: { maxDiscount: 10, remindInvoices: true },
+      rules: { remindInvoices: true },
       endpoint: `http://127.0.0.1:${port}/api/dauob/chat`,
     });
     console.log(`\n## ${question} (${(Date.now() - started) / 1000}s)`);

@@ -32,7 +32,7 @@ const server = app.listen(0, '127.0.0.1', async () => {
   for (const talk of process.argv[2] === 'governance' ? [] : TALKS) {
     const history: ChatTurn[] = [];
     for (const q of talk) {
-      const r = await askDauob(q, history, data, { lang: 'ar', rules: { maxDiscount: 10, remindInvoices: true }, endpoint: `http://127.0.0.1:${port}/api/dauob/chat` });
+      const r = await askDauob(q, history, data, { lang: 'ar', rules: { remindInvoices: true }, endpoint: `http://127.0.0.1:${port}/api/dauob/chat` });
       console.log(`> ${q}\n  ${r?.reply ?? 'NO ANSWER'}`);
       for (const a of r?.actions ?? []) console.log(`  [PROPOSES] ${JSON.stringify(a)}`);
       if (r) history.push({ role: 'user', text: q }, { role: 'model', text: r.reply });

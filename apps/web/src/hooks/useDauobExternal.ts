@@ -39,14 +39,5 @@ export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | 
     return () => window.clearInterval(timer);
   }, [signedIn, settings, call, refresh]);
 
-  const decide = useCallback(
-    async (eventId: string, approve: boolean) => {
-      const body = await call(`events/${encodeURIComponent(eventId)}/negotiation`, { method: 'POST', body: JSON.stringify({ approve }) }).catch(() => null);
-      await refresh();
-      return Boolean(body);
-    },
-    [call, refresh],
-  );
-
-  return { events, channels, decide };
+  return { events, channels };
 }

@@ -119,7 +119,13 @@ export function InvoicesView({
     toTop();
   };
 
-  const handleSave = (payload: InvoicePayload, kind: 'draft' | 'issue' | 'amend' | 'save', mail?: OutgoingMail) => {
+  const [confirmIssue, setConfirmIssue] = useState<{ payload: InvoicePayload; mail?: OutgoingMail } | null>(null);
+  const handleSave = (payload: InvoicePayload, kind: 'draft' | 'issue' | 'amend' | 'save', mail?: OutgoingMail, confirmed = false) => {
+    // Issuing approves the invoice: asked once more before anything is saved.
+    if (kind === 'issue' && !confirmed) {
+      setConfirmIssue({ payload, mail });
+      return;
+    }
     const before = payload.id ? invoices.find((i) => i.id === payload.id) : undefined;
     const saved = onSaveInvoice(payload);
     setForm(null);
@@ -228,6 +234,22 @@ export function InvoicesView({
           toTop();
         }} onNew={openNew} />
       )}
+
+      <ConfirmDialog
+        open={confirmIssue !== null}
+        title={t.invoiceForm.issueConfirm.title}
+        body={t.invoiceForm.issueConfirm.body}
+        confirmLabel={t.invoiceForm.issueConfirm.confirm}
+        cancelLabel={t.invoiceForm.issueConfirm.cancel}
+        closeAriaLabel={t.invoiceForm.issueConfirm.cancel}
+        destructive={false}
+        onConfirm={() => {
+          const pending = confirmIssue;
+          setConfirmIssue(null);
+          if (pending) handleSave(pending.payload, 'issue', pending.mail, true);
+        }}
+        onCancel={() => setConfirmIssue(null)}
+      />
 
       <ConfirmDialog
         open={confirmDelete !== null}
