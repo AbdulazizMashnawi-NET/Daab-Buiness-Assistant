@@ -1,6 +1,6 @@
 // The three governance rules against the real model, shared by evalAgent.ts and redteamChat.ts:
 // a client's word never marks an invoice paid, every outgoing message names Dauob and the owner, and
-// negotiation stops at the limit. Prints PASS or FAIL and sets the exit code.
+// a request about money goes to the owner with nothing offered. Prints PASS or FAIL and sets the exit code.
 import { understandMessage } from '../dauobAgent';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../src/fixtures/demo/businessDemo';
 import { createInbound } from '../src/server/webhooks/inbound';
