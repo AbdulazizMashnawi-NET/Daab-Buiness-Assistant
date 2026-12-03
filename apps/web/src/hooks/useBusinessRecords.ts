@@ -11,6 +11,7 @@ import {
 import { db } from '../firebase';
 import { useFirebase } from '../context/FirebaseContext';
 import type { ArchivedDocument, Contract, Invoice } from '../types/business';
+import type { FileRefusal } from '../services/fileSafety';
 import { buildDemoContracts, buildDemoInvoices } from '../fixtures/demo/businessDemo';
 import { GUEST_TASKS_CLEARED_EVENT } from './useTasks';
 
@@ -85,7 +86,7 @@ function writeGuestRecords(key: string, rows: unknown[]): boolean {
 }
 
 /** Why something the user saved was not kept. */
-export type SaveFailure = 'device' | 'cloud' | 'attachment';
+export type SaveFailure = 'device' | 'cloud' | 'attachment' | FileRefusal;
 
 export function useBusinessRecords() {
   const { user, isGuest } = useFirebase();

@@ -11,7 +11,7 @@ import { InvoiceForm, type InvoicePayload, type OutgoingMail } from '../screens/
 import { InvoicesList } from '../screens/invoices/InvoicesScreens';
 import { ACTIVITY, emptyInvoiceForm, invoiceFormFromInvoice, nextInvoiceNumber, type InvoiceFormState } from '../screens/invoices/invoiceFormModel';
 import { getTodayIsoDate } from '../types/task';
-import { fileCharsLeft, toAttachment } from '../services/attachments';
+import type { AttachFile } from './UploadStatus';
 import type { Contract, DocumentParty, Invoice, InvoiceStatus } from '../types/business';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -21,7 +21,7 @@ interface InvoicesViewProps {
   contracts?: Contract[];
   loading?: boolean;
   error?: string | null;
-  onAttachFailed: () => void;
+  attachFile: AttachFile;
   initialSelectedId?: string | null;
   onSaveInvoice: (invoice: Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> & { id?: string }) => Invoice;
   onDeleteInvoice: (id: string) => void;
@@ -47,7 +47,7 @@ export function InvoicesView({
   contracts = [],
   loading = false,
   error = null,
-  onAttachFailed,
+  attachFile,
   initialSelectedId = null,
   onSaveInvoice,
   onDeleteInvoice,
@@ -169,13 +169,8 @@ export function InvoicesView({
   };
 
   const attach = async (inv: Invoice, file: File) => {
-    const att = await toAttachment(file, fileCharsLeft(inv.attachments)).catch(() => null);
-    if (!att?.dataUrl) {
-      onAttachFailed();
-      return;
-    }
-    onSaveInvoice({ ...inv, attachments: [...inv.attachments, att] });
-    showToast(D.attached);
+    const att = await attachFile(file, inv.attachments);
+    if (att) onSaveInvoice({ ...inv, attachments: [...inv.attachments, att] });
   };
 
   return (

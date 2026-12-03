@@ -4,19 +4,16 @@ import {
   FileText,
   Upload,
   Camera,
-  ArrowLeft,
-  ArrowRight,
   Trash2,
   ZoomIn,
   ZoomOut,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useDauobDraft } from '../hooks/useDauobDraft';
 import { analyze, invoiceAmounts, type AnalyzedField, type DocumentAnalysisResponse } from '../services/documentAnalysis';
-import { DocumentError, fileToDataUrl, validateDocumentFile } from '../services/documentProcessingService';
-import { DOCUMENT_LIMITS } from '../services/documentLimits';
+import { DocumentError, fileToDataUrl } from '../services/documentProcessingService';
+import { FileRefused, inspectFile, safeFileName, type SafeMime } from '../services/fileSafety';
+import { shrinkImage } from '../services/imageShrink';
 import { RECORD_FILE_CHARS, toAttachment } from '../services/attachments';
 import type {
   ArchivedDocument,
@@ -49,12 +46,16 @@ interface DocumentUploadModalProps {
 type ModalStep = 'upload' | 'processing' | 'review' | 'confirmed';
 type ImportMethod = 'file' | 'camera';
 
-interface StagedPage {
-  id: string;
+/** The one document chosen: only after it passed the checks. */
+interface Staged {
   file: File;
+  name: string;
+  mime: SafeMime;
   previewUrl: string;
-  progress: number;
+  fromCamera: boolean;
 }
+
+const fileSize = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 export function DocumentUploadModal({
   open,
@@ -69,20 +70,22 @@ export function DocumentUploadModal({
 
   const [importMethod, setImportMethod] = useState<ImportMethod>('file');
   const [step, setStep] = useState<ModalStep>('upload');
-  const [stagedPages, setStagedPages] = useState<StagedPage[]>([]);
+  const [staged, setStaged] = useState<Staged | null>(null);
+  /** True while a chosen file is being checked. */
+  const [checking, setChecking] = useState(false);
+  const checkRef = useRef(0);
   const [dragActive, setDragActive] = useState(false);
   const [processStage, setProcessStage] = useState<'uploading' | 'analyzing' | 'structuring'>('uploading');
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [analysisResult, setAnalysisResult] = useState<DocumentAnalysisResponse | null>(null);
-  const [previewPageIndex, setPreviewPageIndex] = useState(0);
   const [zoomPercent, setZoomPercent] = useState(100);
   const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   /** Files whose content was too large to keep with the saved record. */
   const [notKept, setNotKept] = useState<string[]>([]);
 
-  /** Whether sending the same files again could end differently. */
+  /** Whether sending the same file again could end differently. */
   const [canRetry, setCanRetry] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -111,11 +114,11 @@ export function DocumentUploadModal({
   };
 
   useEffect(() => {
-    if (!open || importMethod !== 'camera' || step !== 'upload') {
+    if (!open || importMethod !== 'camera' || step !== 'upload' || staged) {
       stopCamera();
     }
     return () => stopCamera();
-  }, [open, importMethod, step]);
+  }, [open, importMethod, step, staged]);
 
   const startCamera = async () => {
     setCameraError(null);
@@ -150,58 +153,54 @@ export function DocumentUploadModal({
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     canvas.toBlob(
       (blob) => {
-        if (!blob) return;
-        const fileName = `scan_page_${stagedPages.length + 1}.jpg`;
-        const file = new File([blob], fileName, { type: 'image/jpeg' });
-        const previewUrl = canvas.toDataURL('image/jpeg', 0.9);
-        setStagedPages((prev) => [
-          ...prev,
-          { id: `page_${Date.now()}_${Math.random()}`, file, previewUrl, progress: 100 },
-        ]);
+        if (blob) void handleAddFiles([new File([blob], 'scan.jpg', { type: 'image/jpeg' })], true);
       },
       'image/jpeg',
       0.9
     );
   };
 
-  const handleAddFiles = async (fileList: FileList | File[]) => {
+  /** Takes one file, and only after its content passed the checks. A refused one changes nothing. */
+  const handleAddFiles = async (fileList: FileList | File[], fromCamera = false) => {
+    const files = Array.from(fileList);
+    if (!files.length) return;
     setError(null);
     setCanRetry(false);
-    const files = Array.from(fileList);
-    const nextPages: StagedPage[] = [];
-    for (const f of files) {
-      const err = validateDocumentFile(f);
-      if (err) {
-        setError(I.fileRejected(f.name));
-        continue;
-      }
-      const previewUrl = await fileToDataUrl(f);
-      nextPages.push({
-        id: `page_${Date.now()}_${Math.random()}`,
-        file: f,
-        previewUrl,
-        progress: 100,
-      });
+    if (files.length > 1) {
+      setError(I.refusals.oneOnly);
+      return;
     }
-    if (nextPages.length > 0) {
-      if (stagedPages.length + nextPages.length > DOCUMENT_LIMITS.pages) setError(I.errors.tooLarge);
-      setStagedPages((prev) => [...prev, ...nextPages].slice(0, DOCUMENT_LIMITS.pages));
+    const [file] = files;
+    const ticket = ++checkRef.current;
+    setChecking(true);
+    try {
+      const mime = await inspectFile(file);
+      // A picture is shown redrawn: what the browser cannot open is refused here.
+      const previewUrl = mime === 'application/pdf' ? (await fileToDataUrl(file)).replace(/^data:[^,]*,/, 'data:application/pdf;base64,') : await shrinkImage(file, 1_800_000);
+      if (!previewUrl) throw new FileRefused('content');
+      if (ticket === checkRef.current) setStaged({ file, name: safeFileName(file.name, mime), mime, previewUrl, fromCamera });
+    } catch (err) {
+      if (ticket === checkRef.current) setError(err instanceof FileRefused ? I.refusals[err.refusal] : I.processFailed);
+    } finally {
+      if (ticket === checkRef.current) setChecking(false);
     }
   };
 
-  const handleMovePage = (idx: number, dir: -1 | 1) => {
-    const target = idx + dir;
-    if (target < 0 || target >= stagedPages.length) return;
-    setStagedPages((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(idx, 1);
-      next.splice(target, 0, moved);
-      return next;
-    });
+  const removeStaged = () => {
+    setStaged(null);
+    setError(null);
+    setCanRetry(false);
   };
 
-  const handleRemovePage = (idx: number) => {
-    setStagedPages((prev) => prev.filter((_, i) => i !== idx));
+  /** Back to choosing: the camera again for a photo, the file dialog for a file. */
+  const replaceStaged = () => {
+    if (!staged?.fromCamera) {
+      fileInputRef.current?.click();
+      return;
+    }
+    removeStaged();
+    setImportMethod('camera');
+    void startCamera();
   };
 
   const handleDrag = (e: DragEvent) => {
@@ -218,13 +217,11 @@ export function DocumentUploadModal({
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      void handleAddFiles(e.dataTransfer.files);
-    }
+    void handleAddFiles(e.dataTransfer.files);
   };
 
   const handleStartProcessing = async () => {
-    if (stagedPages.length === 0) return;
+    if (!staged || checking) return;
     stopCamera();
     setError(null);
     setCanRetry(false);
@@ -240,21 +237,17 @@ export function DocumentUploadModal({
     abortControllerRef.current = controller;
 
     try {
-      const res = await analyze(
-        stagedPages.map((p) => p.file),
-        {
-          signal: controller.signal,
-          onStage: (stage, pct) => {
-            setProcessStage(stage);
-            setUploadProgress(pct);
-          },
-        }
-      );
+      const res = await analyze(staged.file, {
+        signal: controller.signal,
+        onStage: (stage, pct) => {
+          setProcessStage(stage);
+          setUploadProgress(pct);
+        },
+      });
 
       setAnalysisResult(res);
       setReviewKind(res.documentType);
       setEditableFields(res.fields.map((f) => ({ ...f })));
-      setPreviewPageIndex(0);
       setZoomPercent(100);
       setStep('review');
     } catch (err: any) {
@@ -264,8 +257,9 @@ export function DocumentUploadModal({
       }
       // A server's own words are English: each kind of failure has ours.
       const code = err instanceof DocumentError ? err.code : null;
-      setError(code === 'refused' ? err.message : code ? I.errors[code] : I.processFailed);
-      setCanRetry(!code || code === 'unavailable' || code === 'timeout' || code === 'failed');
+      const refused = err instanceof FileRefused ? err.refusal : null;
+      setError(refused ? I.refusals[refused] : code === 'refused' ? err.message : code ? I.errors[code] : I.processFailed);
+      setCanRetry(!refused && (!code || code === 'unavailable' || code === 'timeout' || code === 'failed'));
       setStep('upload');
     } finally {
       abortControllerRef.current = null;
@@ -296,13 +290,13 @@ export function DocumentUploadModal({
     return found ? found.value : fallback;
   };
 
-  /** The pages as they will be kept: the room of one record shared between them. */
-  const keptPages = () => Promise.all(stagedPages.map((p) => toAttachment(p.file, Math.floor(RECORD_FILE_CHARS / stagedPages.length))));
+  /** The document as it will be kept. */
+  const kept = async (): Promise<DocumentAttachment[]> => (staged ? [await toAttachment(staged.file, RECORD_FILE_CHARS)] : []);
 
   const finish = () => {
     onClose();
     setStep('upload');
-    setStagedPages([]);
+    setStaged(null);
     setAnalysisResult(null);
     setNotKept([]);
   };
@@ -310,7 +304,7 @@ export function DocumentUploadModal({
   const handleConfirmAndSave = async () => {
     if (!analysisResult || saving) return;
     setSaving(true);
-    const attachments: DocumentAttachment[] = await keptPages();
+    const attachments = await kept();
 
     // The archive lists the originals; their content is kept once, on the record.
     const archived = onArchiveDocuments(
@@ -318,7 +312,7 @@ export function DocumentUploadModal({
     );
 
     const sourceDocumentIds = archived.map((a) => a.id);
-    const titleOrNumber = String(getFieldVal('titleOrNumber', stagedPages[0]?.file.name || 'Imported Record'));
+    const titleOrNumber = String(getFieldVal('titleOrNumber', staged?.name || 'Imported Record'));
     const firstParty = String(getFieldVal('firstParty', 'First Party'));
     const secondParty = String(getFieldVal('secondParty', 'Second Party'));
     const totalValue = Number(getFieldVal('totalValue', 0)) || 0;
@@ -387,13 +381,13 @@ export function DocumentUploadModal({
 
   const handleRejectConfirmed = async () => {
     // Preserve original files in Document Archive even when extraction is rejected
-    if (stagedPages.length > 0) {
-      const kept = await keptPages();
-      onArchiveDocuments(kept.map((a) => ({ fileName: a.name, fileSize: a.size, mimeType: a.mimeType, dataUrl: a.dataUrl, status: 'archived' })));
+    if (staged) {
+      const originals = await kept();
+      onArchiveDocuments(originals.map((a) => ({ fileName: a.name, fileSize: a.size, mimeType: a.mimeType, dataUrl: a.dataUrl, status: 'archived' })));
     }
     setConfirmRejectOpen(false);
     setAnalysisResult(null);
-    setStagedPages([]);
+    setStaged(null);
     setStep('upload');
     onClose();
   };
@@ -413,7 +407,12 @@ export function DocumentUploadModal({
   const outlinePill = `${TASK_PILL} border border-ink text-ink`;
   const toolButton =
     'daab-focus-ring flex size-[44px] shrink-0 items-center justify-center rounded-pill text-ink transition-colors hover:bg-surface-raised disabled:opacity-30 motion-reduce:transition-none';
-  const previewPage = analysisResult?.pages[previewPageIndex];
+  const previewFile = analysisResult?.file;
+  const thumbnail = staged && (
+    <span className="flex size-[88px] shrink-0 items-center justify-center overflow-hidden rounded-field border border-line bg-tint text-on-tint">
+      {staged.mime === 'application/pdf' ? <FileText size={32} strokeWidth={1.6} aria-hidden="true" /> : <img src={staged.previewUrl} alt="" className="size-full object-cover" />}
+    </span>
+  );
   const fieldLabel = (f: AnalyzedField) => I.fieldLabels[reviewKind][f.key] ?? f.label;
 
   return (
@@ -442,7 +441,7 @@ export function DocumentUploadModal({
                 <AlertCircle size={18} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
                 <span className="min-w-0 break-words">{error}</span>
               </span>
-              {canRetry && stagedPages.length > 0 && (
+              {canRetry && staged && (
                 <Button variant="secondary" onClick={() => void handleStartProcessing()}>
                   {I.retry}
                 </Button>
@@ -452,6 +451,49 @@ export function DocumentUploadModal({
 
           {step === 'upload' && (
             <>
+              {/* Outside the choosing area, so «replace» works with a file already chosen. */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                onChange={(e) => {
+                  if (e.target.files) void handleAddFiles(e.target.files);
+                  e.target.value = '';
+                }}
+                className="hidden"
+              />
+
+              {checking && (
+                <div role="status" className="flex items-center justify-center gap-[var(--space-3)] rounded-card bg-surface p-[var(--space-5)]">
+                  <BandsLoader size={24} />
+                  <p className="font-body text-[14px] text-ink">{I.checking}</p>
+                </div>
+              )}
+
+              {/* The chosen document: that it arrived, what it looks like, and what comes next. */}
+              {staged && !checking && (
+                <div role="status" className="daab-msg flex flex-col gap-[var(--space-3)] rounded-card border border-success bg-surface p-[var(--space-4)]">
+                  <p className="flex items-center gap-[var(--space-2)] font-display text-[17px] font-semibold text-success">
+                    <Seal key={staged.name + staged.file.lastModified} size={32} />
+                    {staged.fromCamera ? I.captured : I.added}
+                  </p>
+                  <div className="flex items-center gap-[var(--space-3)]">
+                    {thumbnail}
+                    <div className="flex min-w-0 flex-col gap-[var(--space-1)]">
+                      <bdi className="truncate font-body text-[14px] font-medium text-ink">{staged.name}</bdi>
+                      <span dir="ltr" className="self-start font-mono text-[12px] text-ink-muted">{fileSize(staged.file.size)}</span>
+                      <span className="font-body text-[13px] text-ink-muted">{I.notSentYet}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-[var(--space-2)]">
+                    <Button variant="secondary" onClick={replaceStaged}>{staged.fromCamera ? I.retake : I.replaceFile}</Button>
+                    <Button variant="secondary" onClick={removeStaged} icon={<Trash2 size={18} strokeWidth={1.6} aria-hidden="true" />}>{I.removeFile}</Button>
+                  </div>
+                </div>
+              )}
+
+              {!staged && !checking && (
+              <>
               <Segmented<ImportMethod>
                 fullWidth
                 label={I.methodLabel}
@@ -476,16 +518,6 @@ export function DocumentUploadModal({
                     dragActive ? 'border-brand bg-tint' : 'border-ink-muted/50 bg-surface'
                   }`}
                 >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                    onChange={(e) => {
-                      if (e.target.files) void handleAddFiles(e.target.files);
-                    }}
-                    className="hidden"
-                  />
                   <span aria-hidden="true" className="flex size-[56px] shrink-0 items-center justify-center rounded-[18px] bg-tint text-on-tint">
                     <Upload size={26} strokeWidth={1.6} />
                   </span>
@@ -523,10 +555,11 @@ export function DocumentUploadModal({
                           <input
                             ref={cameraFallbackInputRef}
                             type="file"
-                            accept="image/*"
+                            accept="image/jpeg,image/png"
                             capture="environment"
                             onChange={(e) => {
-                              if (e.target.files) void handleAddFiles(e.target.files);
+                              if (e.target.files) void handleAddFiles(e.target.files, true);
+                              e.target.value = '';
                             }}
                             className="hidden"
                           />
@@ -537,57 +570,21 @@ export function DocumentUploadModal({
 
                   {cameraActive && (
                     <Button variant="dark" className="self-center" icon={<Camera size={18} strokeWidth={1.6} aria-hidden="true" />} onClick={handleCapturePage}>
-                      {I.capturePage} ({stagedPages.length + 1})
+                      {I.capturePage}
                     </Button>
                   )}
                 </div>
               )}
 
-              {/* Staged pages / files, in the order they will be read */}
-              {stagedPages.length > 0 && (
-                <div className="flex flex-col gap-[var(--space-2)]">
-                  <div className="flex items-center justify-between gap-[var(--space-2)]">
-                    <span className="font-body text-[14px] font-medium text-ink">{I.files(stagedPages.length)}</span>
-                    <button type="button" onClick={() => setStagedPages([])} className="daab-focus-ring min-h-[44px] rounded-pill px-[var(--space-3)] font-body text-[14px] font-medium text-danger hover:underline">
-                      {I.clearAll}
-                    </button>
-                  </div>
-                  <ul className="flex flex-col gap-[var(--space-2)]">
-                    {stagedPages.map((pg, idx) => (
-                      <li key={pg.id} className="flex items-center gap-[var(--space-2)] rounded-field bg-surface p-[var(--space-2)]">
-                        <span className="flex size-[44px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-tint text-on-tint">
-                          {pg.file.type === 'application/pdf' ? (
-                            <FileText size={20} strokeWidth={1.6} aria-hidden="true" />
-                          ) : (
-                            <img src={pg.previewUrl} alt="" className="size-full object-cover" />
-                          )}
-                        </span>
-                        <p className="min-w-0 flex-1 truncate font-body text-[14px] text-ink">
-                          {idx + 1}. <bdi>{pg.file.name}</bdi>
-                        </p>
-                        {stagedPages.length > 1 && (
-                          <>
-                            <button type="button" disabled={idx === 0} onClick={() => handleMovePage(idx, -1)} aria-label={I.moveEarlier(pg.file.name)} className={toolButton}>
-                              <ArrowLeft size={18} strokeWidth={1.6} className="rtl:-scale-x-100" aria-hidden="true" />
-                            </button>
-                            <button type="button" disabled={idx === stagedPages.length - 1} onClick={() => handleMovePage(idx, 1)} aria-label={I.moveLater(pg.file.name)} className={toolButton}>
-                              <ArrowRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" aria-hidden="true" />
-                            </button>
-                          </>
-                        )}
-                        <button type="button" onClick={() => handleRemovePage(idx)} aria-label={I.removeFile(pg.file.name)} className={`${toolButton} text-danger`}>
-                          <Trash2 size={18} strokeWidth={1.6} aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+              </>
               )}
             </>
           )}
 
           {step === 'processing' && (
             <div role="status" className="flex flex-col items-center gap-[var(--space-4)] py-[var(--space-6)] text-center">
+              {thumbnail}
+              {staged && <bdi className="max-w-full truncate font-body text-[13px] text-ink-muted">{staged.name}</bdi>}
               <BandsLoader size={40} />
               <p className="font-display text-[17px] font-semibold text-ink">{I.stages[processStage]}</p>
               <div className="h-2 w-64 max-w-full overflow-hidden rounded-pill bg-surface">
@@ -620,7 +617,7 @@ export function DocumentUploadModal({
                 {/* Original document preview with zoom and page navigation */}
                 <div className="flex max-h-[480px] min-h-[320px] min-w-0 flex-col overflow-hidden rounded-card bg-surface">
                   <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)] border-b border-line px-[var(--space-3)] py-[var(--space-1)]">
-                    <bdi className="min-w-0 truncate font-body text-[13px] text-ink-muted">{previewPage?.fileName}</bdi>
+                    <bdi className="min-w-0 truncate font-body text-[13px] text-ink-muted">{previewFile?.fileName}</bdi>
                     <div className="flex shrink-0 items-center">
                       <button type="button" onClick={() => setZoomPercent((z) => Math.max(50, z - 25))} aria-label={I.zoomOut} className={toolButton}>
                         <ZoomOut size={18} strokeWidth={1.6} aria-hidden="true" />
@@ -629,24 +626,13 @@ export function DocumentUploadModal({
                       <button type="button" onClick={() => setZoomPercent((z) => Math.min(200, z + 25))} aria-label={I.zoomIn} className={toolButton}>
                         <ZoomIn size={18} strokeWidth={1.6} aria-hidden="true" />
                       </button>
-                      {analysisResult.pages.length > 1 && (
-                        <>
-                          <button type="button" disabled={previewPageIndex === 0} onClick={() => setPreviewPageIndex((i) => i - 1)} aria-label={I.prevPage} className={toolButton}>
-                            <ChevronLeft size={18} strokeWidth={1.6} className="rtl:-scale-x-100" aria-hidden="true" />
-                          </button>
-                          <span dir="ltr" className="font-mono text-[12px] text-ink-muted">{previewPageIndex + 1}/{analysisResult.pages.length}</span>
-                          <button type="button" disabled={previewPageIndex === analysisResult.pages.length - 1} onClick={() => setPreviewPageIndex((i) => i + 1)} aria-label={I.nextPage} className={toolButton}>
-                            <ChevronRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" aria-hidden="true" />
-                          </button>
-                        </>
-                      )}
                     </div>
                   </div>
                   <div className="flex flex-1 items-center justify-center overflow-auto p-[var(--space-2)]">
-                    {previewPage?.mimeType === 'application/pdf' ? (
-                      <iframe src={previewPage.dataUrl} title={previewPage.fileName} className="h-[380px] w-full rounded-[10px] border-0 bg-surface-raised" />
+                    {previewFile?.mimeType === 'application/pdf' ? (
+                      <iframe src={previewFile.dataUrl} title={previewFile.fileName} className="h-[380px] w-full rounded-[10px] border-0 bg-surface-raised" />
                     ) : (
-                      <img src={previewPage?.dataUrl} alt={previewPage?.fileName} style={{ width: `${zoomPercent}%`, maxWidth: 'none' }} className="rounded-[10px] object-contain" />
+                      <img src={previewFile?.dataUrl} alt={previewFile?.fileName} style={{ width: `${zoomPercent}%`, maxWidth: 'none' }} className="rounded-[10px] object-contain" />
                     )}
                   </div>
                 </div>
@@ -717,7 +703,7 @@ export function DocumentUploadModal({
             <div className="flex flex-col gap-[10px] pt-[var(--space-2)] min-[600px]:flex-row">
               {step === 'upload' && (
                 <>
-                  <button type="button" disabled={stagedPages.length === 0} onClick={() => void handleStartProcessing()} className={primaryPill}>
+                  <button type="button" disabled={!staged || checking} onClick={() => void handleStartProcessing()} className={primaryPill}>
                     {I.processBtn}
                   </button>
                   <button type="button" onClick={handleClose} className={outlinePill}>

@@ -1301,14 +1301,17 @@ export interface Translations {
       dauobExplainTitle: string;
       methodLabel: string;
       chooseFile: string;
-      files: (count: number) => string;
-      clearAll: string;
-      moveEarlier: (name: string) => string;
-      moveLater: (name: string) => string;
-      removeFile: (name: string) => string;
+      removeFile: string;
+      replaceFile: string;
+      retake: string;
+      checking: string;
+      added: string;
+      captured: string;
+      notSentYet: string;
+      attachedNamed: (name: string) => string;
+      refusals: Record<'type' | 'size' | 'empty' | 'content' | 'dimensions' | 'activePdf' | 'lockedPdf' | 'oneOnly', string>;
       cameraUnavailable: string;
       cameraDenied: string;
-      fileRejected: (name: string) => string;
       processFailed: string;
       classified: (isInvoice: boolean, percent: number) => string;
       saveAs: string;
@@ -1320,8 +1323,6 @@ export interface Translations {
       saveFailed: Record<'device' | 'cloud' | 'attachment', string>;
       zoomIn: string;
       zoomOut: string;
-      prevPage: string;
-      nextPage: string;
       missing: string;
       missingHint: string;
       lowConfidence: (percent: number) => string;
@@ -3071,7 +3072,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         tabFile: 'Upload a file',
         tabCamera: 'Scan with camera',
         dropzoneTitle: 'Drop the document here and Dauob reads it',
-        dropzoneHint: 'PDF, JPG or PNG, up to \u206615MB\u2069 per file',
+        dropzoneHint: 'One file: PDF, JPG or PNG, up to \u206610MB\u2069',
         startCamera: 'Start camera',
         deviceCapture: 'Take a photo',
         capturePage: 'Capture page',
@@ -3084,20 +3085,32 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         retry: 'Retry',
         stages: {
           uploading: 'Uploading the document',
-          analyzing: 'Reading the text',
+          analyzing: 'Uploaded. Reading the text',
           structuring: 'Arranging the fields',
         },
         dauobExplainTitle: 'Dauob review',
         methodLabel: 'Import method',
         chooseFile: 'Choose a file',
-        files: (count) => `Files (${count})`,
-        clearAll: 'Clear all',
-        moveEarlier: (name) => `Move ${name} earlier`,
-        moveLater: (name) => `Move ${name} later`,
-        removeFile: (name) => `Remove ${name}`,
+        removeFile: 'Remove',
+        replaceFile: 'Replace file',
+        retake: 'Retake photo',
+        checking: 'Checking the file',
+        added: 'File added',
+        captured: 'Photo taken',
+        notSentYet: 'Checked and ready. It is sent when you extract the data.',
+        attachedNamed: (name) => `File attached: ${name}`,
+        refusals: {
+          type: 'Refused: only PDF, JPG and PNG files are accepted.',
+          size: 'Refused: the file is larger than 10MB.',
+          empty: 'Refused: the file is empty.',
+          content: 'Refused: the content is not a sound PDF or picture.',
+          dimensions: 'Refused: the picture’s dimensions are too large.',
+          activePdf: 'Refused: this PDF contains scripts, attachments or commands.',
+          lockedPdf: 'Refused: this PDF is locked or encrypted, so it cannot be checked.',
+          oneOnly: 'Choose one document at a time.',
+        },
         cameraUnavailable: 'The live camera is not available in this browser. Take a photo instead.',
         cameraDenied: 'Camera access was denied or no camera was found. Take a photo instead.',
-        fileRejected: (name) => `${name} was not added. Use PDF, JPG or PNG up to 15MB.`,
         processFailed: 'The document could not be processed.',
         classified: (isInvoice, percent) => `Looks like ${isInvoice ? 'an invoice' : 'a contract'} (${percent}%)`,
         saveAs: 'Save as',
@@ -3106,7 +3119,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         errors: {
           consent: 'Reading a document needs the AI. Allow it in Settings, then try again.',
           unavailable: 'Document reading is not available right now.',
-          tooLarge: 'Too large. Send up to 10 pages, 15MB together.',
+          tooLarge: 'The file is too large.',
           timeout: 'Reading took too long. Try again.',
           failed: 'The AI could not read the document.',
           unrecognized: 'We could not read a contract or invoice in this file. Try a clearer photo.',
@@ -3120,8 +3133,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         zoomIn: 'Zoom in',
         zoomOut: 'Zoom out',
-        prevPage: 'Previous page',
-        nextPage: 'Next page',
         missing: 'Missing',
         missingHint: 'Not found in the document',
         lowConfidence: (percent) => `Check this (${percent}%)`,
@@ -4883,10 +4894,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         tabFile: 'رفع ملف',
         tabCamera: 'مسح بالكاميرا',
         dropzoneTitle: 'اسحب المستند هنا ودؤوب يقرأه',
-        dropzoneHint: 'ملف PDF أو صورة JPG أو PNG، حتى \u206615MB\u2069 للملف',
+        dropzoneHint: 'ملف واحد: PDF أو صورة JPG أو PNG، حتى \u206610MB\u2069',
         startCamera: 'شغّل الكاميرا',
         deviceCapture: 'التقط صورة من الجهاز',
-        capturePage: 'التقط الصفحة',
+        capturePage: 'التقط الصورة',
         alignGuide: 'ضع المستند داخل الإطار',
         processBtn: 'استخرج البيانات',
         confirmBtn: 'احفظ كمسودة',
@@ -4896,20 +4907,32 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         retry: 'أعد المحاولة',
         stages: {
           uploading: 'نرفع المستند',
-          analyzing: 'نقرأ النصوص',
+          analyzing: 'تم الرفع، نقرأ النصوص',
           structuring: 'نرتب الحقول',
         },
         dauobExplainTitle: 'مراجعة دؤوب',
         methodLabel: 'طريقة الاستيراد',
         chooseFile: 'اختر ملف',
-        files: (count) => `الملفات (${count})`,
-        clearAll: 'امسح الكل',
-        moveEarlier: (name) => `قدّم ${name}`,
-        moveLater: (name) => `أخّر ${name}`,
-        removeFile: (name) => `احذف ${name}`,
+        removeFile: 'احذف',
+        replaceFile: 'استبدل الملف',
+        retake: 'أعد التصوير',
+        checking: 'نفحص الملف',
+        added: 'تمت إضافة الملف',
+        captured: 'تم التقاط الصورة',
+        notSentYet: 'فحصناه وهو جاهز. يُرفع عند استخراج البيانات.',
+        attachedNamed: (name) => `تم إرفاق الملف: ${name}`,
+        refusals: {
+          type: 'مرفوض: نقبل ملفات PDF وJPG وPNG فقط.',
+          size: 'مرفوض: الملف أكبر من \u206610MB\u2069.',
+          empty: 'مرفوض: الملف فارغ.',
+          content: 'مرفوض: محتوى الملف ليس PDF أو صورة سليمة.',
+          dimensions: 'مرفوض: أبعاد الصورة كبيرة جداً.',
+          activePdf: 'مرفوض: ملف PDF يحتوي على أوامر أو برمجيات أو ملفات مضمّنة.',
+          lockedPdf: 'مرفوض: ملف PDF مقفل أو مشفّر ولا يمكن فحصه.',
+          oneOnly: 'اختر مستنداً واحداً في كل مرة.',
+        },
         cameraUnavailable: 'الكاميرا المباشرة غير متاحة في هذا المتصفح. التقط صورة من الجهاز.',
         cameraDenied: 'لم يُسمح بالكاميرا أو لا توجد كاميرا. التقط صورة من الجهاز.',
-        fileRejected: (name) => `لم يُضف الملف ${name}. المقبول PDF أو JPG أو PNG حتى \u206615MB\u2069.`,
         processFailed: 'تعذرت معالجة المستند.',
         classified: (isInvoice, percent) => `يبدو أنه ${isInvoice ? 'فاتورة' : 'عقد'} (${percent}%)`,
         saveAs: 'احفظه كـ',
@@ -4918,7 +4941,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         errors: {
           consent: 'قراءة المستند تحتاج الذكاء الاصطناعي. اسمح به من الإعدادات ثم أعد المحاولة.',
           unavailable: 'قراءة المستندات غير متاحة حالياً.',
-          tooLarge: 'الحجم كبير. المسموح حتى 10 صفحات و\u206615MB\u2069 لها كلها.',
+          tooLarge: 'الملف كبير.',
           timeout: 'طالت القراءة. أعد المحاولة.',
           failed: 'خطأ: الذكاء الاصطناعي ما قدر يقرأ المستند.',
           unrecognized: 'ما قدرنا نقرأ عقداً أو فاتورة في هذا الملف. جرّب صورة أوضح.',
@@ -4932,8 +4955,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         zoomIn: 'كبّر',
         zoomOut: 'صغّر',
-        prevPage: 'الصفحة السابقة',
-        nextPage: 'الصفحة التالية',
         missing: 'مفقود',
         missingHint: 'لم نجده في المستند',
         lowConfidence: (percent) => `تأكد منه (${percent}%)`,

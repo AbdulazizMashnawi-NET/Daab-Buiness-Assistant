@@ -27,14 +27,14 @@ import type {
 } from '../types/business';
 import { BandsLoader } from '../ui/BandsLoader';
 import { Seal } from '../ui/Seal';
-import { fileCharsLeft, toAttachment } from '../services/attachments';
+import type { AttachFile } from './UploadStatus';
 
 interface ContractsViewProps {
   contracts: Contract[];
   invoices?: Invoice[];
   loading?: boolean;
   error?: string | null;
-  onAttachFailed: () => void;
+  attachFile: AttachFile;
   initialSelectedId?: string | null;
   onSaveContract: (
     contract: Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> & { id?: string }
@@ -64,7 +64,7 @@ export function ContractsView({
   invoices = [],
   loading = false,
   error = null,
-  onAttachFailed,
+  attachFile,
   initialSelectedId = null,
   onSaveContract,
   onDeleteContract,
@@ -328,17 +328,13 @@ export function ContractsView({
 
   const handleAttachFileToContract = async (file: File) => {
     if (!selectedContract) return;
-    const att = await toAttachment(file, fileCharsLeft(selectedContract.attachments)).catch(() => null);
-    if (!att?.dataUrl) {
-      onAttachFailed();
-      return;
-    }
+    const att = await attachFile(file, selectedContract.attachments);
+    if (!att) return;
     const updated = onSaveContract({
       ...selectedContract,
       attachments: [...selectedContract.attachments, att],
     });
     setSelectedContract(updated);
-    showToast(isAr ? 'تم إرفاق الملف بالعقد' : 'Attachment added to contract.');
   };
 
   return (

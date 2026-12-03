@@ -64,6 +64,7 @@ import type { TaskLinkOption } from './TaskLinkSelect';
 import type { TaskLink } from '../types/task';
 import { BrandMark, Chip, TopBar, type AppSection } from '../ui';
 import { useBusinessRecords } from '../hooks/useBusinessRecords';
+import { saveFailureText, UploadStatusBar, useAttachFile } from './UploadStatus';
 import { useFlipList } from '../hooks/useFlipList';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useOnboardingProfile } from '../hooks/useOnboardingProfile';
@@ -115,6 +116,7 @@ export function TaskWorkspace() {
   } = useBusinessRecords();
 
   const [documentUploadOpen, setDocumentUploadOpen] = useState(false);
+  const { status: uploadStatus, attachFile } = useAttachFile(setSaveFailure);
   const [focusedContractId, setFocusedContractId] = useState<string | null>(null);
   const [focusedInvoiceId, setFocusedInvoiceId] = useState<string | null>(null);
   const [contractCreateRequest, setContractCreateRequest] = useState(0);
@@ -1158,7 +1160,7 @@ export function TaskWorkspace() {
                 ) : activeView === 'contracts' ? (
                   <ContractsView
                     send={send.api}
-                    onAttachFailed={() => setSaveFailure('attachment')}
+                    attachFile={attachFile}
                     contracts={contracts}
                     invoices={invoices}
                     loading={businessLoading}
@@ -1183,7 +1185,7 @@ export function TaskWorkspace() {
                 ) : activeView === 'invoices' ? (
                   <InvoicesView
                     send={send.api}
-                    onAttachFailed={() => setSaveFailure('attachment')}
+                    attachFile={attachFile}
                     invoices={invoices}
                     contracts={contracts}
                     loading={businessLoading}
@@ -1509,12 +1511,14 @@ export function TaskWorkspace() {
 
       {saveFailure && (
         <div role="alert" className="fixed inset-x-[var(--space-4)] top-[var(--space-4)] z-[100] mx-auto flex max-w-[560px] items-center justify-between gap-[var(--space-3)] rounded-field border border-danger bg-danger-bg px-[var(--space-4)] py-[var(--space-2)] font-body text-[14px] leading-[1.7] text-danger">
-          <span>{t.business.importer.saveFailed[saveFailure]}</span>
+          <span>{saveFailureText(t.business.importer, saveFailure)}</span>
           <button type="button" onClick={() => setSaveFailure(null)} aria-label={t.workspace.dismiss} className="daab-focus-ring flex size-[44px] shrink-0 items-center justify-center rounded-field">
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       )}
+
+      <UploadStatusBar status={saveFailure ? null : uploadStatus} />
 
       <DocumentUploadModal
         open={documentUploadOpen}

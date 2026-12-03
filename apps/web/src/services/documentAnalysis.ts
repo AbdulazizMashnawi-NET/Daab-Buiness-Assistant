@@ -1,7 +1,8 @@
 // Turns an uploaded contract or invoice into fields to review. Only what the model read in the
 // document comes out: when it cannot be read there is an error, never sample data.
 import type { CloudProcessingResult, DocumentKind } from '../types/business';
-import { DocumentError, extractDocument, fileToDataUrl, validateDocumentFile, type DocumentPart } from './documentProcessingService';
+import { DocumentError, extractDocument, fileToDataUrl, type DocumentPart } from './documentProcessingService';
+import { FileRefused, inspectFile, safeFileName, type SafeMime } from './fileSafety';
 import { shrinkImage } from './imageShrink';
 
 export interface AnalyzedField {
@@ -13,8 +14,7 @@ export interface AnalyzedField {
   isLowConfidence?: boolean;
 }
 
-export interface AnalyzedPage {
-  index: number;
+export interface AnalyzedFile {
   fileName: string;
   mimeType: string;
   size: number;
@@ -31,7 +31,7 @@ export interface DocumentAnalysisResponse {
   documentType: Exclude<DocumentKind, 'unknown'>;
   classificationConfidence: number;
   fields: AnalyzedField[];
-  pages: AnalyzedPage[];
+  file: AnalyzedFile;
   amounts?: ExtractedAmounts;
   rawSummary?: string;
   obligations?: Array<{ description: string; responsibleParty: string; dueDate?: string }>;
@@ -48,8 +48,9 @@ const SENT_IMAGE_CHARS = 1_800_000;
 
 type Read = { value?: unknown; confidence?: unknown; isMissing?: boolean; isLowConfidence?: boolean } | undefined;
 
+/** What comes back from reading someone else's document is kept short. */
 const text = (read: Read): string => {
-  const value = String(read?.value ?? '').trim();
+  const value = String(read?.value ?? '').trim().slice(0, 500);
   return read?.isMissing || value === 'null' ? '' : value;
 };
 
@@ -68,7 +69,7 @@ function field(key: string, read: Read, value: string | number | undefined): Ana
 }
 
 /** The server's job result as the fields the review screen shows. */
-export function toAnalysis(job: CloudProcessingResult, pages: AnalyzedPage[]): DocumentAnalysisResponse {
+export function toAnalysis(job: CloudProcessingResult, file: AnalyzedFile): DocumentAnalysisResponse {
   const invoice = job.kind === 'invoice';
   const data = (invoice ? job.invoiceData : job.contractData) as Record<string, any> | undefined;
   if ((!invoice && job.kind !== 'contract') || !data) throw new DocumentError('unrecognized');
@@ -87,12 +88,12 @@ export function toAnalysis(job: CloudProcessingResult, pages: AnalyzedPage[]): D
   ];
   // A document with nothing readable in it is not a result.
   if (fields.every((f) => f.isMissing)) throw new DocumentError('unrecognized');
-  const list = (value: unknown): Record<string, any>[] => (Array.isArray(value) ? value : []);
+  const list = (value: unknown): Record<string, any>[] => (Array.isArray(value) ? value.slice(0, 100) : []);
   return {
     documentType: invoice ? 'invoice' : 'contract',
     classificationConfidence: Number(job.classificationConfidence) || 0,
     fields,
-    pages,
+    file,
     rawSummary: String((job as { rawTextPreview?: unknown }).rawTextPreview ?? data.summary?.value ?? '') || undefined,
     ...(invoice
       ? {
@@ -121,24 +122,22 @@ export function invoiceAmounts(total: number, found: ExtractedAmounts = {}) {
   return { taxRate: rate, subtotal, taxAmount: round2(total - subtotal) };
 }
 
-async function toPart(file: File): Promise<DocumentPart> {
-  const mimeType = file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : /\.png$/i.test(file.name) ? 'image/png' : 'image/jpeg');
-  const shrunk = mimeType.startsWith('image/') ? await shrinkImage(file, SENT_IMAGE_CHARS) : null;
-  const url = shrunk ?? (await fileToDataUrl(file));
-  return { data: url.slice(url.indexOf(',') + 1), mimeType: shrunk ? 'image/jpeg' : mimeType };
+/** A picture is always redrawn before it leaves: only its pixels go, none of what else the file carried. */
+async function toPart(file: File, mime: SafeMime): Promise<DocumentPart & { url: string }> {
+  const url = mime === 'application/pdf' ? await fileToDataUrl(file) : await shrinkImage(file, SENT_IMAGE_CHARS);
+  if (!url) throw new FileRefused('content');
+  const data = url.slice(url.indexOf(',') + 1);
+  const mimeType = mime === 'application/pdf' ? mime : 'image/jpeg';
+  return { data, mimeType, url: `data:${mimeType};base64,${data}` };
 }
 
-export async function analyze(files: File[], options: AnalyzeOptions = {}): Promise<DocumentAnalysisResponse> {
-  if (!files.length || files.some((file) => validateDocumentFile(file))) throw new DocumentError('failed');
+export async function analyze(file: File, options: AnalyzeOptions = {}): Promise<DocumentAnalysisResponse> {
   options.onStage?.('uploading', 20);
-  const pages: AnalyzedPage[] = [];
-  const parts: DocumentPart[] = [];
-  for (const [index, file] of files.entries()) {
-    if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    pages.push({ index, fileName: file.name, mimeType: file.type || 'application/pdf', size: file.size, dataUrl: await fileToDataUrl(file) });
-    parts.push(await toPart(file));
-  }
-  const job = await extractDocument(parts, { fileName: files[0].name, signal: options.signal, onSubmitted: () => options.onStage?.('analyzing', 60) });
+  const mime = await inspectFile(file);
+  const { url, ...part } = await toPart(file, mime);
+  if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  const fileName = safeFileName(file.name, part.mimeType as SafeMime);
+  const job = await extractDocument(part, { fileName, signal: options.signal, onSubmitted: () => options.onStage?.('analyzing', 60) });
   options.onStage?.('structuring', 95);
-  return toAnalysis(job, pages);
+  return toAnalysis(job, { fileName, mimeType: part.mimeType, size: file.size, dataUrl: url });
 }

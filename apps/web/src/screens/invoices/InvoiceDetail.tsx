@@ -1,5 +1,6 @@
 // Invoice details — Figma «12 — تفاصيل الفاتورة» (desktop) and «M14 — تفاصيل الفاتورة» (phone).
 // Maths lives in invoiceFormModel.ts; this file lays it out. «تنزيل PDF» prints InvoicePaper.
+import { safeFileUrl } from '../../services/fileSafety';
 import { ChevronLeft, MoreHorizontal, Paperclip } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
@@ -91,6 +92,7 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
       <input
         ref={fileRef}
         type="file"
+        accept=".pdf,.jpg,.jpeg,.png"
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
@@ -237,8 +239,8 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
               <ul className="flex flex-col gap-[var(--space-1)]">
                 {inv.attachments.map((a) => (
                   <li key={a.id}>
-                    {a.dataUrl ? (
-                      <a href={a.dataUrl} download={a.name} className="daab-focus-ring inline-flex min-h-[44px] items-center gap-[var(--space-2)] rounded-field font-body text-[14px] text-brand-text hover:underline">
+                    {safeFileUrl(a.dataUrl) ? (
+                      <a href={safeFileUrl(a.dataUrl)} download={a.name} className="daab-focus-ring inline-flex min-h-[44px] items-center gap-[var(--space-2)] rounded-field font-body text-[14px] text-brand-text hover:underline">
                         <Paperclip size={16} aria-hidden="true" />
                         <span dir="auto">{a.name}</span>
                       </a>

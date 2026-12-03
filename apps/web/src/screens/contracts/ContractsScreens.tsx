@@ -1,5 +1,6 @@
 // Contracts list (Figma «03 — العقود») and contract details (Figma «04 — تفاصيل العقد»).
 // ContractsView keeps the data, dialogs, wizard and Dauob builder; these components are the new layout.
+import { safeFileUrl } from '../../services/fileSafety';
 import { ContractDocument } from './ContractDocument';
 import { Plus, ChevronLeft, FileText, MoreHorizontal, Paperclip, Upload } from 'lucide-react';
 import { useState, type DragEvent, type ReactNode } from 'react';
@@ -273,7 +274,7 @@ export function ContractDetail(props: ContractDetailProps) {
   const shortDays = shortTermDays(c.startDate, c.endDate);
   const timeline = buildTimeline(c, todayIso, { start: C.contractStart, end: C.contractEnd });
   const linkedInvoices = invoices.filter((inv) => inv.relatedContractId === c.id || c.relatedInvoiceIds.includes(inv.id));
-  const pdf = c.attachments.find((a) => a.dataUrl && /pdf/i.test(a.mimeType));
+  const pdf = c.attachments.find((a) => safeFileUrl(a.dataUrl) && /pdf/i.test(a.mimeType));
 
   return (
     <div className="flex flex-col gap-[var(--space-6)]">
@@ -300,7 +301,7 @@ export function ContractDetail(props: ContractDetailProps) {
         </div>
         <div className="flex flex-wrap gap-[var(--space-2)]">
           {pdf && (
-            <a href={pdf.dataUrl} download={pdf.name} className={smallButton}>
+            <a href={safeFileUrl(pdf.dataUrl)} download={pdf.name} className={smallButton}>
               {C.downloadPdf}
             </a>
           )}
@@ -360,7 +361,7 @@ export function ContractDetail(props: ContractDetailProps) {
               <label className={`${smallButton} cursor-pointer`}>
                 <Paperclip size={16} aria-hidden="true" className="me-[var(--space-2)]" />
                 {C.attach}
-                <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" onChange={(e) => e.target.files?.[0] && onAttach(e.target.files[0])} />
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (file) onAttach(file); e.target.value = ''; }} />
               </label>
             }>
             {c.attachments.map((att) => (
@@ -369,8 +370,8 @@ export function ContractDetail(props: ContractDetailProps) {
                   <FileText size={18} aria-hidden="true" className="shrink-0 text-ink-muted" />
                   <span className="truncate" dir="auto">{att.name}</span>
                 </span>
-                {att.dataUrl && (
-                  <a href={att.dataUrl} download={att.name} className="daab-focus-ring min-h-[44px] content-center rounded-field font-body text-[13px] font-medium text-brand-text hover:underline">
+                {safeFileUrl(att.dataUrl) && (
+                  <a href={safeFileUrl(att.dataUrl)} download={att.name} className="daab-focus-ring min-h-[44px] content-center rounded-field font-body text-[13px] font-medium text-brand-text hover:underline">
                     {C.download}
                   </a>
                 )}
