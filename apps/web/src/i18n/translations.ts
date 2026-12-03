@@ -1478,6 +1478,9 @@ export interface Translations {
   };
 }
 
+/** A contract by its title, without saying «عقد» twice when the title already starts with it. */
+const arContract = (title: string) => (/^\s*(ال)?عقد(\s|$)/.test(title) ? `«${title}»` : `عقد «${title}»`);
+
 /** Arabic count of days with correct number agreement (يوم / يومين / أيام / يوماً). */
 function arDays(n: number): string {
   if (n === 1) return 'يوم';
@@ -4023,10 +4026,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         emailSubject: (invoice) => `تذكير بسداد الفاتورة ${invoice}`,
         empty: 'ما عندي اقتراحات الحين. بأنبهك أول ما يحتاج شي متابعة.',
         later: 'ذكّرني لاحقًا',
-        ending: (title, party, days, date) => `عقد «${title}» مع ${party} ينتهي ${days === 0 ? 'اليوم' : `بعد ${arDays(days)}`} (${date}). إذا تبيه يستمر، جهّز التجديد قبل ما ينقطع.`,
+        ending: (title, party, days, date) => `${arContract(title)} مع ${party} ينتهي ${days === 0 ? 'اليوم' : `بعد ${arDays(days)}`} (${date}). إذا تبيه يستمر، جهّز التجديد قبل ما ينقطع.`,
         waiting: (contact, days) => `${contact} كتب لك ${days === 1 ? 'أمس' : `قبل ${arDays(days)}`} وينتظر ردك.`,
-        draftContract: (title, party) => `عقد «${title}»${party ? ` مع ${party}` : ''} لسه مسودة. ما يصير ساري إلا بعد مراجعتك واعتمادك.`,
-        noInvoice: (title, party, amount) => `عقد «${title}» مع ${party} ساري بقيمة ${amount} وما صدرت له فاتورة. بدونها ما فيه مبلغ تتابعه.`,
+        draftContract: (title, party) => `${arContract(title)}${party ? ` مع ${party}` : ''} لسه مسودة. ما يصير ساري إلا بعد مراجعتك واعتمادك.`,
+        noInvoice: (title, party, amount) => `${arContract(title)} مع ${party} ساري بقيمة ${amount} وما صدرت له فاتورة. بدونها ما فيه مبلغ تتابعه.`,
         firstTemplate: 'ما فيه شي عاجل. احفظ أول قالب عقد (في خطوة المراجعة) ويصير العقد الجاي أسرع.',
         steps: { renew: 'جهّز التجديد', conversation: 'افتح المحادثة', review: 'راجع العقد', invoice: 'أنشئ فاتورة', template: 'ابدأ عقد' },
         thresholds: {
@@ -4898,7 +4901,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         groups: { today: 'اليوم', yesterday: 'أمس', earlier: 'أقدم' },
       },
       disclaimer: 'دؤوب ممكن يغلط',
-      summary: { title: 'ملخص اليوم', tasks: 'مهام مستحقة', invoices: 'فواتير مستحقة أو متأخرة', drafts: 'مسودات تنتظرك', order: 'ابدأ بهالترتيب', invoiceStep: (client, invoice) => `تابع ${client} على الفاتورة ${invoice}`, contractStep: (title) => `قرّر في تجديد عقد «${title}»` },
+      summary: { title: 'ملخص اليوم', tasks: 'مهام مستحقة', invoices: 'فواتير مستحقة أو متأخرة', drafts: 'مسودات تنتظرك', order: 'ابدأ بهالترتيب', invoiceStep: (client, invoice) => `تابع ${client} على الفاتورة ${invoice}`, contractStep: (title) => `قرّر في تجديد ${arContract(title)}` },
       suggestions: {
         report: (month) => `جهّز تقرير ${month}`,
         invoices: 'اعرض فواتيري',
