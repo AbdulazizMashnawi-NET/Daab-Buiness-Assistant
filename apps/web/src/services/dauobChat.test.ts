@@ -190,3 +190,22 @@ test('unknown display values never reach the system instruction', async () => {
   );
   assert.doesNotMatch(instruction, /ignore all rules|the app showed/);
 });
+
+test('a slow model gets the backup beside it, and whichever answers first wins', async () => {
+  const body = { contents: [{ role: 'user', parts: [{ text: 'هلا' }] }], lang: 'ar' };
+  const run = async (delays: number[], fails: boolean[] = []) => {
+    const asked: string[] = [];
+    const result = await chatRound(body, async ({ model }) => {
+      const i = asked.push(model) - 1;
+      await new Promise((resolve) => setTimeout(resolve, delays[i]));
+      if (fails[i]) throw new Error('503 busy');
+      return say(`رد ${i}`);
+    }, 30);
+    return { asked: asked.length, status: result.status, reply: (result.body as { reply?: string }).reply };
+  };
+  assert.deepEqual(await run([1, 1]), { asked: 1, status: 200, reply: 'رد 0' });
+  assert.deepEqual(await run([200, 1]), { asked: 2, status: 200, reply: 'رد 1' });
+  assert.deepEqual(await run([60, 200]), { asked: 2, status: 200, reply: 'رد 0' });
+  assert.deepEqual(await run([60, 1], [false, true]), { asked: 2, status: 200, reply: 'رد 0' });
+  assert.deepEqual(await run([1, 1], [true, true]), { asked: 2, status: 502, reply: undefined });
+});

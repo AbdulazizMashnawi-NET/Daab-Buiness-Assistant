@@ -13,6 +13,8 @@ import { CLAUSE_TYPES, CONTRACT_TYPES, DRAFT_PROMPT_MAX, sanitizeContractDraft, 
 // Cheap, quick and the steadiest in the 2026-11-29 comparison; the older lite model backs it up.
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 const TIMEOUT_MS = 45_000;
+/** A chat answer slower than this gets the backup model working beside it. */
+const CHAT_HEDGE_MS = 6_000;
 
 const str: Schema = { type: Type.STRING };
 const object = (properties: Record<string, Schema>, required: string[]): Schema => ({ type: Type.OBJECT, properties, required });
@@ -191,8 +193,46 @@ function validDisplay(value: any): DauobDisplay | undefined {
   return theme && resolvedTheme && language ? { theme, resolvedTheme, language } : undefined;
 }
 
+/**
+ * The first attempt that succeeds. The next one starts when the last fails, or beside it once it is slow;
+ * `fatal` errors start nothing more. Undefined when none succeeded.
+ */
+function firstSuccess<T>(attempts: Array<() => Promise<T>>, slowMs: number, fatal: (err: unknown) => boolean): Promise<T | undefined> {
+  return new Promise((resolve) => {
+    let started = 0;
+    let running = 0;
+    let done = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (value?: T) => {
+      done = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const next = () => {
+      clearTimeout(timer);
+      const attempt = attempts[started];
+      started += 1;
+      running += 1;
+      if (started < attempts.length) timer = setTimeout(next, slowMs);
+      attempt().then(
+        (value) => {
+          if (!done) finish(value);
+        },
+        (err) => {
+          running -= 1;
+          if (done) return;
+          if (fatal(err)) finish();
+          else if (started < attempts.length) next();
+          else if (!running) finish();
+        },
+      );
+    };
+    next();
+  });
+}
+
 /** One round: the model either asks for tools or answers. */
-export async function chatRound(body: unknown, callModel: ChatModel): Promise<{ status: number; body: ChatResponse | { error: string } }> {
+export async function chatRound(body: unknown, callModel: ChatModel, slowMs = CHAT_HEDGE_MS): Promise<{ status: number; body: ChatResponse | { error: string } }> {
   const { contents, lang, todayIso, rules, openDraft, draftSaved, display, model: preferred } = (body ?? {}) as Record<string, any>;
   const lastText = Array.isArray(contents) ? contents.filter((c) => c?.role === 'user').flatMap((c) => c.parts ?? []).filter((p) => p?.text).pop()?.text : '';
   if (!validContents(contents) || typeof lastText !== 'string' || lastText.length > DAUOB_CHAT_LIMITS.message) {
@@ -219,7 +259,7 @@ export async function chatRound(body: unknown, callModel: ChatModel): Promise<{ 
   // Later rounds stay on the model that issued the thought signatures when it still answers.
   const models = MODELS.includes(preferred) ? [preferred, ...MODELS.filter((m) => m !== preferred)] : MODELS;
 
-  for (const model of models) {
+  const attempt = async (model: string): Promise<ChatResponse> => {
     try {
       const content = await callModel({ model, contents, systemInstruction, allowTools });
       const parts = content?.parts ?? [];
@@ -229,24 +269,28 @@ export async function chatRound(body: unknown, callModel: ChatModel): Promise<{ 
         const args = calls[calls.length - 1].functionCall.args ?? {};
         const reply = String(args.reply ?? '').replace(/\*\*/g, '').trim();
         if (!reply) throw new Error('The model returned no text.');
-        return { status: 200, body: { reply: reply.slice(0, DAUOB_CHAT_LIMITS.reply), suggestions: threeShort(args.suggestions) } };
+        return { reply: reply.slice(0, DAUOB_CHAT_LIMITS.reply), suggestions: threeShort(args.suggestions) };
       }
       if (calls.length) {
         if (!allowTools || calls.length > DAUOB_CHAT_LIMITS.callsPerStep || !calls.every((p) => isCallable(p.functionCall.name))) {
           throw new Error('The model asked for a call that is not allowed.');
         }
-        return { status: 200, body: { content: content!, model } };
+        return { content: content!, model };
       }
       const reply = parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').replace(/\*\*/g, '').trim();
       if (!reply) throw new Error('The model returned no text.');
-      return { status: 200, body: { reply: reply.slice(0, DAUOB_CHAT_LIMITS.reply) } };
+      return { reply: reply.slice(0, DAUOB_CHAT_LIMITS.reply) };
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.warn(`Dauob chat failed on ${model}:`, message);
-      if (/PERMISSION_DENIED|API_KEY_INVALID/.test(message)) break;
+      console.warn(`Dauob chat failed on ${model}:`, err instanceof Error ? err.message : String(err));
+      throw err;
     }
-  }
-  return { status: 502, body: { error: 'Dauob could not answer.' } };
+  };
+  const answer = await firstSuccess(
+    models.map((model) => () => attempt(model)),
+    slowMs,
+    (err) => /PERMISSION_DENIED|API_KEY_INVALID/.test(err instanceof Error ? err.message : String(err)),
+  );
+  return answer ? { status: 200, body: answer } : { status: 502, body: { error: 'Dauob could not answer.' } };
 }
 
 const text: Schema = { type: Type.STRING };
