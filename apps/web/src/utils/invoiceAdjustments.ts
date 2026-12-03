@@ -84,6 +84,9 @@ const lockedParts = (inv: Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'owne
   vendor: [inv.vendor.name, inv.vendor.taxId ?? ''],
 });
 
+// Field by field: Firestore does not keep the order in which a map's keys were written.
+const noteKey = (a: InvoiceAdjustment) => JSON.stringify([a.id, a.kind, a.number, a.date, a.originalNumber, a.net, a.vat, a.amount, a.reason]);
+
 /**
  * Why a save may not replace an approved invoice, or null when it may. Drafts are free to change;
  * after approval only payments, reminders, attachments, contact details and new notes are accepted.
@@ -95,6 +98,6 @@ export function lockedChange(stored: Invoice, next: Omit<Invoice, 'id' | 'create
   const after = lockedParts(next);
   const changed = (Object.keys(before) as (keyof typeof before)[]).find((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
   if (changed) return changed;
-  const kept = new Set((next.adjustments ?? []).map((a) => JSON.stringify(a)));
-  return (stored.adjustments ?? []).every((a) => kept.has(JSON.stringify(a))) ? null : 'adjustments';
+  const kept = new Set((next.adjustments ?? []).map(noteKey));
+  return (stored.adjustments ?? []).every((a) => kept.has(noteKey(a))) ? null : 'adjustments';
 }

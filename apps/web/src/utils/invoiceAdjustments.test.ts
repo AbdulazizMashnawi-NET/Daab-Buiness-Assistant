@@ -69,6 +69,8 @@ test('an approved invoice refuses edits and removed notes, and accepts payments 
   assert.equal(lockedChange(stored, { ...stored, dueDate: '2027-01-01' }), 'dueDate');
   assert.equal(lockedChange(stored, { ...stored, status: 'draft' }), 'status');
   assert.equal(lockedChange(stored, { ...stored, adjustments: [] }), 'adjustments');
+  const reordered = stored.adjustments!.map((a) => Object.fromEntries(Object.entries(a).reverse()) as unknown as typeof a);
+  assert.equal(lockedChange(stored, { ...stored, adjustments: reordered }), null);
   assert.equal(lockedChange(stored, { ...stored, amountPaid: 100, status: 'partially_paid' }), null);
   assert.equal(lockedChange(stored, withAdjustment(stored, [stored], { kind: 'debit', amount: 5, reason: 'y' }, TODAY)), null);
   assert.equal(lockedChange(invoice({ status: 'draft' }), invoice({ total: 1 })), null);
