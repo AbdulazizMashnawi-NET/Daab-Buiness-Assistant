@@ -82,6 +82,9 @@ export function DocumentUploadModal({
   /** Files whose content was too large to keep with the saved record. */
   const [notKept, setNotKept] = useState<string[]>([]);
 
+  /** Whether sending the same files again could end differently. */
+  const [canRetry, setCanRetry] = useState(false);
+
   const abortControllerRef = useRef<AbortController | null>(null);
   // The document goes to the AI: the same consent as the rest of Dauob.
   const { ensureConsent, consentModal } = useDauobDraft(null);
@@ -163,6 +166,7 @@ export function DocumentUploadModal({
 
   const handleAddFiles = async (fileList: FileList | File[]) => {
     setError(null);
+    setCanRetry(false);
     const files = Array.from(fileList);
     const nextPages: StagedPage[] = [];
     for (const f of files) {
@@ -223,6 +227,7 @@ export function DocumentUploadModal({
     if (stagedPages.length === 0) return;
     stopCamera();
     setError(null);
+    setCanRetry(false);
     if (!(await ensureConsent())) {
       setError(I.errors.consent);
       return;
@@ -260,6 +265,7 @@ export function DocumentUploadModal({
       // A server's own words are English: each kind of failure has ours.
       const code = err instanceof DocumentError ? err.code : null;
       setError(code === 'refused' ? err.message : code ? I.errors[code] : I.processFailed);
+      setCanRetry(!code || code === 'unavailable' || code === 'timeout' || code === 'failed');
       setStep('upload');
     } finally {
       abortControllerRef.current = null;
@@ -436,7 +442,7 @@ export function DocumentUploadModal({
                 <AlertCircle size={18} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
                 <span className="min-w-0 break-words">{error}</span>
               </span>
-              {stagedPages.length > 0 && (
+              {canRetry && stagedPages.length > 0 && (
                 <Button variant="secondary" onClick={() => void handleStartProcessing()}>
                   {I.retry}
                 </Button>
