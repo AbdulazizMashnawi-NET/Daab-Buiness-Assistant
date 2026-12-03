@@ -6,6 +6,7 @@ import type { Task, TaskInput, TaskPriority } from '../types/task';
 import { invoiceRemaining, isOpenInvoice, isoDay } from '../screens/home/homeModel';
 import { normalize, type DauobData } from '../screens/dauob/dauobModel';
 import { addDays, emptyInvoiceForm, invoiceFromForm, nextInvoiceNumber } from '../screens/invoices/invoiceFormModel';
+import { balanceOf } from '../utils/invoiceAdjustments';
 
 export type DauobScreenName = 'home' | 'tasks' | 'contracts' | 'invoices' | 'settings';
 
@@ -145,6 +146,7 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
       const inv = findInvoice(data.invoices, str(args.number));
       const dueDate = isoDate(args.dueDate);
       if (!inv) return { error: 'No invoice with that number. Ask which invoice.' };
+      if (inv.status !== 'draft') return { error: 'An approved invoice is locked. Say that it is corrected with a credit or debit note on its page.' };
       if (!dueDate || dueDate < inv.issueDate) return { error: 'Ask for a due date on or after the issue date.' };
       return { action: { type: 'setInvoiceDue', invoiceId: inv.id, number: inv.invoiceNumber, client: inv.client.name, dueDate } };
     }
@@ -160,8 +162,8 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
       if (!inv) return { error: 'No invoice with that number. Ask which invoice.' };
       if (!status) return { error: 'Only issuing a draft or cancelling is possible here; payments go through record_payment or verify_payment.' };
       if (status === 'pending' && inv.status !== 'draft') return { error: 'Only a draft invoice can be issued.' };
-      if (status === 'cancelled' && (inv.status === 'cancelled' || inv.status === 'paid' || (inv.amountPaid ?? 0) > 0)) {
-        return { error: 'An invoice with money received, or already cancelled, cannot be cancelled here.' };
+      if (status === 'cancelled' && inv.status !== 'draft') {
+        return { error: 'Only a draft can be cancelled. An approved invoice is corrected with a credit note on its page.' };
       }
       return { action: { type: 'setInvoiceStatus', invoiceId: inv.id, number: inv.invoiceNumber, client: inv.client.name, status } };
     }
@@ -283,7 +285,7 @@ export function invoiceFromAction(
 
 export function invoiceWithPayment(inv: Invoice, amount: number, date: string, reference?: string): Invoice {
   const paid = round2((inv.amountPaid ?? 0) + amount);
-  const remaining = round2(Math.max(0, inv.total - paid));
+  const remaining = balanceOf(inv, paid);
   return {
     ...inv,
     status: remaining === 0 ? 'paid' : 'partially_paid',

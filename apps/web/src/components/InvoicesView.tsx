@@ -13,6 +13,7 @@ import { ACTIVITY, emptyInvoiceForm, invoiceFormFromInvoice, nextInvoiceNumber, 
 import { getTodayIsoDate } from '../types/task';
 import type { AttachFile } from './UploadStatus';
 import type { Contract, DocumentParty, Invoice, InvoiceStatus } from '../types/business';
+import { balanceOf, netTotal, withAdjustment, type AdjustmentKind } from '../utils/invoiceAdjustments';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface InvoicesViewProps {
@@ -144,8 +145,8 @@ export function InvoicesView({
   };
 
   const recordPayment = (inv: Invoice, amount: number, date: string, method: PaymentMethod) => {
-    const nextPaid = Math.min(inv.total, Math.round(((inv.amountPaid ?? 0) + amount) * 100) / 100);
-    const remaining = Math.max(0, Math.round((inv.total - nextPaid) * 100) / 100);
+    const nextPaid = Math.min(netTotal(inv), Math.round(((inv.amountPaid ?? 0) + amount) * 100) / 100);
+    const remaining = balanceOf(inv, nextPaid);
     const status: InvoiceStatus = remaining === 0 ? 'paid' : 'partially_paid';
     onSaveInvoice({
       ...inv,
@@ -167,11 +168,17 @@ export function InvoicesView({
       amountPaid: 0,
       remainingBalance: inv.total,
       paymentHistory: [],
+      adjustments: undefined,
       activityHistory: [],
     });
     setSelectedId(copy.id);
     toTop();
     showToast(D.duplicated);
+  };
+
+  const adjust = (inv: Invoice, input: { kind: AdjustmentKind; amount: number; reason: string }) => {
+    onSaveInvoice(withAdjustment(inv, invoices, input, todayIso));
+    showToast(D.notes.done);
   };
 
   const attach = async (inv: Invoice, file: File) => {
@@ -221,6 +228,7 @@ export function InvoicesView({
             toTop();
           }}
           onEdit={() => openEdit(selected)}
+          onAdjust={(input) => adjust(selected, input)}
           onRecordPayment={(amount, date, method) => recordPayment(selected, amount, date, method)}
           onDuplicate={() => duplicate(selected)}
           onDelete={() => setConfirmDelete(selected)}

@@ -6,6 +6,7 @@ import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
 import type { DauobActivity } from '../../hooks/useDauobActivity';
 import { daysBetween, invoiceRemaining, isOpenInvoice, isoDay } from '../home/homeModel';
+import { netTotal } from '../../utils/invoiceAdjustments';
 
 /** Contracts show up this many days before they end (Figma: «قبل انتهاء العقد بأسبوع»). */
 export const CONTRACT_NOTICE_DAYS = 7;
@@ -160,7 +161,7 @@ export function buildNotifications(tasks: Task[], contracts: Contract[], invoice
     const when = lastPayment(inv);
     const ago = -(daysBetween(today, when) ?? 99);
     if (ago < 0 || ago > RECENT_DAYS) continue;
-    const amount = history.length ? history[history.length - 1].amount : inv.total;
+    const amount = history.length ? history[history.length - 1].amount : netTotal(inv);
     out.push({
       kind: 'paymentReceived', id: `payment:${inv.id}:${when.slice(0, 10)}`, category: 'invoices', at: when, hasTime: when.length > 10, needsApproval: false,
       invoiceId: inv.id, invoiceNumber: inv.invoiceNumber, client: inv.client.name, amount, currency: inv.currency, full: inv.status === 'paid',

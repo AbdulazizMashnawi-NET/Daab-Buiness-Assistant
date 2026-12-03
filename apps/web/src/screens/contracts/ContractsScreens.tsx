@@ -10,6 +10,7 @@ import type { Contract, ContractStatus, Invoice } from '../../types/business';
 import { Button, Checkbox, Chip, IconDauob } from '../../ui';
 import { contractStatusLabel, contractTypeLabel, invoiceStatusLabel } from '../../utils/businessLabels';
 import { formatDayMonth, formatMoney, moneyDir } from '../../utils/format';
+import { netTotal } from '../../utils/invoiceAdjustments';
 import {
   buildTimeline,
   daysToEnd,
@@ -476,7 +477,7 @@ export function ContractDetail(props: ContractDetailProps) {
                     <span className="font-body text-[14px] font-medium text-ink">{inv.invoiceNumber}</span>
                     <span className="font-body text-[12px] text-ink-muted">{formatDayMonth(inv.dueDate, lang)} · {invoiceStatusLabel(inv.status, isAr)}</span>
                   </span>
-                  <span className="font-display text-[14px] font-semibold text-ink" dir={moneyDir(lang)}>{formatMoney(inv.total, inv.currency, lang, t.dashboard.currency)}</span>
+                  <span className="font-display text-[14px] font-semibold text-ink" dir={moneyDir(lang)}>{formatMoney(netTotal(inv), inv.currency, lang, t.dashboard.currency)}</span>
                 </button>
               ))
             )}

@@ -1,5 +1,6 @@
 // Invoices list maths for Figma «05 — الفواتير» / «M09». Pure and tested.
 import type { Invoice } from '../../types/business';
+import { netTotal } from '../../utils/invoiceAdjustments';
 import { daysBetween, invoiceRemaining, isOpenInvoice, primaryCurrency } from '../home/homeModel';
 
 /** How the list groups an invoice: the three Figma statuses, plus drafts / cancelled ones. */
@@ -20,10 +21,10 @@ export function invoiceBucket(inv: Invoice, todayIso: string): InvoiceBucket {
 
 /** Money already received on an invoice (full total once paid). */
 export function collected(inv: Invoice): number {
-  if (inv.status === 'paid') return inv.total;
+  if (inv.status === 'paid') return netTotal(inv);
   if (inv.status === 'cancelled' || inv.status === 'draft') return 0;
   const fromHistory = inv.paymentHistory.reduce((s, p) => s + p.amount, 0);
-  return Math.min(inv.total, inv.amountPaid ?? fromHistory);
+  return Math.min(netTotal(inv), inv.amountPaid ?? fromHistory);
 }
 
 /** Date of the last payment, falling back to the last update for invoices marked paid by hand. */
@@ -64,7 +65,7 @@ export function summarizeInvoices(invoices: Invoice[], todayIso: string): Invoic
     if (inv.currency !== currency) continue;
     received += collected(inv);
     if (bucket === 'paid') {
-      s.paid.amount += inv.total;
+      s.paid.amount += netTotal(inv);
       continue;
     }
     const remaining = invoiceRemaining(inv);

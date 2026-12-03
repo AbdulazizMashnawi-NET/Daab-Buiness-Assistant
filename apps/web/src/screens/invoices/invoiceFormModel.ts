@@ -1,6 +1,7 @@
 // Pure logic for the invoice screens: details (Figma 12 / M14) and the new / edit form (13a, 13b /
 // M15a, M15b). Free of React so it can be tested with node:test (see invoiceFormModel.test.ts).
 import type { ActivityHistoryItem, Contract, DocumentParty, Invoice, InvoiceLineItem, InvoiceStatus } from '../../types/business';
+import { balanceOf, netTotal } from '../../utils/invoiceAdjustments';
 import { calculateInvoiceTotals, round2 } from '../../utils/invoiceCalculations';
 import { daysBetween, invoiceRemaining, isOpenInvoice } from '../home/homeModel';
 
@@ -149,8 +150,9 @@ export function invoiceFromForm(f: InvoiceFormState, status: InvoiceStatus, orig
       return { id: i.id, description: i.description.trim(), quantity: Number(i.quantity) || 0, unitPrice, amount: round2((Number(i.quantity) || 0) * unitPrice), taxRate: rate };
     });
   const totals = calculateInvoiceTotals(items, 0, rate);
-  const paid = original ? Math.min(original.amountPaid ?? 0, totals.total) : 0;
-  const remaining = round2(Math.max(0, totals.total - paid));
+  const owed = { total: totals.total, adjustments: original?.adjustments };
+  const paid = original ? Math.min(original.amountPaid ?? 0, netTotal(owed)) : 0;
+  const remaining = balanceOf(owed, paid);
   const resolved: InvoiceStatus = status === 'draft' ? 'draft' : paid > 0 && remaining === 0 ? 'paid' : paid > 0 ? 'partially_paid' : status;
   const client: DocumentParty = {
     name: f.client.name.trim(),
@@ -177,6 +179,7 @@ export function invoiceFromForm(f: InvoiceFormState, status: InvoiceStatus, orig
     remainingBalance: remaining,
     currency: f.currency || 'SAR',
     paymentHistory: original?.paymentHistory ?? [],
+    ...(original?.adjustments ? { adjustments: original.adjustments } : {}),
     relatedContractId: f.relatedContractId || null,
     attachments: original?.attachments ?? [],
     ...(original?.isImported ? { isImported: true } : {}),

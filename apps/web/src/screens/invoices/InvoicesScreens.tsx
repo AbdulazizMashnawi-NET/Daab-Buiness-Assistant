@@ -10,6 +10,7 @@ import { Badge, Button, Chip, IconDauob } from '../../ui';
 import { formatDayMonth, formatMoney, formatMonth, moneyDir, plainMoneyText } from '../../utils/format';
 import { invoiceRemaining } from '../home/homeModel';
 import { daysOverdue, filterInvoices, invoiceBucket, paidOn, reminderQueue, summarizeInvoices, type InvoiceFilter } from './invoicesModel';
+import { netTotal } from '../../utils/invoiceAdjustments';
 
 const PAGE = 10;
 const FILTERS: InvoiceFilter[] = ['all', 'overdue', 'due', 'paid'];
@@ -236,7 +237,7 @@ export function InvoicesList({ send, invoices, todayIso, query = '', loading = f
           <ul>
             {shown.map((inv) => {
               const bucket = invoiceBucket(inv, todayIso);
-              const amount = bucket === 'due' || bucket === 'overdue' ? invoiceRemaining(inv) : inv.total;
+              const amount = bucket === 'due' || bucket === 'overdue' ? invoiceRemaining(inv) : netTotal(inv);
               return (
                 <li key={inv.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[12px] gap-y-[var(--space-2)] border-b border-line py-[12px] last:border-b-0 lg:grid-cols-[minmax(0,1fr)_120px_120px_130px_130px_130px] lg:gap-[var(--space-4)] lg:py-[14px]">
                   <button

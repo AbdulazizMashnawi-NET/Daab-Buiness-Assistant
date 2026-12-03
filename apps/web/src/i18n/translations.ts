@@ -146,6 +146,27 @@ export interface Translations {
       paidInFull: string;
     };
     deleteTitle: string;
+    /** Credit and debit notes: how an approved invoice is corrected. */
+    notes: {
+      button: string;
+      title: string;
+      locked: string;
+      kinds: Record<'credit' | 'debit', string>;
+      hints: Record<'credit' | 'debit', string>;
+      amount: string;
+      reason: string;
+      problems: Record<'amount' | 'overCredit' | 'reason' | 'closed', string>;
+      after: (money: string) => string;
+      next: string;
+      confirm: (kind: string, money: string, invoiceNumber: string) => string;
+      back: string;
+      issue: string;
+      cancel: string;
+      listTitle: string;
+      net: string;
+      owedBack: string;
+      done: string;
+    };
     deleteBody: (invoiceNumber: string) => string;
     deleteConfirm: string;
     keep: string;
@@ -1581,6 +1602,26 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         paidInFull: 'Payment recorded. The invoice is now paid in full.',
       },
       deleteTitle: 'Delete this invoice?',
+      notes: {
+        button: 'Credit or debit note',
+        title: 'Correct this invoice',
+        locked: 'An approved invoice is locked. A note corrects it and the original stays as it was.',
+        kinds: { credit: 'Credit note', debit: 'Debit note' },
+        hints: { credit: 'The client owes less.', debit: 'The client owes more.' },
+        amount: 'Amount, VAT included',
+        reason: 'Reason',
+        problems: { amount: 'Enter an amount above zero.', overCredit: 'The credit is more than the invoice is worth.', reason: 'Write the reason.', closed: 'This invoice takes no notes.' },
+        after: (m) => `Invoice value after the note: ${m}`,
+        next: 'Review',
+        confirm: (k, m, n) => `Issue a ${k.toLowerCase()} of ${m} against invoice ${n}? It cannot be edited or removed.`,
+        back: 'Go back',
+        issue: 'Approve and issue',
+        cancel: 'Cancel',
+        listTitle: 'Notes on this invoice',
+        net: 'Value after notes',
+        owedBack: 'Owed back to the client',
+        done: 'The note was issued.',
+      },
       deleteBody: (n) => `Invoice ${n} and its payment history will be removed. This can't be undone.`,
       deleteConfirm: 'Delete',
       keep: 'Keep it',
@@ -1589,7 +1630,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       deleted: 'Invoice deleted.',
     },
     invoiceForm: {
-      issueConfirm: { title: 'Issue this invoice?', body: 'Issuing approves the invoice and records it as due from the client.', confirm: 'Approve and issue', cancel: 'Go back' },
+      issueConfirm: { title: 'Issue this invoice?', body: 'Issuing approves the invoice, records it as due from the client and locks it. Corrections are then made with a credit or debit note.', confirm: 'Approve and issue', cancel: 'Go back' },
       titleNew: 'New invoice',
       titleEdit: (n) => `Edit invoice ${n}`,
       titleEditShort: (n) => `Edit ${n}`,
@@ -3396,6 +3437,26 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         paidInFull: 'سُجّلت الدفعة، والفاتورة الحين مدفوعة بالكامل.',
       },
       deleteTitle: 'تحذف هذه الفاتورة؟',
+      notes: {
+        button: 'إشعار دائن أو مدين',
+        title: 'تصحيح الفاتورة',
+        locked: 'الفاتورة المعتمدة مقفلة. تُصحَّح بإشعار، ويبقى الأصل كما هو.',
+        kinds: { credit: 'إشعار دائن', debit: 'إشعار مدين' },
+        hints: { credit: 'يقلّ المستحق على العميل.', debit: 'يزيد المستحق على العميل.' },
+        amount: 'المبلغ شامل الضريبة',
+        reason: 'السبب',
+        problems: { amount: 'اكتب مبلغًا أكبر من صفر.', overCredit: 'المبلغ الدائن أكبر من قيمة الفاتورة.', reason: 'اكتب السبب.', closed: 'هذي الفاتورة ما تقبل إشعارات.' },
+        after: (m) => `قيمة الفاتورة بعد الإشعار: ${m}`,
+        next: 'راجع',
+        confirm: (k, m, n) => `متأكد من إصدار ${k} بمبلغ ${m} على الفاتورة ⁦${n}⁩؟ ما ينعدّل ولا ينحذف.`,
+        back: 'رجوع',
+        issue: 'اعتمد وأصدر',
+        cancel: 'إلغاء',
+        listTitle: 'إشعارات الفاتورة',
+        net: 'القيمة بعد الإشعارات',
+        owedBack: 'مستحق للعميل',
+        done: 'صدر الإشعار.',
+      },
       deleteBody: (n) => `بتنحذف الفاتورة ⁦${n}⁩ وسجل دفعاتها، وما تقدر ترجعها.`,
       deleteConfirm: 'احذف',
       keep: 'خلّها',
@@ -3404,7 +3465,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       deleted: 'انحذفت الفاتورة.',
     },
     invoiceForm: {
-      issueConfirm: { title: 'متأكد من إصدار الفاتورة؟', body: 'بعد الإصدار تُعتمد الفاتورة وتُسجّل مستحقة على العميل.', confirm: 'اعتمد وأصدر', cancel: 'رجوع' },
+      issueConfirm: { title: 'متأكد من إصدار الفاتورة؟', body: 'بعد الإصدار تُعتمد الفاتورة وتُسجّل مستحقة على العميل وتُقفل، وأي تصحيح يكون بإشعار دائن أو مدين.', confirm: 'اعتمد وأصدر', cancel: 'رجوع' },
       titleNew: 'فاتورة جديدة',
       titleEdit: (n) => `تعديل فاتورة ⁦${n}⁩`,
       titleEditShort: (n) => `تعديل ⁦${n}⁩`,

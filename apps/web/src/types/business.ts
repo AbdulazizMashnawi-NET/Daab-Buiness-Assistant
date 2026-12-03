@@ -99,6 +99,19 @@ export interface InvoicePaymentRecord {
   note?: string;
 }
 
+/** A credit or debit note against an approved invoice. `amount` includes VAT. */
+export interface InvoiceAdjustment {
+  id: string;
+  kind: 'credit' | 'debit';
+  number: string;
+  date: string;
+  originalNumber: string;
+  net: number;
+  vat: number;
+  amount: number;
+  reason: string;
+}
+
 export interface Invoice {
   id: string;
   ownerId: string;
@@ -118,6 +131,8 @@ export interface Invoice {
   remainingBalance?: number;
   currency: string;
   paymentHistory: InvoicePaymentRecord[];
+  /** Corrections made after approval. The invoice's own figures never change. */
+  adjustments?: InvoiceAdjustment[];
   relatedContractId?: string | null;
   attachments: DocumentAttachment[];
   isImported?: boolean;

@@ -3,6 +3,7 @@
 // it can be unit-tested with node:test (see homeModel.test.ts).
 import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
+import { balanceOf, netTotal } from '../../utils/invoiceAdjustments';
 
 const DAY_MS = 86_400_000;
 
@@ -33,7 +34,7 @@ export const isOpenInvoice = (inv: Invoice) => inv.status === 'pending' || inv.s
 
 export function invoiceRemaining(inv: Invoice): number {
   if (typeof inv.remainingBalance === 'number') return Math.max(0, inv.remainingBalance);
-  return Math.max(0, inv.total - (inv.amountPaid ?? 0));
+  return balanceOf(inv);
 }
 
 /** Most common invoice currency; totals are only summed in this currency. */
@@ -115,7 +116,7 @@ const RECENT_PAID_DAYS = 3;
 function paymentEvents(inv: Invoice): { date: string; amount: number }[] {
   if (inv.paymentHistory?.length) return inv.paymentHistory.map((p) => ({ date: p.date, amount: p.amount }));
   // Paid without a recorded payment: count the full total on the day it was last updated.
-  if (inv.status === 'paid') return [{ date: inv.updatedAt, amount: inv.total }];
+  if (inv.status === 'paid') return [{ date: inv.updatedAt, amount: netTotal(inv) }];
   return [];
 }
 
@@ -198,7 +199,7 @@ export function buildHomeModel(tasks: Task[], contracts: Contract[], invoices: I
     .sort((a, b) => a.days - b.days);
   for (const { inv, days } of recentlyPaid) {
     attention.push({
-      type: 'invoice', id: inv.id, status: 'paid', amount: inv.total, currency,
+      type: 'invoice', id: inv.id, status: 'paid', amount: netTotal(inv), currency,
       title: inv.invoiceNumber, party: inv.client.name, detail: { kind: 'paidAgo', days },
     });
   }

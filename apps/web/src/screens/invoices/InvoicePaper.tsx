@@ -7,6 +7,7 @@ import { formatDecimal, formatFullDate, formatMoneyExact, moneyDir } from '../..
 import { invoiceQrPayload } from '../../utils/zatcaQr';
 import { invoiceRemaining } from '../home/homeModel';
 import { termOf } from './invoiceFormModel';
+import { AdjustmentLines } from './InvoiceNotes';
 import { InvoiceQr } from './InvoiceQr';
 
 export function InvoicePaper({ invoice: inv }: { invoice: Invoice }) {
@@ -87,6 +88,7 @@ export function InvoicePaper({ invoice: inv }: { invoice: Invoice }) {
             <dt className="text-[15px] font-semibold">{Doc.total}</dt>
             <dd className="font-display text-[18px] font-bold">{money(inv.total)}</dd>
           </div>
+          <AdjustmentLines invoice={inv} paper />
           {paid > 0 && inv.status !== 'paid' && (
             <>
               {line(Doc.paid, paid)}

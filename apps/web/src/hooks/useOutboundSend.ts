@@ -19,7 +19,7 @@ export interface OutboundSend {
   openMail: (mail: OutboundMail) => void;
   /** Shows the five-second undo bar; a newer send replaces it. */
   offerUndo: (message: string, undo: () => void) => void;
-  /** Saves through the latest records, for undos that run after a page has gone. */
+  /** Puts an earlier copy back, through the latest records: for undos that run after a page has gone. */
   saveInvoice: (invoice: Invoice) => void;
   /** Deletes the tasks a send created; `created` is what the task batch returned (ids or a promise). */
   removeTasks: (created: unknown) => void;
@@ -29,7 +29,7 @@ export interface OutboundSend {
 
 interface Deps {
   invoices: Invoice[];
-  saveInvoice: (invoice: Invoice) => unknown;
+  saveInvoice: (invoice: Invoice, options?: { restore?: boolean }) => unknown;
   createTasks: (tasks: TaskInput[]) => unknown;
   deleteTask: (task: Task) => unknown;
   taskOwnerId: string;
@@ -49,7 +49,7 @@ export function useOutboundSend(deps: Deps) {
     window.location.href = mailtoHref(mail.to, plain(mail.subject), plain(mail.body));
   };
   const offerUndo = (message: string, undo: () => void) => setPending({ key: Date.now(), message, undo });
-  const saveInvoice = (invoice: Invoice) => void latest.current.saveInvoice(invoice);
+  const saveInvoice = (invoice: Invoice) => void latest.current.saveInvoice(invoice, { restore: true });
   const removeTasks = (created: unknown) => {
     void Promise.resolve(created).then((ids) => {
       if (!Array.isArray(ids)) return;

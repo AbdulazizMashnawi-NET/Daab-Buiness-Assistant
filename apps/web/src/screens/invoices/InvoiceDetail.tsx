@@ -8,10 +8,12 @@ import { justFiledByDauob } from '../../utils/justFiled';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Contract, Invoice } from '../../types/business';
 import { Button, IconBack, IconDauob, Seal } from '../../ui';
+import { canAdjust, netTotal, overpaidOf, type AdjustmentKind } from '../../utils/invoiceAdjustments';
 import { formatDayMonth, formatDecimal, formatFullDate, formatMoneyExact, formatTime, moneyDir } from '../../utils/format';
 import { invoiceQrPayload } from '../../utils/zatcaQr';
 import { daysBetween, invoiceRemaining } from '../home/homeModel';
 import { REMINDER_GRACE_DAYS } from '../dauob/dauobModel';
+import { AdjustmentLines, AdjustmentList, NoteDialog } from './InvoiceNotes';
 import { InvoicePaper } from './InvoicePaper';
 import { InvoiceQr } from './InvoiceQr';
 import { InvoiceStatusBadge } from './InvoicesScreens';
@@ -26,7 +28,9 @@ export interface InvoiceDetailProps {
   /** Dauob's «remind about invoices» rule (onboarding / Dauob limits). */
   remindEnabled: boolean;
   onBack: () => void;
+  /** Drafts only: an approved invoice is corrected with a note. */
   onEdit: () => void;
+  onAdjust: (input: { kind: AdjustmentKind; amount: number; reason: string }) => void;
   onRecordPayment: (amount: number, date: string, method: PaymentMethod) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -41,7 +45,7 @@ const outlineButton =
   'daab-focus-ring inline-flex min-h-[var(--size-control)] items-center justify-center rounded-pill border border-line bg-surface-raised px-[var(--space-5)] font-body text-[length:var(--text-size-body)] font-medium text-ink hover:bg-[color-mix(in_srgb,var(--ink)_5%,var(--surface-raised))]';
 
 export function InvoiceDetail(props: InvoiceDetailProps) {
-  const { invoice: inv, contracts, todayIso, remindEnabled, onBack, onEdit, onRecordPayment, onDuplicate, onDelete, onAttach, onOpenContract, onApproveReminder } = props;
+  const { invoice: inv, contracts, todayIso, remindEnabled, onBack, onEdit, onAdjust, onRecordPayment, onDuplicate, onDelete, onAttach, onOpenContract, onApproveReminder } = props;
   const { t, lang } = useLanguage();
   const D = t.invoiceDetail;
   const I = t.invoicesUi;
@@ -64,6 +68,8 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
   const defaultBody = D.reminderBody(inv.invoiceNumber, money(remaining), formatDayMonth(inv.dueDate, lang), formatDayMonth(deadline, lang));
   const [draft, setDraft] = useState<{ status: 'pending' | 'editing' | 'approved' | 'dismissed'; body: string }>({ status: 'pending', body: defaultBody });
   useEffect(() => setDraft({ status: 'pending', body: defaultBody }), [inv.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A payment or a note changes what is owed: a waiting draft must not keep asking for the old amount.
+  useEffect(() => setDraft((d) => (d.status === 'pending' ? { ...d, body: defaultBody } : d)), [remaining]); // eslint-disable-line react-hooks/exhaustive-deps
   const reminderPending = overdue && (draft.status === 'pending' || draft.status === 'editing');
   const approve = () => {
     onApproveReminder(subject.replace(/[⁦⁩]/g, ''), draft.body.replace(/[⁦⁩]/g, ''), deadline, () => setDraft((d) => ({ ...d, status: 'pending' })));
@@ -71,18 +77,25 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
   };
 
   const [paying, setPaying] = useState(false);
+  const [noting, setNoting] = useState(false);
+  const isDraft = inv.status === 'draft';
+  const net = netTotal(inv);
+  const overpaid = overpaidOf(inv);
+  // The one change an invoice takes: editing while it is a draft, a note once it is approved.
+  const change = isDraft ? { label: D.edit, run: onEdit } : canAdjust(inv) ? { label: D.notes.button, run: () => setNoting(true) } : null;
   const fileRef = useRef<HTMLInputElement>(null);
 
   const dueText = inv.status === 'paid' && lastPayment ? I.paidOn(formatFullDate(lastPayment, lang)) : overdue ? I.dueWas(formatFullDate(inv.dueDate, lang)) : I.dueOn(formatFullDate(inv.dueDate, lang));
-  const subline = D.subline(inv.client.name, money(inv.total), dueText);
+  const subline = D.subline(inv.client.name, money(net), dueText);
 
   const menu = (
     <ActionsMenu
       label={D.more}
       items={[
+        ...(canAdjust(inv) ? [{ label: D.notes.button, onSelect: () => setNoting(true) }] : []),
         { label: D.duplicate, onSelect: onDuplicate },
         { label: D.attach, onSelect: () => fileRef.current?.click() },
-        { label: D.delete, onSelect: onDelete, destructive: true },
+        ...(isDraft ? [{ label: D.delete, onSelect: onDelete, destructive: true }] : []),
       ]}
     />
   );
@@ -123,13 +136,13 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
             <InvoiceStatusBadge invoice={inv} todayIso={todayIso} />
           </div>
           <p className="font-body text-[14px] text-ink-muted min-[600px]:text-[15px]">
-            <span className="min-[600px]:hidden">{[inv.client.name, money(inv.total)].join(' · ')}</span>
+            <span className="min-[600px]:hidden">{[inv.client.name, money(net)].join(' · ')}</span>
             <span className="max-[599px]:hidden">{subline}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-[var(--space-2)] max-[599px]:hidden">
           <button type="button" onClick={() => window.print()} className={outlineButton}>{D.downloadPdf}</button>
-          <button type="button" onClick={onEdit} className={outlineButton}>{D.edit}</button>
+          {change && <button type="button" onClick={change.run} className={outlineButton}>{change.label}</button>}
           {open && <Button onClick={() => setPaying(true)}>{D.recordPayment}</Button>}
           {menu}
         </div>
@@ -180,10 +193,12 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
           <dl className="flex flex-col max-[599px]:rounded-card max-[599px]:bg-surface-raised max-[599px]:px-[18px] max-[599px]:py-[var(--space-1)]">
             <Fact label={D.facts.client} className="max-[599px]:hidden">{inv.client.name}</Fact>
             <Fact label={D.facts.total}><span dir={moneyDir(lang)}>{money(inv.total)}</span></Fact>
+            {net !== inv.total && <Fact label={D.notes.net}><span dir={moneyDir(lang)}>{money(net)}</span></Fact>}
             <Fact label={D.facts.paid}><span dir={moneyDir(lang)}>{money(inv.amountPaid ?? 0)}</span></Fact>
             <Fact label={D.facts.remaining}>
               <span dir={moneyDir(lang)} className={overdue ? 'font-semibold text-danger' : ''}>{money(remaining)}</span>
             </Fact>
+            {overpaid > 0 && <Fact label={D.notes.owedBack}><span dir={moneyDir(lang)} className="font-semibold">{money(overpaid)}</span></Fact>}
             <Fact label={D.facts.due} className="min-[600px]:hidden" last={!contract}>{formatFullDate(inv.dueDate, lang)}</Fact>
             {contract && (
               <Fact label={D.facts.contract} last>
@@ -197,6 +212,8 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
               </Fact>
             )}
           </dl>
+
+          <AdjustmentList invoice={inv} />
 
           {/* Phone: the items as a list (M14); the full document is in the PDF. */}
           <section aria-labelledby="inv-items-phone" className="flex flex-col gap-[var(--space-3)] rounded-card bg-surface-raised p-[18px] min-[600px]:hidden">
@@ -276,13 +293,18 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
           </>
         ) : (
           <>
-            <button type="button" onClick={onEdit} className={`${outlineButton} flex-1`}>{D.edit}</button>
+            {change && <button type="button" onClick={change.run} className={`${outlineButton} flex-1`}>{change.label}</button>}
             <button type="button" onClick={() => window.print()} className={`${outlineButton} flex-1`}>{D.downloadPdf}</button>
           </>
         )}
       </div>
 
       <InvoicePaper invoice={inv} />
+
+      <NoteDialog open={noting} invoice={inv} onClose={() => setNoting(false)} onIssue={(input) => {
+        onAdjust(input);
+        setNoting(false);
+      }} />
 
       <PaymentDialog open={paying} invoice={inv} todayIso={todayIso} onClose={() => setPaying(false)} onConfirm={(amount, date, method) => {
         onRecordPayment(amount, date, method);
@@ -505,6 +527,7 @@ export function InvoiceDocument({ invoice: inv, todayIso }: { invoice: Invoice; 
           <dt className="text-[15px] font-semibold">{Doc.total}</dt>
           <dd className="font-display text-[18px] font-bold" dir={moneyDir(lang)}>{money(inv.total)}</dd>
         </div>
+        <AdjustmentLines invoice={inv} />
         {paid > 0 && inv.status !== 'paid' && (
           <>
             <div className="flex items-center justify-between py-[var(--space-1)]">

@@ -4,6 +4,7 @@
 import type { Contract, Invoice } from '../types/business';
 import { buildHomeModel, daysBetween, invoiceRemaining, isOpenInvoice, isoDay, primaryCurrency } from '../screens/home/homeModel';
 import { normalize, reminderFor, type DauobData, type ReminderDraft } from '../screens/dauob/dauobModel';
+import { netTotal } from '../utils/invoiceAdjustments';
 import { isActionTool, planAction, type DauobAction, type DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, isDauobTool } from './dauobPolicy';
@@ -39,7 +40,7 @@ function invoiceRow(inv: Invoice, today: string) {
     client: safeText(inv.client.name),
     status: isOverdue(inv, today) ? 'overdue' : inv.status,
     daysOverdue: isOverdue(inv, today) ? Math.max(1, -(daysBetween(today, inv.dueDate) ?? 0)) : 0,
-    total: inv.total,
+    total: netTotal(inv),
     remaining: invoiceRemaining(inv),
     currency: inv.currency,
     issueDate: inv.issueDate,
@@ -131,7 +132,7 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
       return {
         response: {
           ...rows,
-          total: sumByCurrency(found, (i) => i.currency, (i) => i.total),
+          total: sumByCurrency(found, (i) => i.currency, netTotal),
           remaining: sumByCurrency(found.filter(isOpenInvoice), (i) => i.currency, invoiceRemaining),
         },
       };

@@ -16,6 +16,7 @@ import { buildDemoContracts, buildDemoInvoices } from '../fixtures/demo/business
 import { GUEST_TASKS_CLEARED_EVENT } from './useTasks';
 
 import { clearStore } from '../screens/dauob/chatStore';
+import { balanceOf, lockedChange } from '../utils/invoiceAdjustments';
 const CONTRACTS_STORAGE_KEY = 'daab-contracts-data';
 const INVOICES_STORAGE_KEY = 'daab-invoices-data';
 const ARCHIVE_STORAGE_KEY = 'daab-document-archive';
@@ -272,15 +273,22 @@ export function useBusinessRecords() {
   );
 
   const saveInvoice = useCallback(
-    (invoiceData: Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> & { id?: string }) => {
+    /** `restore` puts back an earlier copy when the user undoes the step that approved or changed it. */
+    (invoiceData: Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> & { id?: string }, options?: { restore?: boolean }) => {
       const now = new Date().toISOString();
       const id = invoiceData.id || `inv_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       const actor = user?.email || 'Workspace User';
       const ownerId = user?.uid || 'guest';
       const paid = invoiceData.amountPaid ?? (invoiceData.status === 'paid' ? invoiceData.total : 0);
-      const remaining = invoiceData.remainingBalance ?? Math.max(0, invoiceData.total - paid);
+      const remaining = invoiceData.remainingBalance ?? balanceOf(invoiceData, paid);
 
       const existing = invoices.find((inv) => inv.id === id);
+      // The screens offer no such edit; this keeps any other path from rewriting an approved invoice.
+      const locked = existing && !options?.restore ? lockedChange(existing, invoiceData) : null;
+      if (existing && locked) {
+        console.warn(`Approved invoice not changed: ${locked}`);
+        return existing;
+      }
       const existingHistory = existing?.activityHistory || [];
       const newEvent = {
         id: `iact_${Date.now()}`,
