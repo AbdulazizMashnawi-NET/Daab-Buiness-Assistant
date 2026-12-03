@@ -632,6 +632,8 @@ export interface Translations {
     /** Shown after an email was sent; the address stands on its own line between title and hint. */
     sent: { linkTitle: string; resetTitle: string; linkHint: string; resetHint: string };
     verify: { title: string; body: (email: string) => string; done: string; resend: string; resent: AuthMessage; notYet: AuthMessage; failed: AuthMessage; signOut: string };
+    /** The pages shown when Daab signs the user out by itself. */
+    sessionEnded: { expired: AuthMessage; elsewhere: AuthMessage; notYou: AuthMessage; signIn: string };
     signInButton: string;
     signUpButton: string;
     working: string;
@@ -2129,6 +2131,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         notYet: { title: 'Not confirmed yet', body: 'Open the link in the email first.' },
         failed: { title: 'Could not send it', body: 'Wait a minute, then try again.' },
         signOut: 'Sign out',
+      },
+      sessionEnded: {
+        expired: { title: 'Your session ended', body: 'You were signed out after 10 minutes without activity, to protect your data. What was saved to your account is still there.' },
+        elsewhere: { title: 'Your account was opened on another device', body: 'Daab keeps an account open in two browsers at most. A newer sign-in took this one’s place. What was saved to your account is still there.' },
+        notYou: { title: 'Was it not you?', body: 'Change your password with “Forgot password?” on the sign-in screen.' },
+        signIn: 'Sign in again',
       },
       signInButton: 'Sign in',
       signUpButton: 'Create account',
@@ -3947,6 +3955,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         notYet: { title: 'لم يتأكد البريد بعد', body: 'افتح الرابط في الرسالة أولًا.' },
         failed: { title: 'تعذّر الإرسال', body: 'انتظر دقيقة، ثم جرّب مرة أخرى.' },
         signOut: 'تسجيل الخروج',
+      },
+      sessionEnded: {
+        expired: { title: 'انتهت جلستك', body: 'سجّلنا خروجك بعد 10 دقائق بلا نشاط لحماية بياناتك. ما حُفظ في حسابك باقٍ كما هو.' },
+        elsewhere: { title: 'فُتح حسابك على جهاز آخر', body: 'يبقى الحساب مفتوحًا في متصفحين على الأكثر، وحلّ دخول أحدث مكان هذا المتصفح. ما حُفظ في حسابك باقٍ كما هو.' },
+        notYou: { title: 'لم تكن أنت؟', body: 'غيّر كلمة المرور من «نسيت كلمة المرور؟» في شاشة الدخول.' },
+        signIn: 'سجّل دخولك مرة أخرى',
       },
       signInButton: 'تسجيل الدخول',
       signUpButton: 'أنشئ الحساب',

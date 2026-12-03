@@ -202,6 +202,29 @@ service cloud.firestore {
         && existing().ownerId == request.auth.uid;
     }
 
+    // One signed-in browser, id `{uid}_{browser}`. The app keeps an account in two at most by removing
+    // the oldest. Read and delete go by the id, so a browser can learn that its own was removed.
+    function isValidSession(data) {
+      return data.keys().hasAll(['ownerId', 'startedAt', 'lastSeen'])
+        && data.keys().hasOnly(['ownerId', 'startedAt', 'lastSeen'])
+        && data.ownerId == request.auth.uid
+        && data.startedAt is timestamp
+        && data.lastSeen == request.time;
+    }
+
+    match /sessions/{sessionId} {
+      function isMine() {
+        return isSignedIn()
+          && isValidId(sessionId)
+          && sessionId.matches('^' + request.auth.uid + '_.+$');
+      }
+      allow get, delete: if isMine();
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow create, update: if isMine()
+        && isValidSession(incoming());
+    }
+
     match /documentArchive/{docId} {
       allow get: if isSignedIn()
         && isValidId(docId)

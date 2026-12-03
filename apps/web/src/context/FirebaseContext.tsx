@@ -23,10 +23,15 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../firebase';
+import { useSessionGuard } from '../hooks/useSessionGuard';
 import { clearStore } from '../screens/dauob/chatStore';
 import { LINK_EMAIL_KEY, sendConfirmationEmail, sendResetEmail, sendSignInEmail } from '../services/authEmail';
+import { isIdle, type SessionEndReason } from '../services/sessionPolicy';
+import { endedReason, lastActivity, releaseSession, setEndedReason } from '../services/sessionRegistry';
 
 const GUEST_MODE_STORAGE_KEY = 'daab-guest-mode';
+
+const signInTime = (user: User | null) => Date.parse(user?.metadata.lastSignInTime ?? '') || 0;
 
 /**
  * Auth failures are exposed as stable codes; screens translate them via t.auth.errors.
@@ -113,6 +118,9 @@ interface FirebaseContextValue {
   enterGuestMode: () => void;
   exitGuestMode: () => void;
   signOutUser: () => Promise<void>;
+  /** Set when Daab signed the user out by itself; its page shows until dismissed. */
+  sessionEnded: SessionEndReason | null;
+  dismissSessionEnded: () => void;
   /** Renames the signed-in user (Firebase Auth profile). */
   updateDisplayName: (name: string) => Promise<boolean>;
   deleteAccountAndData: () => Promise<{ ok: boolean; error?: string }>;
@@ -138,13 +146,40 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<AuthErrorCode | null>(null);
   const [pendingLink, setPendingLink] = useState(() => isSignInWithEmailLink(auth, window.location.href));
   const linkTried = useRef(false);
+  const [sessionEnded, setSessionEnded] = useState<SessionEndReason | null>(endedReason);
+  const ending = useRef(false);
+
+  /** Signs out because the session ran out, or another browser took its place. */
+  const endSession = async (reason: SessionEndReason) => {
+    const current = auth.currentUser;
+    if (!current || ending.current) return;
+    ending.current = true;
+    try {
+      // Stored before signing out: this tab and the others read it as they lose the user.
+      setEndedReason(reason);
+      await releaseSession(current.uid);
+      await signOut(auth);
+    } catch (error) {
+      setAuthError(toAuthErrorCode(error));
+    } finally {
+      ending.current = false;
+    }
+  };
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(
       auth,
       (nextUser) => {
+        // Reopened after the limit: signed out before any of the account is shown.
+        if (nextUser?.emailVerified && isIdle(lastActivity(nextUser.uid), signInTime(nextUser), Date.now())) {
+          void endSession('expired');
+          return;
+        }
         setUser(nextUser);
+        if (!nextUser) setSessionEnded(endedReason());
         if (nextUser) {
+          setEndedReason(null);
+          setSessionEnded(null);
           setIsGuest(false);
           try {
             window.localStorage.removeItem(GUEST_MODE_STORAGE_KEY);
@@ -162,6 +197,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
     return () => unsubscribe();
   }, []);
+
+  useSessionGuard(user?.emailVerified ? user.uid : null, signInTime(user), (reason) => void endSession(reason));
+
+  const dismissSessionEnded = () => {
+    setEndedReason(null);
+    setSessionEnded(null);
+  };
 
   const enterGuestMode = () => {
     setAuthError(null);
@@ -344,6 +386,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
+      setEndedReason(null);
+      if (auth.currentUser) await releaseSession(auth.currentUser.uid);
       await signOut(auth);
       exitGuestMode();
     } catch (error) {
@@ -382,15 +426,18 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         await reauthenticateWithPopup(currentUser, googleProvider);
       }
 
+      // Off the list first, so removing the sessions below is not read as a sign-in elsewhere.
+      await releaseSession(currentUser.uid);
+
       // Delete every owner-scoped collection, not just tasks.
-      for (const collectionName of ['tasks', 'contracts', 'invoices', 'documentArchive', 'chats'] as const) {
+      for (const collectionName of ['tasks', 'contracts', 'invoices', 'documentArchive', 'chats', 'sessions'] as const) {
         const ownedQuery = query(collection(db, collectionName), where('ownerId', '==', currentUser.uid));
         let snapshot;
         try {
           snapshot = await getDocs(ownedQuery);
         } catch (err) {
-          // Until the rules that allow conversations are deployed, none can have been saved.
-          if (collectionName === 'chats' && (err as { code?: string }).code === 'permission-denied') continue;
+          // Until the rules that allow conversations and sessions are deployed, none can have been saved.
+          if ((collectionName === 'chats' || collectionName === 'sessions') && (err as { code?: string }).code === 'permission-denied') continue;
           handleFirestoreError(err, OperationType.LIST, collectionName);
         }
         const docs = snapshot.docs;
@@ -471,6 +518,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         enterGuestMode,
         exitGuestMode,
         signOutUser,
+        sessionEnded,
+        dismissSessionEnded,
         updateDisplayName,
         deleteAccountAndData,
         clearAuthError,

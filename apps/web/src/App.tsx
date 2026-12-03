@@ -9,13 +9,14 @@ import { useOnboardingProfile } from './hooks/useOnboardingProfile';
 import { AccountActionScreen } from './screens/AccountActionScreen';
 import { LandingPage } from './screens/LandingPage';
 import { OnboardingScreen } from './screens/OnboardingScreen';
+import { SessionEndedScreen } from './screens/SessionEndedScreen';
 import { SignInScreen, type AuthMode } from './screens/SignInScreen';
 import { VerifyEmailScreen } from './screens/VerifyEmailScreen';
 import { readAccountAction } from './services/accountAction';
 import { BandsLoader } from './ui/BandsLoader';
 
 function AppContent() {
-  const { user, isGuest, authReady, pendingLink } = useFirebase();
+  const { user, isGuest, authReady, pendingLink, sessionEnded, dismissSessionEnded } = useFirebase();
   const { t } = useLanguage();
   // Signed-out visitors land on the marketing page first; its buttons open sign-in or sign-up.
   const [authScreen, setAuthScreen] = useState<'landing' | AuthMode>('landing');
@@ -86,6 +87,19 @@ function AppContent() {
     return (
       <div className="daab-app-enter">
         <TaskWorkspace />
+      </div>
+    );
+  }
+
+  // Signed out by Daab: say why before anything else.
+  if (sessionEnded) {
+    const leave = (next: 'landing' | AuthMode) => {
+      setAuthScreen(next);
+      dismissSessionEnded();
+    };
+    return (
+      <div className="daab-page">
+        <SessionEndedScreen reason={sessionEnded} onSignIn={() => leave('signIn')} onHome={() => leave('landing')} />
       </div>
     );
   }
