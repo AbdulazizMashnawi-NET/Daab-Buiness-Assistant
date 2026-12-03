@@ -1719,7 +1719,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       notes: 'Notes for the client',
       notesPlaceholder: 'Thank you for your business.',
       reminderTitle: 'Dauob suggests a reminder when the invoice is late',
-      reminderHint: "Only sent with your approval. This applies to all invoices and is also in Dauob's limits.",
+      reminderHint: "Only sent with your approval. Turn it on in Dauob's limits and set the timing in Settings, for all invoices.",
       errors: {
         required: 'Required',
         email: 'Enter a valid email',
@@ -3593,7 +3593,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       notes: 'ملاحظات للعميل',
       notesPlaceholder: 'شكرًا لتعاملكم معنا.',
       reminderTitle: 'يقترح دؤوب تذكيرًا إذا تأخرت الفاتورة',
-      reminderHint: 'ما يُرسل إلا بموافقتك. الإعداد يشمل كل الفواتير، وتلقاه كمان في حدود دؤوب.',
+      reminderHint: 'ما يُرسل إلا بموافقتك. تشغيله من حدود دؤوب ومدته من الإعدادات، لكل الفواتير.',
       errors: {
         required: 'مطلوب',
         email: 'اكتب بريدًا صحيحًا',

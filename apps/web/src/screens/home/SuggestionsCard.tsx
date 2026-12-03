@@ -121,8 +121,11 @@ export function SuggestionsCard({ suggestions, memory, onMemory, invoices, send,
             {current.kind === 'overdueInvoice' && (
               <button type="button" onClick={() => actions.onOpenInvoice(current.invoiceId)} className={outline}>{S.edit}</button>
             )}
-            <button type="button" onClick={() => onMemory(postponeSuggestion(memory, current.key, new Date()))} className={quiet}>{S.later}</button>
-            <button type="button" onClick={() => onMemory(dismissSuggestion(memory, current.key))} className={quiet}>{S.dismiss}</button>
+            {/* Beside «عدّل» the two quiet choices take their own row (Figma «01»). */}
+            <div className={current.kind === 'overdueInvoice' ? 'flex w-full flex-wrap gap-[var(--space-2)]' : 'contents'}>
+              <button type="button" onClick={() => onMemory(postponeSuggestion(memory, current.key, new Date()))} className={quiet}>{S.later}</button>
+              <button type="button" onClick={() => onMemory(dismissSuggestion(memory, current.key))} className={quiet}>{S.dismiss}</button>
+            </div>
           </div>
           <p role="status" className="sr-only">{copiedId ? S.copied : ''}</p>
         </>
