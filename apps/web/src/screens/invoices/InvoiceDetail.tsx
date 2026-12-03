@@ -1,5 +1,5 @@
 // Invoice details — Figma «12 — تفاصيل الفاتورة» (desktop) and «M14 — تفاصيل الفاتورة» (phone).
-// Maths lives in invoiceFormModel.ts; this file lays it out. The document is what «تنزيل PDF» prints.
+// Maths lives in invoiceFormModel.ts; this file lays it out. «تنزيل PDF» prints InvoicePaper.
 import { ChevronLeft, MoreHorizontal, Paperclip } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
@@ -11,6 +11,7 @@ import { formatDayMonth, formatDecimal, formatFullDate, formatMoneyExact, format
 import { invoiceQrPayload } from '../../utils/zatcaQr';
 import { daysBetween, invoiceRemaining } from '../home/homeModel';
 import { REMINDER_GRACE_DAYS } from '../dauob/dauobModel';
+import { InvoicePaper } from './InvoicePaper';
 import { InvoiceQr } from './InvoiceQr';
 import { InvoiceStatusBadge } from './InvoicesScreens';
 import { addDays, ACTIVITY, invoiceTimeline, needsReminder, reminderCount, termOf, type TimelineEvent } from './invoiceFormModel';
@@ -260,7 +261,7 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
             <h2 id="inv-doc" className="font-display text-[18px] font-semibold text-ink">{D.doc.title}</h2>
             <p className="font-body text-[13px] text-ink-muted">{D.doc.page}</p>
           </div>
-          <InvoiceDocument invoice={inv} todayIso={todayIso} className="daab-print-area" />
+          <InvoiceDocument invoice={inv} todayIso={todayIso} />
         </section>
       </div>
 
@@ -278,6 +279,8 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
           </>
         )}
       </div>
+
+      <InvoicePaper invoice={inv} />
 
       <PaymentDialog open={paying} invoice={inv} todayIso={todayIso} onClose={() => setPaying(false)} onConfirm={(amount, date, method) => {
         onRecordPayment(amount, date, method);
@@ -419,7 +422,7 @@ function Timeline({ events, money }: { events: TimelineEvent[]; money: (n: numbe
 }
 
 /** The invoice as the client sees it (Figma 12 «Paper»). Also used by the form's preview. */
-export function InvoiceDocument({ invoice: inv, todayIso, className = '' }: { invoice: Invoice; todayIso: string; className?: string }) {
+export function InvoiceDocument({ invoice: inv, todayIso }: { invoice: Invoice; todayIso: string }) {
   const { t, lang } = useLanguage();
   const Doc = t.invoiceDetail.doc;
   const money = (n: number) => formatMoneyExact(n, inv.currency, lang, t.dashboard.currency);
@@ -428,7 +431,7 @@ export function InvoiceDocument({ invoice: inv, todayIso, className = '' }: { in
   const paid = inv.amountPaid ?? 0;
   const qrPayload = invoiceQrPayload(inv);
   return (
-    <article className={`flex flex-col gap-[var(--space-6)] rounded-[16px] bg-surface px-[var(--space-6)] py-[var(--space-8)] text-ink lg:px-[var(--space-10)] lg:py-[36px] ${className}`}>
+    <article className={`flex flex-col gap-[var(--space-6)] rounded-[16px] bg-surface px-[var(--space-6)] py-[var(--space-8)] text-ink lg:px-[var(--space-10)] lg:py-[36px]`}>
       {/* Seller at the start, e-invoice QR at the end (Figma 12 «seller»). */}
       <header className="flex items-start justify-between gap-[var(--space-4)]">
         <div className="flex min-w-0 flex-col items-start gap-[var(--space-1)]">

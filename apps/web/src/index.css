@@ -593,49 +593,35 @@
   }
 }
 
-/* «تنزيل PDF» on an invoice prints only its document (.daab-print-area); pages without one print as before. */
-@media print {
-  body:has(.daab-print-area) * {
-    visibility: hidden;
-  }
-  body:has(.daab-print-area) .daab-print-area,
-  body:has(.daab-print-area) .daab-print-area * {
-    visibility: visible;
-  }
-  body:has(.daab-print-area) .daab-print-area {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline: 0;
-    display: flex !important;
-  }
-}
-
-/* A contract prints only its own document (screens/contracts/ContractDocument), on white in any theme. */
+/* A printed invoice or contract is only its own sheet (components/Paper), on white in any theme. */
 @media print {
   /* The root paints the page margins too, so it turns white as well when the app is dark. */
-  html:has(> body > .daab-contract-doc),
-  body:has(> .daab-contract-doc) {
+  html:has(> body > .daab-paper),
+  body:has(> .daab-paper) {
     color-scheme: light;
     background: Canvas !important;
   }
-  body:has(> .daab-contract-doc) > *:not(.daab-contract-doc) {
+  body:has(> .daab-paper) > *:not(.daab-paper) {
     display: none !important;
   }
-  body > .daab-contract-doc {
+  body > .daab-paper {
     display: block !important;
     color: CanvasText;
     background: Canvas;
-    page: daab-contract;
+    page: daab-paper;
+    /* Keeps the light bands of table heads and totals, which printing drops by default. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
-  .daab-contract-doc p,
-  .daab-contract-doc li {
+  .daab-paper p,
+  .daab-paper li {
     orphans: 3;
     widows: 3;
   }
 }
 
-/* A named page: margins and page numbers on every contract page; other printing is unchanged. */
-@page daab-contract {
+/* A named page: A4 margins and page numbers on every sheet; other printing is unchanged. */
+@page daab-paper {
   size: A4;
   margin: 16mm 16mm 18mm;
   @bottom-center {

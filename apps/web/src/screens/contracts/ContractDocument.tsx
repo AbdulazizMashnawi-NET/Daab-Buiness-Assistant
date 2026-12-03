@@ -1,14 +1,11 @@
-// The paper version of a contract: what «طباعة / حفظ PDF» prints. It is portalled to <body> and only
-// shown by the print stylesheet (.daab-contract-doc in index.css), so no app chrome reaches the page.
-// Colours are currentColor only: the paper stays black on white even when the app is in dark mode.
+// The paper version of a contract (Figma «07 — PDF»): what «طباعة / حفظ PDF» prints, on the shared
+// A4 sheet of components/Paper.
 import { Fragment, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { PAPER_BOX, PAPER_FILL, PAPER_MUTED, PAPER_TH, PaperSheet, PartyBox } from '../../components/Paper';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Contract, ContractObligation, DocumentParty } from '../../types/business';
-import { formatFullDate, formatMoney } from '../../utils/format';
+import { formatDecimal, formatFullDate, formatMoneyExact } from '../../utils/format';
 import { contractRef, paymentRowsOf, scopeClauseId, splitOpenTerms } from './contractFormModel';
-
-const BOX = 'rounded-field border border-current/20 px-4 py-3';
 
 /** Free text, with every open «[يُحدد]» drawn as a line to fill in by hand. */
 function Filled({ text }: { text: string }) {
@@ -24,15 +21,15 @@ function Heading({ children }: { children: ReactNode }) {
   return (
     <h2 className="mb-2 flex break-after-avoid items-center gap-3 font-display text-[14px] font-semibold">
       {children}
-      <span className="flex-1 border-b border-current/20" />
+      <span className="flex-1 border-b border-current/15" />
     </h2>
   );
 }
 
-export function ContractPaper({ contract: c }: { contract: Contract }) {
+export function ContractDocument({ contract: c }: { contract: Contract }) {
   const { t, lang } = useLanguage();
   const D = t.contractsUi.doc;
-  const money = (n: number) => formatMoney(n, c.financialTerms.currency, lang, t.dashboard.currency);
+  const money = (n: number) => formatMoneyExact(n, c.financialTerms.currency, lang, t.dashboard.currency);
   const vat = c.financialTerms.vatRate ?? 15;
   const tax = Math.round(c.financialTerms.totalValue * vat) / 100;
   const total = c.financialTerms.totalValue + tax;
@@ -64,7 +61,7 @@ export function ContractPaper({ contract: c }: { contract: Contract }) {
   const last = clauses.length - 1;
 
   return (
-    <article className="daab-contract-doc hidden font-body text-[12.5px] leading-[1.85]" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+    <PaperSheet>
       <header className="flex items-start justify-between gap-6 border-b-2 border-current pb-3">
         <div className="min-w-0">
           <h1 className="font-display text-[22px] font-bold leading-[1.5]" dir="auto">{c.title}</h1>
@@ -82,15 +79,13 @@ export function ContractPaper({ contract: c }: { contract: Contract }) {
 
       <div className="grid grid-cols-2 gap-6">
         {parties.map(([label, p]) => (
-          <section key={label} className={`break-inside-avoid ${BOX}`}>
-            <h2 className="text-[11px]">{label}</h2>
-            <p className="font-display text-[14px] font-semibold" dir="auto">{p.name}</p>
+          <PartyBox key={label} label={label} name={p.name}>
             <dl>
               {([[D.taxId, p.taxId], [D.phone, p.phone], [D.email, p.email], [D.address, p.address]] as const).map(([k, v]) =>
                 v ? <div key={k} className="flex gap-1"><dt>{k}:</dt><dd><bdi>{v}</bdi></dd></div> : null,
               )}
             </dl>
-          </section>
+          </PartyBox>
         ))}
       </div>
 
@@ -105,29 +100,29 @@ export function ContractPaper({ contract: c }: { contract: Contract }) {
 
       <section className="pt-3">
         <Heading>{D.terms}</Heading>
-        <dl className="grid break-inside-avoid grid-cols-3 rounded-field border border-current/20 text-center">
+        <dl className={`grid break-inside-avoid grid-cols-3 rounded-field text-center ${PAPER_FILL}`}>
           {([[D.value, c.financialTerms.totalValue], [D.vat(vat), tax], [D.total, total]] as const).map(([k, v]) => (
             <div key={k} className="p-2">
-              <dt className="text-[11px]">{k}</dt>
+              <dt className={`text-[11px] ${PAPER_MUTED}`}>{k}</dt>
               <dd className="font-display text-[15px] font-semibold">{money(v)}</dd>
             </div>
           ))}
         </dl>
         <p className="pt-2">{D.start}: {formatFullDate(c.startDate, lang)}{c.endDate ? ` · ${D.end}: ${formatFullDate(c.endDate, lang)}` : ''}</p>
         {payments.length > 0 && (
-          <table className="mt-2 w-full border-collapse">
+          <table className="mt-2 w-full border-separate border-spacing-0">
             <thead>
-              <tr className="border-b border-current/20 text-[11px]">
-                {[D.payment, D.share, D.amount, D.due].map((h) => <th key={h} scope="col" className="py-1 text-start font-normal">{h}</th>)}
+              <tr className="text-[11px]">
+                {[D.payment, D.share, D.amount, D.due].map((h) => <th key={h} scope="col" className={PAPER_TH}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
               {payments.map((p) => (
-                <tr key={p.id} className="break-inside-avoid border-b border-current/20">
-                  <td className="py-1" dir="auto">{p.name}</td>
-                  <td className="py-1"><bdi>{p.percent}%</bdi></td>
-                  <td className="py-1">{money((total * p.percent) / 100)}</td>
-                  <td className="py-1">{formatFullDate(p.dueDate, lang)}</td>
+                <tr key={p.id} className="break-inside-avoid [&>td]:border-b [&>td]:border-current/15 [&>td]:px-3 [&>td]:py-1.5">
+                  <td className="font-medium" dir="auto">{p.name}</td>
+                  <td><bdi>{p.percent}%</bdi></td>
+                  <td>{formatDecimal((total * p.percent) / 100)}</td>
+                  <td>{formatFullDate(p.dueDate, lang)}</td>
                 </tr>
               ))}
             </tbody>
@@ -165,7 +160,7 @@ export function ContractPaper({ contract: c }: { contract: Contract }) {
           <Heading>{D.signatures}</Heading>
           <div className="grid grid-cols-2 gap-6">
             {parties.map(([label, p]) => (
-              <div key={label} className={`flex flex-col gap-3 ${BOX}`}>
+              <div key={label} className={`flex flex-col gap-3 ${PAPER_BOX}`}>
                 <p className="font-semibold">{label}: <bdi>{p.name}</bdi></p>
                 {[D.signName, D.signId, D.signPhone, D.signature, D.signDate, D.stamp].map((field) => (
                   <p key={field} className="flex items-end gap-2">
@@ -178,10 +173,6 @@ export function ContractPaper({ contract: c }: { contract: Contract }) {
           </div>
         </section>
       </div>
-    </article>
+    </PaperSheet>
   );
-}
-
-export function ContractDocument({ contract }: { contract: Contract }) {
-  return createPortal(<ContractPaper contract={contract} />, document.body);
 }
