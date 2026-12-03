@@ -1,6 +1,6 @@
 # Build from the repository root (npm workspaces + shared packages):
 #   docker build -f apps/web/Dockerfile -t daab-web .
-# What stays out of the image is listed in Dockerfile.dockerignore, next to this file.
+# What stays out of the image: .dockerignore at the root, copied in Dockerfile.dockerignore here.
 FROM node:22-slim
 WORKDIR /app
 

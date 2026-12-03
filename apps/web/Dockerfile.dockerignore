@@ -1,5 +1,5 @@
-# Keep identical to Dockerfile.dockerignore. The build context is the repository root, so Docker
-# reads that file; paths in both are relative to the root.
+# Three identical copies: /.dockerignore (read by every builder, since the context is the repository
+# root), apps/web/Dockerfile.dockerignore (BuildKit prefers it) and apps/web/.dockerignore.
 **/node_modules
 **/dist
 **/coverage

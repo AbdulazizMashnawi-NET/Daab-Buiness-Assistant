@@ -1,0 +1,20 @@
+# Three identical copies: /.dockerignore (read by every builder, since the context is the repository
+# root), apps/web/Dockerfile.dockerignore (BuildKit prefers it) and apps/web/.dockerignore.
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/serviceAccount*.json
+**/*-service-account*.json
+**/*-firebase-adminsdk-*.json
+**/*.tsbuildinfo
+**/*.log
+.git
+.claude
+apps/mobile
+docs
