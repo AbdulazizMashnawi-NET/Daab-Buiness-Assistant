@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { BrandMark } from '../ui/BrandMark';
 
 export const PAPER_BOX = 'rounded-field border border-current/15 px-4 py-3';
 export const PAPER_FILL = 'bg-current/5';
@@ -25,8 +26,17 @@ export function PartyBox({ label, name, children }: { label: string; name: strin
   return (
     <section className={`min-w-0 break-inside-avoid ${PAPER_BOX}`}>
       <h2 className={`text-[11px] ${PAPER_MUTED}`}>{label}</h2>
-      <p className="font-display text-[14px] font-semibold" dir="auto">{name}</p>
+      <p className="font-display text-[14px] font-semibold"><bdi>{name}</bdi></p>
       <div className={`text-[12px] break-words ${PAPER_MUTED}`}>{children}</div>
     </section>
+  );
+}
+
+/** The دأب mark in solid black at the foot of a printed document. */
+export function PaperLogo() {
+  return (
+    <div className="flex break-inside-avoid justify-center pt-6">
+      <BrandMark width={56} solid />
+    </div>
   );
 }

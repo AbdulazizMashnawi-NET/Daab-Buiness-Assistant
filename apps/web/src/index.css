@@ -606,12 +606,17 @@
   }
   body > .daab-paper {
     display: block !important;
+    color-scheme: light;
     color: CanvasText;
     background: Canvas;
     page: daab-paper;
     /* Keeps the light bands of table heads and totals, which printing drops by default. */
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  /* The QR tile is plain paper. */
+  .daab-paper rect {
+    fill: Canvas;
   }
   .daab-paper p,
   .daab-paper li {

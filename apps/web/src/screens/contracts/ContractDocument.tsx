@@ -1,7 +1,7 @@
 // The paper version of a contract (Figma «07 — PDF»): what «طباعة / حفظ PDF» prints, on the shared
 // A4 sheet of components/Paper.
 import { Fragment, type ReactNode } from 'react';
-import { PAPER_BOX, PAPER_FILL, PAPER_MUTED, PAPER_TH, PaperSheet, PartyBox } from '../../components/Paper';
+import { PAPER_BOX, PAPER_FILL, PAPER_MUTED, PAPER_TH, PaperLogo, PaperSheet, PartyBox } from '../../components/Paper';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Contract, ContractObligation, DocumentParty } from '../../types/business';
 import { formatDecimal, formatFullDate, formatMoneyExact } from '../../utils/format';
@@ -64,8 +64,8 @@ export function ContractDocument({ contract: c }: { contract: Contract }) {
     <PaperSheet>
       <header className="flex items-start justify-between gap-6 border-b-2 border-current pb-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[22px] font-bold leading-[1.5]" dir="auto">{c.title}</h1>
-          <p className="font-semibold" dir="auto">{c.firstParty.name}</p>
+          <h1 className="font-display text-[22px] font-bold leading-[1.5]"><bdi>{c.title}</bdi></h1>
+          <p className="font-semibold"><bdi>{c.firstParty.name}</bdi></p>
         </div>
         <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-3 pt-1 text-[12px]">
           <dt>{D.ref}</dt>
@@ -172,6 +172,7 @@ export function ContractDocument({ contract: c }: { contract: Contract }) {
             ))}
           </div>
         </section>
+        <PaperLogo />
       </div>
     </PaperSheet>
   );
