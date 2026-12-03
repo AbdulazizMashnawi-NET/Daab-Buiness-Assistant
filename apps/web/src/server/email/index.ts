@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Express, Request, Response } from 'express';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { cert, getApps, initializeApp, type ServiceAccount } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import nodemailer from 'nodemailer';
 import { clientIp } from '../clientIp';
@@ -45,8 +45,21 @@ function limiter(now: () => number) {
   };
 }
 
-function firebaseLinks(file: string): AuthLinks {
-  const key = JSON.parse(readFileSync(file, 'utf8'));
+/** The service account: its JSON in a variable (hosts with nowhere to put a file), else a file. */
+export function serviceAccount(env: Record<string, string | undefined>): (ServiceAccount & { project_id: string }) | undefined {
+  const inline = env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+  const file = env.FIREBASE_SERVICE_ACCOUNT_FILE?.trim();
+  if (!inline && !file) return undefined;
+  const text = inline || readFileSync(file!, 'utf8');
+  try {
+    return JSON.parse(text);
+  } catch {
+    // The parser's own message quotes the text, and this text is a private key.
+    throw new Error('The Firebase service account is not valid JSON.');
+  }
+}
+
+function firebaseLinks(key: ServiceAccount & { project_id: string }): AuthLinks {
   const app = getApps()[0] ?? initializeApp({ credential: cert(key) });
   // Firebase insists on an authorized continue address for a sign-in link. The project's own domain
   // always is one, and only the code is used (appLink), so nobody has to add the app's domain.
@@ -78,7 +91,8 @@ function appLink(firebaseLink: string, mode: 'resetPassword' | 'verifyEmail' | '
 const noAccount = (err: unknown) => /user-not-found|email-not-found|EMAIL_NOT_FOUND/.test(`${(err as { code?: string })?.code} ${(err as Error)?.message}`);
 
 function gmailSender(user: string, pass: string): SendMail {
-  const transport = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+  // Short waits: where the host blocks SMTP, the app should get to Firebase's email soon.
+  const transport = nodemailer.createTransport({ service: 'gmail', auth: { user, pass }, connectionTimeout: 10_000, greetingTimeout: 10_000 });
   const here = path.dirname(fileURLToPath(import.meta.url));
   return async (to, { images, ...message }) => {
     await transport.sendMail({
@@ -95,7 +109,6 @@ function gmailSender(user: string, pass: string): SendMail {
 
 export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
   const { env } = options;
-  const file = env.FIREBASE_SERVICE_ACCOUNT_FILE?.trim();
   const user = env.GMAIL_SMTP_USER?.trim();
   const pass = env.GMAIL_SMTP_APP_PASSWORD?.replace(/\s/g, '');
   // Where the link brings the user back: set here, never taken from the request.
@@ -104,7 +117,10 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
   let links = options.links;
   let send = options.send;
   try {
-    links ??= file ? firebaseLinks(file) : undefined;
+    if (!links) {
+      const key = serviceAccount(env);
+      links = key ? firebaseLinks(key) : undefined;
+    }
     send ??= user && pass ? gmailSender(user, pass) : undefined;
   } catch (err) {
     console.warn('Daab account emails are off:', err instanceof Error ? err.message : err);

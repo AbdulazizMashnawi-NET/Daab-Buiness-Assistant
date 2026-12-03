@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { MAIL_LIMITS, registerAuthEmails } from './index';
+import { MAIL_LIMITS, registerAuthEmails, serviceAccount } from './index';
+
+test('the service account comes from a variable first, and a broken one is never quoted', () => {
+  assert.equal(serviceAccount({}), undefined);
+  assert.deepEqual(serviceAccount({ FIREBASE_SERVICE_ACCOUNT_JSON: ' {"project_id":"p"} ', FIREBASE_SERVICE_ACCOUNT_FILE: '/missing' }), { project_id: 'p' });
+  assert.throws(() => serviceAccount({ FIREBASE_SERVICE_ACCOUNT_JSON: 'SECRET-KEY{' }), (err: Error) => !err.message.includes('SECRET'));
+});
 
 async function server(configured = true) {
   const app = express();
