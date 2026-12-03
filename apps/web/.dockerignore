@@ -1,12 +1,20 @@
+# Keep identical to Dockerfile.dockerignore. The build context is the repository root, so Docker
+# reads that file; paths in both are relative to the root.
 **/node_modules
 **/dist
 **/coverage
-.git
-.claude
 **/.env
 **/.env.*
 !**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/serviceAccount*.json
+**/*-service-account*.json
+**/*-firebase-adminsdk-*.json
 **/*.tsbuildinfo
+**/*.log
+.git
+.claude
 apps/mobile
 docs
-*.log

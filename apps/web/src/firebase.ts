@@ -2,9 +2,11 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-config.json';
-import { setTokenSource } from './services/apiFetch';
+import { setChallengeSolver, setTokenSource } from './services/apiFetch';
+import { turnstileSolver } from './services/turnstile';
 
 const app = initializeApp(firebaseConfig);
+setChallengeSolver(turnstileSolver());
 
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);

@@ -1,18 +1,51 @@
-// The routes that spend the Gemini key answer only a signed-in account, and each account has a
-// ceiling. Counts live in memory: they reset on a restart and are kept per server instance.
+// The routes that spend the Gemini key answer only a signed-in account that passed the bot check,
+// and each address and each account has a ceiling. Counts live in memory: they reset on a restart
+// and are kept per server instance.
 import type { Express, NextFunction, Request, Response } from 'express';
+import { AI_PATHS } from '../services/turnstileProtocol';
+import { clientIp } from './clientIp';
 import type { VerifyToken } from './webhooks/auth';
 
-export const AI_PATHS = ['/api/dauob/suggest', '/api/dauob/edit-contract', '/api/dauob/chat', '/api/dauob/draft-contract', '/api/parse-tasks', '/api/documents'];
+export { AI_PATHS };
 
 // One chat message can take several requests (one per tool round, then the suggestions).
 export const AI_LIMITS = { perMinute: 40, perDay: 600 } as const;
+// Higher than an account's: an office shares one address.
+export const IP_LIMITS = { perMinute: 80, perDay: 2000 } as const;
 
 const DAY = 86_400_000;
+const MAX_KEYS = 10_000;
+
+/** Counts a request against `key`; false once the key is at a ceiling. */
+function ceiling(limits: { perMinute: number; perDay: number }, now: () => number) {
+  const hits = new Map<string, number[]>();
+  return (key: string): boolean => {
+    const time = now();
+    const recent = (hits.get(key) ?? []).filter((t) => t > time - DAY);
+    if (recent.length >= limits.perDay || recent.filter((t) => t > time - 60_000).length >= limits.perMinute) return false;
+    if (hits.size >= MAX_KEYS) {
+      for (const [k, times] of hits) if (times[times.length - 1] <= time - DAY) hits.delete(k);
+    }
+    hits.set(key, [...recent, time]);
+    return true;
+  };
+}
+
+type Guard = (req: Request, res: Response, next: NextFunction) => unknown;
 
 /** Mounted before the body parser, so a stranger's upload is refused unread. */
-export function registerAiGuard(app: Express, verify: VerifyToken, now: () => number = Date.now) {
-  const hits = new Map<string, number[]>();
+export function registerAiGuard(app: Express, verify: VerifyToken, now: () => number = Date.now, botCheck?: Guard) {
+  const allowAddress = ceiling(IP_LIMITS, now);
+  const allowAccount = ceiling(AI_LIMITS, now);
+  const tooMany = (res: Response) => void res.status(429).json({ error: 'Too many requests.' });
+
+  // First, so a flood costs neither a bot check nor an account lookup.
+  app.use(AI_PATHS, (req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'POST' || allowAddress(clientIp(req))) return next();
+    tooMany(res);
+  });
+
+  if (botCheck) app.use(AI_PATHS, botCheck);
 
   app.use(AI_PATHS, async (req: Request, res: Response, next: NextFunction) => {
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
@@ -21,13 +54,7 @@ export function registerAiGuard(app: Express, verify: VerifyToken, now: () => nu
     res.locals.uid = uid;
 
     // Polling a document job (GET) calls no model.
-    if (req.method !== 'POST') return next();
-    const time = now();
-    const recent = (hits.get(uid) ?? []).filter((t) => t > time - DAY);
-    if (recent.length >= AI_LIMITS.perDay || recent.filter((t) => t > time - 60_000).length >= AI_LIMITS.perMinute) {
-      return void res.status(429).json({ error: 'Too many requests.' });
-    }
-    hits.set(uid, [...recent, time]);
-    next();
+    if (req.method !== 'POST' || allowAccount(uid)) return next();
+    tooMany(res);
   });
 }

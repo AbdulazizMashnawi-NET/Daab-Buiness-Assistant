@@ -8,6 +8,7 @@ import type { Express, Request, Response } from 'express';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import nodemailer from 'nodemailer';
+import { clientIp } from '../clientIp';
 import { verificationEmail, type Theme } from './verificationEmail';
 
 export interface AuthLinks {
@@ -127,7 +128,7 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
     if (!ready()) return refuse(503, 'Account email is not configured.');
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     if (email.length > 254 || !EMAIL.test(email)) return refuse(400, 'Invalid email.');
-    if (!allow(`ip:${req.ip}`, MAIL_LIMITS.perCaller) || !allow(`to:${email}`, MAIL_LIMITS.perAddress)) return refuse(429, 'Too many requests.');
+    if (!allow(`ip:${clientIp(req)}`, MAIL_LIMITS.perCaller) || !allow(`to:${email}`, MAIL_LIMITS.perAddress)) return refuse(429, 'Too many requests.');
     return email;
   };
 

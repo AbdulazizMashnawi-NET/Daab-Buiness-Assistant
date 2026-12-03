@@ -9,6 +9,8 @@ import { registerDauobExternal } from './src/server/webhooks';
 import { registerAuthEmails } from './src/server/email';
 import { registerAiGuard } from './src/server/aiGuard';
 import { firebaseVerifier } from './src/server/webhooks/auth';
+import { cors } from './src/server/cors';
+import { turnstileGate } from './src/server/turnstile';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -132,14 +134,16 @@ async function callWithRetry<T>(fn: () => Promise<T>, label: string, timeoutMs =
 
 async function startServer() {
   const app = express();
-  // Behind Cloudflare / a cloud load balancer: req.ip comes from the forwarded headers.
-  app.set('trust proxy', true);
+  const production = process.env.NODE_ENV === 'production';
+  // Behind Cloudflare: one proxy in front. The visitor's own address is read by clientIp().
+  app.set('trust proxy', 1);
+  app.use('/api', cors(process.env.ALLOWED_ORIGIN));
   // Registered before the AI guard so health probes need no sign-in.
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
   const firebaseApiKey: string = JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8')).apiKey;
-  registerAiGuard(app, firebaseVerifier(firebaseApiKey));
+  registerAiGuard(app, firebaseVerifier(firebaseApiKey), Date.now, turnstileGate({ secret: process.env.TURNSTILE_SECRET_KEY, production }));
   // The WhatsApp signature is computed over the bytes as received.
   app.use(express.json({ limit: '15mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
   registerDauobAgent(app);
@@ -511,7 +515,7 @@ Mark "isLowConfidence": true if confidence < 0.75, and "isMissing": true if a re
     res.json(job);
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (!production) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -522,12 +526,13 @@ Mark "isLowConfidence": true if confidence < 0.75, and "isMissing": true if a re
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
     app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api/')) return next();
+      if (/^\/api(\/|$)/i.test(req.path)) return next();
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
 
-  const port = Number(process.env.PORT) || 3000;
+  // 8080 in the container; development stays on 3000, where the preview and the email links expect it.
+  const port = Number(process.env.PORT) || (production ? 8080 : 3000);
   app.listen(port, '0.0.0.0', () => {
     console.log(`Daab server listening on http://0.0.0.0:${port}`);
   });
