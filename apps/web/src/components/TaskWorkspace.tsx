@@ -105,6 +105,8 @@ export function TaskWorkspace() {
     invoices,
     loading: businessLoading,
     error: businessError,
+    saveFailure,
+    setSaveFailure,
     saveContract,
     deleteContract,
     saveInvoice,
@@ -1156,6 +1158,7 @@ export function TaskWorkspace() {
                 ) : activeView === 'contracts' ? (
                   <ContractsView
                     send={send.api}
+                    onAttachFailed={() => setSaveFailure('attachment')}
                     contracts={contracts}
                     invoices={invoices}
                     loading={businessLoading}
@@ -1180,6 +1183,7 @@ export function TaskWorkspace() {
                 ) : activeView === 'invoices' ? (
                   <InvoicesView
                     send={send.api}
+                    onAttachFailed={() => setSaveFailure('attachment')}
                     invoices={invoices}
                     contracts={contracts}
                     loading={businessLoading}
@@ -1501,6 +1505,15 @@ export function TaskWorkspace() {
 
       {!composerOpen && !fullScreenOnPhone && (
         <PhoneTabBar active={activeSection} hiddenSections={isDauobEnabled ? [] : ['dauob']} onNavigate={navigateSection} />
+      )}
+
+      {saveFailure && (
+        <div role="alert" className="fixed inset-x-[var(--space-4)] top-[var(--space-4)] z-[100] mx-auto flex max-w-[560px] items-center justify-between gap-[var(--space-3)] rounded-field border border-danger bg-danger-bg px-[var(--space-4)] py-[var(--space-2)] font-body text-[14px] leading-[1.7] text-danger">
+          <span>{t.business.importer.saveFailed[saveFailure]}</span>
+          <button type="button" onClick={() => setSaveFailure(null)} aria-label={t.workspace.dismiss} className="daab-focus-ring flex size-[44px] shrink-0 items-center justify-center rounded-field">
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
       )}
 
       <DocumentUploadModal

@@ -11,7 +11,8 @@ import { InvoiceForm, type InvoicePayload, type OutgoingMail } from '../screens/
 import { InvoicesList } from '../screens/invoices/InvoicesScreens';
 import { ACTIVITY, emptyInvoiceForm, invoiceFormFromInvoice, nextInvoiceNumber, type InvoiceFormState } from '../screens/invoices/invoiceFormModel';
 import { getTodayIsoDate } from '../types/task';
-import type { Contract, DocumentAttachment, DocumentParty, Invoice, InvoiceStatus } from '../types/business';
+import { fileCharsLeft, toAttachment } from '../services/attachments';
+import type { Contract, DocumentParty, Invoice, InvoiceStatus } from '../types/business';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface InvoicesViewProps {
@@ -20,6 +21,7 @@ interface InvoicesViewProps {
   contracts?: Contract[];
   loading?: boolean;
   error?: string | null;
+  onAttachFailed: () => void;
   initialSelectedId?: string | null;
   onSaveInvoice: (invoice: Omit<Invoice, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> & { id?: string }) => Invoice;
   onDeleteInvoice: (id: string) => void;
@@ -45,6 +47,7 @@ export function InvoicesView({
   contracts = [],
   loading = false,
   error = null,
+  onAttachFailed,
   initialSelectedId = null,
   onSaveInvoice,
   onDeleteInvoice,
@@ -165,21 +168,14 @@ export function InvoicesView({
     showToast(D.duplicated);
   };
 
-  const attach = (inv: Invoice, file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const att: DocumentAttachment = {
-        id: `att_${Date.now()}`,
-        name: file.name,
-        size: file.size,
-        mimeType: file.type || 'application/octet-stream',
-        dataUrl: typeof reader.result === 'string' ? reader.result : undefined,
-        uploadedAt: new Date().toISOString(),
-      };
-      onSaveInvoice({ ...inv, attachments: [...inv.attachments, att] });
-      showToast(D.attached);
-    };
-    reader.readAsDataURL(file);
+  const attach = async (inv: Invoice, file: File) => {
+    const att = await toAttachment(file, fileCharsLeft(inv.attachments)).catch(() => null);
+    if (!att?.dataUrl) {
+      onAttachFailed();
+      return;
+    }
+    onSaveInvoice({ ...inv, attachments: [...inv.attachments, att] });
+    showToast(D.attached);
   };
 
   return (
@@ -227,7 +223,7 @@ export function InvoicesView({
           onRecordPayment={(amount, date, method) => recordPayment(selected, amount, date, method)}
           onDuplicate={() => duplicate(selected)}
           onDelete={() => setConfirmDelete(selected)}
-          onAttach={(file) => attach(selected, file)}
+          onAttach={(file) => void attach(selected, file)}
           onOpenContract={onOpenContract}
           onApproveReminder={(subject, body, deadline, reset) => send.approveReminder(selected, { subject, body, deadline }, reset)}
         />

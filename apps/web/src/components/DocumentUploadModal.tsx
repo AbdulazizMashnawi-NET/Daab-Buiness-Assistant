@@ -17,6 +17,7 @@ import { useDauobDraft } from '../hooks/useDauobDraft';
 import { analyze, invoiceAmounts, type AnalyzedField, type DocumentAnalysisResponse } from '../services/documentAnalysis';
 import { DocumentError, fileToDataUrl, validateDocumentFile } from '../services/documentProcessingService';
 import { DOCUMENT_LIMITS } from '../services/documentLimits';
+import { RECORD_FILE_CHARS, toAttachment } from '../services/attachments';
 import type {
   ArchivedDocument,
   Contract,
@@ -77,6 +78,9 @@ export function DocumentUploadModal({
   const [previewPageIndex, setPreviewPageIndex] = useState(0);
   const [zoomPercent, setZoomPercent] = useState(100);
   const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  /** Files whose content was too large to keep with the saved record. */
+  const [notKept, setNotKept] = useState<string[]>([]);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   // The document goes to the AI: the same consent as the rest of Dauob.
@@ -286,29 +290,26 @@ export function DocumentUploadModal({
     return found ? found.value : fallback;
   };
 
-  const handleConfirmAndSave = () => {
-    if (!analysisResult) return;
+  /** The pages as they will be kept: the room of one record shared between them. */
+  const keptPages = () => Promise.all(stagedPages.map((p) => toAttachment(p.file, Math.floor(RECORD_FILE_CHARS / stagedPages.length))));
 
-    // 1. Preserve original files untouched in Document Archive
+  const finish = () => {
+    onClose();
+    setStep('upload');
+    setStagedPages([]);
+    setAnalysisResult(null);
+    setNotKept([]);
+  };
+
+  const handleConfirmAndSave = async () => {
+    if (!analysisResult || saving) return;
+    setSaving(true);
+    const attachments: DocumentAttachment[] = await keptPages();
+
+    // The archive lists the originals; their content is kept once, on the record.
     const archived = onArchiveDocuments(
-      stagedPages.map((p) => ({
-        fileName: p.file.name,
-        fileSize: p.file.size,
-        mimeType: p.file.type || 'application/pdf',
-        dataUrl: p.previewUrl,
-        status: 'linked',
-        linkedRecordType: reviewKind,
-      }))
+      attachments.map((a) => ({ fileName: a.name, fileSize: a.size, mimeType: a.mimeType, status: 'linked', linkedRecordType: reviewKind }))
     );
-
-    const attachments: DocumentAttachment[] = stagedPages.map((p, idx) => ({
-      id: archived[idx]?.id || `att_${Date.now()}_${idx}`,
-      name: p.file.name,
-      size: p.file.size,
-      mimeType: p.file.type || 'application/pdf',
-      dataUrl: p.previewUrl,
-      uploadedAt: new Date().toISOString(),
-    }));
 
     const sourceDocumentIds = archived.map((a) => a.id);
     const titleOrNumber = String(getFieldVal('titleOrNumber', stagedPages[0]?.file.name || 'Imported Record'));
@@ -370,27 +371,19 @@ export function DocumentUploadModal({
       });
     }
 
+    const lost = attachments.filter((a) => !a.dataUrl).map((a) => a.name);
+    setNotKept(lost);
+    setSaving(false);
     setStep('confirmed');
-    window.setTimeout(() => {
-      onClose();
-      setStep('upload');
-      setStagedPages([]);
-      setAnalysisResult(null);
-    }, 900);
+    // A warning about a file waits to be read.
+    if (!lost.length) window.setTimeout(finish, 900);
   };
 
-  const handleRejectConfirmed = () => {
+  const handleRejectConfirmed = async () => {
     // Preserve original files in Document Archive even when extraction is rejected
     if (stagedPages.length > 0) {
-      onArchiveDocuments(
-        stagedPages.map((p) => ({
-          fileName: p.file.name,
-          fileSize: p.file.size,
-          mimeType: p.file.type || 'application/pdf',
-          dataUrl: p.previewUrl,
-          status: 'archived',
-        }))
-      );
+      const kept = await keptPages();
+      onArchiveDocuments(kept.map((a) => ({ fileName: a.name, fileSize: a.size, mimeType: a.mimeType, dataUrl: a.dataUrl, status: 'archived' })));
     }
     setConfirmRejectOpen(false);
     setAnalysisResult(null);
@@ -403,10 +396,11 @@ export function DocumentUploadModal({
     (f) => f.isMissing || String(f.value).trim() === '' || f.isLowConfidence || f.confidence < 0.75
   );
 
-  // Closing while processing also stops the request.
+  // Closing while processing also stops the request; closing after a save starts over.
   const handleClose = () => {
     abortControllerRef.current?.abort();
-    onClose();
+    if (step === 'confirmed') finish();
+    else onClose();
   };
 
   const primaryPill = `${TASK_PILL} bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-50`;
@@ -704,6 +698,12 @@ export function DocumentUploadModal({
             <div role="status" className="flex flex-col items-center gap-[var(--space-3)] py-[var(--space-6)] text-center">
               <Seal size={56} />
               <p className="font-display text-[17px] font-semibold text-ink">{I.saved}</p>
+              {notKept.length > 0 && (
+                <>
+                  <p className="max-w-[420px] font-body text-[14px] leading-[1.7] text-danger">{I.originalNotKept(notKept.join('، '))}</p>
+                  <Button variant="secondary" onClick={finish}>{t.privacyModal.closeAria}</Button>
+                </>
+              )}
             </div>
           )}
 
@@ -726,7 +726,7 @@ export function DocumentUploadModal({
               )}
               {step === 'review' && (
                 <>
-                  <button type="button" onClick={handleConfirmAndSave} className={primaryPill}>
+                  <button type="button" disabled={saving} onClick={() => void handleConfirmAndSave()} className={primaryPill}>
                     {I.confirmBtn}
                   </button>
                   <button type="button" onClick={() => setConfirmRejectOpen(true)} className={outlinePill}>
@@ -748,7 +748,7 @@ export function DocumentUploadModal({
         confirmLabel={I.rejectBtn}
         cancelLabel={t.header.cancel}
         closeAriaLabel={t.privacyModal.closeAria}
-        onConfirm={handleRejectConfirmed}
+        onConfirm={() => void handleRejectConfirmed()}
         onCancel={() => setConfirmRejectOpen(false)}
       />
     </>

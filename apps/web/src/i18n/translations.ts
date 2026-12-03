@@ -1316,6 +1316,8 @@ export interface Translations {
       asInvoice: string;
       errors: Record<'consent' | 'unavailable' | 'tooLarge' | 'timeout' | 'failed' | 'unrecognized', string>;
       importedItem: string;
+      originalNotKept: (names: string) => string;
+      saveFailed: Record<'device' | 'cloud' | 'attachment', string>;
       zoomIn: string;
       zoomOut: string;
       prevPage: string;
@@ -3110,6 +3112,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           unrecognized: 'We could not read a contract or invoice in this file. Try a clearer photo.',
         },
         importedItem: 'Imported invoice item',
+        originalNotKept: (names) => `The data is saved, but these files are too large to keep: ${names}. Keep your own copy.`,
+        saveFailed: {
+          device: 'Not saved: this device’s storage is full. The latest change will be lost when you reload.',
+          cloud: 'Not saved: your account refused the change. Check your connection and try again.',
+          attachment: 'Not attached: the file is too large. A picture is shrunk to fit; a PDF must be under about 500KB, and each record has limited room.',
+        },
         zoomIn: 'Zoom in',
         zoomOut: 'Zoom out',
         prevPage: 'Previous page',
@@ -4916,6 +4924,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           unrecognized: 'ما قدرنا نقرأ عقداً أو فاتورة في هذا الملف. جرّب صورة أوضح.',
         },
         importedItem: 'بند من فاتورة مستوردة',
+        originalNotKept: (names) => `حفظنا البيانات، لكن هذي الملفات أكبر من إننا نحفظها: ${names}. احتفظ بنسختك.`,
+        saveFailed: {
+          device: 'خطأ: ما انحفظ، مساحة التخزين في هذا الجهاز امتلأت. آخر تغيير يضيع لو أعدت تحميل الصفحة.',
+          cloud: 'خطأ: ما انحفظ، حسابك رفض التغيير. تأكد من الإنترنت وجرّب مرة ثانية.',
+          attachment: 'خطأ: ما أرفقنا الملف لأنه كبير. الصور نصغّرها، وملف PDF لازم يكون أقل من حوالي \u2066500KB\u2069، ولكل سجل مساحة محدودة.',
+        },
         zoomIn: 'كبّر',
         zoomOut: 'صغّر',
         prevPage: 'الصفحة السابقة',

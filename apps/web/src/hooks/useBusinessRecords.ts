@@ -74,13 +74,18 @@ function readGuestRecords<T extends { ownerId: string }>(key: string, fallback: 
   }
 }
 
-function writeGuestRecords(key: string, rows: unknown[]) {
+/** False when this device refused the write: full, or storage turned off. */
+function writeGuestRecords(key: string, rows: unknown[]): boolean {
   try {
     window.localStorage.setItem(key, JSON.stringify(rows));
+    return true;
   } catch {
-    // Ignore storage quota / access failures
+    return false;
   }
 }
+
+/** Why something the user saved was not kept. */
+export type SaveFailure = 'device' | 'cloud' | 'attachment';
 
 export function useBusinessRecords() {
   const { user, isGuest } = useFirebase();
@@ -103,6 +108,7 @@ export function useBusinessRecords() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveFailure, setSaveFailure] = useState<SaveFailure | null>(null);
 
   // Swap the visible data set when the session changes, so one account's records never
   // linger on screen (or in storage) for the next guest or account on this device.
@@ -193,15 +199,15 @@ export function useBusinessRecords() {
 
   // Persist guest data on this device. Signed-in data is never cached here.
   useEffect(() => {
-    if (scopeRef.current === 'guest') writeGuestRecords(CONTRACTS_STORAGE_KEY, contracts);
+    if (scopeRef.current === 'guest' && !writeGuestRecords(CONTRACTS_STORAGE_KEY, contracts)) setSaveFailure('device');
   }, [contracts]);
 
   useEffect(() => {
-    if (scopeRef.current === 'guest') writeGuestRecords(INVOICES_STORAGE_KEY, invoices);
+    if (scopeRef.current === 'guest' && !writeGuestRecords(INVOICES_STORAGE_KEY, invoices)) setSaveFailure('device');
   }, [invoices]);
 
   useEffect(() => {
-    if (scopeRef.current === 'guest') writeGuestRecords(ARCHIVE_STORAGE_KEY, archivedDocuments);
+    if (scopeRef.current === 'guest' && !writeGuestRecords(ARCHIVE_STORAGE_KEY, archivedDocuments)) setSaveFailure('device');
   }, [archivedDocuments]);
 
   const saveContract = useCallback(
@@ -242,7 +248,7 @@ export function useBusinessRecords() {
       if (isAuthenticatedUser && user) {
         void setDoc(doc(db, 'contracts', id), fullContract).catch((err) => {
           console.error('Failed to sync contract to Firestore:', err);
-          setError(err.message);
+          setSaveFailure('cloud');
         });
       }
 
@@ -306,7 +312,7 @@ export function useBusinessRecords() {
       if (isAuthenticatedUser && user) {
         void setDoc(doc(db, 'invoices', id), fullInvoice).catch((err) => {
           console.error('Failed to sync invoice to Firestore:', err);
-          setError(err.message);
+          setSaveFailure('cloud');
         });
       }
 
@@ -349,6 +355,7 @@ export function useBusinessRecords() {
         for (const item of created) {
           void setDoc(doc(db, 'documentArchive', item.id), item).catch((err) => {
             console.error('Failed to archive document to Firestore:', err);
+            setSaveFailure('cloud');
           });
         }
       }
@@ -364,6 +371,8 @@ export function useBusinessRecords() {
     archivedDocuments,
     loading,
     error,
+    saveFailure,
+    setSaveFailure,
     saveContract,
     deleteContract,
     saveInvoice,

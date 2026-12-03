@@ -23,17 +23,18 @@ import { addDays } from '../screens/dauob/dauobModel';
 import type {
   Contract,
   ContractStatus,
-  DocumentAttachment,
   Invoice,
 } from '../types/business';
 import { BandsLoader } from '../ui/BandsLoader';
 import { Seal } from '../ui/Seal';
+import { fileCharsLeft, toAttachment } from '../services/attachments';
 
 interface ContractsViewProps {
   contracts: Contract[];
   invoices?: Invoice[];
   loading?: boolean;
   error?: string | null;
+  onAttachFailed: () => void;
   initialSelectedId?: string | null;
   onSaveContract: (
     contract: Omit<Contract, 'id' | 'createdAt' | 'updatedAt' | 'ownerId'> & { id?: string }
@@ -63,6 +64,7 @@ export function ContractsView({
   invoices = [],
   loading = false,
   error = null,
+  onAttachFailed,
   initialSelectedId = null,
   onSaveContract,
   onDeleteContract,
@@ -324,26 +326,19 @@ export function ContractsView({
     );
   };
 
-  const handleAttachFileToContract = (file: File) => {
+  const handleAttachFileToContract = async (file: File) => {
     if (!selectedContract) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const att: DocumentAttachment = {
-        id: `att_${Date.now()}`,
-        name: file.name,
-        size: file.size,
-        mimeType: file.type || 'application/octet-stream',
-        dataUrl: typeof reader.result === 'string' ? reader.result : undefined,
-        uploadedAt: new Date().toISOString(),
-      };
-      const updated = onSaveContract({
-        ...selectedContract,
-        attachments: [...selectedContract.attachments, att],
-      });
-      setSelectedContract(updated);
-      showToast(isAr ? 'تم إرفاق الملف بالعقد' : 'Attachment added to contract.');
-    };
-    reader.readAsDataURL(file);
+    const att = await toAttachment(file, fileCharsLeft(selectedContract.attachments)).catch(() => null);
+    if (!att?.dataUrl) {
+      onAttachFailed();
+      return;
+    }
+    const updated = onSaveContract({
+      ...selectedContract,
+      attachments: [...selectedContract.attachments, att],
+    });
+    setSelectedContract(updated);
+    showToast(isAr ? 'تم إرفاق الملف بالعقد' : 'Attachment added to contract.');
   };
 
   return (
@@ -386,7 +381,7 @@ export function ContractsView({
           onToggleObligation={handleToggleObligation}
           onAddObligation={(text) => handleAddObligationText(text)}
           onAddClause={(clauseTitle, clauseContent) => handleAddClauseText(clauseTitle, clauseContent)}
-          onAttach={handleAttachFileToContract}
+          onAttach={(file) => void handleAttachFileToContract(file)}
           onSendForSignature={() => sendForSignature(selectedContract, selectedContract.status)}
           onPrintForSignature={() => (isPlaceholderParty(selectedContract.secondParty.name) ? handleStatusChange(selectedContract, 'under_review') : printForSignature(selectedContract))}
           onOpenInvoice={onOpenInvoice}
