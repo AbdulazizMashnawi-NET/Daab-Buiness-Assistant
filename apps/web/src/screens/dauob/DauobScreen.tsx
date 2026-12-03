@@ -21,6 +21,8 @@ import { List, Plus } from 'lucide-react';
 import { LimitsCard } from './LimitsCard';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
 import { activeSession, openNewSession, readStore, removeSession, updateEntries, writeStore, type ChatSession } from './chatStore';
+import { mergeCloud, type CloudChat } from './chatSync';
+import { CHAT_CLOUD_EVENT } from '../../hooks/useChatSync';
 import { Conversations } from './Conversations';
 import { ActionCard, type ActionStatus } from './ActionCard';
 import type { DauobAction } from '../../services/dauobActions';
@@ -86,7 +88,7 @@ const CHAT_CHANGED_EVENT = 'daab-dauob-chat-changed';
 function editStored(owner: string | null, edit: (entries: ChatEntry[]) => ChatEntry[]) {
   if (!owner) return;
   const store = readStore<ChatEntry>(owner);
-  writeStore(owner, { ...store, sessions: store.sessions.map((s) => ({ ...s, entries: edit(s.entries) })) });
+  writeStore(owner, store.sessions.reduce((next, s) => updateEntries(next, s.id, edit), store));
   window.dispatchEvent(new Event(CHAT_CHANGED_EVENT));
 }
 
@@ -158,8 +160,14 @@ export function DauobScreen({
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
   const pendingCount = entries.filter((e) => 'card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')).length;
 
-  // Conversations stay on this device, per owner.
+  // Saved on this device per owner; hooks/useChatSync carries a signed-in owner's to the others.
   useEffect(() => writeStore(ownerKey, store), [store, ownerKey]);
+
+  useEffect(() => {
+    const arrived = (event: Event) => setStore((prev) => mergeCloud(prev, (event as CustomEvent<CloudChat[]>).detail));
+    window.addEventListener(CHAT_CLOUD_EVENT, arrived);
+    return () => window.removeEventListener(CHAT_CLOUD_EVENT, arrived);
+  }, [ownerKey]);
 
   useEffect(() => {
     const reload = () => setStore(readStore<ChatEntry>(ownerKey));

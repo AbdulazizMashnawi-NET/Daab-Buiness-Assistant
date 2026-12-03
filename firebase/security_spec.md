@@ -38,3 +38,17 @@ Payloads the rules must reject:
 - `link: { type: 'contract', id: '', label: 'y' }` (empty id)
 - `link: { type: 'contract', id: 'x', label: 'y', ownerId: 'other' }` (extra key)
 - `link: 'contract:x'` (not a map)
+
+## Dauob conversations (synced between devices)
+
+`/chats/{chatId}` holds one conversation: `ownerId`, `title`, `updatedAt`, `changedAt`, `entries` (JSON text) and `deleted`.
+
+Invariants:
+- Only the verified owner reads, lists, writes or deletes it, and the id starts with their uid.
+- Exactly those six fields; `title` up to 80 characters, the two times up to 40, `entries` up to 400000.
+- A deleted marker carries no title and no messages.
+
+Payloads the rules must reject:
+- User A creates `/chats/{userB}_x`, or writes `ownerId: userB`.
+- An extra field, or `entries` as a list.
+- `deleted: true` that still carries messages.

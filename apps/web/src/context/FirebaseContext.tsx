@@ -383,12 +383,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       }
 
       // Delete every owner-scoped collection, not just tasks.
-      for (const collectionName of ['tasks', 'contracts', 'invoices', 'documentArchive'] as const) {
+      for (const collectionName of ['tasks', 'contracts', 'invoices', 'documentArchive', 'chats'] as const) {
         const ownedQuery = query(collection(db, collectionName), where('ownerId', '==', currentUser.uid));
         let snapshot;
         try {
           snapshot = await getDocs(ownedQuery);
         } catch (err) {
+          // Until the rules that allow conversations are deployed, none can have been saved.
+          if (collectionName === 'chats' && (err as { code?: string }).code === 'permission-denied') continue;
           handleFirestoreError(err, OperationType.LIST, collectionName);
         }
         const docs = snapshot.docs;

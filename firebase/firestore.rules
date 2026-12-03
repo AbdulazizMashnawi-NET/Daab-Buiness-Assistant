@@ -165,6 +165,43 @@ service cloud.firestore {
         && existing().ownerId == request.auth.uid;
     }
 
+    // One Dauob conversation, so a signed-in owner finds it on every device. The messages travel as
+    // JSON text; a deleted conversation stays as an empty marker.
+    function isValidChat(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'updatedAt', 'changedAt', 'entries', 'deleted'])
+        && data.keys().hasOnly(['ownerId', 'title', 'updatedAt', 'changedAt', 'entries', 'deleted'])
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() <= 80
+        && data.updatedAt is string
+        && data.updatedAt.size() <= 40
+        && data.changedAt is string
+        && data.changedAt.size() <= 40
+        && data.entries is string
+        && data.entries.size() <= 400000
+        && data.deleted is bool
+        && (!data.deleted || (data.entries == '[]' && data.title == ''));
+    }
+
+    match /chats/{chatId} {
+      allow get: if isSignedIn()
+        && isValidId(chatId)
+        && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(chatId)
+        && chatId.matches('^' + request.auth.uid + '_.+$')
+        && isValidChat(incoming());
+      allow update: if isSignedIn()
+        && isValidId(chatId)
+        && existing().ownerId == request.auth.uid
+        && isValidChat(incoming());
+      allow delete: if isSignedIn()
+        && isValidId(chatId)
+        && existing().ownerId == request.auth.uid;
+    }
+
     match /documentArchive/{docId} {
       allow get: if isSignedIn()
         && isValidId(docId)

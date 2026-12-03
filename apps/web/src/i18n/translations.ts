@@ -2671,8 +2671,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         {
           data: 'Your conversations with Dauob, including contract drafts shown in them',
-          why: 'So you can continue them later',
-          where: 'Your device only; removed when you clear guest data or delete your account',
+          why: 'So you can continue them later, on any device you sign in on',
+          where: 'Signed in: Cloud Firestore, under your own identifier, until you delete the conversation or your account. Guest: your device only',
         },
         {
           data: 'Text you enter for smart parsing, your messages and contract requests to Dauob, and what Dauob looks up to answer you: invoice numbers, client names, contract and task titles, amounts, dates and statuses',
@@ -2709,7 +2709,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             "Google provides sign-in and Cloud Firestore storage for Daab. Google processes your data only on our behalf, to run the app, under data-processing terms that give it protection equal to this policy. Your data is stored in Google's data centers, which may be outside your country.",
             "When you use smart parsing, the text you enter is sent to Google's Gemini API to extract operations and deadlines. When you ask Dauob to draft a contract, your request and business name are sent to it, and when you ask it to change a draft, the draft’s text is sent without contact details. When you chat with Dauob, your recent messages are sent with the parts of your records it needs to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses. Email addresses, phone numbers, tax numbers, addresses, notes and attachments are not sent from your records.",
-            'The connection between your browser and the web version of Daab passes through Cloudflare’s network. We use Cloudflare Turnstile to check that requests to the AI features come from a person and not a bot: when you use them, Cloudflare processes your IP address and signals about your browser and device. Turnstile is not given your messages or records.',
+            'The connection between your browser and the web version of Daab passes through Cloudflare’s network. We use Cloudflare Turnstile to check that requests to the AI features come from a person and not a bot: when you use them, Cloudflare processes your IP address and signals about your browser and device. Turnstile is not given your messages or records. Cloudflare’s Turnstile Privacy Addendum applies to this check: https://www.cloudflare.com/turnstile-privacy-policy/',
           ],
         },
         {
@@ -4466,8 +4466,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         {
           data: 'محادثاتك مع دؤوب، ومعها مسودات العقود الظاهرة فيها',
-          why: 'عشان تكمّلها لاحقًا',
-          where: 'جهازك فقط؛ تُحذف مع مسح بيانات الضيف أو حذف الحساب',
+          why: 'عشان تكمّلها لاحقًا من أي جهاز تسجّل الدخول عليه',
+          where: 'مع تسجيل الدخول: Cloud Firestore ضمن معرّفك الخاص، حتى تحذف المحادثة أو حسابك. وفي وضع الضيف: جهازك فقط',
         },
         {
           data: 'نص التحليل الذكي، ورسائلك وطلبات العقود لدؤوب، وما يرجع له دؤوب للرد عليك: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات',
@@ -4504,7 +4504,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             'توفّر Google تسجيل الدخول وتخزين Cloud Firestore لتطبيق دأب. وتعالج Google بياناتك نيابةً عنا فقط لتشغيل التطبيق وبموجب شروط معالجة بيانات تمنحها حماية مساوية لهذه السياسة. تُحفظ بياناتك في مراكز بيانات Google، والتي قد تكون خارج بلدك.',
             'عند استخدامك للتحليل الذكي، يُرسل النص الذي تدخله إلى Google Gemini API لاستخراج بنود العمليات. وعند طلب صياغة عقد من دؤوب، يُرسل إليه طلبك واسم منشأتك، وعند طلب تعديل مسودة يُرسل نصها دون بيانات التواصل. وعند محادثة دؤوب، تُرسل رسائلك الأخيرة ومعها ما يحتاجه من سجلاتك للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات. ولا يُرسل من سجلاتك البريد أو الجوال أو الرقم الضريبي أو العنوان أو الملاحظات أو المرفقات.',
-            'يمر الاتصال بين متصفحك ونسخة الويب من دأب عبر شبكة Cloudflare. ونستخدم خدمة Cloudflare Turnstile للتأكد من أن طلبات مزايا الذكاء الاصطناعي صادرة من إنسان لا من برنامج آلي: عند استخدامك لهذه المزايا تعالج Cloudflare عنوان IP وإشارات عن متصفحك وجهازك. ولا تُسلَّم إلى Turnstile رسائلك ولا سجلاتك.',
+            'يمر الاتصال بين متصفحك ونسخة الويب من دأب عبر شبكة Cloudflare. ونستخدم خدمة Cloudflare Turnstile للتأكد من أن طلبات مزايا الذكاء الاصطناعي صادرة من إنسان لا من برنامج آلي: عند استخدامك لهذه المزايا تعالج Cloudflare عنوان IP وإشارات عن متصفحك وجهازك. ولا تُسلَّم إلى Turnstile رسائلك ولا سجلاتك. ويسري على هذا الفحص ملحق خصوصية Turnstile من Cloudflare: ⁦https://www.cloudflare.com/turnstile-privacy-policy/⁩',
           ],
         },
         {

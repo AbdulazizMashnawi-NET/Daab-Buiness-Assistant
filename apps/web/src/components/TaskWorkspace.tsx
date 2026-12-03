@@ -40,6 +40,7 @@ import { DauobScreen, type ContractDraft } from '../screens/dauob/DauobScreen';
 import { withIdentity } from '../services/dauobExternal';
 import { claimedInvoice, NEEDS_OWNER, type ExternalProfile } from '../services/dauobInbox';
 import { useDauobExternal } from '../hooks/useDauobExternal';
+import { useChatSync } from '../hooks/useChatSync';
 import { ClientBrief } from '../screens/notifications/ClientBrief';
 import { formatFullDate } from '../utils/format';
 import { invoiceFromAction, invoiceWithPayment, renewedContract, verifyPaymentAction, type DauobAction } from '../services/dauobActions';
@@ -189,6 +190,7 @@ export function TaskWorkspace() {
         : 'tasks';
   const firstName = user?.displayName?.trim().split(/\s+/)[0];
   const ownerKey = user?.uid ?? (guestActive ? 'guest' : null);
+  useChatSync(user?.uid);
   const { profile: onboardingProfile } = useOnboardingProfile(ownerKey);
   // Your side of a new contract: your latest contract's first party, else the onboarding business name.
   const ownerParty = useMemo(() => {

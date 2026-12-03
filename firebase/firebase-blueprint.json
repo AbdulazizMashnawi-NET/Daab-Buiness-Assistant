@@ -82,6 +82,20 @@
         }
       },
       "required": ["ownerId", "title", "completed", "priority", "dueDate", "createdAt", "updatedAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "One Dauob conversation of a signed-in owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "The owner; also the prefix of the document id." },
+        "title": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "maxLength": 40, "description": "When a message was last added or removed (device clock)." },
+        "changedAt": { "type": "string", "maxLength": 40, "description": "The last change of any kind; the newer copy wins." },
+        "entries": { "type": "string", "maxLength": 400000, "description": "The messages as JSON." },
+        "deleted": { "type": "boolean", "description": "Empty marker of a deleted conversation." }
+      },
+      "required": ["ownerId", "title", "updatedAt", "changedAt", "entries", "deleted"]
     }
   },
   "firestore": {
@@ -90,6 +104,12 @@
         "$ref": "#/entities/Task"
       },
       "description": "Personal tasks collection isolated strictly per user via ownerId."
+    },
+    "/chats/{chatId}": {
+      "schema": {
+        "$ref": "#/entities/Chat"
+      },
+      "description": "Dauob conversations, synced between the owner's devices."
     }
   }
 }
