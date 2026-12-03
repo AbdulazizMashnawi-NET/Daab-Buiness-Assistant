@@ -93,6 +93,7 @@ const chatTools: FunctionDeclaration[] = [
     client: str,
     endingWithinDays: num,
   }),
+  tool('list_saved_library', 'Names of the contract clauses and templates the owner saved on this device. Read only.'),
   tool('list_tasks', 'The owner’s tasks.', { filter: oneOf('open', 'today', 'overdue', 'completed') }),
   tool('get_related', 'The contract, invoices and follow-up tasks linked to one record.', { record: { type: Type.STRING, description: 'Invoice number, or contract title or client.' } }, ['record']),
   tool('list_activity', 'What Dauob did recently.'),

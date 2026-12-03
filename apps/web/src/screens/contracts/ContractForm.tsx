@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, Plus, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useLanguage } from '../../context/LanguageContext';
+import { useContractLibrary } from '../../hooks/useContractLibrary';
 import type { ContractClause, ContractStatus, ContractType } from '../../types/business';
 import { Button, Checkbox, Chip, IconCheck, IconDauob, TextField } from '../../ui';
 import { contractTypeLabel } from '../../utils/businessLabels';
@@ -25,6 +26,7 @@ import {
   type FieldKey,
   type PartyForm,
 } from './contractFormModel';
+import { SaveClauseButton, SaveTemplate, SavedClauses, SavedTemplates } from './ContractLibraryParts';
 import { shortTermDays } from './contractsModel';
 
 export type ContractFormMode = 'new' | 'edit' | 'renew';
@@ -142,6 +144,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
   const [editingClause, setEditingClause] = useState<string | null>(null);
   const [newOb, setNewOb] = useState({ first: '', second: '' });
   const topRef = useRef<HTMLDivElement>(null);
+  const saved = useContractLibrary(autosaveKey);
   const dirty = useRef(false);
 
   useEffect(() => {
@@ -379,6 +382,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
         <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-4)]">
           {step === 1 && (
             <>
+              {mode === 'new' && <SavedTemplates {...saved} form={form} newId={newId} onApply={update} />}
               <Section n={1} title={F.typeTitle} hint={F.typeHint}>
                 <div role="radiogroup" aria-label={F.typeTitle} className="grid grid-cols-2 gap-[var(--space-3)] min-[900px]:grid-cols-4">
                   {TYPES.map((type) => {
@@ -539,6 +543,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
                             <div className="flex items-center">
                               <button type="button" onClick={() => moveClause(i, -1)} disabled={i === 0} aria-label={`${F.moveUp}: ${c.title}`} className="daab-focus-ring flex size-[44px] items-center justify-center rounded-field text-ink-muted hover:text-ink disabled:opacity-30"><ArrowUp size={16} aria-hidden="true" /></button>
                               <button type="button" onClick={() => moveClause(i, 1)} disabled={i === form.clauses.length - 1} aria-label={`${F.moveDown}: ${c.title}`} className="daab-focus-ring flex size-[44px] items-center justify-center rounded-field text-ink-muted hover:text-ink disabled:opacity-30"><ArrowDown size={16} aria-hidden="true" /></button>
+                              {autosaveKey && <SaveClauseButton {...saved} clause={c} />}
                               <button type="button" onClick={() => setEditingClause(c.id)} className={`${linkButton} px-[var(--space-2)]`}>{F.edit}</button>
                               <button type="button" onClick={() => update({ clauses: form.clauses.filter((x) => x.id !== c.id) })} className="daab-focus-ring min-h-[44px] rounded-field px-[var(--space-2)] font-body text-[14px] text-ink-muted hover:text-danger">{F.delete}</button>
                             </div>
@@ -557,6 +562,7 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
                     ))}
                   </div>
                 )}
+                <SavedClauses {...saved} onAdd={addClause} />
                 <button
                   type="button"
                   className={`${linkButton} self-start`}
@@ -598,6 +604,8 @@ export function ContractForm({ initial, mode, startStep = 1, existingClients, au
                 {reviewCard(F.sectionDates, 2, [[F.rows.start, formatFullDate(form.startDate, lang)], [F.rows.end, form.endDate ? formatFullDate(form.endDate, lang) : ''], [F.rows.duration, monthsText]])}
                 {reviewCard(F.sectionClauses, 2, [[F.rows.clauseCount, F.clausesCount(form.clauses.length)], [F.rows.clauses, form.clauses.map((c) => c.title).filter(Boolean).join('، ')]])}
               </div>
+
+              {autosaveKey && <SaveTemplate {...saved} form={form} />}
 
               <section aria-labelledby="contract-next-title" className="flex flex-col gap-[var(--space-4)] rounded-card bg-surface-raised p-[var(--space-6)]">
                 <h2 id="contract-next-title" className="font-display text-[20px] font-semibold text-ink">{F.whatNext}</h2>

@@ -27,6 +27,7 @@ import { useSessionGuard } from '../hooks/useSessionGuard';
 import { clearStore } from '../screens/dauob/chatStore';
 import { LINK_EMAIL_KEY, sendConfirmationEmail, sendResetEmail, sendSignInEmail } from '../services/authEmail';
 import { isIdle, type SessionEndReason } from '../services/sessionPolicy';
+import { clearContractLibrary } from '../hooks/useContractLibrary';
 import { endedReason, lastActivity, releaseSession, setEndedReason } from '../services/sessionRegistry';
 
 const GUEST_MODE_STORAGE_KEY = 'daab-guest-mode';
@@ -457,6 +458,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       try {
         await deleteUser(currentUser);
         clearStore(currentUser.uid);
+        clearContractLibrary(currentUser.uid);
       } catch (err) {
         const code =
           typeof err === 'object' && err !== null && 'code' in err
@@ -466,6 +468,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           await reauthenticateWithPopup(currentUser, googleProvider);
           await deleteUser(currentUser);
         clearStore(currentUser.uid);
+        clearContractLibrary(currentUser.uid);
         } else {
           throw err;
         }

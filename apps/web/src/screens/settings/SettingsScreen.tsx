@@ -13,6 +13,7 @@ import { usePreferences } from '../../context/PreferencesContext';
 import { useTheme, type ThemePreference } from '../../context/ThemeContext';
 import { clearGuestBusinessStorage } from '../../hooks/useBusinessRecords';
 import { useOnboardingProfile, type BusinessType, type TeamSize } from '../../hooks/useOnboardingProfile';
+import { clearContractLibrary } from '../../hooks/useContractLibrary';
 import { GUEST_TASKS_CLEARED_EVENT, GUEST_TASKS_STORAGE_KEY } from '../../hooks/useTasks';
 import { Button, Chip, IconBack, Switch, TextField } from '../../ui';
 import { LimitsCard } from '../dauob/LimitsCard';
@@ -145,6 +146,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
       // Storage unavailable: nothing to clear.
     }
     clearGuestBusinessStorage();
+    clearContractLibrary('guest');
     window.dispatchEvent(new Event(GUEST_TASKS_CLEARED_EVENT));
     setConfirm(null);
     setNotice({ tone: 'ok', text: t.privacyModal.clearedGuestDataMsg });

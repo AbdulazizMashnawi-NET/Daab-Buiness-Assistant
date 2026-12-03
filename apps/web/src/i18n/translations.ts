@@ -354,6 +354,31 @@ export interface Translations {
     clauseContentLabel: string;
     suggestions: string;
     clauseTemplates: Record<'confidentiality' | 'ip' | 'termination' | 'disputes' | 'law', { title: string; content: string }>;
+    library: {
+      templatesTitle: string;
+      templatesHint: string;
+      applied: (name: string) => string;
+      replaceTitle: string;
+      replaceBody: (name: string) => string;
+      replaceConfirm: string;
+      keep: string;
+      savedClauses: string;
+      use: (name: string) => string;
+      remove: (name: string) => string;
+      removeTitle: string;
+      removeBody: (name: string) => string;
+      removeConfirm: string;
+      saveClause: (title: string) => string;
+      clauseSaved: (title: string) => string;
+      saveTitle: string;
+      saveHint: string;
+      nameLabel: string;
+      saveAction: string;
+      templateSaved: (name: string) => string;
+      clausesFull: (max: number) => string;
+      templatesFull: (max: number) => string;
+      failed: string;
+    };
     addEmptyClause: string;
     newClauseTitle: string;
     checkTitle: string;
@@ -1837,6 +1862,31 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         termination: { title: 'Termination', content: 'Either party may terminate this contract if the other breaches its obligations, after written notice and fifteen days to remedy the breach.' },
         disputes: { title: 'Dispute resolution', content: 'The parties will try to settle any dispute amicably within thirty days; failing that, it is referred to the competent courts.' },
         law: { title: 'Governing law', content: 'This contract is governed by the laws of the Kingdom of Saudi Arabia.' },
+      },
+      library: {
+        templatesTitle: 'Start from a saved template',
+        templatesHint: 'Fills the type, scope, obligations, payments and clauses. Parties, title, value and dates stay yours. Kept on this device only.',
+        applied: (name) => `The form now follows “${name}”. Check the payment dates.`,
+        replaceTitle: 'Replace what you wrote?',
+        replaceBody: (name) => `“${name}” replaces the scope, obligations, payments and clauses in this form.`,
+        replaceConfirm: 'Replace',
+        keep: 'Keep',
+        savedClauses: 'Your saved clauses:',
+        use: (name) => `Use ${name}`,
+        remove: (name) => `Delete saved ${name}`,
+        removeTitle: 'Delete from your saved list?',
+        removeBody: (name) => `“${name}” is removed from this device. Contracts that already use it keep their text.`,
+        removeConfirm: 'Delete',
+        saveClause: (title) => `Save clause: ${title}`,
+        clauseSaved: (title) => `Saved clause: ${title}`,
+        saveTitle: 'Save as a template',
+        saveHint: 'Keeps the wording, payments and clauses, without parties, value or dates. Kept on this device only.',
+        nameLabel: 'Template name',
+        saveAction: 'Save template',
+        templateSaved: (name) => `Saved “${name}”.`,
+        clausesFull: (max) => `You have ${max} saved clauses. Delete one first.`,
+        templatesFull: (max) => `You have ${max} saved templates. Delete one first.`,
+        failed: 'This browser could not save it.',
       },
       addEmptyClause: 'Add empty clause',
       newClauseTitle: 'New clause',
@@ -3672,6 +3722,31 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         termination: { title: 'الإنهاء', content: 'يحق لأي من الطرفين إنهاء العقد في حال إخلال الطرف الآخر بالتزاماته، بعد إشعاره كتابيًا ومنحه مهلة خمسة عشر يومًا لتصحيح الإخلال.' },
         disputes: { title: 'تسوية النزاعات', content: 'يسعى الطرفان لحل أي خلاف وديًا خلال ثلاثين يومًا، وإلا يُحال إلى المحاكم المختصة.' },
         law: { title: 'القانون المطبق', content: 'يخضع هذا العقد لأنظمة المملكة العربية السعودية.' },
+      },
+      library: {
+        templatesTitle: 'ابدأ من قالب محفوظ',
+        templatesHint: 'يعبّي النوع والنطاق والالتزامات والدفعات والبنود. الأطراف والعنوان والقيمة والتواريخ تبقى لك. محفوظ على هذا الجهاز فقط.',
+        applied: (name) => `تعبّى النموذج من قالب «${name}». راجع تواريخ الدفعات.`,
+        replaceTitle: 'تستبدل اللي كتبته؟',
+        replaceBody: (name) => `قالب «${name}» يحل محل النطاق والالتزامات والدفعات والبنود في هذا النموذج.`,
+        replaceConfirm: 'استبدل',
+        keep: 'خلّه',
+        savedClauses: 'بنودك المحفوظة:',
+        use: (name) => `استخدم ${name}`,
+        remove: (name) => `احذف المحفوظ ${name}`,
+        removeTitle: 'تحذفه من المحفوظات؟',
+        removeBody: (name) => `ينحذف «${name}» من هذا الجهاز. العقود اللي استخدمته يبقى نصها فيها.`,
+        removeConfirm: 'احذف',
+        saveClause: (title) => `احفظ البند: ${title}`,
+        clauseSaved: (title) => `البند محفوظ: ${title}`,
+        saveTitle: 'احفظه كقالب',
+        saveHint: 'يحفظ الصياغة والدفعات والبنود، بدون الأطراف والقيمة والتواريخ. محفوظ على هذا الجهاز فقط.',
+        nameLabel: 'اسم القالب',
+        saveAction: 'احفظ القالب',
+        templateSaved: (name) => `انحفظ قالب «${name}».`,
+        clausesFull: (max) => `وصلت ${max} بند محفوظ. احذف واحد أول.`,
+        templatesFull: (max) => `وصلت ${max} قالب محفوظ. احذف واحد أول.`,
+        failed: 'ما قدر المتصفح يحفظه.',
       },
       addEmptyClause: 'إضافة بند فارغ',
       newClauseTitle: 'بند جديد',

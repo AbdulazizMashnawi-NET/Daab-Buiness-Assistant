@@ -7,6 +7,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { removeDauobActivity, useDauobActivity, type DauobActivity } from '../../hooks/useDauobActivity';
 import type { OutboundSend } from '../../hooks/useOutboundSend';
 import type { AppLanguage, Translations } from '../../i18n/translations';
+import { useContractLibrary } from '../../hooks/useContractLibrary';
 import { useDauobDraft } from '../../hooks/useDauobDraft';
 import { useOnboardingProfile } from '../../hooks/useOnboardingProfile';
 import { askDauob, chatHistory, suggestReplies } from '../../services/dauobChat';
@@ -157,13 +158,14 @@ export function DauobScreen({
   const { entries: activity, log } = useDauobActivity(ownerKey);
   const { draftContract, ensureConsent, consentModal } = useDauobDraft(ownerKey);
   const { profile } = useOnboardingProfile(ownerKey);
+  const { library } = useContractLibrary(ownerKey);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const shownRef = useRef('');
   const handledPromptRef = useRef<number | null>(null);
   const wide = useMinWidth(600);
 
   const now = new Date();
-  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels }), [tasks, contracts, invoices, activity, external?.events, external?.channels]);
+  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels, library }), [tasks, contracts, invoices, activity, external?.events, external?.channels, library]);
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
   // Worked out on every opening and never saved with the chat, so it cannot go stale.
   const summary = useMemo(() => dailySummary(data, new Date()), [data]);

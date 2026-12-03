@@ -5,6 +5,7 @@
 import type { BriefKind } from '../../services/dauobExternal';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
+import type { ContractLibrary } from '../../utils/contractLibrary';
 import { buildHomeModel, daysBetween, invoiceRemaining, isOpenInvoice, isoDay, primaryCurrency } from '../home/homeModel';
 import { plainMoneyText } from '../../utils/format';
 
@@ -23,6 +24,8 @@ export interface DauobData {
   clientMessages?: ClientNews[];
   /** Channels the server has keys for; empty or missing means client messages are not connected. */
   clientChannels?: string[];
+  /** Clauses and templates saved on this device. */
+  library?: ContractLibrary;
 }
 
 export interface ClientNews {

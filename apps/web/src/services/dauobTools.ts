@@ -167,6 +167,15 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
         },
       };
     }
+    case 'list_saved_library': {
+      // Names only: the saved wording stays on the device.
+      return {
+        response: {
+          clauses: list((data.library?.clauses ?? []).map((c) => safeText(c.title))),
+          templates: list((data.library?.templates ?? []).map((t) => ({ name: safeText(t.name), clauses: t.clauses.length }))),
+        },
+      };
+    }
     case 'list_tasks': {
       const filter = str(args.filter) || 'open';
       const found = tasks

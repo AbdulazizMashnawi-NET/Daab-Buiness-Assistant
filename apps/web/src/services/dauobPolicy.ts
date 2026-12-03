@@ -28,7 +28,7 @@ import { ACTION_TOOLS, type DauobDisplay } from './dauobActions';
 import { asksAboutDauob, westernDigits } from './dauobExternal';
 
 /** The only functions the model may call. */
-export const DAUOB_TOOLS = ['get_overview', 'list_invoices', 'get_invoice', 'list_contracts', 'list_tasks', 'month_report', 'get_related', 'list_activity', 'list_client_messages', 'show_reminder', 'draft_contract', 'edit_draft', ...ACTION_TOOLS] as const;
+export const DAUOB_TOOLS = ['get_overview', 'list_invoices', 'get_invoice', 'list_contracts', 'list_saved_library', 'list_tasks', 'month_report', 'get_related', 'list_activity', 'list_client_messages', 'show_reminder', 'draft_contract', 'edit_draft', ...ACTION_TOOLS] as const;
 export type DauobTool = (typeof DAUOB_TOOLS)[number];
 export const isDauobTool = (name: unknown): name is DauobTool => DAUOB_TOOLS.includes(name as DauobTool);
 
