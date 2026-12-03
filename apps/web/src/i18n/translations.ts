@@ -1580,7 +1580,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         `${days === 1 ? '1 day' : `${days} days`} overdue. I drafted a friendly reminder${email ? ` to ${email}` : ''}; it's only sent with your approval.`,
       dueTitle: (days) => `Due in ${days === 1 ? '1 day' : `${days} days`}`,
       dueToday: 'Due today',
-      dueBody: (remind) => (remind ? "If the payment doesn't arrive, I'll draft a reminder 3 days after the due date." : 'Automatic reminders are off in Dauob\'s limits.'),
+      dueBody: (remind) => (remind ? "If the payment doesn't arrive and the invoice is late, I'll suggest a reminder." : 'Automatic reminders are off in Dauob\'s limits.'),
       paidTitle: 'Paid in full',
       paidBody: (date) => `The last payment arrived on ${date}.`,
       draftTitle: 'Draft',
@@ -1718,7 +1718,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       inclusive: 'Prices include VAT',
       notes: 'Notes for the client',
       notesPlaceholder: 'Thank you for your business.',
-      reminderTitle: 'Dauob drafts a reminder 3 days after the due date',
+      reminderTitle: 'Dauob suggests a reminder when the invoice is late',
       reminderHint: "Only sent with your approval. This applies to all invoices and is also in Dauob's limits.",
       errors: {
         required: 'Required',
@@ -2403,7 +2403,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         limits: [
           { label: 'Never sends a message without your approval', on: true },
           { label: 'Quotes or negotiates a price', on: false },
-          { label: 'Reminds 3 days after due', on: true },
+          { label: 'Suggests reminders for late invoices', on: true },
           { label: 'Signs or pays', on: false },
         ],
       },
@@ -3454,7 +3454,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       overdueBodyShort: (days, email) => `متأخرة ${arDays(days)} بلا رد. جهّزت تذكيرًا وديًا${email ? ` لـ ⁦${email}⁩` : ''}، وما يُرسل إلا بموافقتك.`,
       dueTitle: (days) => `تستحق بعد ${arDays(days)}`,
       dueToday: 'تستحق اليوم',
-      dueBody: (remind) => (remind ? 'إذا ما وصل الدفع، أجهّز لك تذكيرًا بعد 3 أيام من الاستحقاق.' : 'التذكيرات التلقائية موقفة من حدود دؤوب.'),
+      dueBody: (remind) => (remind ? 'إذا ما وصل الدفع وتأخرت الفاتورة، أقترح عليك تذكير العميل.' : 'التذكيرات التلقائية موقفة من حدود دؤوب.'),
       paidTitle: 'مدفوعة بالكامل',
       paidBody: (date) => `آخر دفعة وصلت ${date}.`,
       draftTitle: 'مسودة',
@@ -3592,7 +3592,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       inclusive: 'الأسعار شاملة الضريبة',
       notes: 'ملاحظات للعميل',
       notesPlaceholder: 'شكرًا لتعاملكم معنا.',
-      reminderTitle: 'يجهّز دؤوب تذكيرًا بعد 3 أيام من الاستحقاق',
+      reminderTitle: 'يقترح دؤوب تذكيرًا إذا تأخرت الفاتورة',
       reminderHint: 'ما يُرسل إلا بموافقتك. الإعداد يشمل كل الفواتير، وتلقاه كمان في حدود دؤوب.',
       errors: {
         required: 'مطلوب',
@@ -4286,7 +4286,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         limits: [
           { label: 'ما يرسل أي رسالة بدون موافقتك', on: true },
           { label: 'يعرض سعر أو يفاوض', on: false },
-          { label: 'يذكّر بالفواتير بعد 3 أيام', on: true },
+          { label: 'يقترح تذكير الفواتير المتأخرة', on: true },
           { label: 'يوقّع أو يدفع', on: false },
         ],
       },
