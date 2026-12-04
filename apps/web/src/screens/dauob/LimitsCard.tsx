@@ -7,8 +7,11 @@ import { Switch } from '../../ui';
 import { Segmented } from '../../ui/Segmented';
 import { ClientLimits } from './ClientLimits';
 
-/** Figma «Limits»: the rules chosen in onboarding (08c), editable here. */
-export function LimitsCard({ ownerKey }: { ownerKey: string | null }) {
+/**
+ * Figma «Limits»: the rules chosen in onboarding (08c), editable here. `nameSlot` splits it into two cards
+ * (Settings) and stands in for the message name, which is edited under Account there.
+ */
+export function LimitsCard({ ownerKey, nameSlot }: { ownerKey: string | null; nameSlot?: ReactNode }) {
   const { t } = useLanguage();
   const L = t.dauob.limits;
   const { profile, save } = useOnboardingProfile(ownerKey);
@@ -23,8 +26,10 @@ export function LimitsCard({ ownerKey }: { ownerKey: string | null }) {
     </div>
   );
 
-  return (
-    <section aria-labelledby="dauob-limits" className="flex flex-col gap-[var(--space-1)] rounded-card bg-surface-raised p-[var(--space-6)]">
+  const split = nameSlot !== undefined;
+  const card = 'flex flex-col gap-[var(--space-1)] rounded-card bg-surface-raised p-[var(--space-5)] min-[600px]:p-[var(--space-6)]';
+  const rules = (
+    <>
       <h2 id="dauob-limits" className="pb-[10px] font-display text-[16px] font-semibold text-ink">{L.title}</h2>
       {row('lim-approve', L.approve.title, L.approve.hint, <Switch checked presentational />)}
       {row('lim-price', L.noPrice.title, L.noPrice.hint, <Switch checked presentational />)}
@@ -56,7 +61,22 @@ export function LimitsCard({ ownerKey }: { ownerKey: string | null }) {
         />,
       )}
       {row('lim-never', L.never.title, L.never.hint, <Switch checked presentational />)}
-      <ClientLimits profile={profile} save={save} />
+    </>
+  );
+  const clients = <ClientLimits profile={profile} save={save} nameSlot={nameSlot} />;
+
+  if (split) {
+    return (
+      <div className="flex flex-col gap-[var(--space-4)]">
+        <section aria-labelledby="dauob-limits" className={card}>{rules}</section>
+        <section className={card}>{clients}</section>
+      </div>
+    );
+  }
+  return (
+    <section aria-labelledby="dauob-limits" className={card}>
+      {rules}
+      {clients}
     </section>
   );
 }

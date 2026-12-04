@@ -23,7 +23,7 @@ import { BandsLoader, Button, Chip, IconBack, IconDauob, IconSend } from '../../
 import { CircleAlert, List, Plus, RotateCcw } from 'lucide-react';
 import { LimitsCard } from './LimitsCard';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
-import { activeSession, openNewSession, readStore, removeSession, updateEntries, writeStore, type ChatSession } from './chatStore';
+import { activeSession, keepRunning, openNewSession, readStore, removeSession, updateEntries, writeStore, type ChatSession } from './chatStore';
 import { mergeCloud, type CloudChat } from './chatSync';
 import { CHAT_CLOUD_EVENT } from '../../hooks/useChatSync';
 import { Conversations } from './Conversations';
@@ -70,6 +70,8 @@ type ChatEntry =
   | { id: string; role: 'dauob'; event: 'draftFailed' };
 
 export interface DauobScreenProps {
+  /** False while another page is shown: the conversation stays mounted so a reply in progress still arrives. */
+  visible?: boolean;
   /** Client conversations: which channels are connected and the brief. */
   external?: { channels: ('whatsapp' | 'gmail')[]; events: ClientNews[]; optedOut: string[] };
   /** A card raised outside the chat (a client's payment claim), waiting for approval here. */
@@ -125,6 +127,7 @@ const waitingIn = (session: ChatSession<ChatEntry>) =>
   );
 
 export function DauobScreen({
+  visible = true,
   tasks,
   contracts,
   invoices,
@@ -171,7 +174,7 @@ export function DauobScreen({
   const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels, library, endingDays, reach: { channel: profile.contactChannel, optedOut: external?.optedOut } }), [profile.contactChannel, external?.optedOut, tasks, contracts, invoices, activity, external?.events, external?.channels, library, endingDays]);
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
   // Worked out on every opening and never saved with the chat, so it cannot go stale.
-  const summary = useMemo(() => dailySummary(data, new Date()), [data]);
+  const summary = useMemo(() => dailySummary(data, new Date()), [data, visible]);
   const plan = useMemo(() => planDay(data, new Date(), endingDays).slice(0, 3), [data, endingDays]);
   const planLine = (s: PlanStep) => (s.kind === 'task' ? s.title : s.kind === 'invoice' ? D.summary.invoiceStep(s.client, s.invoiceNumber) : D.summary.contractStep(s.title));
   const pendingCount = entries.filter((e) => 'card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')).length;
@@ -180,13 +183,13 @@ export function DauobScreen({
   useEffect(() => writeStore(ownerKey, store), [store, ownerKey]);
 
   useEffect(() => {
-    const arrived = (event: Event) => setStore((prev) => mergeCloud(prev, (event as CustomEvent<CloudChat[]>).detail));
+    const arrived = (event: Event) => setStore((prev) => keepRunning(mergeCloud(prev, (event as CustomEvent<CloudChat[]>).detail), prev));
     window.addEventListener(CHAT_CLOUD_EVENT, arrived);
     return () => window.removeEventListener(CHAT_CLOUD_EVENT, arrived);
   }, [ownerKey]);
 
   useEffect(() => {
-    const reload = () => setStore(readStore<ChatEntry>(ownerKey));
+    const reload = () => setStore((prev) => keepRunning(readStore<ChatEntry>(ownerKey), prev));
     window.addEventListener(CHAT_CHANGED_EVENT, reload);
     return () => window.removeEventListener(CHAT_CHANGED_EVENT, reload);
   }, [ownerKey]);
@@ -197,13 +200,18 @@ export function DauobScreen({
   // Keep the newest message in view; opening a conversation jumps there at once.
   useEffect(() => {
     const el = scrollRef.current;
+    if (!visible) {
+      shownRef.current = '';
+      setPanel(null);
+      return;
+    }
     if (!el) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const same = shownRef.current === store.activeId;
     shownRef.current = store.activeId;
     // An empty chat opens on its greeting: the summary may be taller than a short screen.
     el.scrollTo({ top: entries.length ? el.scrollHeight : 0, behavior: same && !reduce ? 'smooth' : 'auto' });
-  }, [entries.length, tailKind, store.activeId]);
+  }, [entries.length, tailKind, store.activeId, visible]);
 
   const updateEntry = (id: string, patch: (entry: ChatEntry) => ChatEntry) =>
     setEntries((prev) => prev.map((e) => (e.id === id ? patch(e) : e)));
@@ -359,13 +367,13 @@ export function DauobScreen({
   dataRef.current = data;
 
   useEffect(() => {
-    if (aiConsent !== 'granted' || !empty || opening?.key === openingKey) return;
+    if (!visible || aiConsent !== 'granted' || !empty || opening?.key === openingKey) return;
     const stop = new AbortController();
     void suggestReplies([], dataRef.current, { lang, signal: stop.signal }).then((list) => {
       if (!stop.signal.aborted) setOpening({ key: openingKey, list });
     });
     return () => stop.abort();
-  }, [aiConsent, empty, openingKey, opening?.key, lang]);
+  }, [visible, aiConsent, empty, openingKey, opening?.key, lang]);
 
   const reminderBody = (r: ReminderDraft, card: ReminderCardState) =>
     card.body ?? D.card.body(r.invoiceNumber, money(r.amount, r.currency), formatDayMonth(r.dueDate, lang), formatDayMonth(card.deadline, lang));

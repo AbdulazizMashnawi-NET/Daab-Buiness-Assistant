@@ -13,7 +13,7 @@ import { isAddress } from './clientReach';
 const DEFAULT_AWAY = { from: '22:00', to: '08:00' };
 const CHANNELS: ContactChannel[] = ['calls', 'messages', 'both'];
 
-export function ClientLimits({ profile, save }: { profile: OnboardingProfile; save: (next: OnboardingProfile) => void }) {
+export function ClientLimits({ profile, save, nameSlot }: { profile: OnboardingProfile; save: (next: OnboardingProfile) => void; nameSlot?: ReactNode }) {
   const { t, lang } = useLanguage();
   const C = t.dauob.limits.clients;
   const { user } = useFirebase();
@@ -72,14 +72,16 @@ export function ClientLimits({ profile, save }: { profile: OnboardingProfile; sa
       </div>
 
       {block(
-        <TextField
-          label={C.name}
-          placeholder={profile.businessName || user?.displayName || C.namePlaceholder}
-          value={profile.introName ?? ''}
-          maxLength={60}
-          onChange={(e) => save({ ...profile, introName: e.target.value || undefined })}
-          hint={name ? C.nameHint(identityLine(name, lang)) : C.nameNeeded}
-        />,
+        nameSlot ?? (
+          <TextField
+            label={C.name}
+            placeholder={profile.businessName || user?.displayName || C.namePlaceholder}
+            value={profile.introName ?? ''}
+            maxLength={60}
+            onChange={(e) => save({ ...profile, introName: e.target.value || undefined })}
+            hint={name ? C.nameHint(identityLine(name, lang)) : C.nameNeeded}
+          />
+        ),
       )}
 
       {block(

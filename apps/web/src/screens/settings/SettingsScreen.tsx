@@ -3,7 +3,7 @@
 // Only controls that work are interactive. Notifications and integrations have no backend yet, so they
 // are listed as "not available yet" instead of showing toggles or connect buttons that do nothing.
 import { ChevronRight, LogOut, UserRound } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PrivacyPolicyModal } from '../../components/PrivacyPolicyModal';
 import { TermsModal } from '../../components/TermsModal';
@@ -17,6 +17,7 @@ import { clearContractLibrary } from '../../hooks/useContractLibrary';
 import { clearSuggestionMemory } from '../../hooks/useSuggestionMemory';
 import { GUEST_TASKS_CLEARED_EVENT, GUEST_TASKS_STORAGE_KEY } from '../../hooks/useTasks';
 import { Button, Chip, IconBack, Switch, TextField } from '../../ui';
+import { identityLine } from '../../services/dauobExternal';
 import { LimitsCard } from '../dauob/LimitsCard';
 import { AlertThresholds } from './AlertThresholds';
 import { EmailBrief } from './EmailBrief';
@@ -25,10 +26,10 @@ import { Segmented } from '../../ui/Segmented';
 import {
   SETTINGS_SECTIONS,
   activeLimitCount,
+  clientFacingName,
   draftChanges,
   draftFrom,
   initialOf,
-  isDraftDirty,
   type SettingsDraft,
   type SettingsSection,
 } from './settingsModel';
@@ -55,6 +56,8 @@ const NOTIFICATIONS = ['morning', 'approvals', 'payments'] as const;
 
 const sectionId = (s: SettingsSection) => `settings-${s}`;
 
+type SaveGroup = 'name' | 'message' | 'business';
+
 export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScreenProps) {
   const { lang, setLang, t } = useLanguage();
   const S = t.settings;
@@ -66,12 +69,19 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
 
   const saved = useMemo(() => draftFrom(user?.displayName, profile), [user?.displayName, profile]);
   const [draft, setDraft] = useState<SettingsDraft>(saved);
-  useEffect(() => setDraft(saved), [saved]);
-  const dirty = isDraftDirty(draft, saved);
+  // Each card follows only its own saved values: a switch elsewhere must not wipe a name being typed.
+  useEffect(() => setDraft((d) => ({ ...d, displayName: saved.displayName })), [saved.displayName]);
+  useEffect(() => setDraft((d) => ({ ...d, introName: saved.introName })), [saved.introName]);
+  useEffect(
+    () => setDraft((d) => ({ ...d, businessName: saved.businessName, businessType: saved.businessType, teamSize: saved.teamSize })),
+    [saved.businessName, saved.businessType, saved.teamSize],
+  );
+  const changes = draftChanges(draft, saved);
   const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<{ group: SaveGroup; ok: boolean } | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
-  // Phone (M12): null shows the grouped list, otherwise that section on its own.
+  // One section at a time. Phones (M12) show the grouped list until a section is picked.
   const [phoneSection, setPhoneSection] = useState<SettingsSection | null>(null);
   const [activeSection, setActiveSection] = useState<SettingsSection>('account');
   const [policyOpen, setPolicyOpen] = useState(false);
@@ -81,17 +91,15 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
 
   const displayName = guest ? t.header.guestName : user?.displayName || user?.email || t.header.accountFallback;
   const email = user?.email ?? '';
+  const messageName = clientFacingName(profile.introName, profile.businessName, user?.displayName);
+  const previewName = clientFacingName(draft.introName, profile.businessName, user?.displayName);
 
   const openSection = (section: SettingsSection) => {
     setActiveSection(section);
-    const phone = window.matchMedia?.('(max-width: 599px)').matches;
-    if (phone) {
-      setPhoneSection(section);
-      window.scrollTo({ top: 0 });
-      return;
-    }
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById(sectionId(section))?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    setNotice(null);
+    setResult(null);
+    if (window.matchMedia?.('(max-width: 599px)').matches) setPhoneSection(section);
+    window.scrollTo({ top: 0 });
   };
 
   // Opened at a given section (account menu → Privacy & security).
@@ -100,47 +108,35 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSection?.key]);
 
-  // Section nav follows the scroll: the topmost card in the upper part of the viewport is active.
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (visible) setActiveSection(visible.target.getAttribute('data-section') as SettingsSection);
-      },
-      { rootMargin: '0px 0px -60% 0px' },
-    );
-    SETTINGS_SECTIONS.forEach((s) => {
-      const el = document.getElementById(sectionId(s));
-      if (el) observer.observe(el);
-    });
-    // The last cards can't reach the top of the viewport: at the bottom of the page the last section is active.
-    const onScroll = () => {
-      const doc = document.documentElement;
-      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) setActiveSection(SETTINGS_SECTIONS[SETTINGS_SECTIONS.length - 1]);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', onScroll);
-    };
-  }, []);
-
-  const handleSave = async () => {
-    const changes = draftChanges(draft, saved);
-    setSaving(true);
-    setNotice(null);
-    if (changes.business) {
+  const handleSave = async (group: SaveGroup) => {
+    setResult(null);
+    let ok = true;
+    if (group === 'business') {
       saveProfile({ ...profile, businessName: draft.businessName.trim(), businessType: draft.businessType, teamSize: draft.teamSize });
+    } else if (group === 'message') {
+      saveProfile({ ...profile, introName: draft.introName.trim() || undefined });
+    } else {
+      setSaving(true);
+      ok = await updateDisplayName(draft.displayName);
+      setSaving(false);
     }
-    const nameOk = changes.name && !guest ? await updateDisplayName(draft.displayName) : true;
-    setSaving(false);
-    setNotice(nameOk ? { tone: 'ok', text: S.saved } : { tone: 'error', text: S.saveFailed });
+    setResult({ group, ok });
   };
 
-  const handleCancel = () => {
-    setDraft(saved);
-    setNotice(null);
+  const handleCancel = (group: SaveGroup) => {
+    setResult(null);
+    setDraft((d) =>
+      group === 'name'
+        ? { ...d, displayName: saved.displayName }
+        : group === 'message'
+          ? { ...d, introName: saved.introName }
+          : { ...d, businessName: saved.businessName, businessType: saved.businessType, teamSize: saved.teamSize },
+    );
+  };
+
+  const edit = (patch: Partial<SettingsDraft>) => {
+    setResult(null);
+    setDraft((d) => ({ ...d, ...patch }));
   };
 
   const clearGuestData = () => {
@@ -168,49 +164,66 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
 
   const signOut = () => (guest ? setConfirm('exitGuest') : void signOutUser());
 
-  // Each card is shown on phones only when its section is open (M12 list → section).
-  const card = (section: SettingsSection, children: ReactNode, extra = '') => (
-    <section
-      id={sectionId(section)}
-      data-section={section}
-      aria-labelledby={`${sectionId(section)}-title`}
-      className={`scroll-mt-[var(--space-6)] rounded-card bg-surface-raised p-[var(--space-5)] min-[600px]:p-[var(--space-6)] ${phoneSection === section ? '' : 'max-[599px]:hidden'} ${extra}`}
-    >
+  // Only the open section's cards show; on phones, only after it is picked from the list (M12).
+  const visibility = (section: SettingsSection) => (activeSection !== section ? 'hidden' : phoneSection === section ? '' : 'max-[599px]:hidden');
+  const surface = 'rounded-card bg-surface-raised p-[var(--space-5)] min-[600px]:p-[var(--space-6)]';
+
+  const card = (section: SettingsSection, children: ReactNode) => (
+    <section data-section={section} aria-labelledby={`${sectionId(section)}-title`} className={`${surface} ${visibility(section)}`}>
       {children}
     </section>
   );
 
-  const cardHeader = (section: SettingsSection, subtitle: string) => (
-    <div className="flex flex-col gap-[var(--space-1)] pb-[var(--space-2)]">
-      <h2 id={`${sectionId(section)}-title`} className="font-display text-[18px] font-semibold leading-tight text-ink">
-        {S.sections[section]}
-      </h2>
-      <p className="font-body text-[13px] text-ink-muted">{subtitle}</p>
+  const heading = (id: string, title: string, subtitle: string) => (
+    <div className="flex flex-col gap-[var(--space-1)]">
+      <h2 id={id} className="font-display text-[18px] font-semibold leading-tight text-ink">{title}</h2>
+      <p className="font-body text-[13px] leading-[1.6] text-ink-muted">{subtitle}</p>
     </div>
   );
 
-  const actions = (
-    <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-      <Button onClick={() => void handleSave()} disabled={!dirty || saving}>
-        {saving ? S.saving : S.save}
-      </Button>
-      <button
-        type="button"
-        onClick={handleCancel}
-        disabled={!dirty || saving}
-        className="daab-focus-ring min-h-[var(--size-control)] rounded-pill px-[var(--space-5)] font-body text-[length:var(--text-size-body)] font-medium text-ink disabled:cursor-not-allowed disabled:text-ink-muted"
-      >
-        {S.cancel}
-      </button>
-    </div>
+  const cardHeader = (section: SettingsSection, subtitle: string) => (
+    <div className="pb-[var(--space-2)]">{heading(`${sectionId(section)}-title`, S.sections[section], subtitle)}</div>
   );
+
+  /** A card whose fields wait for «حفظ التغييرات»: the button and its outcome sit right under them. */
+  const form = (group: SaveGroup, children: ReactNode) => {
+    // An emptied account name can't be saved, but it can still be put back.
+    const touched = changes[group] || (group === 'name' && draft.displayName !== saved.displayName);
+    const outcome = result?.group === group ? result : null;
+    return (
+      <form
+        className="flex flex-col gap-[var(--space-4)]"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          if (changes[group]) void handleSave(group);
+        }}
+      >
+        {children}
+        <div className="flex flex-wrap items-center gap-[var(--space-2)] border-t border-line pt-[var(--space-4)]">
+          <Button type="submit" disabled={!changes[group] || saving}>
+            {group === 'name' && saving ? S.saving : S.save}
+          </Button>
+          {touched && (
+            <Button type="button" variant="secondary" onClick={() => handleCancel(group)} disabled={saving}>
+              {S.cancel}
+            </Button>
+          )}
+          <p role="status" className={`font-body text-[13px] font-medium ${outcome ? (outcome.ok ? 'text-success' : 'text-danger') : 'text-ink-muted'}`}>
+            {outcome ? (outcome.ok ? S.saved : S.saveFailed) : changes[group] ? S.unsaved : ''}
+          </p>
+        </div>
+      </form>
+    );
+  };
+
+  const unsaved: Partial<Record<SettingsSection, boolean>> = { account: changes.name || changes.message, business: changes.business };
 
   const typeLabel = (type: BusinessType | null) => (type ? t.onboarding.business.types[type].title : S.business.notSet);
 
   return (
     <div className="flex flex-col gap-[var(--space-4)] min-[600px]:gap-[var(--space-6)]">
-      {/* Header. Phone: back + large title (M12). From 600px: title and subtitle with save / cancel (10). */}
-      <header className="flex flex-col gap-[var(--space-4)] min-[600px]:flex-row min-[600px]:flex-wrap min-[600px]:items-end min-[600px]:justify-between">
+      {/* Header. Phone: back + large title (M12). From 600px: title and subtitle (10). */}
+      <header className="flex flex-col gap-[var(--space-4)]">
         <button
           type="button"
           onClick={() => (phoneSection ? setPhoneSection(null) : onBack())}
@@ -227,7 +240,6 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
           </h1>
           <p className="font-body text-[15px] text-ink-muted max-[599px]:hidden">{S.subtitle}</p>
         </div>
-        <div className="max-[599px]:hidden">{actions}</div>
       </header>
 
       {notice && (
@@ -249,6 +261,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
           initial={initialOf(guest ? '' : displayName)}
           photoUrl={user?.photoURL ?? null}
           rows={{
+            messageName,
             business: typeLabel(profile.businessType),
             theme: t.theme[theme],
             language: S.preferences.languageNames[lang],
@@ -261,99 +274,121 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
         />
       )}
 
-      <div className="flex items-start gap-[var(--space-6)]">
-        {/* Section nav (Figma «Section nav»), from 900px. */}
-        <nav data-rise aria-label={S.sectionsLabel} className="sticky top-[var(--space-6)] w-[260px] shrink-0 rounded-card bg-surface-raised p-[var(--space-3)] max-[899px]:hidden">
-          <ul className="flex flex-col gap-[var(--space-1)]">
+      <div className={`flex flex-col gap-[var(--space-4)] min-[900px]:flex-row min-[900px]:items-start min-[900px]:gap-[var(--space-6)] ${phoneSection ? '' : 'max-[599px]:hidden'}`}>
+        {/* Section nav (Figma «Section nav»): a column from 900px, a wrapping row below it. Hidden on phones. */}
+        <nav data-rise aria-label={S.sectionsLabel} className="shrink-0 rounded-card bg-surface-raised p-[var(--space-3)] max-[599px]:hidden min-[900px]:sticky min-[900px]:top-[var(--space-6)] min-[900px]:w-[240px]">
+          <ul className="flex flex-wrap gap-[var(--space-1)] min-[900px]:flex-col">
             {SETTINGS_SECTIONS.map((s) => (
               <li key={s}>
-                <a
-                  href={`#${sectionId(s)}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    openSection(s);
-                  }}
-                  aria-current={activeSection === s ? 'true' : undefined}
-                  className={`daab-focus-ring flex min-h-[var(--size-control)] items-center rounded-[14px] px-[14px] font-body text-[14px] font-medium transition-colors motion-reduce:transition-none ${
+                <button
+                  type="button"
+                  onClick={() => openSection(s)}
+                  aria-current={activeSection === s ? 'page' : undefined}
+                  className={`daab-focus-ring flex min-h-[var(--size-control)] w-full items-center justify-between gap-[var(--space-2)] whitespace-nowrap rounded-[14px] px-[14px] text-start font-body text-[14px] font-medium transition-colors motion-reduce:transition-none ${
                     activeSection === s ? 'bg-tint text-on-tint' : 'text-ink hover:bg-surface'
                   }`}
                 >
                   {S.sections[s]}
-                </a>
+                  {unsaved[s] && (
+                    <span className="size-[8px] shrink-0 rounded-pill bg-brand">
+                      <span className="sr-only">{S.unsaved}</span>
+                    </span>
+                  )}
+                </button>
               </li>
             ))}
           </ul>
         </nav>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-4)]">
-          {/* Account (Figma «Profile»). */}
+        <div className="flex w-full min-w-0 max-w-[760px] flex-1 flex-col gap-[var(--space-4)]">
+          {/* Account: who you are in Daab, then who Dauob speaks for. Two cards, so the names are never mixed up. */}
           {card(
             'account',
-            <div className="flex flex-col gap-[var(--space-5)]">
-              <h2 id={`${sectionId('account')}-title`} className="sr-only">{S.sections.account}</h2>
+            <div className="flex flex-col gap-[var(--space-4)]">
+              {heading(`${sectionId('account')}-title`, S.account.platformTitle, S.account.platformHint)}
               <div className="flex items-center gap-[var(--space-4)]">
                 <Avatar initial={initialOf(guest ? '' : displayName)} photoUrl={user?.photoURL ?? null} size={64} />
                 <div className="min-w-0">
-                  <p className="truncate font-display text-[18px] font-semibold text-ink">{displayName}</p>
+                  <p className="truncate font-display text-[18px] font-semibold leading-[1.7] text-ink" dir="auto">{displayName}</p>
                   <p className="font-body text-[13px] text-ink-muted">{guest ? S.account.guestRole : S.account.ownerRole}</p>
                 </div>
               </div>
               {guest ? (
                 <p className="font-body text-[14px] text-ink-muted">{S.account.guestHint}</p>
               ) : (
-                <div className="grid grid-cols-1 gap-[var(--space-4)] min-[900px]:grid-cols-2">
-                  <TextField
-                    label={S.account.nameLabel}
-                    value={draft.displayName}
-                    onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
-                    autoComplete="name"
-                    maxLength={80}
-                  />
-                  <TextField label={S.account.emailLabel} value={email} readOnly ltrValue />
-                </div>
+                form(
+                  'name',
+                  <div className="grid grid-cols-1 gap-[var(--space-4)] min-[900px]:grid-cols-2">
+                    <TextField label={S.account.nameLabel} value={draft.displayName} onChange={(e) => edit({ displayName: e.target.value })} autoComplete="name" maxLength={80} />
+                    <TextField label={S.account.emailLabel} value={email} readOnly ltrValue />
+                  </div>,
+                )
               )}
             </div>,
           )}
 
+          <section aria-labelledby="settings-message-title" className={`${surface} flex flex-col gap-[var(--space-4)] ${visibility('account')}`}>
+            {heading('settings-message-title', S.account.messageTitle, S.account.messageHint)}
+            {form(
+              'message',
+              <>
+                <TextField
+                  label={S.account.messageLabel}
+                  value={draft.introName}
+                  onChange={(e) => edit({ introName: e.target.value })}
+                  placeholder={clientFacingName('', profile.businessName, user?.displayName) || t.dauob.limits.clients.namePlaceholder}
+                  maxLength={60}
+                />
+                <div className="flex flex-col gap-[var(--space-1)] rounded-field bg-surface p-[var(--space-4)]">
+                  <p className="font-body text-[12px] font-medium text-ink-muted">{S.account.previewLabel}</p>
+                  <p className="font-body text-[15px] leading-[1.7] text-ink" dir="auto">{previewName ? identityLine(previewName, lang) : S.account.messageEmpty}</p>
+                </div>
+              </>,
+            )}
+          </section>
+
           {/* Business: the onboarding answers (08a), editable here. */}
           {card(
             'business',
-            <div className="flex flex-col gap-[var(--space-4)]">
+            <div className="flex flex-col gap-[var(--space-2)]">
               {cardHeader('business', S.business.subtitle)}
-              <TextField
-                label={S.business.nameLabel}
-                value={draft.businessName}
-                onChange={(e) => setDraft({ ...draft, businessName: e.target.value })}
-                placeholder={t.onboarding.business.namePlaceholder}
-                maxLength={80}
-              />
-              <fieldset className="flex flex-col gap-[var(--space-2)]">
-                <legend className="pb-[var(--space-2)] font-body text-[length:var(--text-size-label)] font-medium text-ink">{S.business.typeLabel}</legend>
-                <div className="flex flex-wrap gap-[var(--space-2)]">
-                  {BUSINESS_TYPES.map((type) => (
-                    <Chip key={type} selected={draft.businessType === type} onClick={() => setDraft({ ...draft, businessType: type })}>
-                      {t.onboarding.business.types[type].title}
-                    </Chip>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset className="flex flex-col gap-[var(--space-2)]">
-                <legend className="pb-[var(--space-2)] font-body text-[length:var(--text-size-label)] font-medium text-ink">{S.business.teamLabel}</legend>
-                <div className="flex flex-wrap gap-[var(--space-2)]">
-                  {TEAM_SIZES.map((size) => (
-                    <Chip key={size} selected={draft.teamSize === size} onClick={() => setDraft({ ...draft, teamSize: size })}>
-                      <bdi>{t.onboarding.business.teamSizes[size]}</bdi>
-                    </Chip>
-                  ))}
-                </div>
-              </fieldset>
-              <Notice tone="attention" title={S.business.voiceTitle} body={S.business.voiceBody((profile.introName || draft.businessName).trim())} />
-              <p className="font-body text-[12px] text-ink-muted">{S.business.deviceNote}</p>
+              {form(
+                'business',
+                <>
+                  <TextField
+                    label={S.business.nameLabel}
+                    value={draft.businessName}
+                    onChange={(e) => edit({ businessName: e.target.value })}
+                    placeholder={t.onboarding.business.namePlaceholder}
+                    maxLength={80}
+                  />
+                  <fieldset className="flex flex-col gap-[var(--space-2)]">
+                    <legend className="pb-[var(--space-2)] font-body text-[length:var(--text-size-label)] font-medium text-ink">{S.business.typeLabel}</legend>
+                    <div className="flex flex-wrap gap-[var(--space-2)]">
+                      {BUSINESS_TYPES.map((type) => (
+                        <Chip key={type} selected={draft.businessType === type} onClick={() => edit({ businessType: type })}>
+                          {t.onboarding.business.types[type].title}
+                        </Chip>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset className="flex flex-col gap-[var(--space-2)]">
+                    <legend className="pb-[var(--space-2)] font-body text-[length:var(--text-size-label)] font-medium text-ink">{S.business.teamLabel}</legend>
+                    <div className="flex flex-wrap gap-[var(--space-2)]">
+                      {TEAM_SIZES.map((size) => (
+                        <Chip key={size} selected={draft.teamSize === size} onClick={() => edit({ teamSize: size })}>
+                          <bdi>{t.onboarding.business.teamSizes[size]}</bdi>
+                        </Chip>
+                      ))}
+                    </div>
+                  </fieldset>
+                  {/* A separate message name wins over the business name, so the warning only applies without one. */}
+                  {!profile.introName?.trim() && <Notice tone="attention" title={S.business.voiceTitle} body={S.business.voiceBody(draft.businessName.trim())} />}
+                  <p className="font-body text-[12px] text-ink-muted">{S.business.deviceNote}</p>
+                </>,
+              )}
             </div>,
           )}
-
-          {/* Save / cancel for the two cards above, on phones. */}
-          {(phoneSection === 'account' || phoneSection === 'business') && <div className="min-[600px]:hidden">{actions}</div>}
 
           {/* Preferences. */}
           {card(
@@ -405,13 +440,17 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
             </div>,
           )}
 
-          {/* Dauob: the same Limits card as the Dauob page. */}
-          <div
-            id={sectionId('dauob')}
-            data-section="dauob"
-            className={`scroll-mt-[var(--space-6)] ${phoneSection === 'dauob' ? '' : 'max-[599px]:hidden'}`}
-          >
-            <LimitsCard ownerKey={ownerKey} />
+          {/* Dauob: the Limits card of the Dauob page, split in two; the message name is edited under Account. */}
+          <div data-section="dauob" className={visibility('dauob')}>
+            <LimitsCard
+              ownerKey={ownerKey}
+              nameSlot={
+                <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
+                  <p className="min-w-[180px] flex-1 font-body text-[14px] font-medium leading-[1.6] text-ink">{S.account.managedName(messageName)}</p>
+                  <Button type="button" variant="secondary" onClick={() => openSection('account')}>{S.account.changeName}</Button>
+                </div>
+              }
+            />
           </div>
 
           {/* Notifications: no delivery backend yet. */}
@@ -480,7 +519,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
           {/* Danger zone: delete the account (signed in) or clear this device's guest data. */}
           <section
             aria-labelledby="settings-danger-title"
-            className={`flex flex-col gap-[var(--space-4)] rounded-card border border-danger bg-surface-raised p-[var(--space-5)] min-[600px]:flex-row min-[600px]:items-center min-[600px]:p-[var(--space-6)] ${phoneSection === 'security' ? '' : 'max-[599px]:hidden'}`}
+            className={`flex flex-col gap-[var(--space-4)] rounded-card border border-danger bg-surface-raised p-[var(--space-5)] min-[600px]:flex-row min-[600px]:items-center min-[600px]:p-[var(--space-6)] ${visibility('security')}`}
           >
             <div className="min-w-0 flex-1">
               <h2 id="settings-danger-title" className="font-display text-[15px] font-semibold text-danger">
@@ -596,7 +635,7 @@ interface PhoneListProps {
   subtitle: string;
   initial: string;
   photoUrl: string | null;
-  rows: { business: string; theme: string; language: string; calendar: string; limits: string };
+  rows: { messageName: string; business: string; theme: string; language: string; calendar: string; limits: string };
   onOpen: (section: SettingsSection) => void;
   onSignOut: () => void;
   signOutLabel: string;
@@ -614,7 +653,7 @@ function PhoneList({ displayName, subtitle, initial, photoUrl, rows, onOpen, onS
           <li key={item.title} className={i === items.length - 1 ? '' : 'border-b border-line'}>
             <button type="button" onClick={() => onOpen(item.section)} className="daab-focus-ring flex min-h-[var(--size-control)] w-full items-center gap-[10px] rounded-field py-[var(--space-3)] text-start">
               <span className="min-w-0 flex-1 font-body text-[14px] font-medium text-ink">{item.title}</span>
-              {item.value && <span className="shrink-0 font-body text-[13px] text-ink-muted">{item.value}</span>}
+              {item.value && <span className="max-w-[45%] shrink-0 truncate font-body text-[13px] leading-[1.9] text-ink-muted" dir="auto">{item.value}</span>}
               <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-ink-muted rtl:-scale-x-100" />
             </button>
           </li>
@@ -628,13 +667,14 @@ function PhoneList({ displayName, subtitle, initial, photoUrl, rows, onOpen, onS
       <button type="button" onClick={() => onOpen('account')} className="daab-focus-ring flex items-center gap-[var(--space-3)] rounded-[22px] bg-surface-raised p-[var(--space-4)] text-start">
         <Avatar initial={initial} photoUrl={photoUrl} size={52} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-display text-[16px] font-semibold text-ink">{displayName}</span>
-          <span className="block truncate font-body text-[13px] text-ink-muted" dir="auto">{subtitle}</span>
+          <span className="block truncate font-display text-[16px] font-semibold leading-[1.7] text-ink">{displayName}</span>
+          <span className="block truncate font-body text-[13px] leading-[1.9] text-ink-muted" dir="auto">{subtitle}</span>
         </span>
         <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-ink-muted rtl:-scale-x-100" />
       </button>
 
       {group(S.sections.account, [
+        { title: S.account.messageTitle, value: rows.messageName, section: 'account' },
         { title: S.sections.business, value: rows.business, section: 'business' },
         { title: S.sections.security, section: 'security' },
       ])}

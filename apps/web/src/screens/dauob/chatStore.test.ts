@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activeSession, groupSessions, openNewSession, readStore, removeSession, updateEntries, type ChatItem } from './chatStore';
+import { activeSession, groupSessions, keepRunning, openNewSession, readStore, removeSession, updateEntries, type ChatItem } from './chatStore';
 
 const NOW = new Date(2026, 10, 29, 12, 0);
 const said = (id: string, text: string): ChatItem => ({ id, role: 'user', text });
@@ -31,4 +31,13 @@ test('conversations are grouped by day, newest first', () => {
   const at = (id: string, date: Date) => ({ id, title: id, updatedAt: date.toISOString(), entries: [] });
   const groups = groupSessions([at('old', new Date(2026, 10, 20)), at('y', new Date(2026, 10, 28, 9)), at('t', NOW)], NOW);
   assert.deepEqual(groups.map(([g, s]) => [g, s.map((x) => x.id)]), [['today', ['t']], ['yesterday', ['y']], ['earlier', ['old']]]);
+});
+
+test('a store read from elsewhere keeps the reply still being written', () => {
+  const stored = readStore<ChatItem>(null);
+  const running = updateEntries(stored, stored.activeId, () => [{ id: 'u', role: 'user', text: 'hi' }, { id: 'w', role: 'dauob', event: 'thinking' }] as ChatItem[]);
+  const reread = updateEntries(stored, stored.activeId, () => [{ id: 'u', role: 'user', text: 'hi' }] as ChatItem[]);
+  assert.deepEqual(activeSession(keepRunning(reread, running)).entries.map((e) => e.id), ['u', 'w']);
+  assert.equal(keepRunning(running, running), running);
+  assert.equal(keepRunning(reread, reread), reread);
 });

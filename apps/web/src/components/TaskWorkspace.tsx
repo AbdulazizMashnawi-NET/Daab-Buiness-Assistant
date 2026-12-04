@@ -13,7 +13,7 @@ import {
 import { useFirebase } from '../context/FirebaseContext';
 import { useLanguage } from '../context/LanguageContext';
 import { usePreferences } from '../context/PreferencesContext';
-import { useTasks } from '../hooks/useTasks';
+import { useTasks, GUEST_TASKS_CLEARED_EVENT } from '../hooks/useTasks';
 import { parseTasksWithAI } from '../services/taskParser';
 import {
   formatDueDateLabel,
@@ -199,6 +199,20 @@ export function TaskWorkspace() {
         : 'tasks';
   const firstName = user?.displayName?.trim().split(/\s+/)[0];
   const ownerKey = user?.uid ?? (guestActive ? 'guest' : null);
+  // Once opened, Dauob stays mounted behind the other pages, so a reply still being written is not lost.
+  const [dauobOwner, setDauobOwner] = useState<string | null | undefined>(undefined);
+  if (dauobOpen && dauobOwner !== ownerKey) setDauobOwner(ownerKey);
+  const dauobMounted = dauobOpen || dauobOwner === ownerKey;
+  // Clearing guest data also drops the chat held in memory, so it is not written back.
+  useEffect(() => {
+    const forget = () => {
+      setDauobOwner(undefined);
+      setDauobPrompt(null);
+      setDauobProposal(null);
+    };
+    window.addEventListener(GUEST_TASKS_CLEARED_EVENT, forget);
+    return () => window.removeEventListener(GUEST_TASKS_CLEARED_EVENT, forget);
+  }, []);
   useChatSync(user?.uid);
   const { profile: onboardingProfile } = useOnboardingProfile(ownerKey);
   const contractDays = thresholdsOf(onboardingProfile).endingDays;
@@ -912,7 +926,7 @@ export function TaskWorkspace() {
                 onPrepareOutreach={(n) => {
                   // Opens in the owner's own mail app: he reads it and sends it himself.
                   const O = t.notifications.outreach;
-                  const owner = ownerParty?.name || user?.displayName || '';
+                  const owner = onboardingProfile.introName?.trim() || ownerParty?.name || user?.displayName || '';
                   const text = O.body(n.party, n.title, formatFullDate(n.endDate, lang));
                   const body = owner ? withIdentity(text, owner, lang) : text;
                   window.location.href = `mailto:${encodeURIComponent(n.email ?? '')}?subject=${encodeURIComponent(O.subject(n.title))}&body=${encodeURIComponent(body)}`;
@@ -925,26 +939,29 @@ export function TaskWorkspace() {
               <SettingsScreen ownerKey={ownerKey} initialSection={settingsSection} onBack={() => handleSelectView('today')} />
             )}
 
-            {dauobOpen && (
-              <DauobScreen
-                onAct={handleDauobAct}
-                outbound={send.api}
-                tasks={tasks}
-                contracts={contracts}
-                invoices={invoices}
-                firstName={firstName}
-                ownerKey={ownerKey}
-                initialPrompt={dauobPrompt}
-                proposal={dauobProposal}
-                external={external}
-                onBack={() => handleSelectView('today')}
-                onCreateTasks={handleAddTasksBatch}
-                onOpenInvoice={handleOpenInvoiceFromHome}
-                onOpenContractDraft={(draft) => {
-                  setContractDraftRequest({ draft, key: Date.now() });
-                  handleSelectView('contracts');
-                }}
-              />
+            {dauobMounted && (
+              <div key={ownerKey ?? 'guest'} hidden={!dauobOpen} className={dauobOpen ? 'contents' : undefined}>
+                <DauobScreen
+                  visible={dauobOpen}
+                  onAct={handleDauobAct}
+                  outbound={send.api}
+                  tasks={tasks}
+                  contracts={contracts}
+                  invoices={invoices}
+                  firstName={firstName}
+                  ownerKey={ownerKey}
+                  initialPrompt={dauobPrompt}
+                  proposal={dauobProposal}
+                  external={external}
+                  onBack={() => handleSelectView('today')}
+                  onCreateTasks={handleAddTasksBatch}
+                  onOpenInvoice={handleOpenInvoiceFromHome}
+                  onOpenContractDraft={(draft) => {
+                    setContractDraftRequest({ draft, key: Date.now() });
+                    handleSelectView('contracts');
+                  }}
+                />
+              </div>
             )}
 
             {!pageOpen && TASK_VIEWS.includes(activeView) && (

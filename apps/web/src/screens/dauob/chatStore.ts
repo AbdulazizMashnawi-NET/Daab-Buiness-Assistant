@@ -117,6 +117,19 @@ export function readStore<E extends ChatItem>(owner: string | null, now = new Da
   return { ...store, sessions: store.sessions.map((s) => ({ ...s, entries: s.entries.filter((e) => !isTransient(e)) })) };
 }
 
+/** A store read or merged from elsewhere, still holding the work this page has running. */
+export function keepRunning<E extends ChatItem>(next: ChatStore<E>, current: ChatStore<E>): ChatStore<E> {
+  let kept = false;
+  const sessions = next.sessions.map((s) => {
+    const running = current.sessions.find((c) => c.id === s.id)?.entries.filter((e) => isTransient(e) && !s.entries.some((x) => x.id === e.id)) ?? [];
+    if (!running.length) return s;
+    kept = true;
+    return { ...s, entries: [...s.entries, ...running] };
+  });
+  // The same object when there is nothing to keep: an unchanged merge must not be saved again.
+  return kept ? { ...next, sessions } : next;
+}
+
 export function writeStore<E extends ChatItem>(owner: string | null, store: ChatStore<E>): void {
   if (!owner) return;
   try {
