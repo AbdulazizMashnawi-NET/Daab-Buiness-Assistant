@@ -95,7 +95,7 @@ export function SuggestionsCard({ suggestions, memory, onMemory, invoices, send,
   };
 
   return (
-    <section aria-labelledby="home-suggestions-title" className={`flex min-w-0 flex-col gap-[var(--space-4)] rounded-card bg-brand p-[var(--space-6)] text-on-brand xl:w-[400px] xl:shrink-0 ${current ? 'daab-breathe' : ''}`}>
+    <section aria-labelledby="home-suggestions-title" className={`flex min-w-0 flex-col gap-[var(--space-4)] rounded-card bg-brand p-[var(--space-6)] text-on-brand xl:w-[400px] xl:shrink-0 ${current ? 'daab-breathe-ring' : ''}`}>
       <div className="flex items-center justify-between gap-[var(--space-3)]">
         <h2 id="home-suggestions-title" className="flex items-center gap-[10px] font-display text-[20px] font-semibold">
           <IconDauob />

@@ -724,6 +724,22 @@ html[dir="rtl"] .daab-undo-bar { transform-origin: right; }
   animation: daab-rise var(--dur-enter) var(--ease-out) backwards, daab-breathe 2.4s ease-in-out infinite;
 }
 
+/*
+ * Breathe on an orange card: a border on the fill's own colour cannot be seen, so the orange ring stands
+ * off the card and the page shows through the gap.
+ */
+.daab-breathe-ring {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+  animation: daab-breathe-ring 2.4s ease-in-out infinite;
+}
+@keyframes daab-breathe-ring {
+  50% { outline-color: color-mix(in srgb, var(--brand) 15%, transparent); }
+}
+.daab-page .daab-breathe-ring {
+  animation: daab-rise var(--dur-enter) var(--ease-out) backwards, daab-breathe-ring 2.4s ease-in-out infinite;
+}
+
 /* 08 Seal: the check draws once. */
 .daab-seal {
   stroke-dasharray: 40;
@@ -764,6 +780,10 @@ html[dir="rtl"] .daab-sunset-bar { transform-origin: right; }
   .daab-page .daab-breathe {
     animation: none;
     box-shadow: 0 0 0 2px var(--brand);
+  }
+  .daab-breathe-ring,
+  .daab-page .daab-breathe-ring {
+    animation: none;
   }
 }
 
