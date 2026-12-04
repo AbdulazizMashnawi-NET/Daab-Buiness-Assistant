@@ -1,5 +1,5 @@
 // Icons from the Figma "00 — Components" page (icon/*). Paths are copied from the Figma SVG export;
-// the stroke uses currentColor so each icon takes its colour from the surrounding text token.
+// each icon takes its colour from the surrounding text token through currentColor.
 import type { SVGProps } from 'react';
 
 export type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'> & { size?: number };
@@ -57,7 +57,30 @@ export const IconInvoices = createIcon('IconInvoices', [
   'M9 8H15M9 12H15',
 ]);
 
-export const IconDauob = createIcon('IconDauob', ['M12 3L21 12L12 21L3 12L12 3Z']);
+const DAUOB_MARK =
+  'M12 3L17.25 8.25L14.25 11.25L9 6ZM21 12L15.75 17.25L12.75 14.25L18 9ZM12 21L6.75 15.75L9.75 12.75L15 18ZM3 12L8.25 6.75L11.25 9.75L6 15Z';
+
+/**
+ * Dauob's mark: four bands woven into a diamond. The one filled icon; every other icon is a 1.6 stroke.
+ * No stroke here, it would close the gaps between the bands.
+ */
+export function IconDauob({ size = 24, className, ...rest }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      stroke="none"
+      aria-hidden="true"
+      focusable="false"
+      className={`shrink-0 ${className ?? ''}`}
+      {...rest}
+    >
+      <path d={DAUOB_MARK} />
+    </svg>
+  );
+}
 
 export const IconSettings = createIcon('IconSettings', [
   'M4 7H14M18 7H20M4 17H8M12 17H20',

@@ -34,7 +34,20 @@ export const IconInvoices = createIcon([
   'M9 8H15M9 12H15',
 ]);
 
-export const IconDauob = createIcon(['M12 3L21 12L12 21L3 12L12 3Z']);
+const DAUOB_MARK =
+  'M12 3L17.25 8.25L14.25 11.25L9 6ZM21 12L15.75 17.25L12.75 14.25L18 9ZM12 21L6.75 15.75L9.75 12.75L15 18ZM3 12L8.25 6.75L11.25 9.75L6 15Z';
+
+/**
+ * Dauob's mark: four bands woven into a diamond. The one filled icon; every other icon is a 1.6 stroke.
+ * No stroke here, it would close the gaps between the bands.
+ */
+export function IconDauob({ size = 24, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d={DAUOB_MARK} fill={color} />
+    </Svg>
+  );
+}
 
 export const IconSearch = createIcon([
   'M18 11C18 14.866 14.866 18 11 18C7.13401 18 4 14.866 4 11C4 7.13401 7.13401 4 11 4C14.866 4 18 7.13401 18 11Z',
