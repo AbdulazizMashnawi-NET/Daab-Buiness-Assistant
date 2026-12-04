@@ -726,15 +726,20 @@ html[dir="rtl"] .daab-undo-bar { transform-origin: right; }
 
 /*
  * Breathe on an orange card: a border on the fill's own colour cannot be seen, so the orange ring stands
- * off the card and the page shows through the gap.
+ * off the card and the page shows through the gap. The ring keeps its full colour; it moves outwards
+ * and lights a halo (kept within the card gap), so the breath reads on both themes.
  */
 .daab-breathe-ring {
   outline: 3px solid var(--brand);
   outline-offset: 3px;
+  box-shadow: 0 0 0 0 transparent;
   animation: daab-breathe-ring 2.4s ease-in-out infinite;
 }
 @keyframes daab-breathe-ring {
-  50% { outline-color: color-mix(in srgb, var(--brand) 15%, transparent); }
+  50% {
+    outline-offset: 8px;
+    box-shadow: 0 0 12px 4px color-mix(in srgb, var(--brand) 55%, transparent);
+  }
 }
 .daab-page .daab-breathe-ring {
   animation: daab-rise var(--dur-enter) var(--ease-out) backwards, daab-breathe-ring 2.4s ease-in-out infinite;
