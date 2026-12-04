@@ -1,0 +1,41 @@
+// How the owner may get in touch with a client: only by the channel he chose, and never by message
+// once the client asked not to be messaged. Free of React so node:test can run it.
+import type { ContactChannel } from '../../services/dauobExternal';
+import { isExcluded, type ExternalEvent } from '../../services/dauobInbox';
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE = /^\+?[\d\s()-]{7,20}$/;
+
+export const isAddress = (value: string) => EMAIL.test(value) || (PHONE.test(value) && value.replace(/\D/g, '').length >= 7);
+
+export interface Reach {
+  call?: string;
+  message?: string;
+}
+
+export interface Party {
+  email?: string;
+  phone?: string;
+}
+
+/** Whether any of a client's addresses belongs to a conversation in which he asked to be left alone. */
+export const hasOptedOut = (optedOut: string[], party: Party): boolean =>
+  optedOut.some((thread) => {
+    const channel = thread.startsWith('gmail:') ? 'gmail' : 'whatsapp';
+    const address = channel === 'gmail' ? party.email : party.phone;
+    return Boolean(address) && isExcluded([thread.slice(channel.length + 1)], channel, address!);
+  });
+
+const international = (phone: string) => phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=5)/, '966').replace(/^(?=5\d{8}$)/, '966');
+
+/** The links offered for one conversation, by the owner's channel. */
+export function reachFor(event: Pick<ExternalEvent, 'channel' | 'thread'>, party: Party | undefined, preference: ContactChannel, optedOut: boolean): Reach {
+  const address = event.thread.slice(event.channel.length + 1);
+  const phone = event.channel === 'whatsapp' ? address : party?.phone;
+  const email = event.channel === 'gmail' ? address : party?.email;
+  const written = event.channel === 'whatsapp' ? phone && `https://wa.me/${international(phone)}` : email && `mailto:${email}`;
+  return {
+    ...(preference !== 'messages' && phone ? { call: `tel:+${international(phone)}` } : {}),
+    ...(preference !== 'calls' && !optedOut && written ? { message: written } : {}),
+  };
+}

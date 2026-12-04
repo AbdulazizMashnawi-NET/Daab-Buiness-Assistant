@@ -2,13 +2,15 @@
 // services/dauobExternal, and keep the brief. The server changes no record.
 import {
   EXTERNAL_LIMITS,
+  asksToStop,
   handleClientMessage,
+  isUnavailable,
   understandWithoutModel,
   type Channel,
   type Understanding,
 } from '../../services/dauobExternal';
-import { findContact, type ExternalEvent } from '../../services/dauobInbox';
-import { MAX_EVENTS, MAX_SEEN, type InboxStore, type Thread } from './store';
+import { findContact, isExcluded, threadKey, type ExternalEvent } from '../../services/dauobInbox';
+import { MAX_EVENTS, MAX_SEEN, stops, type InboxStore, type Thread } from './store';
 
 export interface Attachment {
   mimeType: string;
@@ -67,7 +69,8 @@ export function createInbound(deps: InboundDeps) {
     const state = deps.store.read();
     deps.store.write({
       ...state,
-      threads: { ...state.threads, [thread]: next },
+      // Read again: the owner may have taken the conversation over while this message was handled.
+      threads: { ...state.threads, [thread]: { ...next, ...stops(state.threads[thread]), ...stops(next) } },
       events: [event, ...state.events].slice(0, MAX_EVENTS),
       seen: seen ? [seen, ...state.seen].slice(0, MAX_SEEN) : state.seen,
     });
@@ -91,26 +94,31 @@ export function createInbound(deps: InboundDeps) {
         const profile = state.profile;
         if (!profile || state.seen.includes(seen)) return null;
         const known = findContact(profile.contacts, message.channel, message.from);
+        // Excluded by the owner: not read, not stored.
+        if (isExcluded(profile.excluded, message.channel, message.from)) return null;
         // A mailbox holds more than clients: anything else is left alone, not even stored.
         if (message.channel === 'gmail' && !known) return null;
 
-        const threadKey = `${message.channel}:${message.from.toLowerCase()}`;
+        const key = threadKey(message.channel, message.from);
         const today = now().toISOString().slice(0, 10);
-        const before = state.threads[threadKey];
-        const thread: Thread = { day: today, replies: before?.day === today ? before.replies : 0 };
+        const before = state.threads[key];
+        const thread: Thread = { day: today, replies: before?.day === today ? before.replies : 0, ...stops(before) };
         const text = message.text.slice(0, EXTERNAL_LIMITS.message);
-        // With replies off the owner has not agreed to a model reading his clients: the words stay here.
-        const understanding = profile.autoReply ? await read(deps, text, message.attachment) : understandWithoutModel(text);
-        const outcome = handleClientMessage(text, understanding, { ownerName: profile.ownerName });
+        if (asksToStop(text)) thread.optedOut = true;
+        const stopped = () => thread.held || thread.optedOut || deps.store.read().threads[key]?.held;
+        // With replies off, or Dauob stopped here, no model reads the client: the words stay here.
+        const understanding = profile.autoReply && !stopped() ? await read(deps, text, message.attachment) : understandWithoutModel(text);
+        const away = profile.unavailable && isUnavailable(profile.unavailable, now()) ? profile.unavailable.to : undefined;
+        const outcome = handleClientMessage(text, understanding, { ownerName: profile.ownerName, awayUntil: away, askChannel: profile.channel === 'both' && thread.replies === 0 });
 
-        const mayReply = profile.autoReply && thread.replies < EXTERNAL_LIMITS.repliesPerDay;
+        const mayReply = profile.autoReply && !stopped() && outcome.reply !== '' && thread.replies < EXTERNAL_LIMITS.repliesPerDay;
         const sent = mayReply && (await trySend(message.channel, message.from, outcome.reply, message.id));
         if (sent) thread.replies += 1;
 
         const event: ExternalEvent = {
           id: newId(),
           at: now().toISOString(),
-          thread: threadKey,
+          thread: key,
           channel: message.channel,
           contact: known?.name ?? message.name?.slice(0, 120) ?? message.from,
           kind: outcome.brief,
@@ -121,8 +129,16 @@ export function createInbound(deps: InboundDeps) {
             ? { claim: { amount: understanding.amount, date: understanding.date, reference: understanding.reference, invoiceNumber: understanding.invoiceNumber } }
             : {}),
         };
-        save(threadKey, thread, event, seen);
+        save(key, thread, event, seen);
         return event;
       }),
+
+    /** «استلم المحادثة»: stops Dauob in one conversation at once, without waiting for the queue. */
+    hold: (key: string, held: boolean) => {
+      const state = deps.store.read();
+      const thread = state.threads[key] ?? { day: '', replies: 0 };
+      const { held: _was, ...rest } = thread;
+      deps.store.write({ ...state, threads: { ...state.threads, [key]: held ? { ...rest, held: true } : rest } });
+    },
   };
 }

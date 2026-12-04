@@ -10,6 +10,8 @@ type GetToken = (() => Promise<string>) | null;
 export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | null) {
   const [events, setEvents] = useState<ExternalEvent[]>([]);
   const [channels, setChannels] = useState<('whatsapp' | 'gmail')[]>([]);
+  const [held, setHeld] = useState<string[]>([]);
+  const [optedOut, setOptedOut] = useState<string[]>([]);
   const tokenRef = useRef(getToken);
   tokenRef.current = getToken;
   const signedIn = Boolean(getToken);
@@ -25,6 +27,8 @@ export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | 
     const body = await call('events').catch(() => null);
     setChannels((['whatsapp', 'gmail'] as const).filter((c) => body?.channels?.[c]));
     setEvents(body?.events ?? []);
+    setHeld(body?.held ?? []);
+    setOptedOut(body?.optedOut ?? []);
   }, [call]);
 
   const settings = profile ? JSON.stringify(profile) : '';
@@ -32,12 +36,28 @@ export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | 
     if (!signedIn || !settings) {
       setEvents([]);
       setChannels([]);
+      setHeld([]);
+      setOptedOut([]);
       return;
     }
-    void call('profile', { method: 'PUT', body: settings }).catch(() => null).then(refresh);
+    // A name being typed is sent once the typing pauses, not letter by letter.
+    const push = window.setTimeout(() => void call('profile', { method: 'PUT', body: settings }).catch(() => null).then(refresh), 800);
     const timer = window.setInterval(() => void refresh(), POLL_MS);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(push);
+      window.clearInterval(timer);
+    };
   }, [signedIn, settings, call, refresh]);
 
-  return { events, channels };
+  /** «استلم المحادثة» and giving it back. False when the server did not take it. */
+  const hold = useCallback(
+    async (thread: string, next: boolean) => {
+      const body = await call('thread', { method: 'PUT', body: JSON.stringify({ thread, held: next }) }).catch(() => null);
+      if (body) await refresh();
+      return Boolean(body);
+    },
+    [call, refresh],
+  );
+
+  return { events, channels, held, optedOut, hold };
 }

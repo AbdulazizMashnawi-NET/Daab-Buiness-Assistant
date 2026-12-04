@@ -19,6 +19,7 @@ import { GUEST_TASKS_CLEARED_EVENT, GUEST_TASKS_STORAGE_KEY } from '../../hooks/
 import { Button, Chip, IconBack, Switch, TextField } from '../../ui';
 import { LimitsCard } from '../dauob/LimitsCard';
 import { AlertThresholds } from './AlertThresholds';
+import { Notice } from '../../ui/Notice';
 import { Segmented } from '../../ui/Segmented';
 import {
   SETTINGS_SECTIONS,
@@ -345,6 +346,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
                   ))}
                 </div>
               </fieldset>
+              <Notice tone="attention" title={S.business.voiceTitle} body={S.business.voiceBody((profile.introName || draft.businessName).trim())} />
               <p className="font-body text-[12px] text-ink-muted">{S.business.deviceNote}</p>
             </div>,
           )}

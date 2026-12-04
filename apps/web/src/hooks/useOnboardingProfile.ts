@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { ContactChannel, UnavailableHours } from '../services/dauobExternal';
 import { DEFAULT_THRESHOLDS, type Thresholds } from '../screens/home/suggestionsModel';
 
 // Answers from the first-run onboarding (Figma 08a–08c). There is no backend model for these yet,
@@ -22,6 +23,13 @@ export interface OnboardingProfile {
   autoReply: boolean;
   /** When Dauob raises a late invoice or an ending contract; see thresholdsOf. */
   thresholds?: Thresholds;
+  /** The person or company Dauob introduces itself for; unset means the account's name. */
+  introName?: string;
+  contactChannel?: ContactChannel;
+  unavailable?: Omit<UnavailableHours, 'timeZone'>;
+  /** Addresses and numbers Dauob never reads. */
+  excluded?: string[];
+  emailBrief?: 'weekly' | 'monthly' | 'yearly';
 }
 
 export const thresholdsOf = (profile: Pick<OnboardingProfile, 'thresholds'>): Thresholds => ({ ...DEFAULT_THRESHOLDS, ...profile.thresholds });

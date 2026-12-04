@@ -9,6 +9,10 @@ export interface Thread {
   /** Automatic replies sent on `day`. */
   day: string;
   replies: number;
+  /** The owner took the conversation over. */
+  held?: boolean;
+  /** The client asked not to be messaged. */
+  optedOut?: boolean;
 }
 
 export interface InboxState {
@@ -35,7 +39,10 @@ export function memoryStore(initial: InboxState = emptyState()): InboxStore {
   return { read: () => state, write: (next) => void (state = next) };
 }
 
-const KINDS: BriefKind[] = ['payment_claim', 'discount_request', 'deferral_request', 'message'];
+const KINDS: BriefKind[] = ['payment_claim', 'discount_request', 'deferral_request', 'opt_out', 'message'];
+
+/** The two stops outlive every other thread field. */
+export const stops = (t?: Thread) => ({ ...(t?.held ? { held: true } : {}), ...(t?.optedOut ? { optedOut: true } : {}) });
 
 /** A state written by an earlier version, without the conversation words and negotiations it held. */
 export function withoutWords(state: InboxState): InboxState {
@@ -49,8 +56,16 @@ export function withoutWords(state: InboxState): InboxState {
       ...(negotiation?.requested ? { requested: negotiation.requested } : {}),
     } as ExternalEvent;
   });
-  const threads = Object.fromEntries(Object.entries(state.threads).map(([key, t]) => [key, { day: t.day, replies: t.replies }]));
-  const profile = state.profile && { ownerName: state.profile.ownerName, autoReply: state.profile.autoReply, contacts: state.profile.contacts };
+  const threads = Object.fromEntries(Object.entries(state.threads).map(([key, t]) => [key, { day: t.day, replies: t.replies, ...stops(t) }]));
+  const p = state.profile;
+  const profile = p && {
+    ownerName: p.ownerName,
+    autoReply: p.autoReply,
+    contacts: p.contacts,
+    ...(p.channel ? { channel: p.channel } : {}),
+    ...(p.unavailable ? { unavailable: p.unavailable } : {}),
+    ...(p.excluded ? { excluded: p.excluded } : {}),
+  };
   return { ...state, profile, threads, events };
 }
 

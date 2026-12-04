@@ -5,7 +5,7 @@
 import { FunctionCallingConfigMode, GoogleGenAI, Type, type FunctionDeclaration, type Schema } from '@google/genai';
 import type { Express } from 'express';
 import type { ChatContent, ChatResponse } from './src/services/dauobChat';
-import { ANSWER_TOOL, DAUOB_CHAT_LIMITS, PAYMENT_GUARDRAIL, cleanName, dauobSystemInstruction, isDauobTool } from './src/services/dauobPolicy';
+import { ANSWER_TOOL, DAUOB_CHAT_LIMITS, PAYMENT_GUARDRAIL, cleanBusiness, cleanName, dauobSystemInstruction, isDauobTool } from './src/services/dauobPolicy';
 import type { DauobDisplay } from './src/services/dauobActions';
 import { EXTERNAL_LIMITS, sanitizeUnderstanding, type Understanding } from './src/services/dauobExternal';
 import { CLAUSE_TYPES, CONTRACT_TYPES, DRAFT_PROMPT_MAX, sanitizeContractDraft, type DraftRole } from './src/services/dauobDraftShape';
@@ -250,6 +250,7 @@ export async function chatRound(body: unknown, callModel: ChatModel, slowMs = CH
     rules: {
       remindInvoices: rules?.remindInvoices !== false,
       name: cleanName(rules?.name),
+      business: cleanBusiness(rules?.business),
       autoReply: rules?.autoReply === true,
       account: (['guest', 'signed_in'] as const).find((a) => a === rules?.account),
       channels: (['whatsapp', 'gmail'] as const).filter((c) => Array.isArray(rules?.channels) && rules.channels.includes(c)),

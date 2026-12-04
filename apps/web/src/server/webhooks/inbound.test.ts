@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { identityLine } from '../../services/dauobExternal';
+import { asksToStop, handleClientMessage, identityLine, isUnavailable } from '../../services/dauobExternal';
+import { sanitizeProfile } from './index';
 import { createInbound } from './inbound';
 import { emptyState, memoryStore, withoutWords } from './store';
 
@@ -99,3 +100,44 @@ test('with replies off no client message reaches the model', async () => {
   assert.equal(event?.kind, 'payment_claim');
   assert.equal(reads, 0);
 });
+
+test('«استلم المحادثة» stops Dauob in that conversation and survives the next message', async () => {
+  const { sent, hear, inbound, store } = setup();
+  inbound.hold('whatsapp:966551234567', true);
+  assert.equal((await hear('السلام عليكم'))?.replied, false);
+  assert.equal((await hear('أين أنتم؟'))?.replied, false);
+  assert.equal(sent.length, 0);
+  assert.equal(withoutWords(store.read()).threads['whatsapp:966551234567'].held, true);
+  inbound.hold('whatsapp:966551234567', false);
+  assert.equal((await hear('السلام عليكم'))?.replied, true);
+});
+
+test('a client who asks to be left alone is told nothing more, and the owner is told', async () => {
+  const { sent, hear, store } = setup();
+  assert.equal((await hear('لو سمحتم لا تراسلوني'))?.kind, 'opt_out');
+  assert.equal((await hear('السلام عليكم'))?.replied, false);
+  assert.equal(sent.length, 0);
+  assert.equal(store.read().threads['whatsapp:966551234567'].optedOut, true);
+  assert.equal(asksToStop('لا تراسلني قبل العصر'), false);
+  assert.equal(asksToStop('ما ترسلون لي الفاتورة؟'), false);
+  assert.equal(asksToStop("Don't email me the old file, send the new one"), false);
+  assert.equal(asksToStop('Please stop messaging me'), true);
+});
+
+test('an excluded sender is neither answered nor stored', async () => {
+  const { sent, hear, store } = setup({ excluded: ['055 123 4567'] } as never);
+  assert.equal(await hear('السلام عليكم'), null);
+  assert.equal(sent.length, 0);
+  assert.equal(store.read().events.length, 0);
+});
+
+test('outside the owner’s hours the client is told when service is back', async () => {
+  const hours = { from: '17:00', to: '08:00', timeZone: 'Asia/Riyadh' };
+  assert.equal(isUnavailable(hours, new Date('2026-12-04T20:00:00Z')), true);
+  assert.equal(isUnavailable(hours, new Date('2026-12-04T09:00:00Z')), false);
+  const reply = handleClientMessage('السلام عليكم', { intent: 'other' }, { ownerName: 'عبدالعزيز', awayUntil: '08:00', askChannel: true }).reply;
+  assert.match(reply, /الساعة 08:00/);
+  assert.match(reply, /باتصال هاتفي أم برسالة/);
+  assert.equal(sanitizeProfile({ ownerName: 'a', unavailable: { from: '17:00', to: '08:00', timeZone: 'Nowhere/x' } })?.unavailable, undefined);
+});
+

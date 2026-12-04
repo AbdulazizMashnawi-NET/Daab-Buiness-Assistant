@@ -231,7 +231,7 @@ export function TaskWorkspace() {
   );
   // Client conversations: the server answers with these settings and returns its brief.
   const externalProfile = useMemo<ExternalProfile | null>(() => {
-    const ownerName = (user?.displayName || onboardingProfile.businessName).trim();
+    const ownerName = (onboardingProfile.introName?.trim() || onboardingProfile.businessName.trim() || user?.displayName || '').trim();
     if (!user || !ownerName || businessLoading) return null;
     const parties = [...contracts.map((c) => c.secondParty), ...invoices.map((i) => i.client)];
     const contacts = new Map(parties.filter((p) => p.email || p.phone).map((p) => [`${p.email ?? ''}|${p.phone ?? ''}`, { name: p.name, email: p.email, phone: p.phone }]));
@@ -239,6 +239,9 @@ export function TaskWorkspace() {
       ownerName,
       autoReply: onboardingProfile.autoReply,
       contacts: [...contacts.values()].slice(0, 500),
+      channel: onboardingProfile.contactChannel,
+      unavailable: onboardingProfile.unavailable && { ...onboardingProfile.unavailable, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      excluded: onboardingProfile.excluded,
     };
   }, [user, onboardingProfile, contracts, invoices, businessLoading]);
   const getToken = useMemo(() => (user ? () => user.getIdToken() : null), [user]);

@@ -2,7 +2,7 @@
 // with, and the brief of everything Dauob did while the owner was away.
 import { isOpenInvoice } from '../screens/home/homeModel';
 import type { Invoice } from '../types/business';
-import type { BriefKind, Channel } from './dauobExternal';
+import type { BriefKind, Channel, ContactChannel, UnavailableHours } from './dauobExternal';
 
 export interface ClientContact {
   name: string;
@@ -17,6 +17,11 @@ export interface ExternalProfile {
   autoReply: boolean;
   /** The clients in the owner's records. Gmail from anyone else is neither read nor answered. */
   contacts: ClientContact[];
+  /** How clients are to be reached; unset means by message. */
+  channel?: ContactChannel;
+  unavailable?: UnavailableHours;
+  /** Addresses and numbers Dauob never reads. */
+  excluded?: string[];
 }
 
 export interface PaymentClaim {
@@ -45,7 +50,7 @@ export interface ExternalEvent {
 }
 
 /** Kinds that wait for the owner. */
-export const NEEDS_OWNER = new Set<BriefKind>(['payment_claim', 'discount_request', 'deferral_request']);
+export const NEEDS_OWNER = new Set<BriefKind>(['payment_claim', 'discount_request', 'deferral_request', 'opt_out']);
 
 const digits = (phone: string) => phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=5)/, '966').replace(/^(?=5\d{8}$)/, '966');
 
@@ -58,6 +63,15 @@ export function findContact(contacts: ClientContact[], channel: Channel, address
   const phone = digits(address);
   return phone ? contacts.find((c) => c.phone && digits(c.phone) === phone) : undefined;
 }
+
+/** Whether the owner told Dauob never to read this sender. */
+export function isExcluded(excluded: string[] | undefined, channel: Channel, address: string): boolean {
+  const entries = (excluded ?? []).map((value) => (value.includes('@') ? { name: value, email: value } : { name: value, phone: value }));
+  return Boolean(findContact(entries, channel, address));
+}
+
+/** One channel and address: the key of a client conversation. */
+export const threadKey = (channel: Channel, address: string) => `${channel}:${address.toLowerCase()}`;
 
 /**
  * The invoice a claim is about: the one it names, else the client's only open one. Null when unsure,

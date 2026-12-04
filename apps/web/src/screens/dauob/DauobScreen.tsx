@@ -3,6 +3,7 @@
 // and to the rules in dauobModel.ts otherwise; a question the agent fails to answer shows an error
 // with a retry, never a rule's guess. Nothing is sent to anyone without approval: an approved reminder opens in the user's own email app and adds a follow-up task.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { cleanBusiness } from '../../services/dauobPolicy';
 import { useLanguage } from '../../context/LanguageContext';
 import { removeDauobActivity, useDauobActivity, type DauobActivity } from '../../hooks/useDauobActivity';
 import type { OutboundSend } from '../../hooks/useOutboundSend';
@@ -278,6 +279,7 @@ export function DauobScreen({
         rules: {
           remindInvoices: profile.rules.remindInvoices,
           name: firstName,
+          business: cleanBusiness({ name: profile.businessName, type: profile.businessType, teamSize: profile.teamSize }),
           autoReply: profile.autoReply,
           account: ownerKey === 'guest' ? 'guest' : ownerKey ? 'signed_in' : undefined,
           channels: external?.channels ?? [],

@@ -608,7 +608,7 @@ export interface Translations {
       draftContract: (title: string, party: string) => string;
       noInvoice: (title: string, party: string, amount: string) => string;
       firstTemplate: string;
-      steps: { renew: string; conversation: string; review: string; invoice: string; template: string };
+      steps: { renew: string; conversation: string; review: string; invoice: string; template: string; call: string; open: string };
       thresholds: { overdueTitle: string; overdueHint: string; endingTitle: string; endingHint: string; days: (n: number) => string };
     };
     paid: {
@@ -1022,7 +1022,7 @@ export interface Translations {
     sections: Record<'account' | 'business' | 'preferences' | 'dauob' | 'notifications' | 'integrations' | 'security', string>;
     notAvailable: string;
     account: { ownerRole: string; guestRole: string; nameLabel: string; emailLabel: string; guestHint: string };
-    business: { subtitle: string; nameLabel: string; typeLabel: string; teamLabel: string; notSet: string; deviceNote: string };
+    business: { subtitle: string; nameLabel: string; typeLabel: string; teamLabel: string; notSet: string; deviceNote: string; voiceTitle: string; voiceBody: (name: string) => string };
     preferences: {
       subtitle: string;
       theme: string;
@@ -1241,6 +1241,33 @@ export interface Translations {
       reminders: { title: string; hint: string };
       never: { title: string; hint: string };
       autoReply: { title: string; hint: string };
+      reply: { ask: string; auto: string; askHint: string };
+      clients: {
+        heading: string;
+        server: string;
+        name: string;
+        namePlaceholder: string;
+        nameHint: (line: string) => string;
+        nameNeeded: string;
+        channel: string;
+        channels: Record<'calls' | 'messages' | 'both', string>;
+        channelHint: Record<'calls' | 'messages' | 'both', string>;
+        away: string;
+        awayHint: string;
+        from: string;
+        to: string;
+        excluded: string;
+        excludedHint: string;
+        excludedPlaceholder: string;
+        add: string;
+        remove: (value: string) => string;
+        invalid: string;
+        replies: string;
+        repliesHint: string;
+        replyNames: Record<'ack' | 'payment' | 'request' | 'self' | 'away' | 'channel', string>;
+        followUp: { title: string; hint: string };
+        optOut: { title: string; hint: string };
+      };
     };
     activity: {
       title: string;
@@ -1440,8 +1467,22 @@ export interface Translations {
         discount_request: (client: string, percent?: number) => string;
         deferral_request: (client: string, days?: number) => string;
         message: (client: string) => string;
+        opt_out: (client: string) => string;
       };
-      step: Record<'payment_claim' | 'discount_request' | 'deferral_request' | 'message', string>;
+      step: Record<'payment_claim' | 'discount_request' | 'deferral_request' | 'message' | 'opt_out', string>;
+      take: string;
+      giveBack: string;
+      held: string;
+      optedOut: string;
+      call: string;
+      message: string;
+      schedule: string;
+      scheduleAt: string;
+      save: string;
+      scheduled: string;
+      dauobLater: string;
+      task: (client: string) => string;
+      holdFailed: string;
       channel: Record<'whatsapp' | 'gmail', string>;
       replied: string;
       next: (step: string) => string;
@@ -2148,7 +2189,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         draftContract: (title, party) => `“${title}”${party ? ` with ${party}` : ''} is still a draft. It takes effect only after you review and approve it.`,
         noInvoice: (title, party, amount) => `“${title}” with ${party} is active, worth ${amount}, and has no invoice. Until there is one there is nothing to follow up.`,
         firstTemplate: 'Nothing is urgent. Save your first contract template (in the review step) so the next contract is quicker.',
-        steps: { renew: 'Prepare renewal', conversation: 'Open conversation', review: 'Review contract', invoice: 'Create invoice', template: 'Start a contract' },
+        steps: { renew: 'Prepare renewal', conversation: 'Open conversation', review: 'Review contract', invoice: 'Create invoice', template: 'Start a contract', call: 'Call the client', open: 'Open the invoice' },
         thresholds: {
           overdueTitle: 'Suggest a reminder after',
           overdueHint: 'Days past the due date',
@@ -2711,7 +2752,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         typeLabel: 'Line of business',
         teamLabel: 'Team size',
         notSet: 'Not set',
-        deviceNote: 'Saved on this device.',
+        deviceNote: 'Saved on this device. Dauob reads it when you chat (Google Gemini).',
+        voiceTitle: 'Dauob will speak as this business',
+        voiceBody: (name) => `${name ? `Messages to your clients are in the name of “${name}”` : 'Messages to your clients are in your business’s name'}. Check the details are right before saving.`,
       },
       preferences: {
         subtitle: 'How the app looks and reads',
@@ -3090,9 +3133,36 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         title: "Dauob's limits",
         approve: { title: 'Never commits to anything without your approval', hint: 'Always on' },
         noPrice: { title: 'Never quotes or negotiates a price', hint: 'Discount and deferral requests come to you' },
-        autoReply: { title: 'Answers clients automatically', hint: 'Acknowledges by email and WhatsApp, in your name. Client messages and attachments are read by Google Gemini and not kept. Needs a signed-in account and the server set up.' },
+        autoReply: { title: 'Client replies', hint: 'Acknowledges by email and WhatsApp, in your name. Client messages and attachments are read by Google Gemini and not kept. Needs a signed-in account and the server set up.' },
         reminders: { title: 'Suggests reminders for late invoices', hint: 'After the days set in Settings; nothing is sent without you' },
         never: { title: 'Never signs or pays', hint: "Protected and can't be changed" },
+        reply: { ask: 'With my permission', auto: 'Automatic', askHint: 'Dauob tells you about the message and sends nothing.' },
+        clients: {
+          heading: 'Reaching clients',
+          server: 'Applies to email and WhatsApp replies once they are connected to the server; needs a signed-in account.',
+          name: 'Name Dauob introduces itself with',
+          namePlaceholder: 'Your name or your company’s',
+          nameHint: (line) => `Every message starts with: “${line}”.`,
+          nameNeeded: 'Add a name so Dauob can introduce itself.',
+          channel: 'Contact channel',
+          channels: { calls: 'Calls', messages: 'Messages', both: 'Both' },
+          channelHint: { calls: 'Dauob will not suggest messaging a client.', messages: 'Dauob suggests messages only.', both: 'Dauob asks the client which they prefer.' },
+          away: 'Unavailable hours',
+          awayHint: 'Dauob tells the client when service is available again.',
+          from: 'From',
+          to: 'To',
+          excluded: 'Chats and emails Dauob does not read',
+          excludedHint: 'Their messages are not read and nothing of them is kept.',
+          excludedPlaceholder: 'Email or phone number',
+          add: 'Add',
+          remove: (value) => `Remove ${value}`,
+          invalid: 'Enter a valid email or phone number.',
+          replies: 'General replies',
+          repliesHint: 'These texts are fixed and cannot be edited, to prevent abuse.',
+          replyNames: { ack: 'Message received', payment: 'Payment reported', request: 'Discount or deferral request', self: 'Asked whether it is human', away: 'Outside working hours', channel: 'Asking the preferred channel' },
+          followUp: { title: 'Two follow-ups, then it stops', hint: 'After two reminders Dauob does not suggest a third. Automatic background follow-up is not available yet.' },
+          optOut: { title: 'Opt-out', hint: 'If a client asks not to be messaged, Dauob stops and tells you.' },
+        },
       },
       activity: {
         title: "Dauob's activity log",
@@ -3330,12 +3400,14 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           payment_claim: (c, amount) => (amount ? `${c} says they paid ${amount}` : `${c} says they paid`),
           discount_request: (c, n) => (n ? `${c} is asking for a ${n}% discount` : `${c} is asking for a discount`),
           deferral_request: (c, n) => (n ? `${c} is asking for ${n} more days to pay` : `${c} is asking for more time to pay`),
+          opt_out: (c) => `${c} asked not to be messaged`,
           message: (c) => `A message from ${c}`,
         },
         step: {
           payment_claim: 'Check your bank account, then verify the payment.',
           discount_request: 'Decide and answer the client yourself.',
           deferral_request: 'Decide and answer the client yourself.',
+          opt_out: 'Dauob stopped answering. Do not send this client messages.',
           message: 'Open the message where it came from and reply if it needs you.',
         },
         channel: { whatsapp: 'From WhatsApp', gmail: 'From email' },
@@ -3345,6 +3417,19 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         verify: 'Verify payment',
         handled: 'Handled',
         failed: 'Could not be done. Find the invoice or answer the client yourself.',
+        take: 'Take over',
+        giveBack: 'Hand back to Dauob',
+        held: 'You took this conversation over; Dauob does not answer it.',
+        optedOut: 'The client asked not to be messaged.',
+        call: 'Call now',
+        message: 'Message now',
+        schedule: 'Set a time',
+        scheduleAt: 'When to get in touch',
+        save: 'Add reminder',
+        scheduled: 'Added to your tasks.',
+        dauobLater: 'Dauob reminds you then. Having it send to the client at a set time is not available yet.',
+        task: (c) => `Get in touch with ${c}`,
+        holdFailed: 'Something went wrong: the server did not take the request. Try again.',
       },
       reminderPrompt: (client, n) => `Remind ${client} about invoice ${n}`,
       summary: {
@@ -4031,7 +4116,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         draftContract: (title, party) => `${arContract(title)}${party ? ` مع ${party}` : ''} لسه مسودة. ما يصير ساري إلا بعد مراجعتك واعتمادك.`,
         noInvoice: (title, party, amount) => `${arContract(title)} مع ${party} ساري بقيمة ${amount} وما صدرت له فاتورة. بدونها ما فيه مبلغ تتابعه.`,
         firstTemplate: 'ما فيه شي عاجل. احفظ أول قالب عقد (في خطوة المراجعة) ويصير العقد الجاي أسرع.',
-        steps: { renew: 'جهّز التجديد', conversation: 'افتح المحادثة', review: 'راجع العقد', invoice: 'أنشئ فاتورة', template: 'ابدأ عقد' },
+        steps: { renew: 'جهّز التجديد', conversation: 'افتح المحادثة', review: 'راجع العقد', invoice: 'أنشئ فاتورة', template: 'ابدأ عقد', call: 'اتصل بالعميل', open: 'افتح الفاتورة' },
         thresholds: {
           overdueTitle: 'اقترح تذكير بعد',
           overdueHint: 'أيام من تاريخ الاستحقاق',
@@ -4594,7 +4679,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         typeLabel: 'مجال النشاط',
         teamLabel: 'حجم الفريق',
         notSet: 'غير محدد',
-        deviceNote: 'محفوظة على هذا الجهاز.',
+        deviceNote: 'محفوظة على هذا الجهاز، ويقرأها دؤوب عند المحادثة (Google Gemini).',
+        voiceTitle: 'تنبيه: سيتحدث دؤوب بصفة هذه المنشأة',
+        voiceBody: (name) => `${name ? `رسائله إلى عملائك تكون باسم «${name}»` : 'رسائله إلى عملائك تكون باسم منشأتك'}. تأكّد من صحة البيانات قبل حفظها.`,
       },
       preferences: {
         subtitle: 'شكل التطبيق ولغته',
@@ -4973,9 +5060,36 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         title: 'حدود دؤوب',
         approve: { title: 'ما يلتزم بشي بدون موافقتك', hint: 'مفعّل دائمًا' },
         noPrice: { title: 'ما يعرض سعر ولا يفاوض', hint: 'طلبات الخصم والمهلة توصلك أنت' },
-        autoReply: { title: 'يرد على العملاء تلقائيًا', hint: 'يستلم رسائل البريد وواتساب ويرد باسمك. رسائل العملاء ومرفقاتهم يقرأها Google Gemini ولا نحفظ نصها. يحتاج حسابًا مسجلًا وإعداد الخادم.' },
+        autoReply: { title: 'ردود العملاء', hint: 'يستلم رسائل البريد وواتساب ويرد باسمك. رسائل العملاء ومرفقاتهم يقرأها Google Gemini ولا نحفظ نصها. يحتاج حسابًا مسجلًا وإعداد الخادم.' },
         reminders: { title: 'يقترح تذكير الفواتير المتأخرة', hint: 'بعد المدة اللي تحددها في الإعدادات، وما يرسل بدونك' },
         never: { title: 'ما يوقّع ولا يدفع أبدًا', hint: 'محميّ ولا يتغيّر' },
+        reply: { ask: 'بإذني فقط', auto: 'تلقائيًا', askHint: 'يبلغك دؤوب بالرسالة ولا يرسل شيئًا.' },
+        clients: {
+          heading: 'التواصل مع العملاء',
+          server: 'تنطبق على ردود البريد وواتساب بعد ربطهما بالخادم، وتحتاج حسابًا مسجلًا.',
+          name: 'الاسم الذي يعرّف دؤوب به',
+          namePlaceholder: 'اسمك أو اسم منشأتك',
+          nameHint: (line) => `تبدأ كل رسالة بـ: «${line}».`,
+          nameNeeded: 'أضف اسمًا ليعرّف دؤوب بنفسه.',
+          channel: 'طريقة التواصل',
+          channels: { calls: 'اتصال', messages: 'رسائل', both: 'كلاهما' },
+          channelHint: { calls: 'لن يقترح دؤوب مراسلة أي عميل.', messages: 'يقترح دؤوب الرسائل فقط.', both: 'يسأل دؤوب العميل أي الطريقتين يفضّل.' },
+          away: 'أوقات عدم التوفر',
+          awayHint: 'يخبر دؤوب العميل متى تعود الخدمة.',
+          from: 'من',
+          to: 'إلى',
+          excluded: 'محادثات وبريد لا يقرؤها دؤوب',
+          excludedHint: 'لا يقرأ رسائلها ولا يحفظ منها شيئًا.',
+          excludedPlaceholder: 'بريد أو رقم جوال',
+          add: 'أضف',
+          remove: (value) => `أزل ${value}`,
+          invalid: 'أدخل بريدًا أو رقمًا صحيحًا.',
+          replies: 'الردود العامة',
+          repliesHint: 'نصوص ثابتة لا يمكن تعديلها، منعًا لإساءة الاستخدام.',
+          replyNames: { ack: 'استلام الرسالة', payment: 'إفادة بالسداد', request: 'طلب خصم أو مهلة', self: 'سؤال: هل أنت إنسان؟', away: 'خارج أوقات العمل', channel: 'السؤال عن طريقة التواصل' },
+          followUp: { title: 'متابعتان ثم يتوقف', hint: 'بعد تذكيرين لا يقترح دؤوب تذكيرًا ثالثًا. المتابعة التلقائية في الخلفية غير متاحة بعد.' },
+          optOut: { title: 'طلب الإيقاف', hint: 'إذا طلب العميل عدم مراسلته، يتوقف دؤوب ويبلغك.' },
+        },
       },
       activity: {
         title: 'سجل نشاط دؤوب',
@@ -5214,12 +5328,14 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           payment_claim: (c, amount) => (amount ? `${c} يفيد بأنه سدّد ${amount}` : `${c} يفيد بأنه سدّد`),
           discount_request: (c, n) => (n ? `${c} يطلب خصم ${n}%` : `${c} يطلب خصم`),
           deferral_request: (c, n) => (n ? `${c} يطلب مهلة سداد ${arDays(n)}` : `${c} يطلب مهلة سداد`),
+          opt_out: (c) => `${c} طلب عدم مراسلته`,
           message: (c) => `رسالة من ${c}`,
         },
         step: {
           payment_claim: 'تأكد من حسابك البنكي، ثم تحقق من الدفعة.',
           discount_request: 'القرار لك، ورد على العميل بنفسك.',
           deferral_request: 'القرار لك، ورد على العميل بنفسك.',
+          opt_out: 'توقف دؤوب عن الرد. لا ترسل لهذا العميل رسائل.',
           message: 'افتح الرسالة من مصدرها ورد إذا تحتاجك.',
         },
         channel: { whatsapp: 'من واتساب', gmail: 'من البريد' },
@@ -5229,6 +5345,19 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         verify: 'تحقق من الدفعة',
         handled: 'خلصت منها',
         failed: 'ما تنفذت. دوّر الفاتورة أو رد على العميل بنفسك.',
+        take: 'استلم المحادثة',
+        giveBack: 'أعدها لدؤوب',
+        held: 'استلمت هذه المحادثة، فلا يرد دؤوب عليها.',
+        optedOut: 'طلب العميل عدم مراسلته.',
+        call: 'اتصل الآن',
+        message: 'راسله الآن',
+        schedule: 'حدّد وقتًا',
+        scheduleAt: 'موعد التواصل',
+        save: 'أضف التذكير',
+        scheduled: 'أضيف الموعد إلى مهامك.',
+        dauobLater: 'يذكّرك دؤوب في الموعد. إرساله للعميل في وقت تحدده غير متاح بعد.',
+        task: (c) => `تواصل مع ${c}`,
+        holdFailed: 'حدث خطأ: لم يستلم الخادم الطلب. أعد المحاولة.',
       },
       reminderPrompt: (client, n) => `ذكّر ${client} بالفاتورة ${n}`,
       summary: {

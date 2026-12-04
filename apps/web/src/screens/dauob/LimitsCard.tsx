@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOnboardingProfile } from '../../hooks/useOnboardingProfile';
 import { Switch } from '../../ui';
+import { Segmented } from '../../ui/Segmented';
+import { ClientLimits } from './ClientLimits';
 
 /** Figma «Limits»: the rules chosen in onboarding (08c), editable here. */
 export function LimitsCard({ ownerKey }: { ownerKey: string | null }) {
@@ -26,12 +28,22 @@ export function LimitsCard({ ownerKey }: { ownerKey: string | null }) {
       <h2 id="dauob-limits" className="pb-[10px] font-display text-[16px] font-semibold text-ink">{L.title}</h2>
       {row('lim-approve', L.approve.title, L.approve.hint, <Switch checked presentational />)}
       {row('lim-price', L.noPrice.title, L.noPrice.hint, <Switch checked presentational />)}
-      {row(
-        'lim-auto',
-        L.autoReply.title,
-        L.autoReply.hint,
-        <Switch checked={profile.autoReply} onChange={(next) => save({ ...profile, autoReply: next })} aria-labelledby="lim-auto-title" aria-describedby="lim-auto-hint" />,
-      )}
+      <div className="flex flex-col gap-[var(--space-2)] border-b border-line py-[10px]">
+        <div>
+          <p className="font-body text-[14px] font-medium leading-[1.5] text-ink">{L.autoReply.title}</p>
+          <p className="font-body text-[12px] text-ink-muted">{profile.autoReply ? L.autoReply.hint : L.reply.askHint}</p>
+        </div>
+        <Segmented
+          label={L.autoReply.title}
+          fullWidth
+          value={profile.autoReply ? 'auto' : 'ask'}
+          options={[
+            { value: 'ask', label: L.reply.ask },
+            { value: 'auto', label: L.reply.auto },
+          ]}
+          onChange={(next) => save({ ...profile, autoReply: next === 'auto' })}
+        />
+      </div>
       {row(
         'lim-remind',
         L.reminders.title,
@@ -43,7 +55,8 @@ export function LimitsCard({ ownerKey }: { ownerKey: string | null }) {
           aria-describedby="lim-remind-hint"
         />,
       )}
-      {row('lim-never', L.never.title, L.never.hint, <Switch checked={false} presentational />, true)}
+      {row('lim-never', L.never.title, L.never.hint, <Switch checked={false} presentational />)}
+      <ClientLimits profile={profile} save={save} />
     </section>
   );
 }

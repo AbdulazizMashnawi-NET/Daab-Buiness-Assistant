@@ -4,7 +4,8 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { Express, Request, Response } from 'express';
-import type { ClientContact, ExternalProfile } from '../../services/dauobInbox';
+import type { ContactChannel, UnavailableHours } from '../../services/dauobExternal';
+import { isExcluded, threadKey, type ClientContact, type ExternalProfile } from '../../services/dauobInbox';
 import { proactiveScan } from '../../services/proactiveScan';
 import { firebaseVerifier, ownerOnly, type VerifyToken } from './auth';
 import { gmailClient } from './gmail';
@@ -25,6 +26,22 @@ export interface ExternalOptions {
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
+const CHANNELS: ContactChannel[] = ['calls', 'messages', 'both'];
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function sanitizeHours(raw: any): UnavailableHours | undefined {
+  const from = str(raw?.from, 5);
+  const to = str(raw?.to, 5);
+  const timeZone = str(raw?.timeZone, 60);
+  if (!CLOCK.test(from) || !CLOCK.test(to) || from === to || !timeZone) return undefined;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone });
+  } catch {
+    return undefined;
+  }
+  return { from, to, timeZone };
+}
+
 /** Only known settings are kept, within sane bounds. */
 export function sanitizeProfile(raw: unknown): ExternalProfile | null {
   const r = (raw ?? {}) as Record<string, any>;
@@ -36,10 +53,16 @@ export function sanitizeProfile(raw: unknown): ExternalProfile | null {
     const phone = str(c?.phone, 30);
     return name && (email || phone) ? [{ name, ...(email ? { email } : {}), ...(phone ? { phone } : {}) }] : [];
   });
+  const channel = CHANNELS.find((c) => c === r.channel);
+  const unavailable = sanitizeHours(r.unavailable);
+  const excluded = (Array.isArray(r.excluded) ? r.excluded.slice(0, 200) : []).map((v: unknown) => str(v, 200)).filter(Boolean);
   return {
     ownerName,
     autoReply: r.autoReply === true,
     contacts,
+    ...(channel ? { channel } : {}),
+    ...(unavailable ? { unavailable } : {}),
+    ...(excluded.length ? { excluded } : {}),
   };
 }
 
@@ -96,7 +119,25 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
   });
 
   app.get('/api/dauob/external/events', guard, (_req, res) => {
-    res.json({ events: store!.read().events, channels: { whatsapp: Boolean(whatsapp), gmail: Boolean(gmail) } });
+    const { events, threads, profile } = store!.read();
+    const where = (test: 'held' | 'optedOut') => Object.keys(threads).filter((key) => threads[key][test]);
+    res.json({
+      // A sender excluded later disappears from the brief too.
+      events: events.filter((e) => !isExcluded(profile?.excluded, e.channel, e.thread.slice(e.channel.length + 1))),
+      held: where('held'),
+      optedOut: where('optedOut'),
+      channels: { whatsapp: Boolean(whatsapp), gmail: Boolean(gmail) },
+    });
+  });
+
+  app.put('/api/dauob/external/thread', guard, (req, res) => {
+    const { thread, held } = (req.body ?? {}) as Record<string, unknown>;
+    if (typeof thread !== 'string' || !/^(whatsapp|gmail):.{1,200}$/.test(thread) || typeof held !== 'boolean') {
+      res.status(400).json({ error: 'Invalid conversation.' });
+      return;
+    }
+    inbound.hold(thread, held);
+    res.json({ ok: true });
   });
 
   app.put('/api/dauob/external/profile', guard, (req, res) => {
@@ -124,7 +165,11 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
     res.sendStatus(200);
     void (async () => {
       for (const message of parseWhatsApp(req.body)) {
-        const attachment = store!.read().profile?.autoReply ? await whatsAppAttachment(whatsapp, message).catch(() => undefined) : undefined;
+        const { profile, threads } = store!.read();
+        const thread = threads[threadKey('whatsapp', message.from)];
+        // Nothing is downloaded for a sender Dauob is not to read or a conversation it has left.
+        const wanted = profile?.autoReply && !isExcluded(profile.excluded, 'whatsapp', message.from) && !thread?.held && !thread?.optedOut;
+        const attachment = wanted ? await whatsAppAttachment(whatsapp, message).catch(() => undefined) : undefined;
         await inbound.handle({ ...message, attachment });
       }
     })().catch((err) => console.warn('Dauob could not handle a WhatsApp delivery:', err instanceof Error ? err.message : err));
@@ -139,7 +184,7 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       busy = true;
       try {
         const handled = new Set(seen);
-        const addresses = profile.contacts.flatMap((c) => (c.email ? [c.email] : []));
+        const addresses = profile.contacts.flatMap((c) => (c.email && !isExcluded(profile.excluded, 'gmail', c.email) ? [c.email] : []));
         for (const message of await gmail.unread(addresses, (id) => handled.has(`gmail:${id}`))) await inbound.handle(message);
       } catch (err) {
         console.warn('Dauob could not read Gmail:', err instanceof Error ? err.message : err);

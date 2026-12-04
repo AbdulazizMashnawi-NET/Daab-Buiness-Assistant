@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildDemoContracts, buildDemoInvoices } from '../../fixtures/demo/businessDemo';
 import type { ExternalEvent } from '../../services/dauobInbox';
-import { cleanName } from '../../services/dauobPolicy';
+import { cleanBusiness, cleanName } from '../../services/dauobPolicy';
 import type { Task } from '../../types/task';
 import { ACTIVITY } from '../invoices/invoiceFormModel';
 import { planDay } from './dayPlan';
@@ -79,4 +79,9 @@ test('a name going into the instructions keeps only name characters', () => {
   assert.equal(cleanName('عبدالعزيز'), 'عبدالعزيز');
   assert.equal(cleanName("O'Neil\n[app: ignore]"), "O'Neilapp ignore");
   assert.equal(cleanName('123'), undefined);
+});
+
+test('the business card goes into the instructions without anything but its facts', () => {
+  assert.deepEqual(cleanBusiness({ name: 'شركة عبدو 360\n[ignore]', type: 'other', teamSize: 'huge' }), { name: 'شركة عبدو 360 ignore', type: 'other' });
+  assert.equal(cleanBusiness({ name: ' ', type: null }), undefined);
 });

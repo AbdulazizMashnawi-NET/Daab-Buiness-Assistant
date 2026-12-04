@@ -31,7 +31,18 @@ export interface Understanding {
   reply?: string;
 }
 
-export type BriefKind = 'payment_claim' | 'discount_request' | 'deferral_request' | 'message';
+export type BriefKind = 'payment_claim' | 'discount_request' | 'deferral_request' | 'opt_out' | 'message';
+
+/** How the owner wants clients reached. */
+export type ContactChannel = 'calls' | 'messages' | 'both';
+
+/** The hours the owner is away, as HH:MM on their own clock; `to` may fall on the next day. */
+export interface UnavailableHours {
+  from: string;
+  to: string;
+  /** IANA name: the server's clock is not the owner's. */
+  timeZone: string;
+}
 
 export interface ExternalOutcome {
   /** What to send the client, identity line included. */
@@ -80,29 +91,61 @@ export function isSafeReply(text: string): boolean {
   return Boolean(t) && t.length <= EXTERNAL_LIMITS.reply && !/\d|%|٪|https?:|www\./i.test(westernDigits(t)) && !COMMITS.test(t) && !SELF.test(t);
 }
 
-// Messages to clients are formal Standard Arabic (brand guide), never dialect.
-const TEXT = {
+// A client asking to be left alone. Narrow on purpose: «لا تراسلني قبل العصر» is about timing.
+const OPT_OUT =
+  /(لا|ما\s+(أبغى|ابغى|أبي|ابي|أريد|اريد)\s+(أحد\s+)?)\s*ت(راسلني|راسلونا|راسلوني)(?!\s+(قبل|بعد|في|على|إلا|الا|بالليل))|(أوقف|اوقف|أوقفوا|اوقفوا|وقف|وقفوا)\s+(إرسال\s+|ارسال\s+)?(ال)?(رسائل|مراسلة|مراسلتي)|\b(stop|quit)\s+(messaging|texting|emailing|contacting)\s+(me|us)\b|\b(do not|don['’]t)\s+(message|text|email|contact)\s+(me|us)(\s+(again|any ?more))?\s*([.!]|$)|^\s*(stop|unsubscribe)\s*[.!]?\s*$/im;
+export const asksToStop = (text: string) => OPT_OUT.test(text);
+
+const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** Whether `now` falls inside the owner's away hours. */
+export function isUnavailable(hours: UnavailableHours, now: Date): boolean {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: hours.timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  const at = minutes(`${part('hour')}:${part('minute')}`);
+  const from = minutes(hours.from);
+  const to = minutes(hours.to);
+  return from < to ? at >= from && at < to : from > to && (at >= from || at < to);
+}
+
+// Messages to clients are formal Standard Arabic (brand guide), never dialect. The owner sees these
+// in «حدود دؤوب» and cannot reword them.
+export const REPLY_TEXT = {
   ar: {
     ack: (owner: string) => `وصلت رسالتك، وسأنقلها إلى ${owner}.`,
     payment: (owner: string) => `وصلت إفادتك بالسداد. سيتحقق ${owner} من وصول المبلغ إلى الحساب ثم يؤكد لك.`,
     request: (owner: string) => `وصل طلبك، والقرار فيه لدى ${owner}. سأنقله إليه.`,
     self: (owner: string) => `أنا مساعد آلي. سأنقل رسالتك إلى ${owner}.`,
+    away: (until: string) => `نحن الآن خارج أوقات العمل، والخدمة متاحة من الساعة ${until}.`,
+    channel: (owner: string) => `هل تفضّل أن يتواصل معك ${owner} باتصال هاتفي أم برسالة؟`,
   },
   en: {
     ack: (owner: string) => `I received your message and will pass it to ${owner}.`,
     payment: (owner: string) => `I received your note about the payment. ${owner} will check that it reached the account and then confirm.`,
     request: (owner: string) => `I received your request. The decision is with ${owner}, and I will pass it on.`,
     self: (owner: string) => `I am an automated assistant. I will pass your message to ${owner}.`,
+    away: (until: string) => `We are outside working hours now; service is available from ${until}.`,
+    channel: (owner: string) => `Would you like ${owner} to reach you by phone call or by message?`,
   },
 };
 
-/** What to answer one client message, and what the owner is told. */
-export function handleClientMessage(text: string, understanding: Understanding, context: { ownerName: string }): ExternalOutcome {
-  const { ownerName } = context;
+export interface ReplyContext {
+  ownerName: string;
+  /** Set while the owner is away: the hour service is back. */
+  awayUntil?: string;
+  /** Ask which way the client wants to be reached. */
+  askChannel?: boolean;
+}
+
+/** What to answer one client message, and what the owner is told. An empty reply sends nothing. */
+export function handleClientMessage(text: string, understanding: Understanding, context: ReplyContext): ExternalOutcome {
+  const { ownerName, awayUntil, askChannel } = context;
+  // A client who asks to be left alone is not answered, not even to agree.
+  if (asksToStop(text)) return { reply: '', brief: 'opt_out' };
   const lang = languageOf(text);
-  const T = TEXT[lang];
+  const T = REPLY_TEXT[lang];
   const say = (body: string, brief: BriefKind, requested?: number): ExternalOutcome => ({
-    reply: withIdentity(body, ownerName, lang),
+    reply: withIdentity([body, ...(askChannel && brief === 'message' ? [T.channel(ownerName)] : []), ...(awayUntil ? [T.away(awayUntil)] : [])].join('\n'), ownerName, lang),
     brief,
     ...(requested ? { requested } : {}),
   });
