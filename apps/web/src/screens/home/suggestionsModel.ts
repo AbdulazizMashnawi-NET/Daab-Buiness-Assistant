@@ -3,7 +3,7 @@
 // Kept free of React so it can be tested with node:test (see suggestionsModel.test.ts).
 import type { ContactChannel } from '../../services/dauobExternal';
 import { NEEDS_OWNER, type ExternalEvent } from '../../services/dauobInbox';
-import { hasOptedOut } from '../dauob/clientReach';
+import { reminderState } from '../dauob/clientReach';
 import type { Contract, Invoice } from '../../types/business';
 import { ACTIVITY } from '../invoices/invoiceFormModel';
 import { daysBetween, invoiceRemaining, isOpenInvoice, isoDay } from './homeModel';
@@ -13,8 +13,6 @@ export const MAX_SUGGESTIONS = 3;
 const WAITING_DAYS = 7;
 /** A client reminded this recently is left alone. */
 const REMINDER_REST_DAYS = 7;
-/** Two follow-ups, then Dauob stops suggesting one. */
-export const MAX_REMINDERS = 2;
 
 export interface Thresholds {
   /** Days an invoice is late before a reminder is suggested. */
@@ -54,8 +52,6 @@ export interface SuggestionInput {
 const remindedLately = (inv: Invoice, today: string) =>
   (inv.activityHistory ?? []).some((a) => a.action === ACTIVITY.reminder && -(daysBetween(today, isoDay(new Date(a.timestamp))) ?? -99) < REMINDER_REST_DAYS);
 
-const reminders = (inv: Invoice) => (inv.activityHistory ?? []).filter((a) => a.action === ACTIVITY.reminder).length;
-
 const hasInvoice = (c: Contract, invoices: Invoice[]) =>
   invoices.some((inv) => inv.status !== 'cancelled' && (inv.relatedContractId === c.id || (c.relatedInvoiceIds ?? []).includes(inv.id)));
 
@@ -68,14 +64,14 @@ export function findSuggestions(input: SuggestionInput, now: Date): Suggestion[]
   if (rules.remindInvoices) {
     out.push(
       ...invoices
-        .filter((inv) => isOpenInvoice(inv) && !remindedLately(inv, today) && reminders(inv) < MAX_REMINDERS)
+        .filter((inv) => isOpenInvoice(inv) && !remindedLately(inv, today) && reminderState(inv, input) !== 'capped')
         .map((inv) => ({ inv, days: -(daysBetween(today, inv.dueDate) ?? 0) }))
         .filter(({ days }) => days >= thresholds.overdueDays)
         .sort((a, b) => b.days - a.days)
         .map(({ inv, days }): Suggestion => ({
           key: `overdueInvoice:${inv.id}`, kind: 'overdueInvoice', invoiceId: inv.id, invoiceNumber: inv.invoiceNumber, client: inv.client.name,
           clientEmail: inv.client.email, clientPhone: inv.client.phone,
-          reach: input.channel === 'calls' ? 'call' : hasOptedOut(input.optedOut ?? [], inv.client) ? 'stopped' : 'message', days, amount: invoiceRemaining(inv), currency: inv.currency, dueDate: inv.dueDate,
+          reach: ({ ready: 'message', capped: 'message', call: 'call', stopped: 'stopped' } as const)[reminderState(inv, input)], days, amount: invoiceRemaining(inv), currency: inv.currency, dueDate: inv.dueDate,
         })),
     );
   }
@@ -102,6 +98,8 @@ export function findSuggestions(input: SuggestionInput, now: Date): Suggestion[]
     ...[...latest.values()]
       .map((e) => ({ e, days: -(daysBetween(today, isoDay(new Date(e.at))) ?? 0) }))
       .filter(({ e, days }) => days >= 1 && days <= WAITING_DAYS && !cleared.has(e.id) && (!e.replied || NEEDS_OWNER.has(e.kind)))
+      // A client who asked to be left alone is not one to answer.
+      .filter(({ e }) => e.kind !== 'opt_out' && !(input.optedOut ?? []).includes(e.thread))
       .sort((a, b) => b.days - a.days)
       .map(({ e, days }): Suggestion => ({ key: `clientWaiting:${e.id}`, kind: 'clientWaiting', eventId: e.id, contact: e.contact, days })),
   );

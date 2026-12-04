@@ -225,10 +225,6 @@ export function TaskWorkspace() {
   const notificationsNow = useMemo(() => new Date(nowMinute * 60_000), [nowMinute]);
   const { entries: dauobActivity } = useDauobActivity(ownerKey);
   const notificationState = useNotificationState(ownerKey);
-  const notifications = useMemo(
-    () => buildNotifications(tasks, contracts, invoices, dauobActivity, notificationsNow, contractDays),
-    [tasks, contracts, invoices, dauobActivity, notificationsNow, contractDays],
-  );
   // Client conversations: the server answers with these settings and returns its brief.
   const externalProfile = useMemo<ExternalProfile | null>(() => {
     const ownerName = (onboardingProfile.introName?.trim() || onboardingProfile.businessName.trim() || user?.displayName || '').trim();
@@ -246,6 +242,10 @@ export function TaskWorkspace() {
   }, [user, onboardingProfile, contracts, invoices, businessLoading]);
   const getToken = useMemo(() => (user ? () => user.getIdToken() : null), [user]);
   const external = useDauobExternal(getToken, externalProfile);
+  const notifications = useMemo(
+    () => buildNotifications(tasks, contracts, invoices, dauobActivity, notificationsNow, contractDays, { channel: onboardingProfile.contactChannel, optedOut: external.optedOut }),
+    [tasks, contracts, invoices, dauobActivity, notificationsNow, contractDays, onboardingProfile.contactChannel, external.optedOut],
+  );
   const openClaims = external.events.filter((e) => NEEDS_OWNER.has(e.kind) && !notificationState.state.dismissed.includes(e.id)).length;
   const unreadNotifications = useMemo(
     () => buildView(notifications, notificationState.state, 'all', true, notificationsNow).unreadCount + openClaims,

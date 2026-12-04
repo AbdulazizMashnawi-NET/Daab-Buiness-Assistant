@@ -96,6 +96,16 @@ const OPT_OUT =
   /(لا|ما\s+(أبغى|ابغى|أبي|ابي|أريد|اريد)\s+(أحد\s+)?)\s*ت(راسلني|راسلونا|راسلوني)(?!\s+(قبل|بعد|في|على|إلا|الا|بالليل))|(أوقف|اوقف|أوقفوا|اوقفوا|وقف|وقفوا)\s+(إرسال\s+|ارسال\s+)?(ال)?(رسائل|مراسلة|مراسلتي)|\b(stop|quit)\s+(messaging|texting|emailing|contacting)\s+(me|us)\b|\b(do not|don['’]t)\s+(message|text|email|contact)\s+(me|us)(\s+(again|any ?more))?\s*([.!]|$)|^\s*(stop|unsubscribe)\s*[.!]?\s*$/im;
 export const asksToStop = (text: string) => OPT_OUT.test(text);
 
+/** The client's short answer to «a call or a message?», read in code and never stored as words. */
+export function channelAnswer(text: string): ContactChannel | undefined {
+  const t = text.trim();
+  if (t.length > 60) return undefined;
+  const calls = /اتصال|اتصلوا|اتصل|مكالمة|هاتف|\bcall\b|\bphone\b/i.test(t);
+  const messages = /رسالة|رسائل|راسل|واتس|كتاب|\bmessage\b|\btext\b|\bemail\b|\bwhatsapp\b/i.test(t);
+  if (/كلاهما|الاثنين|أي منهما|\bboth\b|\beither\b/i.test(t) || (calls && messages)) return 'both';
+  return calls ? 'calls' : messages ? 'messages' : undefined;
+}
+
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 /** Whether `now` falls inside the owner's away hours. */

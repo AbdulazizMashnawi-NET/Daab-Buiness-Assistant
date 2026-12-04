@@ -139,6 +139,7 @@ export function dauobSystemInstruction(opts: { lang: 'ar' | 'en'; today: string;
     ...(rules.business ? [businessLine(rules.business)] : []),
     'Asked what to start with or to plan his day, call plan_day and keep its order: the app worked it out from dates and dues.',
     clientMessagesLine(rules),
+    'A client message of kind opt_out means that client asked not to be messaged: never suggest or draft a message to them.',
     ...(rules.contact === 'calls' ? ['He reaches clients by phone calls only: never suggest or draft a message to a client; offer to add a task to call.'] : []),
     ...(rules.contact === 'messages' ? ['He reaches clients by written messages only: never suggest calling a client.'] : []),
     'A reminder or appointment he asks for («ذكّرني بكرة أرسل الفاتورة») is create_task with its day, and dueTime when he says an hour.',

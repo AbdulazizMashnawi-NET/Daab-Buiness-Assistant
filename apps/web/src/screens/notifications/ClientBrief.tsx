@@ -73,6 +73,7 @@ export function ClientBrief({ events, dismissed, onDismiss, onVerifyPayment, hel
                 <p className="font-body text-[12px] text-ink-muted">{`${B.channel[e.channel]} · ${formatDayMonth(e.at.slice(0, 10), lang)} ${formatTime(e.at, lang)}`}</p>
                 <p className="font-body text-[13px] text-ink-muted">{e.replied ? B.replied : B.noReply}</p>
                 <p className="font-body text-[13px] font-medium text-ink" dir="auto">{B.next(B.step[e.kind])}</p>
+                {e.prefers && <p className="font-body text-[13px] font-medium text-ink">{B.prefers[e.prefers]}</p>}
                 {(stopped || taken) && <p className="font-body text-[13px] font-medium text-ink">{stopped ? B.optedOut : B.held}</p>}
                 {holdFailed === e.id && <p role="alert" className="font-body text-[13px] text-danger">{B.holdFailed}</p>}
                 {failed === e.id && <p role="alert" className="font-body text-[13px] text-danger">{B.failed}</p>}

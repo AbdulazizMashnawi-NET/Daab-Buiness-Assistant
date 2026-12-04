@@ -3,6 +3,7 @@
 import {
   EXTERNAL_LIMITS,
   asksToStop,
+  channelAnswer,
   handleClientMessage,
   isUnavailable,
   understandWithoutModel,
@@ -105,15 +106,19 @@ export function createInbound(deps: InboundDeps) {
         const thread: Thread = { day: today, replies: before?.day === today ? before.replies : 0, ...stops(before) };
         const text = message.text.slice(0, EXTERNAL_LIMITS.message);
         if (asksToStop(text)) thread.optedOut = true;
+        const prefers = before?.asked ? channelAnswer(text) : undefined;
+        if (before?.asked && !prefers) thread.asked = true;
         const stopped = () => thread.held || thread.optedOut || deps.store.read().threads[key]?.held;
         // With replies off, or Dauob stopped here, no model reads the client: the words stay here.
         const understanding = profile.autoReply && !stopped() ? await read(deps, text, message.attachment) : understandWithoutModel(text);
         const away = profile.unavailable && isUnavailable(profile.unavailable, now()) ? profile.unavailable.to : undefined;
-        const outcome = handleClientMessage(text, understanding, { ownerName: profile.ownerName, awayUntil: away, askChannel: profile.channel === 'both' && thread.replies === 0 });
+        const outcome = handleClientMessage(text, understanding, { ownerName: profile.ownerName, awayUntil: away, askChannel: profile.channel === 'both' && thread.replies === 0 && !before?.asked && !prefers });
+        const asking = profile.channel === 'both' && thread.replies === 0 && !before?.asked && !prefers && outcome.brief === 'message';
 
         const mayReply = profile.autoReply && !stopped() && outcome.reply !== '' && thread.replies < EXTERNAL_LIMITS.repliesPerDay;
         const sent = mayReply && (await trySend(message.channel, message.from, outcome.reply, message.id));
         if (sent) thread.replies += 1;
+        if (sent && asking) thread.asked = true;
 
         const event: ExternalEvent = {
           id: newId(),
@@ -123,6 +128,7 @@ export function createInbound(deps: InboundDeps) {
           contact: known?.name ?? message.name?.slice(0, 120) ?? message.from,
           kind: outcome.brief,
           replied: sent,
+          ...(prefers ? { prefers } : {}),
           hasAttachment: message.hasAttachment || Boolean(message.attachment),
           ...(outcome.requested ? { requested: outcome.requested } : {}),
           ...(outcome.brief === 'payment_claim'

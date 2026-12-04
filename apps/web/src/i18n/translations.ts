@@ -1045,6 +1045,7 @@ export interface Translations {
       subtitle: string;
       note: string;
       items: Record<'morning' | 'approvals' | 'payments', { title: string; hint: string }>;
+      alwaysOn: string;
       brief: { title: string; hint: string; kept: string; off: string; weekly: string; monthly: string; yearly: string };
     };
     integrations: {
@@ -1190,6 +1191,7 @@ export interface Translations {
       reminder: (invoiceNumber: string, client: string, days: number, amount: string) => string;
       noOverdue: string;
       invoicePaid: (invoiceNumber: string, client: string) => string;
+      reminderHeld: (invoice: string, client: string, why: 'call' | 'capped' | 'stopped') => string;
       invoiceNotDue: (invoiceNumber: string, client: string, amount: string, dueDate: string) => string;
       dueThisWeek: (count: number, total: string) => string;
       dueThisWeekNone: string;
@@ -1453,6 +1455,8 @@ export interface Translations {
       dailyTitle: string;
       dailyBody: (tasks: number, invoices: number, drafts: number) => string;
       dailyNone: string;
+      invoiceLateTitle: (invoiceNumber: string) => string;
+      invoiceLateBody: (client: string, days: number, why: 'call' | 'capped' | 'stopped') => string;
       paymentTitle: (client: string) => string;
       paymentBody: (invoiceNumber: string, amount: string, full: boolean) => string;
       contractReadTitle: string;
@@ -1488,6 +1492,7 @@ export interface Translations {
       dauobLater: string;
       task: (client: string) => string;
       holdFailed: string;
+      prefers: Record<'calls' | 'messages' | 'both', string>;
       channel: Record<'whatsapp' | 'gmail', string>;
       replied: string;
       next: (step: string) => string;
@@ -2782,10 +2787,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         subtitle: 'When Dauob gets in touch',
         note: "Daab doesn't send notifications yet. Alerts appear in the bell inside the app.",
         items: {
-          morning: { title: 'Morning summary', hint: 'Your tasks and invoices in one message each morning' },
+          morning: { title: 'Daily summary', hint: 'Tasks, due invoices and drafts, in the bell inside the app' },
           approvals: { title: 'Suggestions that need your approval', hint: 'Right away, on your phone and by email' },
           payments: { title: 'Payment received', hint: 'When a client pays an invoice' },
         },
+        alwaysOn: 'Always on',
         brief: { title: 'Email brief', hint: 'Completed tasks, work, contracts, amounts received and invoices.', kept: 'your choice is kept', off: 'Off', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' },
       },
       integrations: {
@@ -3079,6 +3085,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           `Invoice ${invoiceNumber} for ${client} is ${days === 1 ? '1 day' : `${days} days`} overdue (${amount}). I drafted this reminder for you:`,
         noOverdue: 'No invoices are overdue right now. Nice work.',
         invoicePaid: (invoiceNumber, client) => `Invoice ${invoiceNumber} from ${client} is already paid.`,
+        reminderHeld: (n, c, why) => `${{ call: 'You reach clients by phone, so I draft no message', capped: 'This client was reminded twice, so I draft no third reminder', stopped: 'This client asked not to be messaged, so I draft nothing' }[why]}. Invoice ${n} for ${c} is still overdue.`,
         invoiceNotDue: (invoiceNumber, client, amount, dueDate) =>
           `Invoice ${invoiceNumber} for ${client} (${amount}) isn't due until ${dueDate}, so no reminder is needed yet.`,
         openInvoices: (count, total) => `${count === 1 ? '1 open invoice' : `${count} open invoices`}, ${total} outstanding:`,
@@ -3154,7 +3161,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           channels: { calls: 'Calls', messages: 'Messages', both: 'Both' },
           channelHint: { calls: 'Dauob will not suggest messaging a client.', messages: 'Dauob suggests messages only.', both: 'Dauob asks the client which they prefer.' },
           away: 'Unavailable hours',
-          awayHint: 'Dauob tells the client when service is available again.',
+          awayHint: 'With automatic replies on, Dauob tells the client when service is available again.',
           from: 'From',
           to: 'To',
           excluded: 'Chats and emails Dauob does not read',
@@ -3388,6 +3395,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         dailyTitle: 'Your daily summary',
         dailyBody: (tasks, invoices, drafts) => `Tasks due: ${tasks} · Invoices due or late: ${invoices} · Drafts waiting: ${drafts}`,
         dailyNone: 'Nothing is due today.',
+        invoiceLateTitle: (n) => `Invoice ${n} is overdue`,
+        invoiceLateBody: (client, days, why) => `${days} ${days === 1 ? 'day' : 'days'} overdue for ${client}. ${{ call: 'You reach clients by phone.', capped: 'Reminded twice; following up is yours now.', stopped: 'This client asked not to be messaged.' }[why]}`,
         paymentTitle: (client) => `Payment received from ${client}`,
         paymentBody: (n, amount, full) => (full ? `Invoice ${n} for ${amount} was paid in full.` : `${amount} was paid toward invoice ${n}.`),
         contractReadTitle: 'Dauob classified a new contract',
@@ -3438,6 +3447,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         scheduled: 'Added to your tasks.',
         dauobLater: 'Dauob reminds you then. Having it send to the client at a set time is not available yet.',
         task: (c) => `Get in touch with ${c}`,
+        prefers: { calls: 'The client prefers a call.', messages: 'The client prefers a message.', both: 'The client accepts a call or a message.' },
         holdFailed: 'Something went wrong: the server did not take the request. Try again.',
       },
       reminderPrompt: (client, n) => `Remind ${client} about invoice ${n}`,
@@ -4713,10 +4723,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         subtitle: 'متى يتواصل معك دؤوب',
         note: 'دأب ما يرسل إشعارات حاليًا. التنبيهات تظهر في الجرس داخل التطبيق.',
         items: {
-          morning: { title: 'ملخص الصباح', hint: 'مهامك وفواتيرك في رسالة وحدة كل صباح' },
+          morning: { title: 'الملخص اليومي', hint: 'المهام والفواتير المستحقة والمسودات، في الجرس داخل التطبيق' },
           approvals: { title: 'اقتراحات تحتاج موافقتك', hint: 'فورًا، على الجوال والبريد' },
           payments: { title: 'دفعة وصلت', hint: 'لما يسدد عميل فاتورة' },
         },
+        alwaysOn: 'مفعّل دائمًا',
         brief: { title: 'موجز البريد', hint: 'المهام المنجزة والأعمال والعقود والمبالغ المستلمة والفواتير.', kept: 'اختيارك محفوظ', off: 'متوقف', weekly: 'أسبوعي', monthly: 'شهري', yearly: 'سنوي' },
       },
       integrations: {
@@ -5010,6 +5021,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           `الفاتورة ⁦${invoiceNumber}⁩ لـ${client} متأخرة ${arDays(days)} وقيمتها ${amount}. صغت لك هالتذكير:`,
         noOverdue: 'ما عندك فواتير متأخرة الحين. ممتاز.',
         invoicePaid: (invoiceNumber, client) => `الفاتورة ⁦${invoiceNumber}⁩ من ${client} مدفوعة.`,
+        reminderHeld: (n, c, why) => `${{ call: 'تواصلك مع العملاء بالاتصال، فلا أصوغ رسالة', capped: 'ذُكّر العميل مرتين، فلا أصوغ تذكيرًا ثالثًا', stopped: 'طلب العميل عدم مراسلته، فلا أصوغ له رسالة' }[why]}. الفاتورة ${n} لـ${c} ما زالت متأخرة.`,
         invoiceNotDue: (invoiceNumber, client, amount, dueDate) =>
           `الفاتورة ⁦${invoiceNumber}⁩ لـ${client} بقيمة ${amount} تستحق ${dueDate}، فما تحتاج تذكير للحين.`,
         openInvoices: (count, total) => `عندك ${arInvoices(count)} مفتوحة، الباقي فيها ${total}:`,
@@ -5085,7 +5097,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           channels: { calls: 'اتصال', messages: 'رسائل', both: 'كلاهما' },
           channelHint: { calls: 'لن يقترح دؤوب مراسلة أي عميل.', messages: 'يقترح دؤوب الرسائل فقط.', both: 'يسأل دؤوب العميل أي الطريقتين يفضّل.' },
           away: 'أوقات عدم التوفر',
-          awayHint: 'يخبر دؤوب العميل متى تعود الخدمة.',
+          awayHint: 'مع الرد التلقائي، يخبر دؤوب العميل متى تعود الخدمة.',
           from: 'من',
           to: 'إلى',
           excluded: 'محادثات وبريد لا يقرؤها دؤوب',
@@ -5320,6 +5332,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         dailyTitle: 'ملخصك اليومي',
         dailyBody: (tasks, invoices, drafts) => `المهام المستحقة: ${tasks} · الفواتير المستحقة أو المتأخرة: ${invoices} · المسودات المنتظرة: ${drafts}`,
         dailyNone: 'لا شيء مستحق اليوم.',
+        invoiceLateTitle: (n) => `الفاتورة ⁦${n}⁩ متأخرة`,
+        invoiceLateBody: (client, days, why) => `متأخرة ${arDays(days)} على ${client}. ${{ call: 'تواصلك مع العملاء بالاتصال.', capped: 'ذُكّر مرتين، والمتابعة الآن لك.', stopped: 'طلب العميل عدم مراسلته.' }[why]}`,
         paymentTitle: (client) => `وصلت دفعة من ${client}`,
         paymentBody: (n, amount, full) => (full ? `سُدّدت الفاتورة ⁦${n}⁩ بقيمة ${amount} كاملة.` : `وصل ${amount} من الفاتورة ⁦${n}⁩.`),
         contractReadTitle: 'صنّف دؤوب عقدًا جديدًا',
@@ -5370,6 +5384,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         scheduled: 'أضيف الموعد إلى مهامك.',
         dauobLater: 'يذكّرك دؤوب في الموعد. إرساله للعميل في وقت تحدده غير متاح بعد.',
         task: (c) => `تواصل مع ${c}`,
+        prefers: { calls: 'العميل يفضّل الاتصال.', messages: 'العميل يفضّل الرسائل.', both: 'العميل يقبل الاتصال أو الرسائل.' },
         holdFailed: 'حدث خطأ: لم يستلم الخادم الطلب. أعد المحاولة.',
       },
       reminderPrompt: (client, n) => `ذكّر ${client} بالفاتورة ${n}`,

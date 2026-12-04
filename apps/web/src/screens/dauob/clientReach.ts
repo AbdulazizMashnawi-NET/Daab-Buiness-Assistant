@@ -1,6 +1,8 @@
 // How the owner may get in touch with a client: only by the channel he chose, and never by message
 // once the client asked not to be messaged. Free of React so node:test can run it.
 import type { ContactChannel } from '../../services/dauobExternal';
+import type { Invoice } from '../../types/business';
+import { ACTIVITY } from '../invoices/invoiceFormModel';
 import { isExcluded, type ExternalEvent } from '../../services/dauobInbox';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,6 +27,24 @@ export const hasOptedOut = (optedOut: string[], party: Party): boolean =>
     const address = channel === 'gmail' ? party.email : party.phone;
     return Boolean(address) && isExcluded([thread.slice(channel.length + 1)], channel, address!);
   });
+
+/** Two follow-ups, then Dauob stops offering one. */
+export const MAX_REMINDERS = 2;
+
+/** Whether Dauob may draft a reminder for this invoice, and if not, why. */
+export type ReminderState = 'ready' | 'call' | 'capped' | 'stopped';
+
+export interface ReachRules {
+  channel?: ContactChannel;
+  /** Conversations in which a client asked not to be messaged. */
+  optedOut?: string[];
+}
+
+export function reminderState(invoice: Pick<Invoice, 'client' | 'activityHistory'>, rules: ReachRules): ReminderState {
+  if (hasOptedOut(rules.optedOut ?? [], invoice.client)) return 'stopped';
+  if (rules.channel === 'calls') return 'call';
+  return (invoice.activityHistory ?? []).filter((a) => a.action === ACTIVITY.reminder).length >= MAX_REMINDERS ? 'capped' : 'ready';
+}
 
 const international = (phone: string) => phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=5)/, '966').replace(/^(?=5\d{8}$)/, '966');
 

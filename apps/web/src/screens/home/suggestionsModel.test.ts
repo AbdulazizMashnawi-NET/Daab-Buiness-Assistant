@@ -6,6 +6,8 @@ import { cleanBusiness, cleanName } from '../../services/dauobPolicy';
 import type { Task } from '../../types/task';
 import { ACTIVITY } from '../invoices/invoiceFormModel';
 import { planDay } from './dayPlan';
+import { answer } from '../dauob/dauobModel';
+import { buildNotifications } from '../notifications/notificationsModel';
 import { isOpenInvoice as isOpen } from './homeModel';
 import { DEFAULT_THRESHOLDS, EMPTY_MEMORY, dismissSuggestion, findSuggestions, postponeSuggestion, visibleSuggestions, type SuggestionInput } from './suggestionsModel';
 
@@ -100,4 +102,15 @@ test('no message is drafted by calls only, or for a client who asked to be left 
   assert.ok(reach({ channel: 'calls' }).every((r) => r === 'call'));
   const mail = invoices.find((i) => i.client.email && isOpen(i))!.client.email!;
   assert.ok(reach({ optedOut: [`gmail:${mail.toLowerCase()}`] }).includes('stopped'));
+});
+
+test('a client who asked to be left alone is neither waiting nor offered a reminder anywhere', () => {
+  const inv = invoices.find((i) => i.client.email && isOpen(i) && i.dueDate < '2026-11-29')!;
+  const thread = `gmail:${inv.client.email!.toLowerCase()}`;
+  const event: ExternalEvent = { id: 'o', at: '2026-12-03T10:00:00', thread, channel: 'gmail', contact: inv.client.name, kind: 'opt_out', replied: false };
+  assert.ok(!kinds({ contracts: [], invoices: [], events: [event] }).includes('clientWaiting'));
+  const row = buildNotifications([], [], [inv], [], NOW, 14, { optedOut: [thread] }).find((n) => n.kind === 'invoiceOverdue')!;
+  assert.equal(row.needsApproval, false);
+  const reply = answer(`ذكّر ${inv.client.name} بالفاتورة ${inv.invoiceNumber}`, { tasks: [], contracts: [], invoices: [inv], reach: { optedOut: [thread] } }, NOW);
+  assert.equal(reply.kind, 'reminderHeld');
 });

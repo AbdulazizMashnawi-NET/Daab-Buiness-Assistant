@@ -214,7 +214,7 @@ export function NotificationsScreen({
                         const n = item.notification;
                         onMarkRead([n.id]);
                         // By calls only: nothing is drafted, the record opens.
-                        if (callsOnly && (n.kind === 'invoiceOverdue' || n.kind === 'noticeDeadline')) return open(n);
+                        if (callsOnly && n.kind === 'noticeDeadline') return open(n);
                         if (n.kind === 'invoiceOverdue') onReviewReminder(n.client, n.invoiceNumber); else if (n.kind === 'noticeDeadline') onPrepareOutreach(n);
                         else if (n.kind === 'contractEnding') onOpenContract(n.contractId);
                       }}
@@ -302,7 +302,9 @@ function texts(n: AppNotification, t: Translations, lang: AppLanguage): { title:
     case 'dailySummary':
       return { title: I.dailyTitle, body: n.tasks + n.invoices + n.drafts ? I.dailyBody(n.tasks, n.invoices, n.drafts) : I.dailyNone };
     case 'invoiceOverdue':
-      return { title: I.invoiceOverdueTitle(n.invoiceNumber), body: I.invoiceOverdueBody(n.client, n.days) };
+      return n.reminder === 'ready'
+        ? { title: I.invoiceOverdueTitle(n.invoiceNumber), body: I.invoiceOverdueBody(n.client, n.days) }
+        : { title: I.invoiceLateTitle(n.invoiceNumber), body: I.invoiceLateBody(n.client, n.days, n.reminder) };
     case 'contractEnding':
       return { title: I.contractEndingTitle(n.party || n.title, n.days), body: I.contractEndingBody(formatFullDate(n.endDate, lang)) };
     case 'noticeDeadline':
@@ -357,8 +359,8 @@ function NotificationRow({
   const isNew = !n.hasTime && group === 'today' && unread && n.needsApproval;
   const when = n.hasTime ? (recent ? formatTime(n.at, lang) : formatDayMonth(n.at, lang)) : isNew ? T.isNew : recent ? '' : formatDayMonth(n.at, lang);
   const actions =
-    callsOnly && (n.kind === 'invoiceOverdue' || n.kind === 'noticeDeadline')
-      ? { primary: T.actions.openRecord, secondary: n.kind === 'invoiceOverdue' ? T.actions.later : T.actions.dismiss }
+    callsOnly && n.kind === 'noticeDeadline'
+      ? { primary: T.actions.openRecord, secondary: T.actions.dismiss }
       : n.kind === 'invoiceOverdue'
       ? { primary: T.actions.reviewDraft, secondary: T.actions.later }
       : n.kind === 'contractEnding'

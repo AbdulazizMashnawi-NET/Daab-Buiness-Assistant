@@ -421,7 +421,8 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
               {cardHeader('notifications', S.notifications.subtitle)}
               {NOTIFICATIONS.map((id) => (
                 <PrefRow key={id} title={S.notifications.items[id].title} hint={S.notifications.items[id].hint} last={false}>
-                  <NotAvailable label={S.notAvailable} />
+                  {/* The daily summary lives in the bell and is always on. */}
+                  {id === 'morning' ? <span className="shrink-0 font-body text-[13px] font-medium text-ink-muted">{S.notifications.alwaysOn}</span> : <NotAvailable label={S.notAvailable} />}
                 </PrefRow>
               ))}
               <EmailBrief ownerKey={ownerKey} />

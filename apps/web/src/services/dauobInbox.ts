@@ -47,6 +47,8 @@ export interface ExternalEvent {
   /** The percent or days a discount or deferral request names. */
   requested?: number;
   claim?: PaymentClaim;
+  /** The way the client chose when asked. */
+  prefers?: ContactChannel;
 }
 
 /** Kinds that wait for the owner. */

@@ -5,11 +5,18 @@ import type { Contract, Invoice } from '../types/business';
 import { planDay } from '../screens/home/dayPlan';
 import { DEFAULT_THRESHOLDS } from '../screens/home/suggestionsModel';
 import { buildHomeModel, daysBetween, invoiceRemaining, isOpenInvoice, isoDay, primaryCurrency } from '../screens/home/homeModel';
+import { reminderState } from '../screens/dauob/clientReach';
 import { normalize, reminderFor, type DauobData, type ReminderDraft } from '../screens/dauob/dauobModel';
 import { netTotal } from '../utils/invoiceAdjustments';
 import { isActionTool, planAction, type DauobAction, type DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, isDauobTool } from './dauobPolicy';
+
+const REMINDER_HELD = {
+  call: 'The owner reaches clients by calls only. Offer to add a task to call.',
+  capped: 'This client was reminded twice already: no third reminder is drafted. Offer to add a task to follow up himself.',
+  stopped: 'This client asked not to be messaged: never draft or suggest a message to them.',
+};
 
 export interface DauobToolResult {
   response: Record<string, unknown>;
@@ -256,10 +263,11 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
       return { response: { started: true, note: 'The app is changing the draft card in this chat. Nothing is saved.' }, draftEdit: change };
     }
     case 'show_reminder': {
-      if (data.callsOnly) return { response: { shown: false, reason: 'The owner reaches clients by calls only. Offer to add a task to call.' } };
       const inv = findInvoice(invoices, str(args.number));
       if (!inv) return { response: { shown: false, reason: 'No invoice with that number.' } };
       if (!isOverdue(inv, today)) return { response: { shown: false, reason: 'The invoice is not overdue.', invoice: invoiceRow(inv, today) } };
+      const state = reminderState(inv, data.reach ?? {});
+      if (state !== 'ready') return { response: { shown: false, reason: REMINDER_HELD[state] } };
       return {
         response: { shown: true, note: 'The draft is on screen and waits for the owner’s approval. Nothing was sent.' },
         reminder: reminderFor(inv, today, primaryCurrency(invoices)),

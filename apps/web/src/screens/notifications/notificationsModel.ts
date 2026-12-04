@@ -5,6 +5,7 @@
 import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
 import type { DauobActivity } from '../../hooks/useDauobActivity';
+import { hasOptedOut, reminderState, type ReachRules, type ReminderState } from '../dauob/clientReach';
 import { dailySummary } from '../dauob/dauobModel';
 import { daysBetween, invoiceRemaining, isOpenInvoice, isoDay } from '../home/homeModel';
 import { netTotal } from '../../utils/invoiceAdjustments';
@@ -23,7 +24,7 @@ export type NotificationGroup = 'today' | 'yesterday' | 'week' | 'earlier';
 
 export type NotificationKind =
   | { kind: 'dailySummary'; tasks: number; invoices: number; drafts: number }
-  | { kind: 'invoiceOverdue'; invoiceId: string; invoiceNumber: string; client: string; days: number; amount: number; currency: string }
+  | { kind: 'invoiceOverdue'; reminder: ReminderState; invoiceId: string; invoiceNumber: string; client: string; days: number; amount: number; currency: string }
   | { kind: 'contractEnding'; contractId: string; title: string; party: string; days: number; endDate: string }
   | { kind: 'noticeDeadline'; contractId: string; title: string; party: string; email?: string; days: number; deadline: string; endDate: string }
   | { kind: 'taskBacklog'; count: number }
@@ -80,7 +81,7 @@ function lastPayment(inv: Invoice): string {
 }
 
 /** Every notification the records produce right now, newest first (before user state is applied). */
-export function buildNotifications(tasks: Task[], contracts: Contract[], invoices: Invoice[], activity: DauobActivity[], now: Date, contractDays = CONTRACT_NOTICE_DAYS): AppNotification[] {
+export function buildNotifications(tasks: Task[], contracts: Contract[], invoices: Invoice[], activity: DauobActivity[], now: Date, contractDays = CONTRACT_NOTICE_DAYS, reach: ReachRules = {}): AppNotification[] {
   const today = isoDay(now);
   const out: AppNotification[] = [];
 
@@ -94,8 +95,10 @@ export function buildNotifications(tasks: Task[], contracts: Contract[], invoice
     if (!isOpenInvoice(inv)) continue;
     const days = -(daysBetween(today, inv.dueDate) ?? 0);
     if (inv.status !== 'overdue' && days <= 0) continue;
+    // Without a draft to approve, the row only informs.
+    const reminder = reminderState(inv, reach);
     out.push({
-      kind: 'invoiceOverdue', id: `invoice-overdue:${inv.id}`, category: 'invoices', at: today, hasTime: false, needsApproval: true,
+      kind: 'invoiceOverdue', reminder, id: `invoice-overdue:${inv.id}`, category: 'invoices', at: today, hasTime: false, needsApproval: reminder === 'ready',
       invoiceId: inv.id, invoiceNumber: inv.invoiceNumber, client: inv.client.name, days: Math.max(days, 1), amount: invoiceRemaining(inv), currency: inv.currency,
     });
   }
@@ -120,7 +123,7 @@ export function buildNotifications(tasks: Task[], contracts: Contract[], invoice
     if (days < 0 || days > CONTRACT_NOTICE_DAYS) continue;
     const [y, m, d] = c.endDate.split('-').map(Number);
     out.push({
-      kind: 'noticeDeadline', id: `contract-notice:${c.id}`, category: 'contracts', at: today, hasTime: false, needsApproval: true,
+      kind: 'noticeDeadline', id: `contract-notice:${c.id}`, category: 'contracts', at: today, hasTime: false, needsApproval: !hasOptedOut(reach.optedOut ?? [], { email: c.secondParty.email, phone: c.secondParty.phone }),
       contractId: c.id, title: c.title, party: c.secondParty.name, email: c.secondParty.email, days, endDate: c.endDate,
       deadline: isoDay(new Date(y, m - 1, d - c.nonRenewalNoticeDays)),
     });

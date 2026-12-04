@@ -3,6 +3,7 @@
 // screen turns them into text through translations.ts so both languages stay in one place.
 // Kept free of React so it can be tested with node:test (see dauobModel.test.ts).
 import type { BriefKind } from '../../services/dauobExternal';
+import { reminderState, type ReachRules, type ReminderState } from './clientReach';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
 import type { ContractLibrary } from '../../utils/contractLibrary';
@@ -28,8 +29,8 @@ export interface DauobData {
   library?: ContractLibrary;
   /** How early the owner wants an ending contract raised. */
   endingDays?: number;
-  /** Clients are reached by phone only: no message is drafted. */
-  callsOnly?: boolean;
+  /** How clients are reached, and who asked not to be messaged. */
+  reach?: ReachRules;
 }
 
 export interface ClientNews {
@@ -67,6 +68,7 @@ export interface DueItem {
 
 export type DauobReply =
   | { kind: 'reminder'; reminder: ReminderDraft }
+  | { kind: 'reminderHeld'; invoiceNumber: string; client: string; why: Exclude<ReminderState, 'ready'> }
   | { kind: 'noOverdue' }
   | { kind: 'invoicePaid'; invoiceNumber: string; client: string }
   | { kind: 'invoiceNotDue'; invoiceNumber: string; client: string; amount: number; currency: string; dueDate: string }
@@ -205,6 +207,11 @@ export function dailySummary(data: DauobData, now: Date): { tasks: number; invoi
   };
 }
 
+function remind(inv: Invoice, data: DauobData, today: string, currency: string): DauobReply {
+  const state = reminderState(inv, data.reach ?? {});
+  return state === 'ready' ? { kind: 'reminder', reminder: reminderFor(inv, today, currency) } : { kind: 'reminderHeld', invoiceNumber: inv.invoiceNumber, client: inv.client.name, why: state };
+}
+
 /** Dauob's answer to one message. */
 export function answer(text: string, data: DauobData, now: Date): DauobReply {
   const today = isoDay(now);
@@ -216,7 +223,7 @@ export function answer(text: string, data: DauobData, now: Date): DauobReply {
 
   const mentioned = intent === 'reminder' || intent === 'help' ? findMentionedInvoice(text, data.invoices) : null;
   if (mentioned) {
-    if (isOverdue(mentioned, today)) return { kind: 'reminder', reminder: reminderFor(mentioned, today, currency) };
+    if (isOverdue(mentioned, today)) return remind(mentioned, data, today, currency);
     if (isOpenInvoice(mentioned)) {
       return {
         kind: 'invoiceNotDue',
@@ -247,7 +254,9 @@ export function answer(text: string, data: DauobData, now: Date): DauobReply {
       const overdue = data.invoices
         .filter((inv) => isOverdue(inv, today))
         .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-      return overdue.length ? { kind: 'reminder', reminder: reminderFor(overdue[0], today, currency) } : { kind: 'noOverdue' };
+      // The oldest one Dauob may still draft for; when there is none, say why for the oldest.
+      const target = overdue.find((inv) => reminderState(inv, data.reach ?? {}) === 'ready') ?? overdue[0];
+      return target ? remind(target, data, today, currency) : { kind: 'noOverdue' };
     }
     case 'dueThisWeek': {
       const items = data.invoices

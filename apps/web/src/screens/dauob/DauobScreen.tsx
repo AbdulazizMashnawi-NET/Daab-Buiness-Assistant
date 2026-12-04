@@ -71,7 +71,7 @@ type ChatEntry =
 
 export interface DauobScreenProps {
   /** Client conversations: which channels are connected and the brief. */
-  external?: { channels: ('whatsapp' | 'gmail')[]; events: ClientNews[] };
+  external?: { channels: ('whatsapp' | 'gmail')[]; events: ClientNews[]; optedOut: string[] };
   /** A card raised outside the chat (a client's payment claim), waiting for approval here. */
   proposal?: { action: DauobAction; key: number } | null;
   tasks: Task[];
@@ -168,7 +168,7 @@ export function DauobScreen({
 
   const now = new Date();
   const { endingDays } = thresholdsOf(profile);
-  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels, library, endingDays, callsOnly: profile.contactChannel === 'calls' }), [profile.contactChannel, tasks, contracts, invoices, activity, external?.events, external?.channels, library, endingDays]);
+  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels, library, endingDays, reach: { channel: profile.contactChannel, optedOut: external?.optedOut } }), [profile.contactChannel, external?.optedOut, tasks, contracts, invoices, activity, external?.events, external?.channels, library, endingDays]);
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
   // Worked out on every opening and never saved with the chat, so it cannot go stale.
   const summary = useMemo(() => dailySummary(data, new Date()), [data]);
@@ -763,6 +763,8 @@ function ReplyText({ reply, lang, t, money }: { reply: DauobReply; lang: AppLang
       return <p>{R.noOverdue}</p>;
     case 'invoicePaid':
       return <p>{R.invoicePaid(reply.invoiceNumber, reply.client)}</p>;
+    case 'reminderHeld':
+      return <p>{R.reminderHeld(reply.invoiceNumber, reply.client, reply.why)}</p>;
     case 'invoiceNotDue':
       return <p>{R.invoiceNotDue(reply.invoiceNumber, reply.client, money(reply.amount, reply.currency), day(reply.dueDate))}</p>;
     case 'openInvoices':

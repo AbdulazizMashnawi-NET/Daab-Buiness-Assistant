@@ -13,6 +13,8 @@ export interface Thread {
   held?: boolean;
   /** The client asked not to be messaged. */
   optedOut?: boolean;
+  /** Dauob asked which way to reach this client and waits for the answer. */
+  asked?: boolean;
 }
 
 export interface InboxState {
@@ -43,6 +45,8 @@ const KINDS: BriefKind[] = ['payment_claim', 'discount_request', 'deferral_reque
 
 /** The two stops outlive every other thread field. */
 export const stops = (t?: Thread) => ({ ...(t?.held ? { held: true } : {}), ...(t?.optedOut ? { optedOut: true } : {}) });
+/** Everything about a thread that lasts beyond the day. */
+export const lasting = (t?: Thread) => ({ ...stops(t), ...(t?.asked ? { asked: true } : {}) });
 
 /** A state written by an earlier version, without the conversation words and negotiations it held. */
 export function withoutWords(state: InboxState): InboxState {
@@ -56,7 +60,7 @@ export function withoutWords(state: InboxState): InboxState {
       ...(negotiation?.requested ? { requested: negotiation.requested } : {}),
     } as ExternalEvent;
   });
-  const threads = Object.fromEntries(Object.entries(state.threads).map(([key, t]) => [key, { day: t.day, replies: t.replies, ...stops(t) }]));
+  const threads = Object.fromEntries(Object.entries(state.threads).map(([key, t]) => [key, { day: t.day, replies: t.replies, ...lasting(t) }]));
   const p = state.profile;
   const profile = p && {
     ownerName: p.ownerName,

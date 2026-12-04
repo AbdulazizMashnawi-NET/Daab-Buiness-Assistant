@@ -119,11 +119,10 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
   });
 
   app.get('/api/dauob/external/events', guard, (_req, res) => {
-    const { events, threads, profile } = store!.read();
+    const { events, threads } = store!.read();
     const where = (test: 'held' | 'optedOut') => Object.keys(threads).filter((key) => threads[key][test]);
     res.json({
-      // A sender excluded later disappears from the brief too.
-      events: events.filter((e) => !isExcluded(profile?.excluded, e.channel, e.thread.slice(e.channel.length + 1))),
+      events,
       held: where('held'),
       optedOut: where('optedOut'),
       channels: { whatsapp: Boolean(whatsapp), gmail: Boolean(gmail) },
@@ -146,7 +145,12 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       res.status(400).json({ error: 'Invalid settings.' });
       return;
     }
-    store!.write({ ...store!.read(), profile });
+    const state = store!.read();
+    const kept = (key: string) => {
+      const channel = key.startsWith('gmail:') ? 'gmail' : 'whatsapp';
+      return !isExcluded(profile.excluded, channel, key.slice(channel.length + 1));
+    };
+    store!.write({ ...state, profile, events: state.events.filter((e) => kept(e.thread)), threads: Object.fromEntries(Object.entries(state.threads).filter(([key]) => kept(key))) });
     res.json({ ok: true });
   });
 

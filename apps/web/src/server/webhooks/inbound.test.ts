@@ -141,3 +141,12 @@ test('outside the owner’s hours the client is told when service is back', asyn
   assert.equal(sanitizeProfile({ ownerName: 'a', unavailable: { from: '17:00', to: '08:00', timeZone: 'Nowhere/x' } })?.unavailable, undefined);
 });
 
+test('asked which way to reach them, the client’s choice is kept and their words are not', async () => {
+  const { hear, sent, store } = setup({ channel: 'both' } as never);
+  await hear('السلام عليكم');
+  assert.match(sent[0], /باتصال هاتفي أم برسالة/);
+  const answer = await hear('اتصال لو سمحت يا طويل العمر');
+  assert.equal(answer?.prefers, 'calls');
+  assert.doesNotMatch(sent[1], /باتصال هاتفي/);
+  assert.ok(!JSON.stringify(store.read()).includes('طويل العمر'));
+});
