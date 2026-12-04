@@ -123,7 +123,7 @@ export function isUnavailable(hours: UnavailableHours, now: Date): boolean {
 export const REPLY_TEXT = {
   ar: {
     ack: (owner: string) => `وصلتنا رسالتك، وبأنقلها إلى ${owner}.`,
-    payment: (owner: string) => `وصلنا إشعارك بالسداد. ${owner} بيتأكد من وصول المبلغ للحساب، وبعدها يأكد لك.`,
+    payment: (owner: string) => `وصلنا إشعارك بالسداد. ${owner} بيتأكد من وصول المبلغ للحساب، وبعدها يؤكّد لك.`,
     request: (owner: string) => `وصلنا طلبك، والقرار فيه عند ${owner}. بأنقله إليه.`,
     self: (owner: string) => `أنا مساعد آلي، وبأنقل رسالتك إلى ${owner}.`,
     away: (until: string) => `حنا الحين خارج أوقات العمل، ونرجع لخدمتك من الساعة ${until}.`,
