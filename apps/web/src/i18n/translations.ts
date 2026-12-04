@@ -5362,7 +5362,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       actions: { reviewDraft: 'راجع المسودة', reviewRenewal: 'راجع العقد', review: 'راجع', later: 'لاحقًا', dismiss: 'تجاهل', prepareOutreach: 'راجع الرسالة', openRecord: 'افتحه' },
       outreach: {
         subject: (title) => `بخصوص عقد «${title}»`,
-        body: (party, title, end) => `${party}، حبينا نبلغكم إن عقد «${title}» ينتهي بتاريخ ${end}.\nودنا نعرف رأيكم في تجديده.`,
+        body: (_party, title, end) => `حبينا نبلغكم إن عقد «${title}» ينتهي بتاريخ ${end}.\nودنا نعرف رأيكم في تجديده.`,
       },
       brief: {
         title: 'رسائل العملاء',
