@@ -3,6 +3,8 @@
 // is in sessionRegistry.ts. Enforced by the app in each browser: no server token is revoked.
 
 export const IDLE_LIMIT_MS = 10 * 60_000;
+/** The last stretch of that time, when the user is asked whether to stay. */
+export const WARN_BEFORE_MS = 2 * 60_000;
 export const MAX_SESSIONS = 2;
 /** Activity is reported to the account at most this often. */
 export const HEARTBEAT_MS = 60_000;
@@ -23,6 +25,13 @@ export interface SessionRecord {
 export function isIdle(lastActivity: number | null, signedInAt: number, now: number): boolean {
   if (lastActivity === null) return false;
   return now - Math.max(lastActivity, signedInAt || 0) >= IDLE_LIMIT_MS;
+}
+
+/** Milliseconds left once the session is in its last stretch; null before it, after it, or with nothing recorded. */
+export function warningLeft(lastActivity: number | null, signedInAt: number, now: number): number | null {
+  if (lastActivity === null) return null;
+  const left = IDLE_LIMIT_MS - (now - Math.max(lastActivity, signedInAt || 0));
+  return left > 0 && left <= WARN_BEFORE_MS ? left : null;
 }
 
 /**

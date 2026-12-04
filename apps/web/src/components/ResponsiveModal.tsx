@@ -17,6 +17,8 @@ interface ResponsiveModalProps {
   /** A sheet of actions with no visible header (M07c); the title only names the dialog. */
   bare?: boolean;
   disabled?: boolean;
+  /** A question that must be answered by its own buttons: no close button, Escape, backdrop or drag. */
+  locked?: boolean;
   maxWidthClass?: string;
   children: ReactNode;
 }
@@ -33,6 +35,7 @@ export function ResponsiveModal({
   sheet = false,
   bare = false,
   disabled = false,
+  locked = false,
   maxWidthClass = 'max-w-lg',
   children,
 }: ResponsiveModalProps) {
@@ -53,7 +56,7 @@ export function ResponsiveModal({
   const mountedRef = useRef(open);
 
   const handleRequestClose = useCallback(() => {
-    if (disabled || isClosingRef.current) return;
+    if (disabled || locked || isClosingRef.current) return;
     isClosingRef.current = true;
     setIsClosing(true);
     closingTimerRef.current = window.setTimeout(() => {
@@ -63,7 +66,7 @@ export function ResponsiveModal({
       setIsClosing(false);
       onClose();
     }, 250); // covers the longest exit (--dur-exit-slow)
-  }, [disabled, onClose]);
+  }, [disabled, locked, onClose]);
 
   useEffect(() => {
     if (open) {
@@ -143,7 +146,7 @@ export function ResponsiveModal({
 
   const handlePointerEnd = () => {
     if (dragStartYRef.current === null) return;
-    const shouldDismiss = (dragOffsetY > 84 || velocityRef.current > 0.5) && !disabled;
+    const shouldDismiss = (dragOffsetY > 84 || velocityRef.current > 0.5) && !disabled && !locked;
     dragStartYRef.current = null;
     if (shouldDismiss) {
       setDragOffsetY(0);
@@ -250,7 +253,7 @@ export function ResponsiveModal({
             </div>
           )}
 
-          <button
+          {!locked && <button
             type="button"
             onClick={handleRequestClose}
             disabled={disabled}
@@ -262,7 +265,7 @@ export function ResponsiveModal({
             }`}
           >
             <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+          </button>}
         </div>}
 
         <div className={`overflow-y-auto flex-1 ${sheet ? 'px-5 pt-3 pb-6' : confirm ? 'px-6 min-[600px]:px-7 pt-5 pb-6 min-[600px]:pb-7' : isDocument ? 'px-5 min-[600px]:px-10 pt-1 min-[600px]:pt-2 pb-10' : 'px-5 min-[600px]:px-6 py-5'}`}>

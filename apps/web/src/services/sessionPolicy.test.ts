@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HEARTBEAT_MS, IDLE_LIMIT_MS, isIdle, sessionsToRevoke } from './sessionPolicy';
+import { HEARTBEAT_MS, IDLE_LIMIT_MS, WARN_BEFORE_MS, isIdle, sessionsToRevoke, warningLeft } from './sessionPolicy';
 
 const NOW = 10_000_000;
 
@@ -12,6 +12,16 @@ test('a session runs out after ten minutes without activity', () => {
 test('no recorded activity, or a newer sign-in, is not idleness', () => {
   assert.equal(isIdle(null, 0, NOW), false);
   assert.equal(isIdle(NOW - IDLE_LIMIT_MS * 5, NOW - 1000, NOW), false);
+});
+
+test('the last two minutes ask before the session ends', () => {
+  const left = (idle: number) => warningLeft(NOW - idle, 0, NOW);
+  assert.equal(left(IDLE_LIMIT_MS - WARN_BEFORE_MS - 1), null);
+  assert.equal(left(IDLE_LIMIT_MS - WARN_BEFORE_MS), WARN_BEFORE_MS);
+  assert.equal(left(IDLE_LIMIT_MS - 1), 1);
+  assert.equal(left(IDLE_LIMIT_MS), null);
+  assert.equal(left(0), null);
+  assert.equal(warningLeft(null, 0, NOW), null);
 });
 
 const session = (id: string, startedAt: number, seenAgo = 0) => ({ id, startedAt, lastSeen: NOW - seenAgo });

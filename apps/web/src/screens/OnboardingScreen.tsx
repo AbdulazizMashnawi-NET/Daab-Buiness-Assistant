@@ -216,8 +216,10 @@ export function OnboardingScreen({ initialProfile, firstName, onComplete }: Onbo
                         <span className="font-body text-[15px] font-medium text-ink">{O.limits.rules[rule].title}</span>
                         <span className="font-body text-[13px] text-ink-muted">{O.limits.rules[rule].hint}</span>
                       </div>
+                      {/* Approval cannot be turned off, and inbox sorting does nothing yet. */}
                       <Switch
-                        checked={profile.rules[rule]}
+                        checked={rule === 'approveMessages' || (rule !== 'organizeInbox' && profile.rules[rule])}
+                        disabled={rule === 'approveMessages' || rule === 'organizeInbox'}
                         onChange={(next) => update({ rules: { ...profile.rules, [rule]: next } })}
                         aria-labelledby={labelId}
                       />
@@ -253,7 +255,7 @@ export function OnboardingScreen({ initialProfile, firstName, onComplete }: Onbo
                   </CheckRow>
                 )}
                 <CheckRow done={false}>{profile.emailProvider ? O.done.emailPending(providerName) : O.done.emailSkipped}</CheckRow>
-                <CheckRow>{O.done.limits(profile.rules.approveMessages)}</CheckRow>
+                <CheckRow>{O.done.limits}</CheckRow>
               </ul>
               <Button fullWidth onClick={finish}>
                 {O.done.goToDashboard}

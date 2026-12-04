@@ -23,7 +23,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../firebase';
-import { useSessionGuard } from '../hooks/useSessionGuard';
+import { SessionGuard } from '../components/SessionGuard';
 import { clearStore } from '../screens/dauob/chatStore';
 import { LINK_EMAIL_KEY, sendConfirmationEmail, sendResetEmail, sendSignInEmail } from '../services/authEmail';
 import { isIdle, type SessionEndReason } from '../services/sessionPolicy';
@@ -199,8 +199,6 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
     return () => unsubscribe();
   }, []);
-
-  useSessionGuard(user?.emailVerified ? user.uid : null, signInTime(user), (reason) => void endSession(reason));
 
   const dismissSessionEnded = () => {
     setEndedReason(null);
@@ -532,6 +530,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      <SessionGuard
+        uid={user?.emailVerified ? user.uid : null}
+        signedInAt={signInTime(user)}
+        onEnd={(reason) => void endSession(reason)}
+        onSignOut={() => void signOutUser()}
+      />
     </FirebaseContext.Provider>
   );
 }

@@ -55,7 +55,7 @@ export function LimitsCard({ ownerKey }: { ownerKey: string | null }) {
           aria-describedby="lim-remind-hint"
         />,
       )}
-      {row('lim-never', L.never.title, L.never.hint, <Switch checked={false} presentational />)}
+      {row('lim-never', L.never.title, L.never.hint, <Switch checked presentational />)}
       <ClientLimits profile={profile} save={save} />
     </section>
   );
