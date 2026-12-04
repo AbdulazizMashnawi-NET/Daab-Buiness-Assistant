@@ -1002,7 +1002,6 @@ export interface Translations {
     syncedDevices: string;
     guestNotice: string;
     signInToSync: string;
-    clockHeading: string;
     settingsAria: string;
     calendarLabels: {
       gregorian: string;
@@ -1055,8 +1054,6 @@ export interface Translations {
       clockHint: string;
       format12h: string;
       format24h: string;
-      showClock: string;
-      showSeconds: string;
     };
     notifications: {
       subtitle: string;
@@ -2721,7 +2718,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       syncedDevices: 'Synced across all your devices',
       guestNotice: 'Guest mode: operations are saved only on this device.',
       signInToSync: 'Sign in to sync',
-      clockHeading: 'Current Time',
       settingsAria: 'Open settings',
       calendarLabels: {
         gregorian: 'Gregorian',
@@ -2811,11 +2807,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         gregorian: 'Gregorian',
         hijri: 'Hijri',
         clock: 'Time format',
-        clockHint: 'Used for task times and the clock',
+        clockHint: 'Used for task times',
         format12h: '12-hour',
         format24h: '24-hour',
-        showClock: 'Show the clock',
-        showSeconds: 'Show seconds',
       },
       notifications: {
         subtitle: 'Your alerts inside the app',
@@ -4674,7 +4668,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       syncedDevices: 'متزامنة على كل أجهزتك',
       guestNotice: 'وضع الضيف: تُحفظ العمليات على هذا الجهاز فقط.',
       signInToSync: 'سجّل الدخول للمزامنة',
-      clockHeading: 'الساعة الآن',
       settingsAria: 'فتح الإعدادات',
       calendarLabels: {
         gregorian: 'ميلادي',
@@ -4764,11 +4757,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         gregorian: 'ميلادي',
         hijri: 'هجري',
         clock: 'صيغة الوقت',
-        clockHint: 'لأوقات المهام والساعة',
+        clockHint: 'لأوقات المهام',
         format12h: '12 ساعة',
         format24h: '24 ساعة',
-        showClock: 'إظهار الساعة',
-        showSeconds: 'إظهار الثواني',
       },
       notifications: {
         subtitle: 'تنبيهاتك داخل التطبيق',

@@ -189,33 +189,6 @@ export function formatFullLocalizedDate(
   });
 }
 
-export function formatLiveClockParts(
-  date: Date,
-  lang: 'en' | 'ar',
-  clockFormat: ClockFormat = '12h',
-  includeSeconds = true
-): { timeText: string; period: string | null } {
-  const hours24 = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const seconds = String(date.getSeconds()).padStart(2, '0');
-
-  if (clockFormat === '24h') {
-    const h24 = String(hours24).padStart(2, '0');
-    return {
-      timeText: includeSeconds ? `${h24}:${minutes}:${seconds}` : `${h24}:${minutes}`,
-      period: null,
-    };
-  }
-
-  const h12 = String(hours24 % 12 === 0 ? 12 : hours24 % 12).padStart(2, '0');
-  const period =
-    lang === 'ar' ? (hours24 >= 12 ? 'م' : 'ص') : hours24 >= 12 ? 'PM' : 'AM';
-  return {
-    timeText: includeSeconds ? `${h12}:${minutes}:${seconds}` : `${h12}:${minutes}`,
-    period,
-  };
-}
-
 export function formatDueDateLabel(
   dueDate: string | null,
   todayIso = getTodayIsoDate(),

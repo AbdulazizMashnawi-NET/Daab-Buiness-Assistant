@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Clock,
   Cloud,
   Inbox,
   Info,
@@ -18,7 +17,6 @@ import { parseTasksWithAI } from '../services/taskParser';
 import {
   formatDueDateLabel,
   formatDueTimeLabel,
-  formatLiveClockParts,
   getTodayIsoDate,
   isDueToday,
   TASK_CONSTRAINTS,
@@ -80,8 +78,6 @@ export function TaskWorkspace() {
   const {
     calendarType,
     clockFormat,
-    showClock,
-    showSeconds,
     aiConsent,
     setAiConsent,
   } = usePreferences();
@@ -281,8 +277,10 @@ export function TaskWorkspace() {
   }, [recordsLoaded, ownerKey, notifications, notifState, notificationsNow, replaceNotifState]);
 
   useEffect(() => {
+    const minute = (date: Date) => Math.floor(date.getTime() / 60_000);
+    // Only a new minute re-renders: nothing on screen counts seconds.
     const interval = window.setInterval(() => {
-      setNow(new Date());
+      setNow((prev) => (minute(new Date()) === minute(prev) ? prev : new Date()));
     }, 1000);
     return () => window.clearInterval(interval);
   }, []);
@@ -713,8 +711,6 @@ export function TaskWorkspace() {
     return parts.join(' · ');
   }, [summaryStats.nextTask, summaryStats.todayIso, lang, t.categories, clockFormat, calendarType]);
 
-  const liveClock = formatLiveClockParts(now, lang, clockFormat, showSeconds);
-  const compactClock = formatLiveClockParts(now, lang, clockFormat, showSeconds);
   const navigateSection = (section: AppSection) => {
     if (section === 'settings') openSettings();
     else if (section === 'dauob') openDauob();
@@ -1434,30 +1430,6 @@ export function TaskWorkspace() {
                 </div>
               ) : (
                 <aside className="xl:col-span-4 space-y-4">
-                {showClock && (
-                  <div className="hidden min-[600px]:block bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-2">
-                    <span className="inline-flex items-center gap-2 text-[0.75rem] font-medium text-[var(--text-muted)]">
-                      <Clock className="w-3.5 h-3.5 text-[var(--accent-text)]" aria-hidden="true" />
-                      <span>{t.workspace.clockHeading}</span>
-                    </span>
-
-                    <div className="flex items-baseline gap-2">
-                      <time
-                        dateTime={now.toISOString()}
-                        dir="ltr"
-                        className="font-mono text-[1.25rem] sm:text-[1.375rem] font-bold tabular-nums tracking-tight text-[var(--text-primary)]"
-                      >
-                        {liveClock.timeText}
-                      </time>
-                      {liveClock.period && (
-                        <span className="text-[0.8125rem] font-semibold text-[var(--accent-text)]">
-                          {liveClock.period}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-
                 {hasAnyTasks && (
                   <>
                     <CompletionAnalyticsCard tasks={tasks} animatedPercent={animatedPercent} />

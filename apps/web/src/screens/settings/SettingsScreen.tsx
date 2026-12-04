@@ -420,7 +420,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
                   onChange={prefs.setCalendarType}
                 />
               </PrefRow>
-              <PrefRow title={S.preferences.clock} hint={S.preferences.clockHint}>
+              <PrefRow title={S.preferences.clock} hint={S.preferences.clockHint} last>
                 <Segmented
                   label={S.preferences.clock}
                   value={prefs.clockFormat}
@@ -430,12 +430,6 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
                   ]}
                   onChange={prefs.setClockFormat}
                 />
-              </PrefRow>
-              <PrefRow title={S.preferences.showClock} id="pref-clock">
-                <Switch checked={prefs.showClock} onChange={prefs.setShowClock} aria-labelledby="pref-clock" />
-              </PrefRow>
-              <PrefRow title={S.preferences.showSeconds} id="pref-seconds" last>
-                <Switch checked={prefs.showSeconds} onChange={prefs.setShowSeconds} aria-labelledby="pref-seconds" />
               </PrefRow>
             </div>,
           )}
