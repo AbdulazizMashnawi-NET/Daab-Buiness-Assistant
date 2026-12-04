@@ -3574,7 +3574,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       cancelledTitle: 'ملغاة',
       reminderSubject: (n, nth) => (nth <= 1 ? `تذكير بالفاتورة ⁦${n}⁩` : nth === 2 ? `تذكير ثانٍ بالفاتورة ⁦${n}⁩` : `تذكير جديد بالفاتورة ⁦${n}⁩`),
       reminderBody: (n, amount, due, deadline) =>
-        `السلام عليكم، نذكّركم بالفاتورة ⁦${n}⁩ بقيمة ${amount} المستحقة منذ ${due}. نقدّر سدادها قبل ${deadline}. شاكرين تعاونكم.`,
+        `السلام عليكم، حبينا نذكّركم بالفاتورة ⁦${n}⁩ بقيمة ${amount}، المستحقة من ${due}. نأمل سدادها قبل ${deadline}. شاكرين لكم تعاونكم.`,
       emailTo: (to) => `مسودة بريد · إلى ⁦${to}⁩`,
       reminderSent: 'فتحت لك التذكير في بريدك، أرسله من هناك.',
       facts: { client: 'العميل', total: 'الإجمالي', paid: 'المدفوع', remaining: 'المتبقي', contract: 'العقد المرتبط', due: 'الاستحقاق' },
@@ -3737,9 +3737,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       previewMessage: 'عاين رسالة العميل',
       rowChanged: (field, from) => `${field === 'quantity' ? 'عدّلت الكمية: كانت' : field === 'unitPrice' ? 'عدّلت السعر: كان' : 'عدّلت الوصف: كان'} ${from} · سيظهر التغيير للعميل`,
       issueSubject: (n) => `فاتورة ${n}`,
-      issueBody: (n, total, due, lines) => `السلام عليكم،\n\nمرفق تفاصيل الفاتورة ${n} بقيمة ${total}، وتستحق ${due}.\n\n${lines}\n\nشاكرين تعاملكم.`,
+      issueBody: (n, total, due, lines) => `السلام عليكم،\n\nأرفقنا لكم تفاصيل الفاتورة ${n} بقيمة ${total}، وتستحق ${due}.\n\n${lines}\n\nشاكرين لكم تعاملكم.`,
       amendSubject: (n) => `نسخة معدّلة من الفاتورة ${n}`,
-      amendBody: (n, was, total, changes) => `السلام عليكم،\n\nعدّلنا الفاتورة ${n}: ${changes}. الإجمالي الحين ${total} (كان ${was}).\n\nشاكرين تعاونكم.`,
+      amendBody: (n, was, total, changes) => `السلام عليكم،\n\nحبينا نبلغكم إننا عدّلنا الفاتورة ${n}: ${changes}. الإجمالي الحين ${total} (كان ${was}).\n\nشاكرين لكم تعاونكم.`,
       messageTitle: 'رسالة العميل',
       previewTitle: 'معاينة الفاتورة',
       issued: 'صدرت الفاتورة، وفتحنا رسالتها في بريدك.',
@@ -3964,7 +3964,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         needEmail: 'أضف بريد الطرف الثاني أولاً.', needName: 'أضف اسم الطرف الثاني أولاً.',
         opened: 'انفتحت الرسالة في بريدك', attachReminder: 'احفظ العقد PDF وأرفقه مع الرسالة.',
         subject: (title) => `عقد للتوقيع: ${title}`,
-        body: (client, title, value, start, from) => `مرحباً ${client}،\n\nمرفق «${title}» بقيمة ${value}، ويبدأ في ${start}. نرجو مراجعته وتوقيعه.\n\nمع التحية،\n${from}`,
+        body: (client, title, value, start, from) => `حياكم الله ${client}،\n\nأرفقنا لكم «${title}» بقيمة ${value}، ويبدأ في ${start}. نأمل تطّلعون عليه وتوقّعونه.\n\nمع التحية،\n${from}`,
         followUp: (client) => `تابع توقيع ${client} على العقد`,
       },
       doc: {
@@ -4130,7 +4130,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         reminder: (invoice, client, days) => `الفاتورة ${invoice} لـ${client} متأخرة ${arDays(days)}. صغت لهم تذكير، تبي أرسله؟`,
         late: (invoice, client, days, why) => `الفاتورة ${invoice} لـ${client} متأخرة ${arDays(days)}. ${why === 'call' ? 'تواصلك مع العملاء بالاتصال.' : 'هذا العميل طلب عدم مراسلته.'}`,
         draftLabel: 'مسودة الرسالة',
-        draft: (invoice, amount, since) => `السلام عليكم، نذكّركم بسداد الفاتورة ${invoice} بقيمة ${amount} المستحقة منذ ${since}. شاكرين تعاونكم.`,
+        draft: (invoice, amount, since) => `السلام عليكم، حبينا نذكّركم بسداد الفاتورة ${invoice} بقيمة ${amount}، المستحقة من ${since}. شاكرين لكم تعاونكم.`,
         dismiss: 'تجاهل',
         edit: 'عدّل',
         approveSend: 'اعتمد وأرسل',
@@ -5081,7 +5081,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         emailTo: (client) => `مسودة بريد · إلى ${client}`,
         subject: (invoiceNumber) => `تذكير بالفاتورة ⁦${invoiceNumber}⁩`,
         body: (invoiceNumber, amount, dueDate, deadline) =>
-          `السلام عليكم، نذكّركم بسداد الفاتورة ⁦${invoiceNumber}⁩ بقيمة ${amount} المستحقة منذ ${dueDate}. نقدّر سدادها قبل ${deadline}. شاكرين تعاونكم.`,
+          `السلام عليكم، حبينا نذكّركم بسداد الفاتورة ⁦${invoiceNumber}⁩ بقيمة ${amount}، المستحقة من ${dueDate}. نأمل سدادها قبل ${deadline}. شاكرين لكم تعاونكم.`,
         dismiss: 'تجاهل',
         edit: 'عدّل',
         approve: 'اعتمد وأرسل',
@@ -5362,7 +5362,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       actions: { reviewDraft: 'راجع المسودة', reviewRenewal: 'راجع العقد', review: 'راجع', later: 'لاحقًا', dismiss: 'تجاهل', prepareOutreach: 'راجع الرسالة', openRecord: 'افتحه' },
       outreach: {
         subject: (title) => `بخصوص عقد «${title}»`,
-        body: (party, title, end) => `السادة ${party}،\nعقد «${title}» ينتهي بتاريخ ${end}، ونود الاتفاق على تجديده من عدمه.`,
+        body: (party, title, end) => `${party}، حبينا نبلغكم إن عقد «${title}» ينتهي بتاريخ ${end}.\nودنا نعرف رأيكم في تجديده.`,
       },
       brief: {
         title: 'رسائل العملاء',
