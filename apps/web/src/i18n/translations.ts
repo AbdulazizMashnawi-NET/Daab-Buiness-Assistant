@@ -3017,7 +3017,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         delete: (title) => `Delete «${title}»`,
         groups: { today: 'Today', yesterday: 'Yesterday', earlier: 'Earlier' },
       },
-      disclaimer: 'Dauob can make mistakes.',
+      disclaimer: 'Dauob can make mistakes. Check the results before you rely on them.',
       summary: { title: 'Today', tasks: 'Tasks due', invoices: 'Invoices due or late', drafts: 'Drafts waiting', order: 'Start in this order', invoiceStep: (client, invoice) => `Follow up ${client} on invoice ${invoice}`, contractStep: (title) => `Decide on renewing “${title}”` },
       suggestions: {
         report: (month) => `Prepare the ${month} report`,
@@ -4900,7 +4900,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         delete: (title) => `احذف «${title}»`,
         groups: { today: 'اليوم', yesterday: 'أمس', earlier: 'أقدم' },
       },
-      disclaimer: 'دؤوب ممكن يغلط',
+      disclaimer: 'قد يخطئ دؤوب، فتأكّد من النتائج قبل اعتمادها.',
       summary: { title: 'ملخص اليوم', tasks: 'مهام مستحقة', invoices: 'فواتير مستحقة أو متأخرة', drafts: 'مسودات تنتظرك', order: 'ابدأ بهالترتيب', invoiceStep: (client, invoice) => `تابع ${client} على الفاتورة ${invoice}`, contractStep: (title) => `قرّر في تجديد ${arContract(title)}` },
       suggestions: {
         report: (month) => `جهّز تقرير ${month}`,
