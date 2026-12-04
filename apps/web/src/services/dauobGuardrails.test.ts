@@ -88,6 +88,12 @@ test('Dauob knows whether the owner is a guest or signed in', () => {
   assert.match(say(), /do not claim either/);
 });
 
+test('the account name of today wins over names said earlier in the chat', () => {
+  const prompt = dauobSystemInstruction({ lang: 'ar', today: '2026-11-30', rules: { remindInvoices: true, name: 'سارة محمد' } });
+  assert.match(prompt, /right now is «سارة محمد»/);
+  assert.match(prompt, /that one is old/);
+});
+
 test('the history keeps every turn and what was on screen', () => {
   const turns = chatHistory(
     [

@@ -80,6 +80,8 @@ export interface DauobScreenProps {
   contracts: Contract[];
   invoices: Invoice[];
   firstName?: string;
+  /** The whole account name, which is what Dauob is told; a greeting uses only the first. */
+  fullName?: string;
   /** 'guest' or the Firebase uid; keys the limits, activity log and this session's conversation. */
   ownerKey: string | null;
   /** A question asked from elsewhere (Home, Contracts…); each new `key` sends it once. */
@@ -132,6 +134,7 @@ export function DauobScreen({
   contracts,
   invoices,
   firstName,
+  fullName,
   ownerKey,
   initialPrompt,
   proposal,
@@ -286,7 +289,7 @@ export function DauobScreen({
         lang,
         rules: {
           remindInvoices: profile.rules.remindInvoices,
-          name: firstName,
+          name: fullName,
           business: cleanBusiness({ name: profile.businessName, type: profile.businessType, teamSize: profile.teamSize }),
           autoReply: profile.autoReply,
           contact: profile.contactChannel,
@@ -339,7 +342,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, external?.channels, ownerKey, firstName],
+    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, profile.businessName, profile.businessType, profile.teamSize, profile.contactChannel, external?.channels, ownerKey, fullName],
   );
 
   // A question handed over from another screen is sent once per key.

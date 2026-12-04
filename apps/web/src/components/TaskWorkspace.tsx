@@ -946,6 +946,7 @@ export function TaskWorkspace() {
                   contracts={contracts}
                   invoices={invoices}
                   firstName={firstName}
+                  fullName={user?.displayName?.trim() || undefined}
                   ownerKey={ownerKey}
                   initialPrompt={dauobPrompt}
                   proposal={dauobProposal}
