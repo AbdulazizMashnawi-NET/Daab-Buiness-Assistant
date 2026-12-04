@@ -2,7 +2,7 @@
 
 <img src="apps/web/public/brand/icon-192.png" width="120" alt="Daab" />
 
-# Daab: AI business manager, Arabic-first
+# Daab: AI business manager
 
 Tasks, contracts and invoices in one place, with an assistant (Dauob) that suggests while you approve. A web app in Arabic and English.
 
