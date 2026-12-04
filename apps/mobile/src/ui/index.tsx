@@ -159,16 +159,17 @@ export function Checkbox({ label, checked, onChange }: { label: string; checked:
   );
 }
 
-export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (next: boolean) => void }) {
+export function Toggle({ label, value, onChange, disabled = false }: { label: string; value: boolean; onChange: (next: boolean) => void; disabled?: boolean }) {
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="switch"
       aria-checked={value}
       accessibilityLabel={label}
+      disabled={disabled}
       onPress={() => onChange(!value)}
       hitSlop={10}
-      style={{ width: 44, height: 26, borderRadius: radius.pill, padding: 3, backgroundColor: value ? colors.brand : colors.line, alignItems: value ? 'flex-end' : 'flex-start' }}
+      style={{ width: 44, height: 26, borderRadius: radius.pill, padding: 3, backgroundColor: value ? colors.brand : colors.line, alignItems: value ? 'flex-end' : 'flex-start', opacity: disabled ? 0.5 : 1 }}
     >
       <View style={{ width: 20, height: 20, borderRadius: radius.pill, backgroundColor: '#ffffff' }} />
     </Pressable>

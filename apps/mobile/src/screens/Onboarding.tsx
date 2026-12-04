@@ -50,7 +50,7 @@ export function Onboarding({ onDone }: { onDone: (profile: OnboardingProfile) =>
     const rows = [
       ...(business ? [{ text: business, done: true }] : []),
       { text: profile.emailProvider ? O.done.emailPending(providerName) : O.done.emailSkipped, done: false },
-      { text: O.done.limits(profile.rules.approveMessages), done: true },
+      { text: O.done.limits, done: true },
     ];
     return (
       <Screen top={80} gap={20}>
@@ -151,7 +151,13 @@ export function Onboarding({ onDone }: { onDone: (profile: OnboardingProfile) =>
             {RULES.map((rule) => (
               <View key={rule} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.line }}>
                 <Txt size={14} weight="medium" style={{ flex: 1 }}>{O.limits.rules[rule].title}</Txt>
-                <Toggle label={O.limits.rules[rule].title} value={profile.rules[rule]} onChange={(next) => update({ rules: { ...profile.rules, [rule]: next } })} />
+                {/* Approval cannot be turned off, and inbox sorting does nothing yet. */}
+                <Toggle
+                  label={O.limits.rules[rule].title}
+                  value={rule === 'approveMessages' || (rule !== 'organizeInbox' && profile.rules[rule])}
+                  disabled={rule === 'approveMessages' || rule === 'organizeInbox'}
+                  onChange={(next) => update({ rules: { ...profile.rules, [rule]: next } })}
+                />
               </View>
             ))}
           </View>
