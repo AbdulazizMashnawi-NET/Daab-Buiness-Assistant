@@ -59,7 +59,7 @@ export const languageOf = (text: string): ClientLang => (ARABIC.test(text) ? 'ar
 export const westernDigits = (text: string) => text.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/٪/g, '%');
 
 export const identityLine = (ownerName: string, lang: ClientLang) =>
-  lang === 'ar' ? `مرحباً، أنا دؤوب، المساعد الشخصي لـ ${ownerName}` : `Hello, I am Dauob, the personal assistant of ${ownerName}`;
+  lang === 'ar' ? `حياك الله، معك دؤوب، المساعد الشخصي لـ ${ownerName}` : `Hello, I am Dauob, the personal assistant of ${ownerName}`;
 
 /** Every outgoing message starts with who is speaking; whatever the body says about that is dropped. */
 export function withIdentity(body: string, ownerName: string, lang: ClientLang): string {
@@ -118,16 +118,16 @@ export function isUnavailable(hours: UnavailableHours, now: Date): boolean {
   return from < to ? at >= from && at < to : from > to && (at >= from || at < to);
 }
 
-// Messages to clients are formal Standard Arabic (brand guide), never dialect. The owner sees these
-// in «حدود دؤوب» and cannot reword them.
+// Messages to clients are light Saudi with a formal tone (brand guide). The owner sees these in
+// «حدود دؤوب» and cannot reword them.
 export const REPLY_TEXT = {
   ar: {
-    ack: (owner: string) => `وصلت رسالتك، وسأنقلها إلى ${owner}.`,
-    payment: (owner: string) => `وصلت إفادتك بالسداد. سيتحقق ${owner} من وصول المبلغ إلى الحساب ثم يؤكد لك.`,
-    request: (owner: string) => `وصل طلبك، والقرار فيه لدى ${owner}. سأنقله إليه.`,
-    self: (owner: string) => `أنا مساعد آلي. سأنقل رسالتك إلى ${owner}.`,
-    away: (until: string) => `نحن الآن خارج أوقات العمل، والخدمة متاحة من الساعة ${until}.`,
-    channel: (owner: string) => `هل تفضّل أن يتواصل معك ${owner} باتصال هاتفي أم برسالة؟`,
+    ack: (owner: string) => `وصلتنا رسالتك، وبأنقلها إلى ${owner}.`,
+    payment: (owner: string) => `وصلنا إشعارك بالسداد. ${owner} بيتأكد من وصول المبلغ للحساب، وبعدها يأكد لك.`,
+    request: (owner: string) => `وصلنا طلبك، والقرار فيه عند ${owner}. بأنقله إليه.`,
+    self: (owner: string) => `أنا مساعد آلي، وبأنقل رسالتك إلى ${owner}.`,
+    away: (until: string) => `حنا الحين خارج أوقات العمل، ونرجع لخدمتك من الساعة ${until}.`,
+    channel: (owner: string) => `تفضّل يتواصل معك ${owner} باتصال ولا برسالة؟`,
   },
   en: {
     ack: (owner: string) => `I received your message and will pass it to ${owner}.`,
