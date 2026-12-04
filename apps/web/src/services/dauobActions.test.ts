@@ -59,3 +59,14 @@ test('a display change to what is already shown is refused, and only the part th
   assert.deepEqual(set({ theme: 'system' }, dark).action, { type: 'appearance', theme: 'system', language: undefined });
   assert.deepEqual(set({ theme: 'dark', language: 'en' }, dark).action, { type: 'appearance', theme: undefined, language: 'en' });
 });
+
+test('a name is changed only by a card, and says what clients will see', () => {
+  const names = { account: 'سارة', business: '', guest: false };
+  const plan = (args: Record<string, unknown>, extra = {}) => planAction('set_names', args, { ...data, names: { ...names, ...extra } }, NOW);
+  assert.deepEqual(plan({ accountName: ' نورة ' }).action, { type: 'setNames', account: 'نورة', client: undefined, previousAccount: 'سارة', clientSeen: 'نورة' });
+  assert.deepEqual(plan({ accountName: 'نورة' }, { intro: 'استوديو نور' }).action, { type: 'setNames', account: 'نورة', client: undefined, previousAccount: 'سارة', clientSeen: 'استوديو نور' });
+  assert.deepEqual(plan({ clientName: 'استوديو نور' }).action, { type: 'setNames', account: undefined, client: 'استوديو نور', previousAccount: 'سارة', clientSeen: 'استوديو نور' });
+  assert.ok(plan({ accountName: 'سارة' }).error);
+  assert.ok(plan({}).error);
+  assert.ok(plan({ accountName: 'نورة' }, { guest: true }).error);
+});

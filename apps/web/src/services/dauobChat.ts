@@ -3,7 +3,7 @@
 // no answer came.
 import { isoDay } from '../screens/home/homeModel';
 import { apiFetch } from './apiFetch';
-import type { DauobData, ReminderDraft } from '../screens/dauob/dauobModel';
+import { normalize, type DauobData, type ReminderDraft } from '../screens/dauob/dauobModel';
 import type { DauobAction, DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, fixedRefusal, type DauobRules } from './dauobPolicy';
@@ -29,8 +29,11 @@ const CLIENT_SAYS = /(^|\s)(و?يقول|و?قال|يقولون|قالوا)(\s|$)
 /** Stretched letters («اييييه») read as written once. */
 const squash = (text: string) => text.trim().replace(/(.)\1{2,}/g, '$1');
 
+/** A name compared without spaces, hamza forms or case. */
+const nameKey = (text: string) => normalize(text).replace(/\s+/g, '');
+
 /** Why a proposal rests on something the owner has not said, and the question that asks him for it. */
-function notSaid(tool: string, history: ChatTurn[], message: string): { reason: string; ask: Record<'ar' | 'en', string> } | null {
+function notSaid(tool: string, args: Record<string, unknown>, history: ChatTurn[], message: string, names: DauobData['names']): { reason: string; ask: Record<'ar' | 'en', string> } | null {
   const said = [...history.filter((h) => h.role === 'user').map((h) => h.text).slice(-6), message];
   const asked = [...history].reverse().find((h) => h.role === 'model')?.text ?? '';
   const any = (pattern: RegExp) => said.some((s) => pattern.test(s));
@@ -48,6 +51,12 @@ function notSaid(tool: string, history: ChatTurn[], message: string): { reason: 
   }
   if (tool === 'create_invoice' && !any(SAYS_VAT) && !(SAYS_VAT.test(asked) && YES_NO.test(squash(message)))) {
     return { reason: 'The owner has not said whether VAT is added. Ask him.', ask: { ar: 'تنضاف ضريبة 15%؟', en: 'Is 15% VAT added?' } };
+  }
+  if (tool === 'set_names') {
+    // A new name is one he wrote, or one the app already holds («خله نفس اسم النشاط»).
+    const known = [...said, names?.account ?? '', names?.business ?? ''].map(nameKey);
+    const made = [args.accountName, args.clientName].some((v) => typeof v === 'string' && v.trim() && !known.some((s) => s.includes(nameKey(v))));
+    if (made) return { reason: 'The owner has not written that name. Ask him for it.', ask: { ar: 'وش الاسم الجديد بالضبط؟', en: 'What exactly is the new name?' } };
   }
   return null;
 }
@@ -198,7 +207,7 @@ export async function askDauob(
       contents.push(payload.content!, {
         role: 'user',
         parts: calls.map(({ functionCall }) => {
-          const missing = notSaid(functionCall.name, history, message);
+          const missing = notSaid(functionCall.name, functionCall.args ?? {}, history, message, data.names);
           if (missing) refused = missing.ask[options.lang];
           const result = missing
             ? { response: { shown: false, started: false, reason: missing.reason } }

@@ -125,6 +125,7 @@ const chatTools: FunctionDeclaration[] = [
   tool('record_payment', 'Proposes recording money the owner already received for an invoice.', { number: str, amount: num, full: { type: Type.BOOLEAN, description: 'True when the owner said the whole remaining amount was received.' } }, ['number']),
   tool('set_invoice_due', 'Proposes a new due date for a draft invoice.', { number: str, dueDate: str }, ['number', 'dueDate']),
   tool('set_appearance', 'Changes the app’s theme or language at once.', { theme: oneOf('light', 'dark', 'system'), language: oneOf('ar', 'en') }),
+  tool('set_names', 'Proposes changing a name. accountName: what Daab and Dauob call the owner («اسمي»). clientName: the name clients see in messages («اسمي عند العملاء»). Give only what he asked to change, written exactly as he wrote it.', { accountName: str, clientName: str }),
   tool('save_draft_contract', 'Proposes saving the open draft as a contract.'),
   tool('open_screen', 'Offers to open a screen, or one invoice (by number) or contract (by title or client).', { screen: oneOf('home', 'tasks', 'contracts', 'invoices', 'settings'), record: str }, ['screen']),
   tool(ANSWER_TOOL, 'Your answer to the owner, with the next suggestions.', { reply: str, suggestions: { type: Type.ARRAY, items: str, minItems: '3', maxItems: '3' } }, ['reply', 'suggestions']),
@@ -250,6 +251,7 @@ export async function chatRound(body: unknown, callModel: ChatModel, slowMs = CH
     rules: {
       remindInvoices: rules?.remindInvoices !== false,
       name: cleanName(rules?.name),
+      clientName: cleanBusiness({ name: rules?.clientName })?.name,
       contact: (['calls', 'messages', 'both'] as const).find((c) => c === rules?.contact),
       business: cleanBusiness(rules?.business),
       autoReply: rules?.autoReply === true,

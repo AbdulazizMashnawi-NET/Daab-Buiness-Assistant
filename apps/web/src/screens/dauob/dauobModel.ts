@@ -31,6 +31,8 @@ export interface DauobData {
   endingDays?: number;
   /** How clients are reached, and who asked not to be messaged. */
   reach?: ReachRules;
+  /** The owner's names as saved now: his account's, the client-facing one he typed, and the business. */
+  names?: { account: string; intro?: string; business: string; guest: boolean };
 }
 
 export interface ClientNews {

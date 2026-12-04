@@ -13,6 +13,7 @@ import { useDauobDraft } from '../../hooks/useDauobDraft';
 import { thresholdsOf, useOnboardingProfile } from '../../hooks/useOnboardingProfile';
 import { planDay, type PlanStep } from '../home/dayPlan';
 import { askDauob, chatHistory, suggestReplies } from '../../services/dauobChat';
+import { clientFacingName } from '../settings/settingsModel';
 import { usePreferences } from '../../context/PreferencesContext';
 import { useTheme } from '../../context/ThemeContext';
 import { editContractWithDauob, type DauobContractDraftResult } from '../../services/dauob';
@@ -92,7 +93,8 @@ export interface DauobScreenProps {
   onOpenContractDraft: (draft: ContractDraft) => void;
   onOpenInvoice: (id: string) => void;
   /** Carries out an approved action; returns how to undo it, or null when it could not be done. */
-  onAct: (action: DauobAction, draft?: ContractDraft) => { undo?: () => void } | null;
+  /** `saved` settles false when a change that goes to the server did not get there. */
+  onAct: (action: DauobAction, draft?: ContractDraft) => { undo?: () => void; saved?: Promise<boolean> } | null;
 }
 
 const newId = () => `m_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -174,7 +176,7 @@ export function DauobScreen({
 
   const now = new Date();
   const { endingDays } = thresholdsOf(profile);
-  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels, library, endingDays, reach: { channel: profile.contactChannel, optedOut: external?.optedOut } }), [profile.contactChannel, external?.optedOut, tasks, contracts, invoices, activity, external?.events, external?.channels, library, endingDays]);
+  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels, library, endingDays, reach: { channel: profile.contactChannel, optedOut: external?.optedOut }, names: { account: fullName ?? '', intro: profile.introName, business: profile.businessName, guest: ownerKey === 'guest' } }), [fullName, profile.introName, profile.businessName, ownerKey, profile.contactChannel, external?.optedOut, tasks, contracts, invoices, activity, external?.events, external?.channels, library, endingDays]);
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
   // Worked out on every opening and never saved with the chat, so it cannot go stale.
   const summary = useMemo(() => dailySummary(data, new Date()), [data, visible]);
@@ -290,6 +292,7 @@ export function DauobScreen({
         rules: {
           remindInvoices: profile.rules.remindInvoices,
           name: fullName,
+          clientName: clientFacingName(profile.introName, profile.businessName, fullName),
           business: cleanBusiness({ name: profile.businessName, type: profile.businessType, teamSize: profile.teamSize }),
           autoReply: profile.autoReply,
           contact: profile.contactChannel,
@@ -415,6 +418,9 @@ export function DauobScreen({
       return;
     }
     setActionStatus(entryId, 'done');
+    void done.saved?.then((ok) => {
+      if (!ok) editStored(ownerKey, (all) => all.map((e) => (e.id === entryId && 'event' in e && e.event === 'action' ? { ...e, status: 'failed' as const } : e)));
+    });
     if (open) updateEntry(open.id, (e) => ('event' in e && e.event === 'draftReady' ? { ...e, saved: true } : e));
     const undo = done.undo;
     if (!undo) return;

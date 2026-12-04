@@ -216,3 +216,13 @@ test('a slow model gets the backup beside it, and whichever answers first wins',
   assert.deepEqual(await run([60, 1], [false, true]), { asked: 2, status: 200, reply: 'رد 0' });
   assert.deepEqual(await run([1, 1], [true, true]), { asked: 2, status: 502, reply: undefined });
 });
+
+test('a name the owner never wrote is not proposed', async () => {
+  const named = { ...data, names: { account: 'سارة', business: '', guest: false } };
+  const rename = async (message: string, accountName: string) => {
+    let n = 0;
+    return askDauob(message, [], named, { lang: 'ar', rules, now: NOW, fetchFn: via(async () => (n++ === 0 ? call('set_names', { accountName }) : say('تمام.'))) });
+  };
+  assert.deepEqual((await rename('غير اسمي', 'نورة'))?.actions, []);
+  assert.equal((await rename('غير اسمي لـ عبد العزيز', 'عبدالعزيز'))?.actions?.[0]?.type, 'setNames');
+});

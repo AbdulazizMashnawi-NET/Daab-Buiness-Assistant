@@ -7,6 +7,7 @@ import { invoiceRemaining, isOpenInvoice, isoDay } from '../screens/home/homeMod
 import { normalize, type DauobData } from '../screens/dauob/dauobModel';
 import { addDays, emptyInvoiceForm, invoiceFromForm, nextInvoiceNumber } from '../screens/invoices/invoiceFormModel';
 import { balanceOf } from '../utils/invoiceAdjustments';
+import { clientFacingName } from '../screens/settings/settingsModel';
 
 export type DauobScreenName = 'home' | 'tasks' | 'contracts' | 'invoices' | 'settings';
 
@@ -38,11 +39,13 @@ export type DauobAction =
   | { type: 'recordPayment'; invoiceId: string; number: string; client: string; amount: number; currency: string; remainingAfter: number }
   | { type: 'setInvoiceDue'; invoiceId: string; number: string; client: string; dueDate: string }
   | { type: 'saveDraft' }
+  /** The owner's names: `account` is what Daab and Dauob call him, `client` the name clients see. */
+  | { type: 'setNames'; account?: string; client?: string; previousAccount: string; clientSeen: string }
   /** Display preferences: applied at once, since asking again undoes them. */
   | { type: 'appearance'; theme?: 'light' | 'dark' | 'system'; language?: 'ar' | 'en' }
   | { type: 'open'; screen: DauobScreenName; id?: string; label?: string };
 
-export const ACTION_TOOLS = ['create_task', 'update_task', 'create_invoice', 'record_payment', 'set_invoice_due', 'verify_payment', 'set_invoice_status', 'renew_contract', 'notify_owner', 'save_draft_contract', 'open_screen', 'set_appearance'] as const;
+export const ACTION_TOOLS = ['create_task', 'update_task', 'create_invoice', 'record_payment', 'set_invoice_due', 'verify_payment', 'set_invoice_status', 'renew_contract', 'notify_owner', 'save_draft_contract', 'open_screen', 'set_appearance', 'set_names'] as const;
 export type ActionTool = (typeof ACTION_TOOLS)[number];
 export const isActionTool = (name: string): name is ActionTool => (ACTION_TOOLS as readonly string[]).includes(name);
 
@@ -194,6 +197,20 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
         return { error: 'The app is already like that; nothing changed. Tell him in one short sentence that it already is, and do not call set_appearance again.' };
       }
       return { action: { type: 'appearance', theme: newTheme, language: newLanguage } };
+    }
+    case 'set_names': {
+      const names = data.names;
+      if (!names) return { error: 'Names cannot be changed here. Send him to Settings.' };
+      const clean = (v: unknown, max: number) => str(v, 200).replace(/\s+/g, ' ').slice(0, max).trim();
+      const account = clean(args.accountName, 80);
+      const client = clean(args.clientName, 60);
+      if (!account && !client) return { error: 'Ask what the new name is, and whether it is his own name or the one clients see.' };
+      if (account && names.guest) return { error: 'He is a guest, so there is no account name to change; only the name clients see can be set.' };
+      const newAccount = account && account !== names.account ? account : undefined;
+      const seen = clientFacingName(names.intro, names.business, newAccount ?? names.account);
+      const newClient = client && client !== seen ? client : undefined;
+      if (!newAccount && !newClient) return { error: 'The name is already that; nothing changed. Tell him so in one short sentence.' };
+      return { action: { type: 'setNames', account: newAccount, client: newClient, previousAccount: names.account, clientSeen: newClient ?? seen } };
     }
     case 'save_draft_contract':
       return { action: { type: 'saveDraft' } };

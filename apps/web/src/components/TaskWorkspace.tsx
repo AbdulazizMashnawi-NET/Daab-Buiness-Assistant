@@ -74,7 +74,7 @@ const CELEBRATION_STORAGE_KEY = 'daab-celebration-date';
 type PendingAiAction = { text: string; onDeclineFallback?: () => void };
 
 export function TaskWorkspace() {
-  const { user, isGuest, exitGuestMode } = useFirebase();
+  const { user, isGuest, exitGuestMode, updateDisplayName } = useFirebase();
   const { lang, t } = useLanguage();
   const {
     calendarType,
@@ -211,7 +211,7 @@ export function TaskWorkspace() {
     return () => window.removeEventListener(GUEST_TASKS_CLEARED_EVENT, forget);
   }, []);
   useChatSync(user?.uid);
-  const { profile: onboardingProfile } = useOnboardingProfile(ownerKey);
+  const { profile: onboardingProfile, save: saveProfile } = useOnboardingProfile(ownerKey);
   const contractDays = thresholdsOf(onboardingProfile).endingDays;
   // Your side of a new contract: your latest contract's first party, else the onboarding business name.
   const ownerParty = useMemo(() => {
@@ -723,7 +723,7 @@ export function TaskWorkspace() {
 
   // Outbound sends and their five-second undo (the bar stays across page changes).
   /** Carries out what the owner approved on a Dauob card. Undo goes through the same save paths. */
-  const handleDauobAct = (action: DauobAction, draft?: ContractDraft): { undo?: () => void } | null => {
+  const handleDauobAct = (action: DauobAction, draft?: ContractDraft): { undo?: () => void; saved?: Promise<boolean> } | null => {
     const today = getTodayIsoDate();
     switch (action.type) {
       case 'createTask': {
@@ -782,6 +782,20 @@ export function TaskWorkspace() {
       }
       case 'appearance':
         return null; // Applied by the Dauob screen itself.
+      case 'setNames': {
+        const before = onboardingProfile;
+        const { account, client, previousAccount } = action;
+        if (account && !user) return null;
+        if (client) saveProfile({ ...before, introName: client });
+        const saved = account ? updateDisplayName(account) : undefined;
+        return {
+          saved,
+          undo: () => {
+            if (client) saveProfile(before);
+            if (account && previousAccount) void updateDisplayName(previousAccount);
+          },
+        };
+      }
       case 'saveDraft': {
         if (!draft) return null;
         const { dauobCardId: _card, ...contract } = draft;

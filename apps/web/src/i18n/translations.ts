@@ -1179,6 +1179,10 @@ export interface Translations {
       reference: (ref: string) => string;
       issueInvoice: (number: string) => string;
       cancelInvoice: (number: string) => string;
+      setNames: string;
+      accountName: (name: string) => string;
+      previousName: (name: string) => string;
+      clientName: (name: string) => string;
       renewContract: (title: string) => string;
       renewTerm: (from: string, to: string) => string;
       notify: string;
@@ -3075,6 +3079,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         reference: (ref) => `Reference ${ref}`,
         issueInvoice: (number) => `Issue invoice ${number}`,
         cancelInvoice: (number) => `Cancel invoice ${number}`,
+        setNames: 'Change name', accountName: (name) => `Your name: ${name}`, previousName: (name) => `Was: ${name}`, clientName: (name) => `Name your clients see: ${name}`,
         renewContract: (title) => `Renewal draft of «${title}»`,
         renewTerm: (from, to) => `From ${from} to ${to}`,
         notify: 'Notification for you',
@@ -5023,6 +5028,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         reference: (ref) => `المرجع ⁦${ref}⁩`,
         issueInvoice: (number) => `إصدار الفاتورة ⁦${number}⁩`,
         cancelInvoice: (number) => `إلغاء الفاتورة ⁦${number}⁩`,
+        setNames: 'تعديل الاسم', accountName: (name) => `اسمك: ${name}`, previousName: (name) => `كان: ${name}`, clientName: (name) => `اسمك عند العملاء: ${name}`,
         renewContract: (title) => `مسودة تجديد «${title}»`,
         renewTerm: (from, to) => `من ${from} إلى ${to}`,
         notify: 'إشعار لك',

@@ -75,6 +75,14 @@ export function ActionCard({ action, status, onApprove, onDismiss, onEdit }: { a
       title = A.notify;
       lines = [action.message];
       break;
+    case 'setNames':
+      title = A.setNames;
+      lines = [
+        action.account ? A.accountName(action.account) : '',
+        action.account && action.previousAccount ? A.previousName(action.previousAccount) : '',
+        action.clientSeen ? A.clientName(action.clientSeen) : '',
+      ];
+      break;
     case 'saveDraft':
       title = A.saveDraft;
       lines = [A.saveDraftHint];
@@ -105,7 +113,7 @@ export function ActionCard({ action, status, onApprove, onDismiss, onEdit }: { a
       {open && (
         <div className="flex flex-wrap items-center gap-[var(--space-2)]">
           <Button variant={navigation ? 'dark' : undefined} onClick={issues ? () => setConfirming(true) : onApprove}>{navigation ? A.go : action.type === 'verifyPayment' ? A.verifyApprove : A.approve}</Button>
-          {!navigation && onEdit && <Button variant="secondary" onClick={() => onEdit([title, ...lines.filter(Boolean).slice(0, 2)].join(' · '))}>{A.edit}</Button>}
+          {!navigation && onEdit && <Button variant="secondary" onClick={() => onEdit([title, ...lines.filter(Boolean).slice(0, action.type === 'setNames' ? 3 : 2)].join(' · '))}>{A.edit}</Button>}
           {!navigation && <Button variant="secondary" onClick={onDismiss}>{t.dauob.card.dismiss}</Button>}
         </div>
       )}
