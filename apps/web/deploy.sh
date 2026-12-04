@@ -33,6 +33,21 @@ main() {
     [[ -n "$(value "$name")" ]] || echo "Warning: $name is empty in .env, so AI will not work." >&2
   done
 
+  # Without these the app still runs, but Firebase sends its own plain email instead of Daab's.
+  local key_file key_json
+  key_file="$(value FIREBASE_SERVICE_ACCOUNT_FILE)"
+  key_json="$(value FIREBASE_SERVICE_ACCOUNT_JSON)"
+  if [[ -z "$key_json" ]]; then
+    if [[ -z "$key_file" ]]; then
+      echo "Warning: no Firebase service account in .env, so Daab's account emails are off." >&2
+    elif [[ "$key_file" == /keys/* && ! -f "$keys_dir/${key_file#/keys/}" ]]; then
+      echo "Warning: FIREBASE_SERVICE_ACCOUNT_FILE=$key_file, but $keys_dir/${key_file#/keys/} does not exist." >&2
+    fi
+  fi
+  for name in GMAIL_SMTP_USER GMAIL_SMTP_APP_PASSWORD APP_URL; do
+    [[ -n "$(value "$name")" ]] || echo "Warning: $name is empty in .env, so Daab's account emails will not work as expected." >&2
+  done
+
   # Only the VITE_ values reach the build. An empty one is left unset, not passed as "".
   local build_args=()
   for name in VITE_TURNSTILE_SITE_KEY VITE_ENABLE_AGENT VITE_DAUOB_ENDPOINT VITE_DOCUMENT_ANALYSIS_ENDPOINT; do
