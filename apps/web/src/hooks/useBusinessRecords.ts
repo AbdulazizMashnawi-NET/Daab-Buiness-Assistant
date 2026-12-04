@@ -184,7 +184,8 @@ export function useBusinessRecords() {
       unsubInvoices();
       unsubArchive();
     };
-  }, [isAuthenticatedUser, user]);
+    // The uid, not the user object: renaming the account must not resubscribe and flash the skeleton.
+  }, [isAuthenticatedUser, user?.uid]);
 
   // "Clear local guest data" wipes contracts, invoices and the archive along with tasks.
   useEffect(() => {

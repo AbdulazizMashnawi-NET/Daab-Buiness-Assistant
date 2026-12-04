@@ -1026,20 +1026,20 @@ export interface Translations {
     account: {
       ownerRole: string;
       guestRole: string;
-      platformTitle: string;
-      platformHint: string;
+      namesTitle: string;
+      namesHint: string;
       nameLabel: string;
       emailLabel: string;
       guestHint: string;
-      messageTitle: string;
-      messageHint: string;
+      nameHint: string;
+      nameEmpty: string;
       messageLabel: string;
+      messagePlaceholder: string;
+      messageSource: Record<'custom' | 'business' | 'account', string>;
       previewLabel: string;
       messageEmpty: string;
-      managedName: (name: string) => string;
-      changeName: string;
     };
-    business: { subtitle: string; nameLabel: string; typeLabel: string; teamLabel: string; notSet: string; deviceNote: string; voiceTitle: string; voiceBody: (name: string) => string };
+    business: { subtitle: string; nameLabel: string; typeLabel: string; teamLabel: string; notSet: string; deviceNote: string };
     preferences: {
       subtitle: string;
       theme: string;
@@ -1263,10 +1263,6 @@ export interface Translations {
       clients: {
         heading: string;
         server: string;
-        name: string;
-        namePlaceholder: string;
-        nameHint: (line: string) => string;
-        nameNeeded: string;
         channel: string;
         channels: Record<'calls' | 'messages' | 'both', string>;
         channelHint: Record<'calls' | 'messages' | 'both', string>;
@@ -2774,18 +2770,22 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       account: {
         ownerRole: 'Account owner',
         guestRole: 'Your data stays on this device',
-        platformTitle: 'Your name in Daab',
-        platformHint: 'Shown to you in the app, and what Dauob calls you in chat. Clients see it on contracts and invoices when the business name is empty, and in messages when the message name is empty too.',
+        namesTitle: 'Your names',
+        namesHint: 'What Daab calls you, and the name your clients see. Saved as you type.',
+        nameHint: 'Daab and Dauob call you by it.',
+        nameEmpty: 'Your name can’t be empty. The last one is kept.',
+        messageLabel: 'Name your clients see',
+        messagePlaceholder: 'A person or business name',
+        messageSource: {
+          custom: 'Your own choice. Clear it to follow your business name, then your name.',
+          business: 'Taken from your business name. Type another if you like.',
+          account: 'Same as your name. Type another if you like.',
+        },
+        previewLabel: 'Messages from Dauob start like this',
+        messageEmpty: 'Add a name so Dauob can introduce itself.',
         nameLabel: 'Your name',
         emailLabel: 'Email',
         guestHint: 'Sign in to set your name and sync your data across devices.',
-        messageTitle: 'Your name in client messages',
-        messageHint: 'The person or business Dauob says it speaks for. Left empty, it uses the business name, then your name in Daab.',
-        messageLabel: 'Name in messages',
-        previewLabel: 'Messages from Dauob start like this',
-        messageEmpty: 'Add a name so Dauob can introduce itself.',
-        managedName: (name) => name ? `Dauob introduces itself to your clients for “${name}”.` : 'Dauob has no name to introduce itself with yet.',
-        changeName: 'Change the name',
       },
       business: {
         subtitle: 'Dauob uses these in your contracts and invoices',
@@ -2794,8 +2794,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         teamLabel: 'Team size',
         notSet: 'Not set',
         deviceNote: 'Saved on this device. Dauob reads it when you chat (Google Gemini).',
-        voiceTitle: 'Your clients may see this name',
-        voiceBody: (name) => `${name ? `Messages to your clients are in the name of “${name}”` : 'Messages to your clients are in your business’s name'}. You can set a different one under Account.`,
       },
       preferences: {
         subtitle: 'How the app looks and reads',
@@ -3181,10 +3179,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         clients: {
           heading: 'Reaching clients',
           server: 'Applies to email and WhatsApp replies once they are connected to the server; needs a signed-in account.',
-          name: 'Your name in client messages',
-          namePlaceholder: 'Your name or your company’s',
-          nameHint: (line) => `Every message starts with: “${line}”.`,
-          nameNeeded: 'Add a name so Dauob can introduce itself.',
           channel: 'Contact channel',
           channels: { calls: 'Calls', messages: 'Messages', both: 'Both' },
           channelHint: { calls: 'Dauob will not suggest messaging a client.', messages: 'Dauob suggests messages only.', both: 'Dauob asks the client which they prefer.' },
@@ -4724,18 +4718,22 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       account: {
         ownerRole: 'مالك الحساب',
         guestRole: 'بياناتك محفوظة على هذا الجهاز',
-        platformTitle: 'اسمك في دأب',
-        platformHint: 'يظهر لك داخل التطبيق، ويناديك به دؤوب في المحادثة. ويراه عملاؤك في العقود والفواتير إذا كان اسم النشاط فارغًا، وفي الرسائل إذا كان اسم الرسائل فارغًا أيضًا.',
+        namesTitle: 'أسماؤك',
+        namesHint: 'ما يناديك به دأب، والاسم الذي يراه عملاؤك. يُحفظان أثناء الكتابة.',
+        nameHint: 'يناديك به دأب ودؤوب.',
+        nameEmpty: 'الاسم لا يمكن أن يكون فارغًا. أبقينا السابق.',
+        messageLabel: 'اسمك عند العملاء',
+        messagePlaceholder: 'اسم شخص أو منشأة',
+        messageSource: {
+          custom: 'اسم من اختيارك. امسحه ليعود إلى اسم النشاط ثم اسمك.',
+          business: 'مأخوذ من اسم النشاط. يمكنك كتابة غيره.',
+          account: 'مثل اسمك. يمكنك كتابة غيره.',
+        },
+        previewLabel: 'هكذا تبدأ رسائل دؤوب',
+        messageEmpty: 'أضف اسمًا ليعرّف دؤوب بنفسه.',
         nameLabel: 'اسمك',
         emailLabel: 'البريد الإلكتروني',
         guestHint: 'سجّل دخولك لتحدد اسمك وتزامن بياناتك بين أجهزتك.',
-        messageTitle: 'اسمك في رسائل العملاء',
-        messageHint: 'الشخص أو المنشأة التي يتحدث دؤوب باسمها. إذا تركته فارغًا استُخدم اسم النشاط، ثم اسمك في دأب.',
-        messageLabel: 'الاسم في الرسائل',
-        previewLabel: 'هكذا تبدأ رسائل دؤوب',
-        messageEmpty: 'أضف اسمًا ليعرّف دؤوب بنفسه.',
-        managedName: (name) => name ? `يعرّف دؤوب بنفسه لعملائك باسم «${name}».` : 'لا يوجد بعد اسم يعرّف دؤوب بنفسه به.',
-        changeName: 'تغيير الاسم',
       },
       business: {
         subtitle: 'يستخدمها دؤوب في عقودك وفواتيرك',
@@ -4744,8 +4742,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         teamLabel: 'حجم الفريق',
         notSet: 'غير محدد',
         deviceNote: 'محفوظة على هذا الجهاز، ويقرأها دؤوب عند المحادثة (Google Gemini).',
-        voiceTitle: 'قد يرى عملاؤك هذا الاسم',
-        voiceBody: (name) => `${name ? `رسائل دؤوب إلى عملائك تكون باسم «${name}»` : 'رسائل دؤوب إلى عملائك تكون باسم منشأتك'}. يمكنك تحديد اسم مختلف من قسم «الحساب».`,
       },
       preferences: {
         subtitle: 'شكل التطبيق ولغته',
@@ -5131,10 +5127,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         clients: {
           heading: 'التواصل مع العملاء',
           server: 'تنطبق على ردود البريد وواتساب بعد ربطهما بالخادم، وتحتاج حسابًا مسجلًا.',
-          name: 'اسمك في رسائل العملاء',
-          namePlaceholder: 'اسمك أو اسم منشأتك',
-          nameHint: (line) => `تبدأ كل رسالة بـ: «${line}».`,
-          nameNeeded: 'أضف اسمًا ليعرّف دؤوب بنفسه.',
           channel: 'طريقة التواصل',
           channels: { calls: 'اتصال', messages: 'رسائل', both: 'كلاهما' },
           channelHint: { calls: 'لن يقترح دؤوب مراسلة أي عميل.', messages: 'يقترح دؤوب الرسائل فقط.', both: 'يسأل دؤوب العميل أي الطريقتين يفضّل.' },

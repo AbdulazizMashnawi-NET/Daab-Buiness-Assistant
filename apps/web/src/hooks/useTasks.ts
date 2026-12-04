@@ -232,7 +232,8 @@ export function useTasks() {
     );
 
     return () => unsubscribe();
-  }, [authReady, user, isGuest]);
+    // The uid, not the user object: renaming the account must not resubscribe and flash the skeleton.
+  }, [authReady, user?.uid, isGuest]);
 
   const setPending = (id: string, isPending: boolean) => {
     setPendingIds((prev) => {

@@ -3,7 +3,7 @@
 // Only controls that work are interactive. Notifications and integrations have no backend yet, so they
 // are listed as "not available yet" instead of showing toggles or connect buttons that do nothing.
 import { ChevronRight, LogOut, UserRound } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PrivacyPolicyModal } from '../../components/PrivacyPolicyModal';
 import { TermsModal } from '../../components/TermsModal';
@@ -17,20 +17,16 @@ import { clearContractLibrary } from '../../hooks/useContractLibrary';
 import { clearSuggestionMemory } from '../../hooks/useSuggestionMemory';
 import { GUEST_TASKS_CLEARED_EVENT, GUEST_TASKS_STORAGE_KEY } from '../../hooks/useTasks';
 import { Button, Chip, IconBack, Switch, TextField } from '../../ui';
-import { identityLine } from '../../services/dauobExternal';
 import { LimitsCard } from '../dauob/LimitsCard';
 import { AlertThresholds } from './AlertThresholds';
 import { EmailBrief } from './EmailBrief';
-import { Notice } from '../../ui/Notice';
+import { NamesCard } from './NamesCard';
 import { Segmented } from '../../ui/Segmented';
 import {
   SETTINGS_SECTIONS,
   activeLimitCount,
   clientFacingName,
-  draftChanges,
-  draftFrom,
   initialOf,
-  type SettingsDraft,
   type SettingsSection,
 } from './settingsModel';
 
@@ -56,29 +52,15 @@ const NOTIFICATIONS = ['morning', 'approvals', 'payments'] as const;
 
 const sectionId = (s: SettingsSection) => `settings-${s}`;
 
-type SaveGroup = 'name' | 'message' | 'business';
-
 export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScreenProps) {
   const { lang, setLang, t } = useLanguage();
   const S = t.settings;
   const { theme, setTheme } = useTheme();
   const prefs = usePreferences();
-  const { user, isGuest, signOutUser, updateDisplayName, deleteAccountAndData } = useFirebase();
+  const { user, isGuest, signOutUser, deleteAccountAndData } = useFirebase();
   const guest = isGuest && !user;
   const { profile, save: saveProfile } = useOnboardingProfile(ownerKey);
 
-  const saved = useMemo(() => draftFrom(user?.displayName, profile), [user?.displayName, profile]);
-  const [draft, setDraft] = useState<SettingsDraft>(saved);
-  // Each card follows only its own saved values: a switch elsewhere must not wipe a name being typed.
-  useEffect(() => setDraft((d) => ({ ...d, displayName: saved.displayName })), [saved.displayName]);
-  useEffect(() => setDraft((d) => ({ ...d, introName: saved.introName })), [saved.introName]);
-  useEffect(
-    () => setDraft((d) => ({ ...d, businessName: saved.businessName, businessType: saved.businessType, teamSize: saved.teamSize })),
-    [saved.businessName, saved.businessType, saved.teamSize],
-  );
-  const changes = draftChanges(draft, saved);
-  const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState<{ group: SaveGroup; ok: boolean } | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
   // One section at a time. Phones (M12) show the grouped list until a section is picked.
@@ -92,12 +74,10 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
   const displayName = guest ? t.header.guestName : user?.displayName || user?.email || t.header.accountFallback;
   const email = user?.email ?? '';
   const messageName = clientFacingName(profile.introName, profile.businessName, user?.displayName);
-  const previewName = clientFacingName(draft.introName, profile.businessName, user?.displayName);
 
   const openSection = (section: SettingsSection) => {
     setActiveSection(section);
     setNotice(null);
-    setResult(null);
     if (window.matchMedia?.('(max-width: 599px)').matches) setPhoneSection(section);
     window.scrollTo({ top: 0 });
   };
@@ -107,37 +87,6 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
     if (initialSection) openSection(initialSection.section);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSection?.key]);
-
-  const handleSave = async (group: SaveGroup) => {
-    setResult(null);
-    let ok = true;
-    if (group === 'business') {
-      saveProfile({ ...profile, businessName: draft.businessName.trim(), businessType: draft.businessType, teamSize: draft.teamSize });
-    } else if (group === 'message') {
-      saveProfile({ ...profile, introName: draft.introName.trim() || undefined });
-    } else {
-      setSaving(true);
-      ok = await updateDisplayName(draft.displayName);
-      setSaving(false);
-    }
-    setResult({ group, ok });
-  };
-
-  const handleCancel = (group: SaveGroup) => {
-    setResult(null);
-    setDraft((d) =>
-      group === 'name'
-        ? { ...d, displayName: saved.displayName }
-        : group === 'message'
-          ? { ...d, introName: saved.introName }
-          : { ...d, businessName: saved.businessName, businessType: saved.businessType, teamSize: saved.teamSize },
-    );
-  };
-
-  const edit = (patch: Partial<SettingsDraft>) => {
-    setResult(null);
-    setDraft((d) => ({ ...d, ...patch }));
-  };
 
   const clearGuestData = () => {
     try {
@@ -184,39 +133,6 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
   const cardHeader = (section: SettingsSection, subtitle: string) => (
     <div className="pb-[var(--space-2)]">{heading(`${sectionId(section)}-title`, S.sections[section], subtitle)}</div>
   );
-
-  /** A card whose fields wait for «حفظ التغييرات»: the button and its outcome sit right under them. */
-  const form = (group: SaveGroup, children: ReactNode) => {
-    // An emptied account name can't be saved, but it can still be put back.
-    const touched = changes[group] || (group === 'name' && draft.displayName !== saved.displayName);
-    const outcome = result?.group === group ? result : null;
-    return (
-      <form
-        className="flex flex-col gap-[var(--space-4)]"
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault();
-          if (changes[group]) void handleSave(group);
-        }}
-      >
-        {children}
-        <div className="flex flex-wrap items-center gap-[var(--space-2)] border-t border-line pt-[var(--space-4)]">
-          <Button type="submit" disabled={!changes[group] || saving}>
-            {group === 'name' && saving ? S.saving : S.save}
-          </Button>
-          {touched && (
-            <Button type="button" variant="secondary" onClick={() => handleCancel(group)} disabled={saving}>
-              {S.cancel}
-            </Button>
-          )}
-          <p role="status" className={`font-body text-[13px] font-medium ${outcome ? (outcome.ok ? 'text-success' : 'text-danger') : 'text-ink-muted'}`}>
-            {outcome ? (outcome.ok ? S.saved : S.saveFailed) : changes[group] ? S.unsaved : ''}
-          </p>
-        </div>
-      </form>
-    );
-  };
-
-  const unsaved: Partial<Record<SettingsSection, boolean>> = { account: changes.name || changes.message, business: changes.business };
 
   const typeLabel = (type: BusinessType | null) => (type ? t.onboarding.business.types[type].title : S.business.notSet);
 
@@ -284,16 +200,11 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
                   type="button"
                   onClick={() => openSection(s)}
                   aria-current={activeSection === s ? 'page' : undefined}
-                  className={`daab-focus-ring flex min-h-[var(--size-control)] w-full items-center justify-between gap-[var(--space-2)] whitespace-nowrap rounded-[14px] px-[14px] text-start font-body text-[14px] font-medium transition-colors motion-reduce:transition-none ${
+                  className={`daab-focus-ring flex min-h-[var(--size-control)] w-full items-center whitespace-nowrap rounded-[14px] px-[14px] text-start font-body text-[14px] font-medium transition-colors motion-reduce:transition-none ${
                     activeSection === s ? 'bg-tint text-on-tint' : 'text-ink hover:bg-surface'
                   }`}
                 >
                   {S.sections[s]}
-                  {unsaved[s] && (
-                    <span className="size-[8px] shrink-0 rounded-pill bg-brand">
-                      <span className="sr-only">{S.unsaved}</span>
-                    </span>
-                  )}
                 </button>
               </li>
             ))}
@@ -301,92 +212,57 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
         </nav>
 
         <div className="flex w-full min-w-0 max-w-[760px] flex-1 flex-col gap-[var(--space-4)]">
-          {/* Account: who you are in Daab, then who Dauob speaks for. Two cards, so the names are never mixed up. */}
-          {card(
-            'account',
-            <div className="flex flex-col gap-[var(--space-4)]">
-              {heading(`${sectionId('account')}-title`, S.account.platformTitle, S.account.platformHint)}
+          {/* Account: both names in one card, saved as they are typed. */}
+          <NamesCard
+            profile={profile}
+            saveProfile={saveProfile}
+            guest={guest}
+            className={`${surface} ${visibility('account')}`}
+            renderHeader={(liveName) => (
               <div className="flex items-center gap-[var(--space-4)]">
-                <Avatar initial={initialOf(guest ? '' : displayName)} photoUrl={user?.photoURL ?? null} size={64} />
+                <Avatar initial={initialOf(guest ? '' : liveName || displayName)} photoUrl={user?.photoURL ?? null} size={64} />
                 <div className="min-w-0">
-                  <p className="truncate font-display text-[18px] font-semibold leading-[1.7] text-ink" dir="auto">{displayName}</p>
+                  <p className="truncate font-display text-[18px] font-semibold leading-[1.7] text-ink" dir="auto">{liveName || displayName}</p>
                   <p className="font-body text-[13px] text-ink-muted">{guest ? S.account.guestRole : S.account.ownerRole}</p>
                 </div>
               </div>
-              {guest ? (
-                <p className="font-body text-[14px] text-ink-muted">{S.account.guestHint}</p>
-              ) : (
-                form(
-                  'name',
-                  <div className="grid grid-cols-1 gap-[var(--space-4)] min-[900px]:grid-cols-2">
-                    <TextField label={S.account.nameLabel} value={draft.displayName} onChange={(e) => edit({ displayName: e.target.value })} autoComplete="name" maxLength={80} />
-                    <TextField label={S.account.emailLabel} value={email} readOnly ltrValue />
-                  </div>,
-                )
-              )}
-            </div>,
-          )}
-
-          <section aria-labelledby="settings-message-title" className={`${surface} flex flex-col gap-[var(--space-4)] ${visibility('account')}`}>
-            {heading('settings-message-title', S.account.messageTitle, S.account.messageHint)}
-            {form(
-              'message',
-              <>
-                <TextField
-                  label={S.account.messageLabel}
-                  value={draft.introName}
-                  onChange={(e) => edit({ introName: e.target.value })}
-                  placeholder={clientFacingName('', profile.businessName, user?.displayName) || t.dauob.limits.clients.namePlaceholder}
-                  maxLength={60}
-                />
-                <div className="flex flex-col gap-[var(--space-1)] rounded-field bg-surface p-[var(--space-4)]">
-                  <p className="font-body text-[12px] font-medium text-ink-muted">{S.account.previewLabel}</p>
-                  <p className="font-body text-[15px] leading-[1.7] text-ink" dir="auto">{previewName ? identityLine(previewName, lang) : S.account.messageEmpty}</p>
-                </div>
-              </>,
             )}
-          </section>
+          />
 
-          {/* Business: the onboarding answers (08a), editable here. */}
+          {/* Business: the onboarding answers (08a), saved as they change. */}
           {card(
             'business',
-            <div className="flex flex-col gap-[var(--space-2)]">
+            <div className="flex flex-col gap-[var(--space-4)]">
               {cardHeader('business', S.business.subtitle)}
-              {form(
-                'business',
-                <>
-                  <TextField
-                    label={S.business.nameLabel}
-                    value={draft.businessName}
-                    onChange={(e) => edit({ businessName: e.target.value })}
-                    placeholder={t.onboarding.business.namePlaceholder}
-                    maxLength={80}
-                  />
-                  <fieldset className="flex flex-col gap-[var(--space-2)]">
-                    <legend className="pb-[var(--space-2)] font-body text-[length:var(--text-size-label)] font-medium text-ink">{S.business.typeLabel}</legend>
-                    <div className="flex flex-wrap gap-[var(--space-2)]">
-                      {BUSINESS_TYPES.map((type) => (
-                        <Chip key={type} selected={draft.businessType === type} onClick={() => edit({ businessType: type })}>
-                          {t.onboarding.business.types[type].title}
-                        </Chip>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <fieldset className="flex flex-col gap-[var(--space-2)]">
-                    <legend className="pb-[var(--space-2)] font-body text-[length:var(--text-size-label)] font-medium text-ink">{S.business.teamLabel}</legend>
-                    <div className="flex flex-wrap gap-[var(--space-2)]">
-                      {TEAM_SIZES.map((size) => (
-                        <Chip key={size} selected={draft.teamSize === size} onClick={() => edit({ teamSize: size })}>
-                          <bdi>{t.onboarding.business.teamSizes[size]}</bdi>
-                        </Chip>
-                      ))}
-                    </div>
-                  </fieldset>
-                  {/* A separate message name wins over the business name, so the warning only applies without one. */}
-                  {!profile.introName?.trim() && <Notice tone="attention" title={S.business.voiceTitle} body={S.business.voiceBody(draft.businessName.trim())} />}
-                  <p className="font-body text-[12px] text-ink-muted">{S.business.deviceNote}</p>
-                </>,
-              )}
+              <TextField
+                label={S.business.nameLabel}
+                value={profile.businessName}
+                onChange={(e) => saveProfile({ ...profile, businessName: e.target.value })}
+                onBlur={() => saveProfile({ ...profile, businessName: profile.businessName.trim() })}
+                placeholder={t.onboarding.business.namePlaceholder}
+                maxLength={80}
+              />
+              <fieldset className="flex flex-col gap-[var(--space-2)]">
+                <legend className="pb-[var(--space-2)] font-body text-[length:var(--text-size-label)] font-medium text-ink">{S.business.typeLabel}</legend>
+                <div className="flex flex-wrap gap-[var(--space-2)]">
+                  {BUSINESS_TYPES.map((type) => (
+                    <Chip key={type} selected={profile.businessType === type} onClick={() => saveProfile({ ...profile, businessType: type })}>
+                      {t.onboarding.business.types[type].title}
+                    </Chip>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset className="flex flex-col gap-[var(--space-2)]">
+                <legend className="pb-[var(--space-2)] font-body text-[length:var(--text-size-label)] font-medium text-ink">{S.business.teamLabel}</legend>
+                <div className="flex flex-wrap gap-[var(--space-2)]">
+                  {TEAM_SIZES.map((size) => (
+                    <Chip key={size} selected={profile.teamSize === size} onClick={() => saveProfile({ ...profile, teamSize: size })}>
+                      <bdi>{t.onboarding.business.teamSizes[size]}</bdi>
+                    </Chip>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="font-body text-[12px] text-ink-muted">{S.business.deviceNote}</p>
             </div>,
           )}
 
@@ -434,17 +310,9 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
             </div>,
           )}
 
-          {/* Dauob: the Limits card of the Dauob page, split in two; the message name is edited under Account. */}
+          {/* Dauob: the Limits card of the Dauob page, split in two. Both names live under Account. */}
           <div data-section="dauob" className={visibility('dauob')}>
-            <LimitsCard
-              ownerKey={ownerKey}
-              nameSlot={
-                <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
-                  <p className="min-w-[180px] flex-1 font-body text-[14px] font-medium leading-[1.6] text-ink">{S.account.managedName(messageName)}</p>
-                  <Button type="button" variant="secondary" onClick={() => openSection('account')}>{S.account.changeName}</Button>
-                </div>
-              }
-            />
+            <LimitsCard ownerKey={ownerKey} split />
           </div>
 
           {/* Notifications: no delivery backend yet. */}
@@ -668,7 +536,7 @@ function PhoneList({ displayName, subtitle, initial, photoUrl, rows, onOpen, onS
       </button>
 
       {group(S.sections.account, [
-        { title: S.account.messageTitle, value: rows.messageName, section: 'account' },
+        { title: S.account.messageLabel, value: rows.messageName, section: 'account' },
         { title: S.sections.business, value: rows.business, section: 'business' },
         { title: S.sections.security, section: 'security' },
       ])}

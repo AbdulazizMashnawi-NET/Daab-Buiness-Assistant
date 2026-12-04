@@ -25,6 +25,7 @@ import {
   type TaskInput,
   type TaskViewFilter,
 } from '../types/task';
+import { clientFacingName } from '../screens/settings/settingsModel';
 import { AiConsentModal } from './AiConsentModal';
 import { TaskComposer } from './TaskComposer';
 import { TaskRow, type TaskCompletionPhase } from './TaskRow';
@@ -237,7 +238,7 @@ export function TaskWorkspace() {
   const notificationState = useNotificationState(ownerKey);
   // Client conversations: the server answers with these settings and returns its brief.
   const externalProfile = useMemo<ExternalProfile | null>(() => {
-    const ownerName = (onboardingProfile.introName?.trim() || onboardingProfile.businessName.trim() || user?.displayName || '').trim();
+    const ownerName = clientFacingName(onboardingProfile.introName, onboardingProfile.businessName, user?.displayName);
     if (!user || !ownerName || businessLoading) return null;
     const parties = [...contracts.map((c) => c.secondParty), ...invoices.map((i) => i.client)];
     const contacts = new Map(parties.filter((p) => p.email || p.phone).map((p) => [`${p.email ?? ''}|${p.phone ?? ''}`, { name: p.name, email: p.email, phone: p.phone }]));
@@ -922,7 +923,7 @@ export function TaskWorkspace() {
                 onPrepareOutreach={(n) => {
                   // Opens in the owner's own mail app: he reads it and sends it himself.
                   const O = t.notifications.outreach;
-                  const owner = onboardingProfile.introName?.trim() || ownerParty?.name || user?.displayName || '';
+                  const owner = clientFacingName(onboardingProfile.introName, onboardingProfile.businessName, user?.displayName);
                   const text = O.body(n.party, n.title, formatFullDate(n.endDate, lang));
                   const body = owner ? withIdentity(text, owner, lang) : text;
                   window.location.href = `mailto:${encodeURIComponent(n.email ?? '')}?subject=${encodeURIComponent(O.subject(n.title))}&body=${encodeURIComponent(body)}`;

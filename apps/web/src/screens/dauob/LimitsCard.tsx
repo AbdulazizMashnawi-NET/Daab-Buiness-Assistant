@@ -7,11 +7,8 @@ import { Switch } from '../../ui';
 import { Segmented } from '../../ui/Segmented';
 import { ClientLimits } from './ClientLimits';
 
-/**
- * Figma «Limits»: the rules chosen in onboarding (08c), editable here. `nameSlot` splits it into two cards
- * (Settings) and stands in for the message name, which is edited under Account there.
- */
-export function LimitsCard({ ownerKey, nameSlot }: { ownerKey: string | null; nameSlot?: ReactNode }) {
+/** Figma «Limits»: the rules chosen in onboarding (08c), editable here. `split` makes two cards (Settings). */
+export function LimitsCard({ ownerKey, split = false }: { ownerKey: string | null; split?: boolean }) {
   const { t } = useLanguage();
   const L = t.dauob.limits;
   const { profile, save } = useOnboardingProfile(ownerKey);
@@ -26,7 +23,6 @@ export function LimitsCard({ ownerKey, nameSlot }: { ownerKey: string | null; na
     </div>
   );
 
-  const split = nameSlot !== undefined;
   const card = 'flex flex-col gap-[var(--space-1)] rounded-card bg-surface-raised p-[var(--space-5)] min-[600px]:p-[var(--space-6)]';
   const rules = (
     <>
@@ -63,7 +59,7 @@ export function LimitsCard({ ownerKey, nameSlot }: { ownerKey: string | null; na
       {row('lim-never', L.never.title, L.never.hint, <Switch checked presentational />)}
     </>
   );
-  const clients = <ClientLimits profile={profile} save={save} nameSlot={nameSlot} />;
+  const clients = <ClientLimits profile={profile} save={save} />;
 
   if (split) {
     return (

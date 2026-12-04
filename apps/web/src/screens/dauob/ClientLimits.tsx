@@ -5,21 +5,23 @@ import { useState, type ReactNode } from 'react';
 import { useFirebase } from '../../context/FirebaseContext';
 import { useLanguage } from '../../context/LanguageContext';
 import type { OnboardingProfile } from '../../hooks/useOnboardingProfile';
-import { identityLine, REPLY_TEXT, type ContactChannel } from '../../services/dauobExternal';
+import { REPLY_TEXT, type ContactChannel } from '../../services/dauobExternal';
 import { Button, Switch, TextField } from '../../ui';
 import { Segmented } from '../../ui/Segmented';
+import { clientFacingName } from '../settings/settingsModel';
 import { isAddress } from './clientReach';
 
 const DEFAULT_AWAY = { from: '22:00', to: '08:00' };
 const CHANNELS: ContactChannel[] = ['calls', 'messages', 'both'];
 
-export function ClientLimits({ profile, save, nameSlot }: { profile: OnboardingProfile; save: (next: OnboardingProfile) => void; nameSlot?: ReactNode }) {
+export function ClientLimits({ profile, save }: { profile: OnboardingProfile; save: (next: OnboardingProfile) => void }) {
   const { t, lang } = useLanguage();
   const C = t.dauob.limits.clients;
   const { user } = useFirebase();
   const [entry, setEntry] = useState('');
   const [invalid, setInvalid] = useState(false);
-  const name = profile.introName?.trim() || profile.businessName.trim() || user?.displayName?.trim() || '';
+  // Edited only under Settings, Account.
+  const name = clientFacingName(profile.introName, profile.businessName, user?.displayName);
   const channel = profile.contactChannel ?? 'messages';
   const away = profile.unavailable;
   const excluded = profile.excluded ?? [];
@@ -70,19 +72,6 @@ export function ClientLimits({ profile, save, nameSlot }: { profile: OnboardingP
         <h3 className="font-display text-[15px] font-semibold text-ink">{C.heading}</h3>
         <p className="font-body text-[12px] text-ink-muted">{C.server}</p>
       </div>
-
-      {block(
-        nameSlot ?? (
-          <TextField
-            label={C.name}
-            placeholder={profile.businessName || user?.displayName || C.namePlaceholder}
-            value={profile.introName ?? ''}
-            maxLength={60}
-            onChange={(e) => save({ ...profile, introName: e.target.value || undefined })}
-            hint={name ? C.nameHint(identityLine(name, lang)) : C.nameNeeded}
-          />
-        ),
-      )}
 
       {block(
         <>
