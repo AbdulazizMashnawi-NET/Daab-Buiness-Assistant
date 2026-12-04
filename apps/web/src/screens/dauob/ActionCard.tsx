@@ -24,7 +24,7 @@ export function ActionCard({ action, status, onApprove, onDismiss, onEdit }: { a
   switch (action.type) {
     case 'createTask':
       title = A.createTask;
-      lines = [action.input.title, action.input.dueDate ? A.due(day(action.input.dueDate)) : ''];
+      lines = [action.input.title, action.input.dueDate ? [A.due(day(action.input.dueDate)), action.input.dueTime].filter(Boolean).join(' · ') : ''];
       break;
     case 'updateTask':
       title = action.completed ? A.completeTask : A.updateTask;

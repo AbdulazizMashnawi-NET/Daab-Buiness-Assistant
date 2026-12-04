@@ -1,7 +1,9 @@
 // «اقتراحات دؤوب»: five clear rules find what needs the owner, and the screen words it. At most three,
 // most urgent first, each can be dismissed or put off to tomorrow. Nothing here sends or saves a record.
 // Kept free of React so it can be tested with node:test (see suggestionsModel.test.ts).
+import type { ContactChannel } from '../../services/dauobExternal';
 import { NEEDS_OWNER, type ExternalEvent } from '../../services/dauobInbox';
+import { hasOptedOut } from '../dauob/clientReach';
 import type { Contract, Invoice } from '../../types/business';
 import { ACTIVITY } from '../invoices/invoiceFormModel';
 import { daysBetween, invoiceRemaining, isOpenInvoice, isoDay } from './homeModel';
@@ -11,6 +13,8 @@ export const MAX_SUGGESTIONS = 3;
 const WAITING_DAYS = 7;
 /** A client reminded this recently is left alone. */
 const REMINDER_REST_DAYS = 7;
+/** Two follow-ups, then Dauob stops suggesting one. */
+export const MAX_REMINDERS = 2;
 
 export interface Thresholds {
   /** Days an invoice is late before a reminder is suggested. */
@@ -24,7 +28,7 @@ export const OVERDUE_CHOICES = [1, 3, 5, 7, 14] as const;
 export const ENDING_CHOICES = [7, 14, 30, 60, 90] as const;
 
 export type Suggestion = { key: string } & (
-  | { kind: 'overdueInvoice'; invoiceId: string; invoiceNumber: string; client: string; clientEmail?: string; days: number; amount: number; currency: string; dueDate: string }
+  | { kind: 'overdueInvoice'; invoiceId: string; invoiceNumber: string; client: string; clientEmail?: string; clientPhone?: string; reach: 'message' | 'call' | 'stopped'; days: number; amount: number; currency: string; dueDate: string }
   | { kind: 'contractEnding'; contractId: string; title: string; party: string; days: number; endDate: string }
   | { kind: 'clientWaiting'; eventId: string; contact: string; days: number }
   | { kind: 'pendingDraft'; contractId: string; title: string; party: string }
@@ -41,10 +45,16 @@ export interface SuggestionInput {
   rules: { remindInvoices: boolean; contractRenewals: boolean };
   thresholds: Thresholds;
   savedTemplates: number;
+  /** How the owner reaches clients; unset means by message. */
+  channel?: ContactChannel;
+  /** Conversations in which a client asked not to be messaged. */
+  optedOut?: string[];
 }
 
 const remindedLately = (inv: Invoice, today: string) =>
   (inv.activityHistory ?? []).some((a) => a.action === ACTIVITY.reminder && -(daysBetween(today, isoDay(new Date(a.timestamp))) ?? -99) < REMINDER_REST_DAYS);
+
+const reminders = (inv: Invoice) => (inv.activityHistory ?? []).filter((a) => a.action === ACTIVITY.reminder).length;
 
 const hasInvoice = (c: Contract, invoices: Invoice[]) =>
   invoices.some((inv) => inv.status !== 'cancelled' && (inv.relatedContractId === c.id || (c.relatedInvoiceIds ?? []).includes(inv.id)));
@@ -58,13 +68,14 @@ export function findSuggestions(input: SuggestionInput, now: Date): Suggestion[]
   if (rules.remindInvoices) {
     out.push(
       ...invoices
-        .filter((inv) => isOpenInvoice(inv) && !remindedLately(inv, today))
+        .filter((inv) => isOpenInvoice(inv) && !remindedLately(inv, today) && reminders(inv) < MAX_REMINDERS)
         .map((inv) => ({ inv, days: -(daysBetween(today, inv.dueDate) ?? 0) }))
         .filter(({ days }) => days >= thresholds.overdueDays)
         .sort((a, b) => b.days - a.days)
         .map(({ inv, days }): Suggestion => ({
           key: `overdueInvoice:${inv.id}`, kind: 'overdueInvoice', invoiceId: inv.id, invoiceNumber: inv.invoiceNumber, client: inv.client.name,
-          clientEmail: inv.client.email, days, amount: invoiceRemaining(inv), currency: inv.currency, dueDate: inv.dueDate,
+          clientEmail: inv.client.email, clientPhone: inv.client.phone,
+          reach: input.channel === 'calls' ? 'call' : hasOptedOut(input.optedOut ?? [], inv.client) ? 'stopped' : 'message', days, amount: invoiceRemaining(inv), currency: inv.currency, dueDate: inv.dueDate,
         })),
     );
   }

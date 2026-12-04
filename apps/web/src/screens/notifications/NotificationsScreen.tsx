@@ -32,6 +32,8 @@ export interface NotificationsScreenProps {
   onOpenTasks: () => void;
   /** Opens Dauob with a reminder request for this invoice (the draft is reviewed and approved there). */
   onReviewReminder: (client: string, invoiceNumber: string) => void;
+  /** The owner reaches clients by phone only. */
+  callsOnly?: boolean;
   /** Opens a message about a closing notice period for the owner to review and send. */
   onPrepareOutreach: (n: Extract<AppNotification, { kind: 'noticeDeadline' }>) => void;
   onOpenSettings: () => void;
@@ -57,6 +59,7 @@ export function NotificationsScreen({
   onOpenContract,
   onOpenTasks,
   onReviewReminder,
+  callsOnly = false,
   onPrepareOutreach,
   onOpenSettings,
   brief,
@@ -86,7 +89,7 @@ export function NotificationsScreen({
     onMarkRead([n.id]);
     if (n.kind === 'invoiceOverdue' || n.kind === 'paymentReceived') onOpenInvoice(n.invoiceId);
     else if (n.kind === 'contractEnding' || n.kind === 'noticeDeadline') onOpenContract(n.contractId);
-    else if (n.kind === 'taskOverdue' || n.kind === 'taskDue' || n.kind === 'taskBacklog') onOpenTasks();
+    else if (n.kind === 'dailySummary' || n.kind === 'taskOverdue' || n.kind === 'taskDue' || n.kind === 'taskBacklog') onOpenTasks();
     // Dauob activity has no single record to open; opening it only marks it read.
   };
 
@@ -206,9 +209,12 @@ export function NotificationsScreen({
                       t={t}
                       now={now}
                       onOpen={() => open(item.notification)}
+                      callsOnly={callsOnly}
                       onPrimary={() => {
                         const n = item.notification;
                         onMarkRead([n.id]);
+                        // By calls only: nothing is drafted, the record opens.
+                        if (callsOnly && (n.kind === 'invoiceOverdue' || n.kind === 'noticeDeadline')) return open(n);
                         if (n.kind === 'invoiceOverdue') onReviewReminder(n.client, n.invoiceNumber); else if (n.kind === 'noticeDeadline') onPrepareOutreach(n);
                         else if (n.kind === 'contractEnding') onOpenContract(n.contractId);
                       }}
@@ -284,7 +290,7 @@ function AlertText({ title, hint }: { title: string; hint: string }) {
 }
 
 function iconFor(n: AppNotification): ReactNode {
-  if (n.kind === 'invoiceOverdue' || n.kind === 'dauobActivity') return <IconDauob size={20} />;
+  if (n.kind === 'dailySummary' || n.kind === 'invoiceOverdue' || n.kind === 'dauobActivity') return <IconDauob size={20} />;
   if (n.kind === 'contractEnding' || n.kind === 'noticeDeadline') return <IconContracts size={20} />;
   if (n.kind === 'paymentReceived') return <IconInvoices size={20} />;
   return <IconTasks size={20} />;
@@ -293,6 +299,8 @@ function iconFor(n: AppNotification): ReactNode {
 function texts(n: AppNotification, t: Translations, lang: AppLanguage): { title: string; body: string } {
   const I = t.notifications.items;
   switch (n.kind) {
+    case 'dailySummary':
+      return { title: I.dailyTitle, body: n.tasks + n.invoices + n.drafts ? I.dailyBody(n.tasks, n.invoices, n.drafts) : I.dailyNone };
     case 'invoiceOverdue':
       return { title: I.invoiceOverdueTitle(n.invoiceNumber), body: I.invoiceOverdueBody(n.client, n.days) };
     case 'contractEnding':
@@ -322,6 +330,7 @@ function texts(n: AppNotification, t: Translations, lang: AppLanguage): { title:
 
 function NotificationRow({
   item,
+  callsOnly,
   last,
   lang,
   t,
@@ -331,6 +340,7 @@ function NotificationRow({
   onSecondary,
 }: {
   item: ViewItem;
+  callsOnly: boolean;
   last: boolean;
   lang: AppLanguage;
   t: Translations;
@@ -347,7 +357,9 @@ function NotificationRow({
   const isNew = !n.hasTime && group === 'today' && unread && n.needsApproval;
   const when = n.hasTime ? (recent ? formatTime(n.at, lang) : formatDayMonth(n.at, lang)) : isNew ? T.isNew : recent ? '' : formatDayMonth(n.at, lang);
   const actions =
-    n.kind === 'invoiceOverdue'
+    callsOnly && (n.kind === 'invoiceOverdue' || n.kind === 'noticeDeadline')
+      ? { primary: T.actions.openRecord, secondary: n.kind === 'invoiceOverdue' ? T.actions.later : T.actions.dismiss }
+      : n.kind === 'invoiceOverdue'
       ? { primary: T.actions.reviewDraft, secondary: T.actions.later }
       : n.kind === 'contractEnding'
         ? { primary: T.actions.reviewRenewal, secondary: T.actions.dismiss }

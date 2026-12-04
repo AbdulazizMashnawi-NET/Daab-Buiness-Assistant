@@ -21,6 +21,8 @@ export interface HomeScreenProps extends SuggestionActions {
   ownerKey: string | null;
   clientEvents?: ExternalEvent[];
   clearedEvents?: string[];
+  /** Conversations in which a client asked not to be messaged. */
+  optedOut?: string[];
   tasks: Task[];
   contracts: Contract[];
   invoices: Invoice[];
@@ -301,7 +303,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const thresholds = thresholdsOf(profile);
   const model = useMemo(() => buildHomeModel(tasks, contracts, invoices, now, thresholds.endingDays), [tasks, contracts, invoices, now, thresholds.endingDays]);
   const suggestions = visibleSuggestions(
-    findSuggestions({ contracts, invoices, events: props.clientEvents, clearedEvents: props.clearedEvents, rules: profile.rules, thresholds, savedTemplates: library.templates.length }, now),
+    findSuggestions({ contracts, invoices, events: props.clientEvents, clearedEvents: props.clearedEvents, rules: profile.rules, thresholds, savedTemplates: library.templates.length, channel: profile.contactChannel, optedOut: props.optedOut }, now),
     memory,
     now,
   );

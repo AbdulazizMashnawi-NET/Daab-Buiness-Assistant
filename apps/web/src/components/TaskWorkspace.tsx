@@ -886,10 +886,17 @@ export function TaskWorkspace() {
                 onOpenInvoice={handleOpenInvoiceFromHome}
                 onOpenContract={handleOpenContractFromHome}
                 onOpenTasks={() => handleSelectView('all')}
+                callsOnly={onboardingProfile.contactChannel === 'calls'}
                 onReviewReminder={(client, invoiceNumber) => openDauob(t.notifications.reminderPrompt(client, invoiceNumber))}
                 brief={
                   <ClientBrief
                     events={external.events}
+                    held={external.held}
+                    optedOut={external.optedOut}
+                    channel={onboardingProfile.contactChannel ?? 'messages'}
+                    contacts={externalProfile?.contacts ?? []}
+                    onHold={external.hold}
+                    onSchedule={async (title, dueDate, dueTime) => Boolean(await handleAddTask({ title, dueDate, dueTime, priority: 'medium', category: 'work', link: null }))}
                     dismissed={notificationState.state.dismissed}
                     onDismiss={notificationState.dismiss}
                     onVerifyPayment={(event) => {
@@ -975,6 +982,7 @@ export function TaskWorkspace() {
               <HomeScreen
                 ownerKey={ownerKey}
                 clientEvents={external.events}
+                optedOut={external.optedOut}
                 clearedEvents={notificationState.state.dismissed}
                 onRenewContract={(contractId) => {
                   setRenewRequest({ contractId, key: Date.now() });

@@ -38,12 +38,13 @@ export function SuggestionsCard({ suggestions, memory, onMemory, invoices, send,
   const current = suggestions[0];
   const money = (amount: number, currency: string) => formatMoney(amount, currency, lang, t.dashboard.currency);
 
-  const draft = current?.kind === 'overdueInvoice' ? S.draft(current.invoiceNumber, money(current.amount, current.currency), formatDayMonth(current.dueDate, lang)) : '';
+  // A message is drafted only for a client the owner may message.
+  const draft = current?.kind === 'overdueInvoice' && current.reach === 'message' ? S.draft(current.invoiceNumber, money(current.amount, current.currency), formatDayMonth(current.dueDate, lang)) : '';
 
   const text = (s: Suggestion) => {
     switch (s.kind) {
       case 'overdueInvoice':
-        return S.reminder(s.invoiceNumber, s.client, s.days);
+        return s.reach === 'message' ? S.reminder(s.invoiceNumber, s.client, s.days) : S.late(s.invoiceNumber, s.client, s.days, s.reach);
       case 'contractEnding':
         return S.ending(s.title, s.party, s.days, formatDayMonth(s.endDate, lang));
       case 'clientWaiting':
@@ -77,6 +78,8 @@ export function SuggestionsCard({ suggestions, memory, onMemory, invoices, send,
   const step = (s: Suggestion): { label: string; run: () => void } => {
     switch (s.kind) {
       case 'overdueInvoice':
+        if (s.reach === 'call' && s.clientPhone) return { label: S.steps.call, run: () => { window.location.href = `tel:${s.clientPhone!.replace(/[^+\d]/g, '')}`; } };
+        if (s.reach !== 'message') return { label: S.steps.open, run: () => actions.onOpenInvoice(s.invoiceId) };
         return { label: s.clientEmail ? S.approveSend : copiedId === s.invoiceId ? S.copied : S.copy, run: () => void approve() };
       case 'contractEnding':
         return { label: S.steps.renew, run: () => actions.onRenewContract(s.contractId) };
@@ -118,11 +121,11 @@ export function SuggestionsCard({ suggestions, memory, onMemory, invoices, send,
           )}
           <div className="flex flex-wrap items-center gap-[var(--space-2)]">
             <button type="button" onClick={step(current).run} className={primary}>{step(current).label}</button>
-            {current.kind === 'overdueInvoice' && (
+            {draft && current.kind === 'overdueInvoice' && (
               <button type="button" onClick={() => actions.onOpenInvoice(current.invoiceId)} className={outline}>{S.edit}</button>
             )}
             {/* Beside «عدّل» the two quiet choices take their own row (Figma «01»). */}
-            <div className={current.kind === 'overdueInvoice' ? 'flex w-full flex-wrap gap-[var(--space-2)]' : 'contents'}>
+            <div className={draft ? 'flex w-full flex-wrap gap-[var(--space-2)]' : 'contents'}>
               <button type="button" onClick={() => onMemory(postponeSuggestion(memory, current.key, new Date()))} className={quiet}>{S.later}</button>
               <button type="button" onClick={() => onMemory(dismissSuggestion(memory, current.key))} className={quiet}>{S.dismiss}</button>
             </div>

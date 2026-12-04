@@ -168,7 +168,7 @@ export function DauobScreen({
 
   const now = new Date();
   const { endingDays } = thresholdsOf(profile);
-  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels, library, endingDays }), [tasks, contracts, invoices, activity, external?.events, external?.channels, library, endingDays]);
+  const data = useMemo(() => ({ tasks, contracts, invoices, activity, clientMessages: external?.events, clientChannels: external?.channels, library, endingDays, callsOnly: profile.contactChannel === 'calls' }), [profile.contactChannel, tasks, contracts, invoices, activity, external?.events, external?.channels, library, endingDays]);
   const greeting = useMemo(() => buildGreeting(data, new Date()), [data]);
   // Worked out on every opening and never saved with the chat, so it cannot go stale.
   const summary = useMemo(() => dailySummary(data, new Date()), [data]);
@@ -281,6 +281,7 @@ export function DauobScreen({
           name: firstName,
           business: cleanBusiness({ name: profile.businessName, type: profile.businessType, teamSize: profile.teamSize }),
           autoReply: profile.autoReply,
+          contact: profile.contactChannel,
           account: ownerKey === 'guest' ? 'guest' : ownerKey ? 'signed_in' : undefined,
           channels: external?.channels ?? [],
         },

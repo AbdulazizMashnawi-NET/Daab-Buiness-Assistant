@@ -5,6 +5,7 @@
 import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
 import type { DauobActivity } from '../../hooks/useDauobActivity';
+import { dailySummary } from '../dauob/dauobModel';
 import { daysBetween, invoiceRemaining, isOpenInvoice, isoDay } from '../home/homeModel';
 import { netTotal } from '../../utils/invoiceAdjustments';
 
@@ -21,6 +22,7 @@ export type NotificationCategory = 'tasks' | 'contracts' | 'invoices';
 export type NotificationGroup = 'today' | 'yesterday' | 'week' | 'earlier';
 
 export type NotificationKind =
+  | { kind: 'dailySummary'; tasks: number; invoices: number; drafts: number }
   | { kind: 'invoiceOverdue'; invoiceId: string; invoiceNumber: string; client: string; days: number; amount: number; currency: string }
   | { kind: 'contractEnding'; contractId: string; title: string; party: string; days: number; endDate: string }
   | { kind: 'noticeDeadline'; contractId: string; title: string; party: string; email?: string; days: number; deadline: string; endDate: string }
@@ -81,6 +83,11 @@ function lastPayment(inv: Invoice): string {
 export function buildNotifications(tasks: Task[], contracts: Contract[], invoices: Invoice[], activity: DauobActivity[], now: Date, contractDays = CONTRACT_NOTICE_DAYS): AppNotification[] {
   const today = isoDay(now);
   const out: AppNotification[] = [];
+
+  // The fixed daily notification: one for each day, counted again every time the list is rebuilt.
+  if (tasks.length || contracts.length || invoices.length) {
+    out.push({ kind: 'dailySummary', id: `daily-summary:${today}`, category: 'tasks', at: today, hasTime: false, needsApproval: false, ...dailySummary({ tasks, contracts, invoices }, now) });
+  }
 
   // Overdue invoices: Dauob has a reminder ready on the Dauob page, sent only with approval.
   for (const inv of invoices) {
@@ -225,7 +232,8 @@ export function buildView(
   const read = new Set(state.read);
   const dismissed = new Set(state.dismissed);
   const visible: ViewItem[] = all
-    .filter((n) => !dismissed.has(n.id) && state.alerts[n.category] !== false)
+    // The daily summary is always on: no toggle or dismissal hides it.
+    .filter((n) => n.kind === 'dailySummary' || (!dismissed.has(n.id) && state.alerts[n.category] !== false))
     .map((n) => ({
       notification: n,
       unread: !read.has(n.id),
@@ -236,7 +244,7 @@ export function buildView(
     if (unreadOnly && !unread) return false;
     if (filter === 'all') return true;
     if (filter === 'approval') return awaiting;
-    return n.category === filter;
+    return n.kind !== 'dailySummary' && n.category === filter;
   });
 
   const order: NotificationGroup[] = ['today', 'yesterday', 'week', 'earlier'];

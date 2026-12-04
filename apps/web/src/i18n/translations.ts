@@ -593,6 +593,7 @@ export interface Translations {
       title: string;
       counter: (current: number, total: number) => string;
       reminder: (invoice: string, client: string, days: number) => string;
+      late: (invoice: string, client: string, days: number, why: 'call' | 'stopped') => string;
       draftLabel: string;
       draft: (invoice: string, amount: string, since: string) => string;
       dismiss: string;
@@ -1043,7 +1044,8 @@ export interface Translations {
     notifications: {
       subtitle: string;
       note: string;
-      items: Record<'morning' | 'approvals' | 'payments' | 'monthly', { title: string; hint: string }>;
+      items: Record<'morning' | 'approvals' | 'payments', { title: string; hint: string }>;
+      brief: { title: string; hint: string; kept: string; off: string; weekly: string; monthly: string; yearly: string };
     };
     integrations: {
       subtitle: string;
@@ -1448,6 +1450,9 @@ export interface Translations {
       taskDueTitle: (title: string) => string;
       taskDueBodyAt: (time: string) => string;
       taskDueBodyToday: string;
+      dailyTitle: string;
+      dailyBody: (tasks: number, invoices: number, drafts: number) => string;
+      dailyNone: string;
       paymentTitle: (client: string) => string;
       paymentBody: (invoiceNumber: string, amount: string, full: boolean) => string;
       contractReadTitle: string;
@@ -1458,7 +1463,7 @@ export interface Translations {
       backlogTitle: (count: number) => string;
       backlogBody: string;
     };
-    actions: { reviewDraft: string; reviewRenewal: string; review: string; later: string; dismiss: string; prepareOutreach: string };
+    actions: { reviewDraft: string; reviewRenewal: string; review: string; later: string; dismiss: string; prepareOutreach: string; openRecord: string };
     outreach: { subject: (title: string) => string; body: (party: string, title: string, end: string) => string };
     brief: {
       title: string;
@@ -2174,6 +2179,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         title: 'Dauob suggests',
         counter: (current, total) => `${current} of ${total}`,
         reminder: (invoice, client, days) => `Invoice ${invoice} for ${client} is ${days} ${days === 1 ? 'day' : 'days'} overdue. I drafted a reminder. Send it?`,
+        late: (invoice, client, days, why) => `Invoice ${invoice} for ${client} is ${days} ${days === 1 ? 'day' : 'days'} overdue. ${why === 'call' ? 'You reach clients by phone.' : 'This client asked not to be messaged.'}`,
         draftLabel: 'Draft message',
         draft: (invoice, amount, since) => `Hello, a friendly reminder that invoice ${invoice} for ${amount} has been due since ${since}. Thank you.`,
         dismiss: 'Dismiss',
@@ -2779,8 +2785,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           morning: { title: 'Morning summary', hint: 'Your tasks and invoices in one message each morning' },
           approvals: { title: 'Suggestions that need your approval', hint: 'Right away, on your phone and by email' },
           payments: { title: 'Payment received', hint: 'When a client pays an invoice' },
-          monthly: { title: 'Monthly report', hint: 'On the first day of each month' },
         },
+        brief: { title: 'Email brief', hint: 'Completed tasks, work, contracts, amounts received and invoices.', kept: 'your choice is kept', off: 'Off', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' },
       },
       integrations: {
         subtitle: 'Services connected to Daab',
@@ -3379,6 +3385,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         taskDueTitle: (title) => `Reminder: ${title}`,
         taskDueBodyAt: (time) => `Due today at ${time}.`,
         taskDueBodyToday: 'Due today.',
+        dailyTitle: 'Your daily summary',
+        dailyBody: (tasks, invoices, drafts) => `Tasks due: ${tasks} · Invoices due or late: ${invoices} · Drafts waiting: ${drafts}`,
+        dailyNone: 'Nothing is due today.',
         paymentTitle: (client) => `Payment received from ${client}`,
         paymentBody: (n, amount, full) => (full ? `Invoice ${n} for ${amount} was paid in full.` : `${amount} was paid toward invoice ${n}.`),
         contractReadTitle: 'Dauob classified a new contract',
@@ -3389,7 +3398,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         backlogBody: 'Open your tasks and decide what moves and what closes.',
         contractDraftedTitle: 'Dauob drafted a contract',
       },
-      actions: { reviewDraft: 'Review draft', reviewRenewal: 'Review contract', review: 'Review', later: 'Later', dismiss: 'Dismiss', prepareOutreach: 'Review message' },
+      actions: { reviewDraft: 'Review draft', reviewRenewal: 'Review contract', review: 'Review', later: 'Later', dismiss: 'Dismiss', prepareOutreach: 'Review message', openRecord: 'Open it' },
       outreach: {
         subject: (title) => `About the contract «${title}»`,
         body: (party, title, end) => `Dear ${party},\nThe contract «${title}» ends on ${end}. We would like to agree on whether to renew it.`,
@@ -3449,7 +3458,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         tasks: { title: 'Tasks', hint: 'One hour before the due time' },
         invoices: { title: 'Overdue invoices', hint: 'From the due date until paid' },
         contracts: { title: 'Contracts', hint: 'Before a contract ends, as early as set in Settings' },
-        dailyEmail: { title: 'Daily email summary', hint: 'Every morning at 8:00' },
+        dailyEmail: { title: 'Email brief', hint: 'Weekly, monthly or yearly, set in Settings' },
         notAvailable: 'Not available yet',
         manage: 'Manage all alerts in Settings',
       },
@@ -4101,6 +4110,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         title: 'اقتراحات دؤوب',
         counter: (current, total) => `${current} من ${total}`,
         reminder: (invoice, client, days) => `الفاتورة ${invoice} لـ${client} متأخرة ${arDays(days)}. صغت لهم تذكير، تبي أرسله؟`,
+        late: (invoice, client, days, why) => `الفاتورة ${invoice} لـ${client} متأخرة ${arDays(days)}. ${why === 'call' ? 'تواصلك مع العملاء بالاتصال.' : 'هذا العميل طلب عدم مراسلته.'}`,
         draftLabel: 'مسودة الرسالة',
         draft: (invoice, amount, since) => `السلام عليكم، نذكّركم بسداد الفاتورة ${invoice} بقيمة ${amount} المستحقة منذ ${since}. شاكرين تعاونكم.`,
         dismiss: 'تجاهل',
@@ -4706,8 +4716,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           morning: { title: 'ملخص الصباح', hint: 'مهامك وفواتيرك في رسالة وحدة كل صباح' },
           approvals: { title: 'اقتراحات تحتاج موافقتك', hint: 'فورًا، على الجوال والبريد' },
           payments: { title: 'دفعة وصلت', hint: 'لما يسدد عميل فاتورة' },
-          monthly: { title: 'تقرير الشهر', hint: 'أول يوم من كل شهر' },
         },
+        brief: { title: 'موجز البريد', hint: 'المهام المنجزة والأعمال والعقود والمبالغ المستلمة والفواتير.', kept: 'اختيارك محفوظ', off: 'متوقف', weekly: 'أسبوعي', monthly: 'شهري', yearly: 'سنوي' },
       },
       integrations: {
         subtitle: 'الخدمات المربوطة بدأب',
@@ -5307,6 +5317,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         taskDueTitle: (title) => `تذكير: ${title}`,
         taskDueBodyAt: (time) => `موعدها اليوم الساعة ${time}.`,
         taskDueBodyToday: 'موعدها اليوم.',
+        dailyTitle: 'ملخصك اليومي',
+        dailyBody: (tasks, invoices, drafts) => `المهام المستحقة: ${tasks} · الفواتير المستحقة أو المتأخرة: ${invoices} · المسودات المنتظرة: ${drafts}`,
+        dailyNone: 'لا شيء مستحق اليوم.',
         paymentTitle: (client) => `وصلت دفعة من ${client}`,
         paymentBody: (n, amount, full) => (full ? `سُدّدت الفاتورة ⁦${n}⁩ بقيمة ${amount} كاملة.` : `وصل ${amount} من الفاتورة ⁦${n}⁩.`),
         contractReadTitle: 'صنّف دؤوب عقدًا جديدًا',
@@ -5317,7 +5330,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         backlogBody: 'افتح مهامك وقرر وش يتأجل ووش يتقفل.',
         contractDraftedTitle: 'صاغ دؤوب مسودة عقد',
       },
-      actions: { reviewDraft: 'راجع المسودة', reviewRenewal: 'راجع العقد', review: 'راجع', later: 'لاحقًا', dismiss: 'تجاهل', prepareOutreach: 'راجع الرسالة' },
+      actions: { reviewDraft: 'راجع المسودة', reviewRenewal: 'راجع العقد', review: 'راجع', later: 'لاحقًا', dismiss: 'تجاهل', prepareOutreach: 'راجع الرسالة', openRecord: 'افتحه' },
       outreach: {
         subject: (title) => `بخصوص عقد «${title}»`,
         body: (party, title, end) => `السادة ${party}،\nعقد «${title}» ينتهي بتاريخ ${end}، ونود الاتفاق على تجديده من عدمه.`,
@@ -5377,7 +5390,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         tasks: { title: 'المهام', hint: 'قبل موعد المهمة بساعة' },
         invoices: { title: 'الفواتير المتأخرة', hint: 'من يوم الاستحقاق حتى السداد' },
         contracts: { title: 'العقود', hint: 'قبل انتهاء العقد بالمدة اللي في الإعدادات' },
-        dailyEmail: { title: 'ملخص يومي على البريد', hint: 'كل صباح الساعة 8:00' },
+        dailyEmail: { title: 'موجز البريد', hint: 'أسبوعي أو شهري أو سنوي، من الإعدادات' },
         notAvailable: 'غير متاح بعد',
         manage: 'إدارة كل التنبيهات من الإعدادات',
       },

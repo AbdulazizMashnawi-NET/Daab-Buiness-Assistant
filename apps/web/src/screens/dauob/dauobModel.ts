@@ -28,6 +28,8 @@ export interface DauobData {
   library?: ContractLibrary;
   /** How early the owner wants an ending contract raised. */
   endingDays?: number;
+  /** Clients are reached by phone only: no message is drafted. */
+  callsOnly?: boolean;
 }
 
 export interface ClientNews {

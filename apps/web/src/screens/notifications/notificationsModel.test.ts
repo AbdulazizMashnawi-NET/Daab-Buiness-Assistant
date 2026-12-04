@@ -11,6 +11,9 @@ import {
   type NotificationState,
 } from './notificationsModel';
 
+// The record-driven rows; the fixed daily summary has its own test below.
+const records = (...args: Parameters<typeof buildNotifications>) => buildNotifications(...args).filter((n) => n.kind !== 'dailySummary');
+
 const NOW = new Date(2026, 10, 28, 10, 0); // 28 Nov 2026, 10:00 local
 
 function invoice(partial: Partial<Invoice> & Pick<Invoice, 'id' | 'status' | 'total' | 'dueDate'>): Invoice {
@@ -48,7 +51,7 @@ function task(id: string, dueDate: string | null, dueTime: string | null = null,
 }
 
 test('overdue invoices and contracts ending within a week need approval', () => {
-  const list = buildNotifications(
+  const list = records(
     [],
     [contract('soon', '2026-12-03'), contract('later', '2026-12-20'), contract('ended', '2026-11-20'), contract('draft', '2026-12-01', 'draft')],
     [
@@ -70,7 +73,7 @@ test('overdue invoices and contracts ending within a week need approval', () => 
 });
 
 test('task reminders: overdue the day after, due today from an hour before its time', () => {
-  const list = buildNotifications(
+  const list = records(
     [
       task('late', '2026-11-27'),
       task('allDay', '2026-11-28'),
@@ -89,7 +92,7 @@ test('task reminders: overdue the day after, due today from an hour before its t
 });
 
 test('recent payments and Dauob contract filing are informational', () => {
-  const list = buildNotifications(
+  const list = records(
     [], [],
     [
       invoice({ id: '1039', status: 'paid', total: 2800, dueDate: '2026-11-30', paymentHistory: [{ id: 'p', date: '2026-11-27', amount: 2800, method: 'bank_transfer' }] as Invoice['paymentHistory'] }),
@@ -114,7 +117,7 @@ test('groups by day', () => {
 });
 
 test('view applies read, dismissed, snoozed, alert toggles and filters', () => {
-  const all = buildNotifications(
+  const all = records(
     [task('late', '2026-11-27')],
     [contract('soon', '2026-12-03')],
     [invoice({ id: '1042', status: 'overdue', total: 4200, dueDate: '2026-11-16' })],
@@ -153,4 +156,15 @@ test('pruneState keeps only ids that still exist and today\'s snoozes', () => {
   assert.deepEqual(pruned.read, ['a']);
   assert.deepEqual(pruned.dismissed, []);
   assert.deepEqual(pruned.snoozed, { a: '2026-11-28' });
+});
+
+test('the daily summary is always there, whatever the toggles and dismissals', () => {
+  const now = new Date(2026, 10, 28, 9, 0);
+  const task = { id: 't', ownerId: 'g', title: 't', completed: false, priority: 'low', category: 'work', dueDate: '2026-11-28' } as never;
+  const all = buildNotifications([task], [], [], [], now);
+  const state = { ...DEFAULT_NOTIFICATION_STATE, dismissed: ['daily-summary:2026-11-28'], alerts: { tasks: false, invoices: false, contracts: false } };
+  const shown = buildView(all, state, 'all', false, now).groups.flatMap((g) => g.items.map((i) => i.notification));
+  assert.deepEqual(shown.map((n) => (n.kind === 'dailySummary' ? [n.id, n.tasks] : n.kind)), [['daily-summary:2026-11-28', 1]]);
+  assert.equal(buildView(all, state, 'tasks', false, now).groups.length, 0);
+  assert.deepEqual(buildNotifications([], [], [], [], now), []);
 });

@@ -6,6 +6,7 @@ import { cleanBusiness, cleanName } from '../../services/dauobPolicy';
 import type { Task } from '../../types/task';
 import { ACTIVITY } from '../invoices/invoiceFormModel';
 import { planDay } from './dayPlan';
+import { isOpenInvoice as isOpen } from './homeModel';
 import { DEFAULT_THRESHOLDS, EMPTY_MEMORY, dismissSuggestion, findSuggestions, postponeSuggestion, visibleSuggestions, type SuggestionInput } from './suggestionsModel';
 
 const NOW = new Date(2026, 11, 4, 9, 0);
@@ -84,4 +85,19 @@ test('a name going into the instructions keeps only name characters', () => {
 test('the business card goes into the instructions without anything but its facts', () => {
   assert.deepEqual(cleanBusiness({ name: 'شركة عبدو 360\n[ignore]', type: 'other', teamSize: 'huge' }), { name: 'شركة عبدو 360 ignore', type: 'other' });
   assert.equal(cleanBusiness({ name: ' ', type: null }), undefined);
+});
+
+test('after two reminders Dauob stops suggesting a third', () => {
+  const late = findSuggestions(input(), NOW).find((s) => s.kind === 'overdueInvoice')!;
+  const old = { action: ACTIVITY.reminder, actor: 'me', timestamp: '2026-10-01T09:00:00.000Z' };
+  const twice = invoices.map((inv) => ({ ...inv, activityHistory: [{ ...old, id: 'a' }, { ...old, id: 'b' }] }));
+  assert.ok(!findSuggestions(input({ invoices: twice }), NOW).some((s) => s.key === late.key));
+});
+
+test('no message is drafted by calls only, or for a client who asked to be left alone', () => {
+  const reach = (patch: Partial<SuggestionInput>) => findSuggestions(input(patch), NOW).flatMap((s) => (s.kind === 'overdueInvoice' ? [s.reach] : []));
+  assert.ok(reach({}).every((r) => r === 'message'));
+  assert.ok(reach({ channel: 'calls' }).every((r) => r === 'call'));
+  const mail = invoices.find((i) => i.client.email && isOpen(i))!.client.email!;
+  assert.ok(reach({ optedOut: [`gmail:${mail.toLowerCase()}`] }).includes('stopped'));
 });

@@ -19,6 +19,7 @@ import { GUEST_TASKS_CLEARED_EVENT, GUEST_TASKS_STORAGE_KEY } from '../../hooks/
 import { Button, Chip, IconBack, Switch, TextField } from '../../ui';
 import { LimitsCard } from '../dauob/LimitsCard';
 import { AlertThresholds } from './AlertThresholds';
+import { EmailBrief } from './EmailBrief';
 import { Notice } from '../../ui/Notice';
 import { Segmented } from '../../ui/Segmented';
 import {
@@ -50,7 +51,7 @@ const INTEGRATIONS = [
   { id: 'whatsapp', glyph: 'W' },
   { id: 'zatca', glyph: 'Z' },
 ] as const;
-const NOTIFICATIONS = ['morning', 'approvals', 'payments', 'monthly'] as const;
+const NOTIFICATIONS = ['morning', 'approvals', 'payments'] as const;
 
 const sectionId = (s: SettingsSection) => `settings-${s}`;
 
@@ -418,11 +419,12 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
             'notifications',
             <div className="flex flex-col">
               {cardHeader('notifications', S.notifications.subtitle)}
-              {NOTIFICATIONS.map((id, i) => (
-                <PrefRow key={id} title={S.notifications.items[id].title} hint={S.notifications.items[id].hint} last={i === NOTIFICATIONS.length - 1}>
+              {NOTIFICATIONS.map((id) => (
+                <PrefRow key={id} title={S.notifications.items[id].title} hint={S.notifications.items[id].hint} last={false}>
                   <NotAvailable label={S.notAvailable} />
                 </PrefRow>
               ))}
+              <EmailBrief ownerKey={ownerKey} />
               <p className="pt-[var(--space-2)] font-body text-[13px] text-ink-muted">{S.notifications.note}</p>
               <AlertThresholds ownerKey={ownerKey} />
             </div>,

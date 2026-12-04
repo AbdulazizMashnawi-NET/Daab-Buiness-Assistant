@@ -96,8 +96,10 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
       const wanted = str(args.record);
       const link = wanted ? linkTo(wanted, data) : null;
       if (wanted && !link) return { error: 'No single contract or invoice matches that. Name the candidates and ask which one.' };
+      const dueTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(str(args.dueTime)) ? str(args.dueTime) : null;
+      if (dueTime && !dueDate) return { error: 'Ask which day.' };
       return {
-        action: { type: 'createTask', input: { title, priority: priorityOf(args.priority) ?? 'medium', dueDate, dueTime: null, category: 'work', link } },
+        action: { type: 'createTask', input: { title, priority: priorityOf(args.priority) ?? 'medium', dueDate, dueTime, category: 'work', link } },
       };
     }
     case 'update_task': {
