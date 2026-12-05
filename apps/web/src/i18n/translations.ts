@@ -5544,8 +5544,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         approve: 'وافق وأرسل',
         sending: 'يرسل',
         dismissed: 'تجاهلتها',
-        needName: 'أضف اسمك في الإعدادات أولًا: كل رسالة تتوقع به.',
-        needFields: 'عبّ البريد وردك والمتابعات الثلاث.',
+        needName: 'أضف اسمك في الإعدادات أولًا: كل رسالة تُوقَّع باسمك.',
+        needFields: 'اكتب البريد وردك والمتابعات الثلاث.',
         errors: {
           notConnected: 'Gmail غير مربوط. اربطه من الإعدادات، قسم الربط.',
           limit: 'وصلت حد المحادثات المتابَعة. أوقف واحدة وحاول مرة ثانية.',

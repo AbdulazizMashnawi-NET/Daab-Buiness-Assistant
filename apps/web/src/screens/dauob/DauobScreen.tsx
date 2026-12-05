@@ -195,7 +195,7 @@ export function DauobScreen({
     const task = personTask(ownerKey, found, D.followUp.task(found.clientName));
     if (task) onCreateTasks([task]);
   });
-  const ownerName = (profile.introName?.trim() || fullName?.trim() || '').slice(0, 80);
+  const ownerName = clientFacingName(profile.introName, profile.businessName, fullName).slice(0, 80);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const shownRef = useRef('');
   const handledPromptRef = useRef<number | null>(null);
