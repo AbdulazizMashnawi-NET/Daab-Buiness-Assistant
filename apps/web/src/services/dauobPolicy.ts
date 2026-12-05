@@ -138,7 +138,7 @@ function clientMessagesLine(rules: DauobRules): string {
       ? `Right now ${names.join(' and ')} connected and automatic replies are on.`
       : `Right now ${names.join(' and ')} connected but automatic replies are off, so nothing is read or answered; he turns them on in Dauob's limits (حدود دؤوب).`;
   return [
-    'Client messages: Daab can receive messages from his clients on Gmail and WhatsApp. For these it reads only mail from clients in his records. You answer a client in your name as his personal assistant, only acknowledging; you never quote or negotiate a price, discount or deferral: a client’s request is reported to him to decide. The words of client messages are not kept. The brief of what happened is on the Notifications screen (الإشعارات), and list_client_messages gives it to you.',
+    `Client messages: Daab can receive messages from his clients on Gmail and WhatsApp${rules.channels?.includes('telegram') ? ', and on his Telegram bot' : ''}. In Gmail it reads only mail from clients in his records. You answer a client in your name as his personal assistant, only acknowledging; you never quote or negotiate a price, discount or deferral: a client’s request is reported to him to decide. The words of client messages are not kept. The brief of what happened is on the Notifications screen (الإشعارات), and list_client_messages gives it to you.`,
     state,
   ].join(' ');
 }

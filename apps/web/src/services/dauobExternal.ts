@@ -139,6 +139,23 @@ export const REPLY_TEXT = {
   },
 };
 
+// Telegram gives no number with a message: a client is recognised only by sharing their own, which is
+// asked once and never required. Not listed in «حدود دؤوب» while the channel is not offered.
+export const TELEGRAM_TEXT = {
+  ar: {
+    welcome: (owner: string) => `اكتب رسالتك وبأنقلها إلى ${owner}.`,
+    share: 'إذا تبون نتعرّف على حسابكم، شاركونا رقمكم بالزر تحت. المشاركة اختيارية.',
+    button: 'مشاركة رقمي',
+    shared: 'وصلتنا مشاركتكم، شكرًا لكم.',
+  },
+  en: {
+    welcome: (owner: string) => `Write your message and I will pass it to ${owner}.`,
+    share: 'If you would like us to recognise your account, share your number with the button below. This is optional.',
+    button: 'Share my number',
+    shared: 'Thank you, I received what you shared.',
+  },
+};
+
 export interface ReplyContext {
   ownerName: string;
   /** Set while the owner is away: the hour service is back. */

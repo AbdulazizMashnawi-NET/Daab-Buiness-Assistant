@@ -15,6 +15,10 @@ export interface Thread {
   optedOut?: boolean;
   /** Dauob asked which way to reach this client and waits for the answer. */
   asked?: boolean;
+  /** The number a Telegram client shared, kept only when it is a client's or an excluded one. */
+  phone?: string;
+  /** The Telegram client was already asked for it. */
+  offered?: boolean;
 }
 
 export interface InboxState {
@@ -46,7 +50,8 @@ const KINDS: BriefKind[] = ['payment_claim', 'discount_request', 'deferral_reque
 /** The two stops outlive every other thread field. */
 export const stops = (t?: Thread) => ({ ...(t?.held ? { held: true } : {}), ...(t?.optedOut ? { optedOut: true } : {}) });
 /** Everything about a thread that lasts beyond the day. */
-export const lasting = (t?: Thread) => ({ ...stops(t), ...(t?.asked ? { asked: true } : {}) });
+export const recognised = (t?: Thread) => ({ ...(t?.phone ? { phone: t.phone } : {}), ...(t?.offered ? { offered: true } : {}) });
+export const lasting = (t?: Thread) => ({ ...stops(t), ...recognised(t), ...(t?.asked ? { asked: true } : {}) });
 
 /** A state written by an earlier version, without the conversation words and negotiations it held. */
 export function withoutWords(state: InboxState): InboxState {

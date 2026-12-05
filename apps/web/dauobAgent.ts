@@ -99,7 +99,7 @@ const chatTools: FunctionDeclaration[] = [
   tool('list_tasks', 'The owner’s tasks.', { filter: oneOf('open', 'today', 'overdue', 'completed') }),
   tool('get_related', 'The contract, invoices and follow-up tasks linked to one record.', { record: { type: Type.STRING, description: 'Invoice number, or contract title or client.' } }, ['record']),
   tool('list_activity', 'What Dauob did recently.'),
-  tool('list_client_messages', 'The brief of messages clients sent by Gmail or WhatsApp.'),
+  tool('list_client_messages', 'The brief of messages clients sent on the connected channels.'),
   tool('search_mail', 'Searches the owner’s own Gmail, only when he asks about his mail. Read only; gives the id read_mail takes.', { query: { type: Type.STRING, description: 'Gmail search words, such as a name, a subject word or is:unread; empty for the newest.' }, days: { type: Type.NUMBER, description: 'How many days back; 30 when empty.' } }),
   tool('read_mail', 'The text of one mail found by search_mail. Read only.', { id: str }, ['id']),
   tool('list_events', 'The appointments in the owner’s Google Calendar. Read only.', { from: { type: Type.STRING, description: 'YYYY-MM-DD; empty for today.' }, to: { type: Type.STRING, description: 'YYYY-MM-DD, included; empty for seven days.' } }),

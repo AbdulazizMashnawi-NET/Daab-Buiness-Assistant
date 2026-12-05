@@ -23,6 +23,8 @@ export interface Party {
 /** Whether any of a client's addresses belongs to a conversation in which he asked to be left alone. */
 export const hasOptedOut = (optedOut: string[], party: Party): boolean =>
   optedOut.some((thread) => {
+    // The number a client shared in a conversation of another channel.
+    if (thread.startsWith('phone:')) return Boolean(party.phone) && isExcluded([thread.slice(6)], 'whatsapp', party.phone!);
     const channel = channelOf(thread);
     // A Telegram conversation is tied to no record.
     const address = channel === 'gmail' ? party.email : channel === 'whatsapp' ? party.phone : undefined;
@@ -50,12 +52,16 @@ export function reminderState(invoice: Pick<Invoice, 'client' | 'activityHistory
 const international = (phone: string) => phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=5)/, '966').replace(/^(?=5\d{8}$)/, '966');
 
 /** The links offered for one conversation, by the owner's channel. */
-export function reachFor(event: Pick<ExternalEvent, 'channel' | 'thread'>, party: Party | undefined, preference: ContactChannel, optedOut: boolean): Reach {
+export function reachFor(event: Pick<ExternalEvent, 'channel' | 'thread' | 'username'>, party: Party | undefined, preference: ContactChannel, optedOut: boolean): Reach {
   const address = event.thread.slice(event.channel.length + 1);
   const phone = event.channel === 'whatsapp' ? address : party?.phone;
   const email = event.channel === 'gmail' ? address : party?.email;
   const written =
-    event.channel === 'whatsapp' ? phone && `https://wa.me/${international(phone)}` : event.channel === 'gmail' ? email && `mailto:${email}` : undefined;
+    event.channel === 'whatsapp'
+      ? phone && `https://wa.me/${international(phone)}`
+      : event.channel === 'gmail'
+        ? email && `mailto:${email}`
+        : event.username && /^\w{4,32}$/.test(event.username) && `https://t.me/${event.username}`;
   return {
     ...(preference !== 'messages' && phone ? { call: `tel:+${international(phone)}` } : {}),
     ...(preference !== 'calls' && !optedOut && written ? { message: written } : {}),

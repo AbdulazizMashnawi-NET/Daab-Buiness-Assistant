@@ -22,7 +22,9 @@ import { LimitsCard } from '../dauob/LimitsCard';
 import { AlertThresholds } from './AlertThresholds';
 import { EmailBrief } from './EmailBrief';
 import { GoogleLinkControl, integrationsSummary } from './GoogleLinkControl';
-import { useWhatsAppStatus } from './useWhatsAppStatus';
+import { useChannelStatus, useWhatsAppStatus } from './useWhatsAppStatus';
+import { TelegramControl, TelegramDetail } from './TelegramControl';
+import type { TelegramStatus } from '../../services/telegramStatus';
 import { WhatsAppControl, WhatsAppDetail } from './WhatsAppControl';
 import { NamesCard } from './NamesCard';
 import { Segmented } from '../../ui/Segmented';
@@ -104,6 +106,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
 
   const google = useGoogleLink(user?.uid ?? null);
   const whatsapp = useWhatsAppStatus(user?.uid ?? null, async () => (await user?.getIdToken()) ?? '');
+  const telegram = useChannelStatus<TelegramStatus>('telegram', user?.uid ?? null, async () => (await user?.getIdToken()) ?? '');
   const googleState = typeof google.status === 'string' ? null : google.status;
   const serviceName = (service: GoogleService | null) => (service ? S.integrations.items[service].name : S.integrations.googleAccount);
   const leavingLink = leaving ? googleState?.[leaving] : undefined;
@@ -380,7 +383,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
             </div>,
           )}
 
-          {/* Integrations: Google (Gmail and Calendar) per account; one WhatsApp number for the owner; Telegram and ZATCA not yet. */}
+          {/* Integrations: Google (Gmail and Calendar) per account; one WhatsApp number for the owner; one Telegram bot, offered in the future; ZATCA not yet. */}
           {card(
             'integrations',
             <div className="flex flex-col">
@@ -406,10 +409,13 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
                     />
                   ) : id === 'whatsapp' ? (
                     <WhatsAppControl status={whatsapp.status} onRetry={() => void whatsapp.reload()} notAvailable={<NotAvailable label={S.notAvailable} />} />
+                  ) : id === 'telegram' ? (
+                    <TelegramControl status={telegram.status} onRetry={() => void telegram.reload()} future={<NotAvailable label={S.integrations.future} />} />
                   ) : (
                     <NotAvailable label={S.notAvailable} />
                   )}
                   {id === 'whatsapp' && <WhatsAppDetail status={whatsapp.status} />}
+                  {id === 'telegram' && <TelegramDetail status={telegram.status} />}
                   {/* The connected address on its own line, so a long one is read whole on a phone. */}
                   {isGoogleService(id) && googleState?.[id].connected && googleState[id].email && (
                     <p className="basis-full break-all ps-[58px] font-body text-[13px] font-medium leading-[1.7] text-ink">

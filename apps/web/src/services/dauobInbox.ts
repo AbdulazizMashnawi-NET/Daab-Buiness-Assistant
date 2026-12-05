@@ -40,6 +40,8 @@ export interface ExternalEvent {
   channel: Channel;
   /** The client's name from the records, or what the channel calls them. */
   contact: string;
+  /** A Telegram sender's public username, for a link back to the chat. */
+  username?: string;
   kind: BriefKind;
   /** Whether Dauob answered. Neither the client's words nor the answer's are kept. */
   replied: boolean;

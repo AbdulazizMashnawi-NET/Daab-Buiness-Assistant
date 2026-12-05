@@ -9,9 +9,9 @@ import { channelOf, isExcluded, threadKey, type ClientContact, type ExternalProf
 import { proactiveScan } from '../../services/proactiveScan';
 import { firebaseVerifier, ownerOnly, type VerifyToken } from './auth';
 import { gmailClient } from './gmail';
-import { createInbound, type InboundDeps } from './inbound';
+import { createInbound, shutOut, type InboundDeps } from './inbound';
 import { fileStore, type InboxStore } from './store';
-import { parseTelegram, sendTelegram, telegramAttachment, telegramKeys, validSecret } from './telegram';
+import { checkTelegram, parseTelegram, sendTelegram, telegramAttachment, telegramKeys, validSecret } from './telegram';
 import { checkWhatsApp, parseWhatsApp, sendWhatsApp, validSignature, whatsAppAttachment, whatsAppKeys } from './whatsapp';
 
 const GMAIL_POLL_MS = 60_000;
@@ -101,7 +101,7 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
   }
 
   const { config: whatsapp, missing } = whatsAppKeys(env);
-  const { config: telegram } = telegramKeys(env);
+  const { config: telegram, missing: telegramMissing } = telegramKeys(env);
   // A host that rebuilds its disk on every deploy would forget who asked not to be messaged.
   if ((whatsapp || telegram) && env.NODE_ENV === 'production' && !env.DAUOB_DATA_FILE?.trim()) {
     console.warn('A client channel is on without DAUOB_DATA_FILE: point it at a persistent disk, or stopped conversations are lost on redeploy.');
@@ -114,9 +114,9 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
   const inbound = createInbound({
     store,
     understand: options.understand,
-    send: async (channel, to, text, replyTo) => {
+    send: async (channel, to, text, replyTo, extra) => {
       if (channel === 'whatsapp' && whatsapp) await sendWhatsApp(whatsapp, to, text);
-      else if (channel === 'telegram' && telegram) await sendTelegram(telegram, to, text);
+      else if (channel === 'telegram' && telegram) await sendTelegram(telegram, to, text, extra);
       else if (channel === 'gmail' && gmail) await gmail.reply(to, text, replyTo);
       else throw new Error(`${channel} is not configured.`);
     },
@@ -130,7 +130,8 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       /** False once the records were erased or never sent: the app sends its settings again. */
       hasSettings: Boolean(store!.read().profile),
       held: where('held'),
-      optedOut: where('optedOut'),
+      // A client who stopped on Telegram and shared their number is not to be reminded elsewhere either.
+      optedOut: [...where('optedOut'), ...where('optedOut').flatMap((key) => (threads[key].phone ? [`phone:${threads[key].phone}`] : []))],
       channels: { whatsapp: Boolean(whatsapp), gmail: Boolean(gmail), telegram: Boolean(telegram) },
     });
   });
@@ -142,6 +143,15 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       return;
     }
     void checkWhatsApp(whatsapp).then((status) => res.json(status));
+  });
+
+  // The same check for the Telegram bot.
+  app.get('/api/dauob/external/telegram', guard, (_req, res) => {
+    if (!telegram) {
+      res.json({ state: 'missing', missing: telegramMissing });
+      return;
+    }
+    void checkTelegram(telegram).then((status) => res.json(status));
   });
 
   // Account deletion: the settings, conversations, summaries and handled ids all go.
@@ -176,7 +186,9 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       const channel = channelOf(key);
       return !isExcluded(profile.excluded, channel, key.slice(channel.length + 1));
     };
-    store!.write({ ...state, profile, events: state.events.filter((e) => kept(e.thread)), threads: Object.fromEntries(Object.entries(state.threads).filter(([key]) => kept(key))) });
+    // A recognised Telegram chat is remembered, so it stays ignored; only what was reported of it goes.
+    const reported = (key: string) => kept(key) && !shutOut(profile.excluded, channelOf(key), key.slice(channelOf(key).length + 1), state.threads[key]);
+    store!.write({ ...state, profile, events: state.events.filter((e) => reported(e.thread)), threads: Object.fromEntries(Object.entries(state.threads).filter(([key]) => kept(key))) });
     res.json({ ok: true });
   });
 
@@ -216,9 +228,17 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       res.sendStatus(200);
       void (async () => {
         for (const message of parseTelegram(req.body)) {
+          if (message.sharedPhone) {
+            await inbound.recognise({ id: message.id, from: message.from, phone: message.sharedPhone, lang: message.lang });
+            continue;
+          }
+          if (message.start) {
+            await inbound.greet(message);
+            continue;
+          }
           const { profile, threads } = store!.read();
           const thread = threads[threadKey('telegram', message.from)];
-          const wanted = profile?.autoReply && !thread?.held && !thread?.optedOut;
+          const wanted = profile?.autoReply && !shutOut(profile.excluded, 'telegram', message.from, thread) && !thread?.held && !thread?.optedOut;
           const attachment = wanted ? await telegramAttachment(telegram, message).catch(() => undefined) : undefined;
           await inbound.handle({ ...message, attachment });
         }
