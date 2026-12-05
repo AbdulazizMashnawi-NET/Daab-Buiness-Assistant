@@ -6,6 +6,7 @@ import { useContractLibrary } from '../../hooks/useContractLibrary';
 import { thresholdsOf, useOnboardingProfile } from '../../hooks/useOnboardingProfile';
 import type { OutboundSend } from '../../hooks/useOutboundSend';
 import { useSuggestionMemory } from '../../hooks/useSuggestionMemory';
+import type { Channel } from '../../services/dauobExternal';
 import type { ExternalEvent } from '../../services/dauobInbox';
 import type { AppLanguage, Translations } from '../../i18n/translations';
 import type { Contract, Invoice } from '../../types/business';
@@ -13,6 +14,7 @@ import type { Task } from '../../types/task';
 import { Badge, MetricCard } from '../../ui';
 import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, moneyDir } from '../../utils/format';
 import { buildHomeModel, periodOfDay, type AttentionItem } from './homeModel';
+import { MorningCard } from './MorningCard';
 import { findSuggestions, visibleSuggestions } from './suggestionsModel';
 import { SuggestionsCard, type SuggestionActions } from './SuggestionsCard';
 
@@ -20,6 +22,8 @@ export interface HomeScreenProps extends SuggestionActions {
   /** 'guest' or the Firebase uid: Dauob's rules and what was dismissed. */
   ownerKey: string | null;
   clientEvents?: ExternalEvent[];
+  /** The client message channels this account has. */
+  clientChannels?: Channel[];
   clearedEvents?: string[];
   /** Conversations in which a client asked not to be messaged. */
   optedOut?: string[];
@@ -345,6 +349,20 @@ export function HomeScreen(props: HomeScreenProps) {
           note={model.unpaidCount ? D.unpaid.note(model.unpaidCount, model.overdueCount) : D.unpaid.none}
         />
       </div>
+
+      <MorningCard
+        key={props.ownerKey}
+        ownerKey={props.ownerKey}
+        now={now}
+        tasks={tasks}
+        attention={model.attention}
+        events={props.clientEvents}
+        clearedEvents={props.clearedEvents}
+        channels={props.clientChannels}
+        excluded={profile.excluded}
+        onOpenInvoice={onOpenInvoice}
+        onOpenNotifications={props.onOpenNotifications}
+      />
 
       <div className="flex flex-col gap-[var(--space-4)] max-[599px]:flex-col-reverse xl:flex-row">
         <IncomeChart model={model} />

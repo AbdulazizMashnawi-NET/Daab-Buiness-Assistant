@@ -1035,6 +1035,7 @@ export function TaskWorkspace() {
               <HomeScreen
                 ownerKey={ownerKey}
                 clientEvents={external.events}
+                clientChannels={external.channels}
                 optedOut={external.optedOut}
                 clearedEvents={notificationState.state.dismissed}
                 onRenewContract={(contractId) => {
