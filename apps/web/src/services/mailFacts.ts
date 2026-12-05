@@ -17,7 +17,7 @@ export interface MailFacts {
 }
 
 /** Where an earlier message starts: its numbers and words are not this sender's request. */
-const QUOTED = /^[ \t]*(?:>|On .{0,200}wrote:|-{2,} ?(?:Original|Forwarded)|في .{0,200}كتب.{0,80}:[ \t]*$|(?:From|من): .{0,200}@|_{8,})/m;
+export const QUOTED = /^[ \t]*(?:>|On .{0,200}wrote:|-{2,} ?(?:Original|Forwarded)|في .{0,200}كتب.{0,80}:[ \t]*$|(?:From|من): .{0,200}@|_{8,})/m;
 
 // Saudi mobiles in their usual spellings, or any number written with its country code.
 const PHONE = /(?<![\d+A-Za-z]|\d[ -])(?:(?:(?:\+|00)?966[ -]?(?:\(0\)[ -]?)?5|05)(?:[ -]?\d){8}|\+\d(?:[ -]?\d){8,13})(?![ -]?\d)/;
