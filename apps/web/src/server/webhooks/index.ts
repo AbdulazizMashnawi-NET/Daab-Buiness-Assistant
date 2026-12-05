@@ -11,7 +11,7 @@ import { firebaseVerifier, ownerOnly, type VerifyToken } from './auth';
 import { gmailClient } from './gmail';
 import { createInbound, type InboundDeps } from './inbound';
 import { fileStore, type InboxStore } from './store';
-import { parseWhatsApp, sendWhatsApp, validSignature, whatsAppAttachment, type WhatsAppConfig } from './whatsapp';
+import { checkWhatsApp, parseWhatsApp, sendWhatsApp, validSignature, whatsAppAttachment, whatsAppKeys } from './whatsapp';
 
 const GMAIL_POLL_MS = 60_000;
 const MAX_RECORDS = 2000;
@@ -99,10 +99,11 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
     store = fileStore(file);
   }
 
-  const whatsapp: WhatsAppConfig | null =
-    env.WHATSAPP_VERIFY_TOKEN && env.WHATSAPP_APP_SECRET && env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID
-      ? { verifyToken: env.WHATSAPP_VERIFY_TOKEN, appSecret: env.WHATSAPP_APP_SECRET, accessToken: env.WHATSAPP_ACCESS_TOKEN, phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID }
-      : null;
+  const { config: whatsapp, missing } = whatsAppKeys(env);
+  // A host that rebuilds its disk on every deploy would forget who asked not to be messaged.
+  if (whatsapp && env.NODE_ENV === 'production' && !env.DAUOB_DATA_FILE?.trim()) {
+    console.warn('WhatsApp is on without DAUOB_DATA_FILE: point it at a persistent disk, or stopped conversations are lost on redeploy.');
+  }
   const gmail =
     env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN
       ? gmailClient({ clientId: env.GMAIL_CLIENT_ID, clientSecret: env.GMAIL_CLIENT_SECRET, refreshToken: env.GMAIL_REFRESH_TOKEN })
@@ -129,6 +130,15 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       optedOut: where('optedOut'),
       channels: { whatsapp: Boolean(whatsapp), gmail: Boolean(gmail) },
     });
+  });
+
+  // The owner's own check of the WhatsApp keys, for Settings. No key leaves the server.
+  app.get('/api/dauob/external/whatsapp', guard, (_req, res) => {
+    if (!whatsapp) {
+      res.json({ state: 'missing', missing });
+      return;
+    }
+    void checkWhatsApp(whatsapp).then((status) => res.json(status));
   });
 
   // Account deletion: the settings, conversations, summaries and handled ids all go.
@@ -181,7 +191,7 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
     // Meta expects an answer at once and redelivers otherwise.
     res.sendStatus(200);
     void (async () => {
-      for (const message of parseWhatsApp(req.body)) {
+      for (const message of parseWhatsApp(req.body, whatsapp.phoneNumberId)) {
         const { profile, threads } = store!.read();
         const thread = threads[threadKey('whatsapp', message.from)];
         // Nothing is downloaded for a sender Dauob is not to read or a conversation it has left.

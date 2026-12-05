@@ -5,7 +5,7 @@ import express from 'express';
 import { isAutomated, plainText, replyMime } from './gmail';
 import { registerDauobExternal } from './index';
 import { memoryStore } from './store';
-import { parseWhatsApp, validSignature } from './whatsapp';
+import { checkWhatsApp, parseWhatsApp, validSignature, whatsAppKeys } from './whatsapp';
 
 async function server(env: Record<string, string>) {
   const app = express();
@@ -45,6 +45,30 @@ test('conversations are for the owner alone, and unsigned deliveries are refused
   s.close();
 });
 
+test('the owner is told which WhatsApp keys are unset, and nobody else is', async () => {
+  const s = await server({ DAUOB_OWNER_UID: 'owner', WHATSAPP_APP_SECRET: 'secret' });
+  const get = (token: string) => fetch(`${s.base}/api/dauob/external/whatsapp`, { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal((await get('stranger')).status, 403);
+  assert.deepEqual(await (await get('owner-token')).json(), { state: 'missing', missing: ['WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'] });
+  s.close();
+});
+
+test('checking the keys only reads the number, and tells a refusal from an outage', async () => {
+  const { config } = whatsAppKeys({ ...env, WHATSAPP_ACCESS_TOKEN: ' access\n' });
+  assert.equal(config?.accessToken, 'access');
+  const asked: [string, string | undefined][] = [];
+  const meta = (status: number, body: unknown = {}) =>
+    (async (url: string, init?: RequestInit) => {
+      asked.push([url, init?.method]);
+      return new Response(JSON.stringify(body), { status });
+    }) as unknown as typeof fetch;
+  assert.deepEqual(await checkWhatsApp(config!, meta(200, { display_phone_number: '+966 50 000 0000' })), { state: 'ready', number: '+966 50 000 0000' });
+  assert.deepEqual(await checkWhatsApp(config!, meta(401)), { state: 'refused' });
+  assert.deepEqual(await checkWhatsApp(config!, meta(429)), { state: 'unreachable' });
+  assert.deepEqual(await checkWhatsApp(config!, meta(500)), { state: 'unreachable' });
+  assert.ok(asked.every(([url, method]) => url.endsWith('/1?fields=display_phone_number') && method === undefined));
+});
+
 test('only the owner erases the records, and nothing of them stays', async () => {
   const s = await server(env);
   s.store.write({ profile: { ownerName: 'Sara', autoReply: true, contacts: [] }, threads: { 'gmail:a@b.co': { day: '2026-12-05', replies: 1 } }, events: [], seen: ['gmail:1'] });
@@ -73,10 +97,13 @@ test('the signature covers the exact bytes, and a delivery yields its messages',
   const signature = `sha256=${createHmac('sha256', 'secret').update(raw).digest('hex')}`;
   assert.ok(validSignature(raw, signature, 'secret'));
   assert.ok(!validSignature(Buffer.from('{"a": 1}'), signature, 'secret'));
-  const [message] = parseWhatsApp({
-    entry: [{ changes: [{ value: { contacts: [{ wa_id: '9665', profile: { name: 'Ali' } }], messages: [{ id: 'w1', from: '9665', type: 'image', image: { id: 'm', mime_type: 'image/png', caption: 'حولت' } }] } }] }],
-  });
+  const delivery = {
+    entry: [{ changes: [{ value: { metadata: { phone_number_id: '1' }, contacts: [{ wa_id: '9665', profile: { name: 'Ali' } }], messages: [{ id: 'w1', from: '9665', type: 'image', image: { id: 'm', mime_type: 'image/png', caption: 'حولت' } }] } }] }],
+  };
+  const [message] = parseWhatsApp(delivery, '1');
   assert.deepEqual([message.name, message.text, message.hasAttachment], ['Ali', 'حولت', true]);
+  // Another number of the same Meta app, the test number for one, is not answered from this one.
+  assert.deepEqual(parseWhatsApp(delivery, '2'), []);
 });
 
 test('machine mail is not answered, quoted history is dropped and headers cannot be injected', () => {

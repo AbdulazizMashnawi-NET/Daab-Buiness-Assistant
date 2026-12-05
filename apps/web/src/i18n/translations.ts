@@ -1087,6 +1087,10 @@ export interface Translations {
       statusFailed: string;
       returns: Record<'connected' | 'cancelled' | 'scopes' | 'error', (service: string) => string>;
       items: Record<'gmail' | 'calendar' | 'whatsapp' | 'zatca', { name: string; hint: string }>;
+      /** The one WhatsApp number set up on the server, as its owner sees it. */
+      whatsappState: Record<'ready' | 'missing' | 'refused' | 'unreachable' | 'readyNote', string> & {
+        missingKeys: (keys: string) => string;
+      };
     };
     security: {
       subtitle: string;
@@ -2875,8 +2879,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       integrations: {
         subtitle: 'Services connected to Daab',
-        note: "Connections aren't available yet. Reminders you approve open in your own email app.",
-        googleNote: 'Gmail and Google Calendar connect and disconnect separately, each with the Google account you choose. Dauob reads them only when you ask, and sends what it reads to Google Gemini. It cannot send or change anything. WhatsApp and ZATCA are not available yet.',
+        note: "Google and ZATCA connections aren't available yet. Reminders you approve open in your own email app.",
+        googleNote: 'Gmail and Google Calendar connect and disconnect separately, each with the Google account you choose. Dauob reads them only when you ask, and sends what it reads to Google Gemini. It cannot send or change anything. ZATCA is not available yet.',
         googleAccount: 'Google account',
         connect: 'Connect account',
         disconnect: 'Disconnect',
@@ -2901,8 +2905,16 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         items: {
           gmail: { name: 'Gmail', hint: 'Read client emails and prepare replies' },
           calendar: { name: 'Google Calendar', hint: 'Sync tasks and meetings' },
-          whatsapp: { name: 'WhatsApp Business', hint: 'Invoice reminders over WhatsApp' },
+          whatsapp: { name: 'WhatsApp Business', hint: 'Client messages, answered by Dauob when you turn replies on' },
           zatca: { name: 'Fatoora (ZATCA)', hint: 'Issue compliant e-invoices' },
+        },
+        whatsappState: {
+          ready: 'Keys accepted',
+          missing: 'Keys missing',
+          refused: 'Meta refused the keys',
+          unreachable: 'Could not check',
+          readyNote: 'Meta accepted the access token and the number. That messages arrive shows when the first one appears in Notifications.',
+          missingKeys: (keys) => `Not set on the server: ${keys}`,
         },
       },
       security: {
@@ -4925,8 +4937,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       integrations: {
         subtitle: 'الخدمات المربوطة بدأب',
-        note: 'الربط بهذه الخدمات غير متاح بعد. التذكيرات اللي توافق عليها تنفتح في تطبيق بريدك.',
-        googleNote: 'Gmail والتقويم كل واحد ينربط وينفصل لحاله، وبحساب Google اللي تختاره. دؤوب يقرأ منها لما تسأله بس، ويرسل اللي يقرأه إلى Google Gemini، وما يرسل ولا يغيّر شي. واتساب وزاتكا غير متاحين بعد.',
+        note: 'ربط Google وزاتكا غير متاح بعد. التذكيرات اللي توافق عليها تنفتح في تطبيق بريدك.',
+        googleNote: 'Gmail والتقويم كل واحد ينربط وينفصل لحاله، وبحساب Google اللي تختاره. دؤوب يقرأ منها لما تسأله بس، ويرسل اللي يقرأه إلى Google Gemini، وما يرسل ولا يغيّر شي. زاتكا غير متاحة بعد.',
         googleAccount: 'حساب Google',
         connect: 'ربط الحساب',
         disconnect: 'فصل الربط',
@@ -4951,8 +4963,16 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         items: {
           gmail: { name: 'Gmail', hint: 'قراءة رسائل العملاء وتجهيز الردود' },
           calendar: { name: 'تقويم Google', hint: 'مزامنة المهام والاجتماعات' },
-          whatsapp: { name: 'واتساب للأعمال', hint: 'تذكيرات الفواتير عبر واتساب' },
+          whatsapp: { name: 'واتساب للأعمال', hint: 'رسائل العملاء، ويرد عليها دؤوب إذا شغّلت الردود' },
           zatca: { name: 'منصة فاتورة (زاتكا)', hint: 'إصدار فواتير إلكترونية متوافقة' },
+        },
+        whatsappState: {
+          ready: 'المفاتيح مقبولة',
+          missing: 'المفاتيح ناقصة',
+          refused: 'Meta رفضت المفاتيح',
+          unreachable: 'تعذّر التحقق',
+          readyNote: 'قبلت Meta مفتاح الوصول والرقم. ووصول الرسائل يتأكد لما تظهر أول رسالة في الإشعارات.',
+          missingKeys: (keys) => `غير مضبوطة على الخادم: ${keys}`,
         },
       },
       security: {

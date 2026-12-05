@@ -1,5 +1,6 @@
-// WhatsApp Cloud API: the webhook's signature check, the inbound messages and sending a reply.
+// WhatsApp Cloud API: the keys, the webhook's signature check, the inbound messages and sending a reply.
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { WhatsAppStatus } from '../../services/whatsappStatus';
 import type { Attachment, InboundMessage } from './inbound';
 
 const GRAPH = 'https://graph.facebook.com/v27.0';
@@ -11,6 +12,39 @@ export interface WhatsAppConfig {
   appSecret: string;
   accessToken: string;
   phoneNumberId: string;
+}
+
+const KEYS = {
+  verifyToken: 'WHATSAPP_VERIFY_TOKEN',
+  appSecret: 'WHATSAPP_APP_SECRET',
+  accessToken: 'WHATSAPP_ACCESS_TOKEN',
+  phoneNumberId: 'WHATSAPP_PHONE_NUMBER_ID',
+} as const;
+
+/** The channel's keys, or the names of those still unset. A pasted space or line break is not part of a key. */
+export function whatsAppKeys(env: Record<string, string | undefined>): { config: WhatsAppConfig | null; missing: string[] } {
+  const entries = Object.entries(KEYS).map(([field, name]) => [field, env[name]?.trim() ?? ''] as const);
+  const missing = entries.flatMap(([field, value]) => (value ? [] : [KEYS[field as keyof typeof KEYS]]));
+  return { config: missing.length ? null : (Object.fromEntries(entries) as unknown as WhatsAppConfig), missing };
+}
+
+/**
+ * Asks Meta about the business number, which sends nothing. It proves the access token and the number
+ * id only: the app secret and the verify token show themselves when a delivery arrives.
+ */
+export async function checkWhatsApp(config: WhatsAppConfig, fetchFn: typeof fetch = fetch): Promise<WhatsAppStatus> {
+  try {
+    const res = await fetchFn(`${GRAPH}/${encodeURIComponent(config.phoneNumberId)}?fields=display_phone_number`, {
+      headers: { Authorization: `Bearer ${config.accessToken}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    // Too many requests and Meta's own failures say nothing about the keys.
+    if (!res.ok) return { state: res.status >= 400 && res.status < 500 && res.status !== 429 ? 'refused' : 'unreachable' };
+    const number = ((await res.json()) as { display_phone_number?: unknown }).display_phone_number;
+    return typeof number === 'string' && number ? { state: 'ready', number } : { state: 'refused' };
+  } catch {
+    return { state: 'unreachable' };
+  }
 }
 
 /** `X-Hub-Signature-256` is the HMAC of the exact bytes received, keyed with the app secret. */
@@ -26,12 +60,16 @@ export interface WhatsAppMessage extends InboundMessage {
   mimeType?: string;
 }
 
-/** The text, image and document messages in one delivery; statuses and other types are ignored. */
-export function parseWhatsApp(body: unknown): WhatsAppMessage[] {
+/**
+ * The text, image and document messages one delivery holds for this business number; statuses, other
+ * types and messages to another number of the same Meta app are ignored.
+ */
+export function parseWhatsApp(body: unknown, phoneNumberId: string): WhatsAppMessage[] {
   const out: WhatsAppMessage[] = [];
   for (const entry of (body as any)?.entry ?? []) {
     for (const change of entry?.changes ?? []) {
       const value = change?.value;
+      if (value?.metadata?.phone_number_id !== phoneNumberId) continue;
       for (const m of value?.messages ?? []) {
         if (typeof m?.id !== 'string' || typeof m.from !== 'string' || !['text', 'image', 'document'].includes(m.type)) continue;
         const media = m.type === 'text' ? undefined : m[m.type];
