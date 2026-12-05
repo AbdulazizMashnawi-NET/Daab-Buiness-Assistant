@@ -111,6 +111,7 @@ const chatTools: FunctionDeclaration[] = [
   tool('draft_contract', 'Prepares a new contract draft for the owner to review.', {
     request: str,
     ourRole: { type: Type.STRING, enum: ['provider', 'buyer'], description: 'provider: the owner performs the work and is paid. buyer: the other party performs it and the owner pays. Only from the owner’s own words.' },
+    fromMail: { type: Type.BOOLEAN, description: 'True when the other party is the sender of the mail the app showed in this chat («العقد بإيميله», «سو له عقد»).' },
   }, ['request', 'ourRole']),
   tool('edit_draft', 'Changes the open contract draft.', { change: { type: Type.STRING, description: 'What to change, in the owner’s words with every value.' } }, ['change']),
   tool('create_task', 'Proposes a new task, reminder or appointment («ذكّرني», «موعد»). Needs a due date or noDueDate said by the owner.', { title: str, dueDate: { type: Type.STRING, description: 'YYYY-MM-DD' }, dueTime: { type: Type.STRING, description: 'HH:MM, 24h, only when the owner said an hour.' }, noDueDate: { type: Type.BOOLEAN }, record: { type: Type.STRING, description: 'Invoice number, or contract title or client, the task is about.' }, priority: oneOf('low', 'medium', 'high') }, ['title']),

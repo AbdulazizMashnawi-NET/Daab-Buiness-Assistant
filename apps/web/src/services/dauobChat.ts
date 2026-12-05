@@ -78,6 +78,9 @@ const HELD_AFTER_READING = {
   en: 'I prepared no card and changed nothing after reading your mail or calendar. Ask for it in a new message if you want it.',
 };
 
+/** Mails shown under one answer. */
+const SHOWN_MAILS = 3;
+
 /** Notes the app adds to its own earlier turns, so the model knows what was on screen. */
 const APP_NOTE = /\[app:[^\]]*\]/g;
 
@@ -109,6 +112,7 @@ export function chatHistory(entries: ShownEntry[], skip?: string): ChatTurn[] {
     else if (typeof e.ai === 'string') add('model', e.ai);
     else if (e.event === 'action') add('model', `[app: card ${JSON.stringify(e.action).slice(0, 300)} status ${e.status}]`);
     else if (e.event === 'draftReady') add('model', '[app: contract draft card shown]');
+    else if (e.event === 'mail') add('model', '[app: a mail was shown to him as written; draft_contract can take its sender with fromMail]');
     else if (e.event === 'noReply') add('model', '[app: an error was shown because the model did not answer]');
     else if (e.reply) add('model', '[app: a basic reply from the app was shown]');
   }
@@ -138,9 +142,12 @@ export interface DauobChatResult {
   reminder?: ReminderDraft;
   draftRequest?: string;
   draftRole?: DraftRole;
+  draftFromMail?: boolean;
   draftEdit?: string;
   actions?: DauobAction[];
   suggestions?: string[];
+  /** Ids of mails read for this message. */
+  mails?: string[];
 }
 
 export async function askDauob(
@@ -164,6 +171,9 @@ export async function askDauob(
   let reminder: ReminderDraft | undefined;
   let draftRequest: string | undefined;
   let draftRole: DraftRole | undefined;
+  let draftFromMail: boolean | undefined;
+  // Mails read for this message, to be shown as written.
+  const mails: string[] = [];
   let draftEdit: string | undefined;
   let nudged = false;
   let retried = false;
@@ -179,9 +189,12 @@ export async function askDauob(
     const suggestions = readOutside ? undefined : offered;
     const reply = held && text !== HELD_AFTER_READING[options.lang] ? `${text}\n${HELD_AFTER_READING[options.lang]}` : text;
     const again = draftRequest && options.openParty && draftRequest.includes(options.openParty) && !/عقد[اً]* (جديد|ثاني|آخر|اخر)|new contract/i.test(message);
-    return again
+    const result: DauobChatResult = again
       ? { reply, reminder, draftEdit: message, actions, suggestions }
       : { reply, reminder, draftRequest, draftRole, draftEdit, actions, suggestions };
+    if (draftFromMail && result.draftRequest) result.draftFromMail = true;
+    if (mails.length) result.mails = mails.slice(0, SHOWN_MAILS);
+    return result;
   };
 
   try {
@@ -252,6 +265,8 @@ export async function askDauob(
         reminder = result.reminder ?? reminder;
         draftRequest = result.draftRequest ?? draftRequest;
         draftRole = result.draftRole ?? draftRole;
+        draftFromMail = result.draftFromMail ?? draftFromMail;
+        if (result.mailId && !mails.includes(result.mailId)) mails.push(result.mailId);
         draftEdit = result.draftEdit ?? draftEdit;
         if (result.action && !actions.some((a) => JSON.stringify(a) === JSON.stringify(result.action))) actions.push(result.action);
         return { functionResponse: { ...(functionCall.id ? { id: functionCall.id } : {}), name: functionCall.name, response } };

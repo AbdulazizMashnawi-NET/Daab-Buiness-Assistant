@@ -68,6 +68,18 @@ export function isPlaceholderParty(name: string): boolean {
   return (['ar', 'en'] as const).some((lang) => name === placeholderParty(lang, 'first') || name === placeholderParty(lang, 'second'));
 }
 
+/** The other party is the sender of a mail the owner pointed at: their address, and their name where the request gave none. */
+export function withSenderParty(draft: DauobDraft, sender: { name: string; email: string }): DauobDraft {
+  const previous = draft.secondParty.name;
+  const name = isPlaceholderParty(previous) && sender.name.trim() ? sender.name.trim() : previous;
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender.email) ? sender.email : draft.secondParty.email;
+  return {
+    ...draft,
+    secondParty: { ...draft.secondParty, name, ...(email ? { email } : {}) },
+    obligations: draft.obligations.map((o) => (o.responsibleParty === previous ? { ...o, responsibleParty: name } : o)),
+  };
+}
+
 /** The first party is the user: their saved details replace what the draft carries. */
 export function withOwnerParty(draft: DauobDraft, owner?: Partial<DocumentParty> | null): DauobDraft {
   const name = owner?.name?.trim();

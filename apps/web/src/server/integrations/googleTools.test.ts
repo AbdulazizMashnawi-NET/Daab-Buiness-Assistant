@@ -68,6 +68,22 @@ test('each lookup asks for its own service', async (t) => {
   assert.equal((await s.call(GOOGLE_PATHS.events, {})).body.connected, true);
 });
 
+test('the opened mail is the sender’s words as written, for the owner’s screen', async (t) => {
+  const s = await server(t);
+  const read = (await s.call(GOOGLE_PATHS.read, { id: 'm1' })).body;
+  const { mail } = (await s.call(GOOGLE_PATHS.open, { id: 'm1' })).body;
+  assert.match(mail.from.email, /^[^\s@<>]+@[^\s@<>]+$/);
+  assert.equal(mail.from.name, 'سارة');
+  // Addresses stay in the shown copy and out of what the model reads.
+  assert.match(mail.text, /^راسلني على a@b\.com\n/);
+  assert.doesNotMatch(read.text, /@/);
+  assert.ok(mail.text.length > read.text.length);
+  assert.doesNotMatch(mail.text, /ATTACHMENT/);
+  const hidden = (await s.call(GOOGLE_PATHS.open, { id: 'm1', excluded: [mail.from.email] })).body;
+  assert.deepEqual(hidden, { connected: true, excluded: true });
+  assert.equal((await s.call(GOOGLE_PATHS.open, { id: '../x' })).status, 400);
+});
+
 test('the account comes from the sign-in only, and the token never goes back', async (t) => {
   const s = await server(t);
   const found = await s.call(GOOGLE_PATHS.search, { uid: 'someone-else', query: 'دفعة', days: 9000 });

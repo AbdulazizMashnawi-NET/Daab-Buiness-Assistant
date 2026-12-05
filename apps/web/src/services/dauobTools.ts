@@ -25,6 +25,8 @@ export interface DauobToolResult {
   /** A contract request the app should draft; the draft waits for the owner's review. */
   draftRequest?: string;
   draftRole?: DraftRole;
+  /** The other party of that draft is the sender of the mail shown in the chat. */
+  draftFromMail?: boolean;
   /** A change the app should make to the open draft. */
   draftEdit?: string;
   /** A change waiting for the owner's approval. */
@@ -255,7 +257,7 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
       if (role !== 'provider' && role !== 'buyer') {
         return { response: { started: false, reason: 'Ask the owner who performs the work and gets paid: him or the other party.' } };
       }
-      return { response: { started: true, note: 'The app is preparing the draft as a card in this chat for the owner to review. Nothing is saved.' }, draftRequest: request, draftRole: role };
+      return { response: { started: true, note: 'The app is preparing the draft as a card in this chat for the owner to review. Nothing is saved.' }, draftRequest: request, draftRole: role, ...(args.fromMail === true ? { draftFromMail: true } : {}) };
     }
     case 'edit_draft': {
       const change = str(args.change);

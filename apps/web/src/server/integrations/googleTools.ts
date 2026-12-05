@@ -1,9 +1,10 @@
 // Read-only Gmail and Calendar lookups for Dauob. The account is the one aiGuard verified
-// (res.locals.uid), Google's token stays here, and what goes back is a few short fields with links,
-// addresses and long numbers removed. Nothing is stored or logged, and nothing here changes anything.
+// (res.locals.uid) and Google's token stays here. What the model reads is a few short fields with
+// links, addresses and long numbers removed; `open` returns one mail as written, for the owner's own
+// screen. Nothing is stored or logged, and nothing here changes anything.
 import type { Express, Request, Response } from 'express';
 import { isExcluded } from '../../services/dauobInbox';
-import { GOOGLE_LIMITS, GOOGLE_PATHS, type GoogleService } from '../../services/googleToolsProtocol';
+import { GOOGLE_LIMITS, GOOGLE_PATHS, type GoogleService, type ShownMail } from '../../services/googleToolsProtocol';
 
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 const CALENDAR = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
@@ -123,6 +124,26 @@ function mailText(mail: Mail): string {
   return html === undefined ? decodeEntities(mail.snippet ?? '') : htmlToText(html);
 }
 
+/** Characters that reorder text on screen, so that it reads as something it does not say. */
+const REORDERING = /[\u202A-\u202E\u2066-\u2069]/g;
+
+const oneLine = (text: string, max: number) => text.replace(REORDERING, '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+/** The mail for the owner's screen: his own message, whole and unedited. */
+function shownMail(mail: Mail): ShownMail {
+  const from = header(mail, 'from');
+  const address = (/<([^<>\s]+@[^<>\s]+)>/.exec(from) ?? /([^\s<>"]+@[^\s<>"]+)/.exec(from))?.[1] ?? '';
+  const name = from.replace(/<[^<>]*>/g, '').replace(/"/g, '').trim();
+  const text = mailText(mail).replace(/\r\n?/g, '\n').replace(REORDERING, '').trim();
+  return {
+    from: { name: oneLine(name && name !== address ? name : '', GOOGLE_LIMITS.name), email: oneLine(address, 200) },
+    date: day(mail),
+    subject: oneLine(header(mail, 'subject'), 300),
+    text: text.slice(0, GOOGLE_LIMITS.shown),
+    cut: text.length > GOOGLE_LIMITS.shown,
+  };
+}
+
 class GoogleRefused extends Error {
   constructor(readonly status: number) {
     super(`Google answered ${status}.`);
@@ -183,24 +204,28 @@ export function registerGoogleTools(app: Express, options: GoogleToolsOptions) {
     return { days, messages: mails.filter((m) => m !== null) };
   });
 
-  route(GOOGLE_PATHS.read, 'gmail', async (body, read, res) => {
-    const id = typeof body.id === 'string' ? body.id : '';
-    // It becomes part of Google's address: nothing that could change the path.
-    if (!/^[\w-]{1,64}$/.test(id)) {
-      res.status(400).json({ error: 'Invalid message id.' });
-      return null;
-    }
-    const url = new URL(`${GMAIL}/${id}`);
-    url.search = 'format=full';
-    const mail = await read<Mail>(url);
-    if (isHidden(mail, excludedFrom(body.excluded))) return { excluded: true };
-    return {
-      date: day(mail),
-      from: sender(header(mail, 'from')),
-      subject: outsideText(header(mail, 'subject'), GOOGLE_LIMITS.subject),
-      text: outsideText(mailText(mail), GOOGLE_LIMITS.body),
-    };
-  });
+  /** A route that answers about one mail named in the body, unless its contact is excluded. */
+  const oneMail = (path: string, answer: (mail: Mail) => object) =>
+    route(path, 'gmail', async (body, read, res) => {
+      const id = typeof body.id === 'string' ? body.id : '';
+      // It becomes part of Google's address: nothing that could change the path.
+      if (!/^[\w-]{1,64}$/.test(id)) {
+        res.status(400).json({ error: 'Invalid message id.' });
+        return null;
+      }
+      const url = new URL(`${GMAIL}/${id}`);
+      url.search = 'format=full';
+      const mail = await read<Mail>(url);
+      return isHidden(mail, excludedFrom(body.excluded)) ? { excluded: true } : answer(mail);
+    });
+
+  oneMail(GOOGLE_PATHS.read, (mail) => ({
+    date: day(mail),
+    from: sender(header(mail, 'from')),
+    subject: outsideText(header(mail, 'subject'), GOOGLE_LIMITS.subject),
+    text: outsideText(mailText(mail), GOOGLE_LIMITS.body),
+  }));
+  oneMail(GOOGLE_PATHS.open, (mail) => ({ mail: shownMail(mail) }));
 
   route(GOOGLE_PATHS.events, 'calendar', async (body, read) => {
     const time = (value: unknown) => (typeof value === 'string' ? Date.parse(value) : NaN);

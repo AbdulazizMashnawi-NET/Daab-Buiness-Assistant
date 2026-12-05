@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { chatRound, validContents, type ChatModel, type ChatModelRequest } from '../../dauobAgent';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../fixtures/demo/businessDemo';
 import { askDauob } from './dauobChat';
-import { fitResponse, runGoogleTool } from './dauobGoogleTools';
+import { fitResponse, openMail, runGoogleTool } from './dauobGoogleTools';
+import { placeholderParty, withSenderParty, type DauobDraft } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, dauobSystemInstruction, isLookup } from './dauobPolicy';
 import { GOOGLE_LIMITS, GOOGLE_PATHS } from './googleToolsProtocol';
 
@@ -100,4 +101,26 @@ test('only lookups survive a reading, and the instructions follow the connection
   assert.match(line(true, false), /search_mail[^]*Google Calendar is not connected/);
   assert.match(line(false, true), /Gmail is not connected[^]*list_events/);
   assert.doesNotMatch(line(false, false), /search_mail|list_events/);
+});
+
+test('reading a mail marks it to be shown, and opening it answers the screen only', async () => {
+  const reply = (body: object, status = 200) => (async () => Response.json(body, { status })) as unknown as typeof fetch;
+  const read = await runGoogleTool('read_mail', { id: 'm1' }, { now: NOW, fetchFn: reply({ connected: true, text: 'x' }) });
+  assert.equal(read.mailId, 'm1');
+  assert.match(String(read.response.shown), /exactly as written/);
+  assert.equal((await runGoogleTool('search_mail', {}, { now: NOW, fetchFn: reply({ connected: true, messages: [] }) })).mailId, undefined);
+  const mail = { from: { name: 'سارة', email: 's@x.com' }, date: '', subject: 'س', text: 'نص', cut: false };
+  assert.deepEqual(await openMail('m1', { fetchFn: reply({ connected: true, mail }) }), { mail });
+  assert.deepEqual(await openMail('m1', { fetchFn: reply({ connected: false }) }), { error: 'notConnected' });
+  assert.deepEqual(await openMail('m1', { fetchFn: reply({ connected: true, excluded: true }) }), { error: 'excluded' });
+  assert.deepEqual(await openMail('m1', { fetchFn: reply({}, 404) }), { error: 'gone' });
+  assert.deepEqual(await openMail('m1', { fetchFn: reply({}, 502) }), { error: 'failed' });
+});
+
+test('the sender of a mail becomes the other party, keeping a name the owner gave', () => {
+  const draft = { secondParty: { name: placeholderParty('ar', 'second') }, obligations: [{ responsibleParty: placeholderParty('ar', 'second') }] } as unknown as DauobDraft;
+  const made = withSenderParty(draft, { name: 'سارة', email: 's@x.com' });
+  assert.deepEqual([made.secondParty.name, made.secondParty.email, made.obligations[0].responsibleParty], ['سارة', 's@x.com', 'سارة']);
+  const named = withSenderParty({ ...draft, secondParty: { name: 'شركة رواد' } } as DauobDraft, { name: 'سارة', email: 'bad' });
+  assert.deepEqual([named.secondParty.name, named.secondParty.email], ['شركة رواد', undefined]);
 });

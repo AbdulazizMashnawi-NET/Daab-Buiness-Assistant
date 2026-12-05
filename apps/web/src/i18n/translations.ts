@@ -1225,6 +1225,21 @@ export interface Translations {
     suggestions: { report: (month: string) => string; invoices: string; contracts: string; clientNews: string };
     disclaimer: string;
     summary: { title: string; tasks: string; invoices: string; drafts: string; order: string; invoiceStep: (client: string, invoice: string) => string; contractStep: (title: string) => string };
+    /** A mail Dauob read, shown as written (screens/dauob/MailView). */
+    mail: {
+      fromYourMail: string;
+      title: string;
+      open: string;
+      loading: string;
+      noSubject: string;
+      empty: string;
+      cut: string;
+      note: string;
+      contract: string;
+      contractPrompt: (name: string) => string;
+      partyFailed: string;
+      errors: Record<'notConnected' | 'excluded' | 'gone' | 'failed', string>;
+    };
     reply: {
       reminder: (invoiceNumber: string, client: string, days: number, amount: string) => string;
       noOverdue: string;
@@ -2984,7 +2999,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             'Connecting is optional and separate from signing in. Gmail and Google Calendar are connected separately: each happens only when you start it in Settings → Integrations and approve it on Google’s page, and you may use a different Google account for each, and different from the one you sign in with.',
             'Dauob reads your mail or calendar only when you ask about them in the chat. A search covers your whole mailbox and returns, for up to 8 messages, the date, sender name, subject and a short preview; Dauob can then read the text of a message, up to 4,000 characters, without attachments. For appointments it reads titles, times, places and attendee names from your main calendar. Mail from or to a contact you excluded in Dauob’s limits is skipped.',
-            'Daab’s server removes links, email addresses and long numbers such as phone and account numbers. What remains, including names and other details written in a message, is sent through your browser to Google’s Gemini API to answer you. The server does not store or log it; Dauob’s answer is saved with your conversation. Dauob cannot send mail or change your calendar, and we will update this policy before it can.',
+            'Daab’s server removes links, email addresses and long numbers such as phone and account numbers. What remains, including names and other details written in a message, is sent through your browser to Google’s Gemini API to answer you. The server does not store or log it; Dauob’s answer is saved with your conversation. When Dauob reads a message, the app can also show it to you exactly as written, with the sender’s name and address: that copy goes from Daab’s server to your screen only, not to Gemini, and your conversation keeps just a reference to the message. If you ask for a contract with that sender, the app puts their name and address into the draft; the address is not sent to Gemini. Dauob cannot send mail or change your calendar, and we will update this policy before it can.',
             'Daab’s use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy and the Google Workspace API User Data and Developer Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy',
             'We use data from this connection only to provide features you see in Daab. We do not sell it, use it for advertising or to assess creditworthiness, or use it to create, train or improve AI or machine-learning models. No person reads it unless you explicitly agree for specific data, it is needed for security, or the law requires it.',
             'Each connection is kept until you disconnect it in Settings → Integrations or delete your account. Either one deletes the stored record with its token and asks Google to withdraw Daab’s access. Google can only withdraw all of an account’s access at once, so while the same Google account is still connected for the other service, disconnecting one deletes its record and token, and Google is asked to withdraw access when you disconnect the last one. A connection made before the two were separated covers both and ends for both together. If the record cannot be deleted while you delete your account, the account deletion stops. If you remove Daab’s access from your Google Account instead, Daab deletes a record the next time it tries to use it. If you do not allow all the permissions a service asks for, it is not saved.',
@@ -3192,6 +3207,25 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         invoices: 'Show my invoices',
         clientNews: 'What’s new from my clients?',
         contracts: "Summarise this month's contracts",
+      },
+      mail: {
+        fromYourMail: 'A message from your mail',
+        title: 'Message',
+        open: 'View message',
+        loading: 'Opening the message',
+        noSubject: 'No subject',
+        empty: 'This message has no text.',
+        cut: 'The message is long. Read the rest in Gmail.',
+        note: 'Shown as it arrived, from your Gmail. Daab does not save it.',
+        contract: 'Contract with this sender',
+        contractPrompt: (name) => `Draft a contract with ${name}, using their email: `,
+        partyFailed: 'The sender’s address could not be read. Add it to the contract yourself.',
+        errors: {
+          notConnected: 'Gmail is not connected. Connect it in Settings → Integrations.',
+          excluded: 'You excluded this contact, so their mail is not opened.',
+          gone: 'This message is no longer in your mail.',
+          failed: 'The message could not be opened.',
+        },
       },
       reply: {
         reminder: (invoiceNumber, client, days, amount) =>
@@ -4995,7 +5029,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             'الربط اختياري ومنفصل عن تسجيل الدخول. ويُربط Gmail وتقويم Google كل على حدة: لا يتم أي منهما إلا إذا بدأته من الإعدادات ← التكاملات ووافقت عليه في صفحة Google، ويمكنك استخدام حساب Google مختلف لكل منهما، وغير الذي تسجّل الدخول به.',
             'لا يقرأ دؤوب بريدك ولا تقويمك إلا عندما تسأله عنهما في المحادثة. والبحث يشمل بريدك كله ويرجع، لما لا يزيد على 8 رسائل، التاريخ واسم المرسل والعنوان ومقتطفاً قصيراً، ثم يمكنه قراءة نص رسالة حتى 4000 حرف دون المرفقات. وللمواعيد يقرأ من تقويمك الأساسي العناوين والأوقات والأماكن وأسماء الحضور. ويتجاوز البريد الوارد من جهة اتصال استثنيتها في حدود دؤوب أو المرسل إليها.',
-            'يحذف خادم دأب الروابط وعناوين البريد والأرقام الطويلة كأرقام الجوال والحسابات، ويُرسل الباقي، ومنه الأسماء وما كُتب في الرسالة من تفاصيل، عبر متصفحك إلى Google Gemini API للرد عليك. ولا يحفظه الخادم ولا يسجّله؛ أما رد دؤوب فيُحفظ مع محادثتك. ولا يستطيع دؤوب إرسال بريد ولا تغيير تقويمك، وسنحدّث هذه السياسة قبل أن يستطيع.',
+            'يحذف خادم دأب الروابط وعناوين البريد والأرقام الطويلة كأرقام الجوال والحسابات، ويُرسل الباقي، ومنه الأسماء وما كُتب في الرسالة من تفاصيل، عبر متصفحك إلى Google Gemini API للرد عليك. ولا يحفظه الخادم ولا يسجّله؛ أما رد دؤوب فيُحفظ مع محادثتك. وحين يقرأ دؤوب رسالة يمكن للتطبيق أن يعرضها لك كما وصلت مع اسم المرسل وبريده: هذه النسخة تنتقل من خادم دأب إلى شاشتك فقط ولا تُرسل إلى Gemini، ولا تحفظ محادثتك منها إلا مرجعاً للرسالة. وإذا طلبت عقداً مع مرسلها يضع التطبيق اسمه وبريده في المسودة دون إرسال بريده إلى Gemini. ولا يستطيع دؤوب إرسال بريد ولا تغيير تقويمك، وسنحدّث هذه السياسة قبل أن يستطيع.',
             'يلتزم دأب في استخدامه للمعلومات المستلمة من واجهات Google البرمجية ونقلها إلى أي تطبيق آخر بسياسة بيانات المستخدم لخدمات Google API وسياسة بيانات المستخدم والمطوّرين لواجهات Google Workspace، بما فيها متطلبات الاستخدام المحدود (Limited Use): ⁦https://developers.google.com/terms/api-services-user-data-policy⁩',
             'لا نستخدم بيانات هذا الربط إلا لتقديم مزايا تراها داخل دأب. ولا نبيعها، ولا نستخدمها للإعلانات أو لتقييم الجدارة الائتمانية، ولا لإنشاء نماذج ذكاء اصطناعي أو تعلّم آلي أو تدريبها أو تحسينها. ولا يطّلع عليها أي شخص إلا بموافقتك الصريحة على بيانات محددة، أو لضرورة أمنية، أو لإلزام نظامي.',
             'يبقى كل ربط محفوظاً حتى تفصله من الإعدادات ← التكاملات أو تحذف حسابك. وفي الحالتين يحذف دأب السجل المحفوظ مع رمزه ويطلب من Google إلغاء وصوله. ولا تستطيع Google إلا إلغاء وصول الحساب كاملاً، فما دام حساب Google نفسه مربوطاً بالخدمة الأخرى، يحذف فصلُ إحداهما سجلها ورمزها، ويُطلب من Google إلغاء الوصول عند فصل الأخيرة. والربط الذي تم قبل فصل الخدمتين يشملهما وينتهي لهما معاً. وإذا تعذّر حذف السجل أثناء حذف حسابك يتوقف حذف الحساب. أما إذا ألغيت وصول دأب من حسابك على Google، فيحذف دأب السجل عند أول محاولة لاستخدامه. وإذا لم توافق على كل صلاحيات الخدمة فلا يُحفظ ربطها.',
@@ -5203,6 +5237,25 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         invoices: 'اعرض فواتيري',
         clientNews: 'وش الجديد من عملائي؟',
         contracts: 'لخّص عقود الشهر',
+      },
+      mail: {
+        fromYourMail: 'رسالة من بريدك',
+        title: 'رسالة',
+        open: 'عرض الرسالة',
+        loading: 'جاري فتح الرسالة',
+        noSubject: 'بدون عنوان',
+        empty: 'الرسالة ما فيها نص.',
+        cut: 'الرسالة طويلة، اقرأ باقيها في Gmail.',
+        note: 'تظهر مثل ما وصلت من Gmail، وما يحفظها دأب.',
+        contract: 'عقد مع المرسل',
+        contractPrompt: (name) => `سو لي عقد مع ${name} بإيميله: `,
+        partyFailed: 'تعذّرت قراءة إيميل المرسل، فأضفه في العقد بنفسك.',
+        errors: {
+          notConnected: 'Gmail غير مربوط. اربطه من الإعدادات ← التكاملات.',
+          excluded: 'استثنيت جهة الاتصال هذي، فما تنفتح رسائلها.',
+          gone: 'الرسالة ما عادت موجودة في بريدك.',
+          failed: 'تعذّر فتح الرسالة.',
+        },
       },
       reply: {
         reminder: (invoiceNumber, client, days, amount) =>
