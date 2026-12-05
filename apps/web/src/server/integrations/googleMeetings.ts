@@ -208,7 +208,9 @@ export function registerGoogleMeetings(app: Express, options: GoogleToolsOptions
     if (marks.replyKey === key) return marks.sentId ? done('sent', marks.sentId) : done('unknown');
     if (sending.has(id)) return done('unknown');
     sending.add(id);
-    const mark = (values: Record<string, string>) => call(calendar, eventUrl, 'PATCH', { extendedProperties: { private: values } });
+    // The whole set each time, so a mark never costs the ones already there.
+    let kept = marks;
+    const mark = (values: Record<string, string>) => call(calendar, eventUrl, 'PATCH', { extendedProperties: { private: (kept = { ...kept, ...values }) } });
     try {
       await mark({ replyKey: key, sentId: '' });
       let sent: { id: string };

@@ -15,6 +15,8 @@ interface Setup {
   /** What Google answers a send with, one per attempt; 200 when it runs out. */
   sends?: number[];
   noGmail?: boolean;
+  /** A PATCH that writes the marks over the old ones instead of adding to them. */
+  replacesMarks?: boolean;
 }
 
 async function server(t: TestContext, setup: Setup = {}) {
@@ -59,7 +61,7 @@ async function server(t: TestContext, setup: Setup = {}) {
       const found = events.get(id);
       if (!found) return new Response('{}', { status: 404 });
       if (method === 'PATCH') {
-        const marks = { ...found.extendedProperties?.private, ...body.extendedProperties?.private };
+        const marks = setup.replacesMarks && body.extendedProperties ? body.extendedProperties.private : { ...found.extendedProperties?.private, ...body.extendedProperties?.private };
         Object.assign(found, body, { extendedProperties: { private: marks } });
       }
       return Response.json(found);
@@ -157,6 +159,15 @@ test('only an appointment Daab made is moved, and nothing is ever deleted', asyn
   assert.equal(s.events.get(first.body.eventId).start.dateTime, '2026-12-10T10:00:00+03:00');
   assert.equal(s.events.get(first.body.eventId).status, 'confirmed');
   assert.ok(s.writes.every((w) => w.method !== 'DELETE'));
+});
+
+test('the marks survive even if a patch replaces them, so the appointment can still be moved', async (t) => {
+  const s = await server(t, { replacesMarks: true });
+  const first = await s.call(GOOGLE_PATHS.book, ask);
+  assert.equal((await s.call(GOOGLE_PATHS.book, ask)).body.reply, 'sent');
+  assert.equal(s.sent.length, 1);
+  const moved = await s.call(GOOGLE_PATHS.book, { ...ask, eventId: first.body.eventId, time: '10:00', reply: undefined });
+  assert.equal(moved.body.eventId, first.body.eventId);
 });
 
 test('the client’s answer is the last message a person wrote after the reply', async (t) => {
