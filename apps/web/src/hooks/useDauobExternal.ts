@@ -2,6 +2,7 @@
 // brief of what Dauob did. Signed-in accounts only; where the server is not set up, nothing shows.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ExternalEvent, ExternalProfile } from '../services/dauobInbox';
+import { shouldSendSettings } from '../services/dauobExternalSync';
 
 const POLL_MS = 60_000;
 
@@ -29,6 +30,7 @@ export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | 
     setEvents(body?.events ?? []);
     setHeld(body?.held ?? []);
     setOptedOut(body?.optedOut ?? []);
+    return body;
   }, [call]);
 
   const settings = profile ? JSON.stringify(profile) : '';
@@ -40,9 +42,15 @@ export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | 
       setOptedOut([]);
       return;
     }
+    // The server is asked first: the settings hold client details, so they go only where they are used.
+    const sync = async (changed: boolean) => {
+      if (!shouldSendSettings(await refresh(), changed)) return;
+      await call('profile', { method: 'PUT', body: settings }).catch(() => null);
+      await refresh();
+    };
     // A name being typed is sent once the typing pauses, not letter by letter.
-    const push = window.setTimeout(() => void call('profile', { method: 'PUT', body: settings }).catch(() => null).then(refresh), 800);
-    const timer = window.setInterval(() => void refresh(), POLL_MS);
+    const push = window.setTimeout(() => void sync(true), 800);
+    const timer = window.setInterval(() => void sync(false), POLL_MS);
     return () => {
       window.clearTimeout(push);
       window.clearInterval(timer);

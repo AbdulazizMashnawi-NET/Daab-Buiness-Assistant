@@ -123,10 +123,23 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
     const where = (test: 'held' | 'optedOut') => Object.keys(threads).filter((key) => threads[key][test]);
     res.json({
       events,
+      /** False once the records were erased or never sent: the app sends its settings again. */
+      hasSettings: Boolean(store!.read().profile),
       held: where('held'),
       optedOut: where('optedOut'),
       channels: { whatsapp: Boolean(whatsapp), gmail: Boolean(gmail) },
     });
+  });
+
+  // Account deletion: the settings, conversations, summaries and handled ids all go.
+  app.delete('/api/dauob/external', guard, (_req, res) => {
+    inbound.forget().then(
+      () => res.json({ ok: true }),
+      (err) => {
+        console.warn('Client conversations could not be erased:', err instanceof Error ? err.message : err);
+        res.status(500).json({ error: 'The records could not be erased.' });
+      },
+    );
   });
 
   app.put('/api/dauob/external/thread', guard, (req, res) => {

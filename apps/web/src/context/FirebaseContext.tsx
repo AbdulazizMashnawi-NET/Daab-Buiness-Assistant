@@ -28,6 +28,7 @@ import { clearStore } from '../screens/dauob/chatStore';
 import { LINK_EMAIL_KEY, sendConfirmationEmail, sendResetEmail, sendSignInEmail } from '../services/authEmail';
 import { isIdle, type SessionEndReason } from '../services/sessionPolicy';
 import { disconnectGoogle } from '../services/googleLink';
+import { forgetExternal, resumeExternalSync } from '../services/dauobExternalSync';
 import { clearContractLibrary } from '../hooks/useContractLibrary';
 import { clearSuggestionMemory } from '../hooks/useSuggestionMemory';
 import { endedReason, lastActivity, releaseSession, setEndedReason } from '../services/sessionRegistry';
@@ -434,6 +435,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: en ? 'The Google connection could not be removed, so nothing was deleted. Try again.' : 'تعذّر فصل ربط Google، فلم يُحذف شيء. حاول مرة أخرى.' };
       }
 
+      // Client-conversation records are on the server's own disk, not in Firestore.
+      if (!(await forgetExternal())) {
+        const en = document.documentElement.lang === 'en';
+        return { ok: false, error: en ? 'The client conversation records could not be erased, so your account was not deleted. Try again.' : 'تعذّر حذف سجلات محادثات العملاء، فلم يُحذف حسابك. حاول مرة أخرى.' };
+      }
+
       // Off the list first, so removing the sessions below is not read as a sign-in elsewhere.
       await releaseSession(currentUser.uid);
 
@@ -505,6 +512,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         ok: false,
         error: error instanceof Error ? error.message : 'Unable to delete account right now.',
       };
+    } finally {
+      resumeExternalSync();
     }
   };
 

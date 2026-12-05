@@ -2992,11 +2992,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'Client conversations over Gmail and WhatsApp',
           paragraphs: [
             'This is separate from the Google connection above. It uses one Gmail mailbox and one WhatsApp Business number that the operator sets up on Daab’s server for a single account; it is off for everyone else and until it is set up. Automatic replies are off until that account’s owner turns them on.',
-            'While you are signed in, the app sends Daab’s server the name used with clients, your automatic-reply settings, away hours and time zone, preferred contact method, excluded contacts, and the names, email addresses and phone numbers of clients in your contracts and invoices. The server keeps them only for the account these channels are set up for.',
+            'When you are signed in to the account these channels are set up for, the app sends Daab’s server the name used with clients, your automatic-reply settings, away hours and time zone, preferred contact method, excluded contacts, and the names, email addresses and phone numbers of clients in your contracts and invoices. Other accounts only ask the server whether the channels are theirs, and send none of this.',
             'In Gmail, with automatic replies on, the server asks only for unread inbox messages of the last day from those client addresses, with a supported attachment (an image or a PDF up to 4 MB), and changes nothing already in the mailbox. WhatsApp messages sent to the business number reach the server through Meta’s WhatsApp Business Platform. Excluded contacts are not answered or recorded.',
             'With automatic replies on, up to 1,500 characters of a client’s message and a supported attachment are sent to Google’s Gemini API to understand it. This does not happen once you take over the conversation or the client asks to stop. Replies are sent through Gmail or WhatsApp and say they come from Dauob, the owner’s assistant.',
             'The server does not keep the words of messages or their attachments. On its own disk it keeps the settings above; for each conversation, the client’s address or number, the daily reply count and whether it was taken over or stopped; up to 200 summaries (time, channel, contact name or address, type of request, whether a reply was sent, preferred contact method, whether there was an attachment, any discount or delay asked for, and the amount, date, reference and invoice number of a payment claim); and the identifiers of up to 1,000 handled messages.',
-            'Excluding a contact removes that contact’s conversation records and summaries. Deleting your account does not yet remove this server file: email us to have it deleted. A client can ask to stop receiving messages in the conversation itself, or email us about their data.',
+            'Excluding a contact removes that contact’s conversation records and summaries. Deleting that account also erases these server records; if they cannot be erased, the account is not deleted. A client can ask to stop receiving messages in the conversation itself, or email us about their data.',
           ],
         },
         {
@@ -3013,7 +3013,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             'Your business operations stay saved until you delete them or delete your account. When you delete your account, we permanently remove your operations and your sign-in record.',
             'A Google connection stays saved until you disconnect it or delete your account.',
-            'Client-conversation records stay on the server until the contact is excluded, newer entries push them past the limits above, or you ask us to delete them.',
+            'Client-conversation records stay on the server until the contact is excluded, newer entries push them past the limits above, the account is deleted, or you ask us to delete them.',
           ],
         },
         {
@@ -4999,11 +4999,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'محادثات العملاء عبر Gmail وواتساب',
           paragraphs: [
             'هذا منفصل عن ربط Google أعلاه. ويستخدم بريد Gmail واحداً ورقم WhatsApp Business واحداً يجهّزهما المشغّل على خادم دأب لحساب واحد فقط؛ وهو متوقف لبقية الحسابات وقبل تجهيزه. والرد التلقائي متوقف حتى يفعّله صاحب ذلك الحساب.',
-            'أثناء تسجيل دخولك يرسل التطبيق إلى خادم دأب الاسم المستخدم مع العملاء وإعدادات الرد التلقائي وأوقات عدم التوفر والمنطقة الزمنية وطريقة التواصل المفضلة وجهات الاتصال المستثناة، وأسماء العملاء في عقودك وفواتيرك وعناوين بريدهم وأرقام جوالاتهم. ولا يحفظها الخادم إلا للحساب المجهّزة له هذه القنوات.',
+            'عند تسجيل دخولك بالحساب المجهّزة له هذه القنوات، يرسل التطبيق إلى خادم دأب الاسم المستخدم مع العملاء وإعدادات الرد التلقائي وأوقات عدم التوفر والمنطقة الزمنية وطريقة التواصل المفضلة وجهات الاتصال المستثناة، وأسماء العملاء في عقودك وفواتيرك وعناوين بريدهم وأرقام جوالاتهم. أما بقية الحسابات فتسأل الخادم فقط هل القنوات تخصها، ولا ترسل شيئاً من ذلك.',
             'في Gmail، ومع تشغيل الرد التلقائي، لا يطلب الخادم إلا رسائل الوارد غير المقروءة خلال آخر يوم من عناوين أولئك العملاء، مع مرفق مدعوم (صورة أو ملف PDF حتى 4 ميجابايت)، ولا يغيّر شيئاً موجوداً في البريد. أما رسائل واتساب المرسلة إلى رقم النشاط فتصل إلى الخادم عبر منصة WhatsApp Business من Meta. ولا يُرد على جهات الاتصال المستثناة ولا تُسجَّل.',
             'مع تشغيل الرد التلقائي، يُرسل حتى 1500 حرف من رسالة العميل ومعها المرفق المدعوم إلى Google Gemini API لفهمها. ولا يحدث ذلك بعد استلامك المحادثة أو طلب العميل التوقف. وتُرسل الردود عبر Gmail أو واتساب، وتذكر أنها من دؤوب مساعد صاحب الحساب.',
             'لا يحفظ الخادم نص الرسائل ولا مرفقاتها. ويحفظ على قرصه الإعدادات المذكورة أعلاه؛ ولكل محادثة عنوان العميل أو رقمه وعدد الردود اليومية وهل استلمتها أو أُوقفت؛ وحتى 200 ملخص (الوقت، القناة، اسم جهة الاتصال أو عنوانها، نوع الطلب، هل أُرسل رد، طريقة التواصل المفضلة، وجود مرفق، الخصم أو المهلة المطلوبة، ومبلغ ادعاء السداد وتاريخه ومرجعه ورقم الفاتورة)؛ ومعرّفات حتى 1000 رسالة عولجت.',
-            'استثناء جهة اتصال يحذف سجلات محادثتها وملخصاتها. وحذف حسابك لا يحذف هذا الملف على الخادم حتى الآن: راسلنا لحذفه. ويستطيع العميل طلب إيقاف الرسائل في المحادثة نفسها، أو مراسلتنا بشأن بياناته.',
+            'استثناء جهة اتصال يحذف سجلات محادثتها وملخصاتها. وحذف ذلك الحساب يمسح هذه السجلات من الخادم أيضاً؛ وإذا تعذّر مسحها لا يُحذف الحساب. ويستطيع العميل طلب إيقاف الرسائل في المحادثة نفسها، أو مراسلتنا بشأن بياناته.',
           ],
         },
         {
@@ -5020,7 +5020,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             'تبقى بيانات عملياتك محفوظة حتى تحذفها أو تحذف حسابك. وعند حذف حسابك، نزيل سجلاتك وبياناتك نهائياً.',
             'ويبقى ربط Google محفوظاً حتى تفصله أو تحذف حسابك.',
-            'وتبقى سجلات محادثات العملاء على الخادم حتى تُستثنى جهة الاتصال، أو تزيحها سجلات أحدث عند بلوغ الحدود أعلاه، أو تطلب منا حذفها.',
+            'وتبقى سجلات محادثات العملاء على الخادم حتى تُستثنى جهة الاتصال، أو تزيحها سجلات أحدث عند بلوغ الحدود أعلاه، أو يُحذف الحساب، أو تطلب منا حذفها.',
           ],
         },
         {

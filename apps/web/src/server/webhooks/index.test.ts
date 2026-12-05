@@ -45,6 +45,17 @@ test('conversations are for the owner alone, and unsigned deliveries are refused
   s.close();
 });
 
+test('only the owner erases the records, and nothing of them stays', async () => {
+  const s = await server(env);
+  s.store.write({ profile: { ownerName: 'Sara', autoReply: true, contacts: [] }, threads: { 'gmail:a@b.co': { day: '2026-12-05', replies: 1 } }, events: [], seen: ['gmail:1'] });
+  const erase = (token: string) => fetch(`${s.base}/api/dauob/external`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  assert.equal((await erase('stranger')).status, 403);
+  assert.ok(s.store.read().profile);
+  assert.equal((await erase('owner-token')).status, 200);
+  assert.deepEqual(s.store.read(), { profile: null, threads: {}, events: [], seen: [] });
+  s.close();
+});
+
 test('without an owner account everything external stays off, and the scan still runs', async () => {
   const s = await server({});
   assert.equal((await fetch(`${s.base}/api/dauob/external/events`)).status, 503);

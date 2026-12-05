@@ -11,7 +11,7 @@ import {
   type Understanding,
 } from '../../services/dauobExternal';
 import { findContact, isExcluded, threadKey, type ExternalEvent } from '../../services/dauobInbox';
-import { MAX_EVENTS, MAX_SEEN, stops, type InboxStore, type Thread } from './store';
+import { MAX_EVENTS, MAX_SEEN, emptyState, stops, type InboxStore, type Thread } from './store';
 
 export interface Attachment {
   mimeType: string;
@@ -138,6 +138,9 @@ export function createInbound(deps: InboundDeps) {
         save(key, thread, event, seen);
         return event;
       }),
+
+    /** Everything kept about the account goes. In turn, so a message being handled cannot put it back. */
+    forget: (): Promise<void> => inTurn(async () => deps.store.write(emptyState())),
 
     /** «استلم المحادثة»: stops Dauob in one conversation at once, without waiting for the queue. */
     hold: (key: string, held: boolean) => {
