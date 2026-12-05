@@ -20,14 +20,14 @@ const full = {
   },
 };
 
-async function server(t: TestContext, token: (uid: string) => Promise<string | null> = async (uid) => `token-of-${uid}`) {
+async function server(t: TestContext, token: (uid: string, service: string) => Promise<string | null> = async (uid) => `token-of-${uid}`) {
   const asked: string[] = [];
   const google: { url: URL; authorization: string }[] = [];
   const app = express();
   registerAiGuard(app, async (t) => (t === 'good' ? 'u1' : null));
   app.use(express.json());
   registerGoogleTools(app, {
-    accessToken: (uid) => (asked.push(uid), token(uid)),
+    accessToken: (uid, service) => (asked.push(uid), token(uid, service)),
     now: () => Date.UTC(2026, 11, 5),
     fetchFn: async (input, init) => {
       const url = new URL(String(input));
@@ -58,6 +58,14 @@ test('every lookup path sits behind the sign-in guard', async (t) => {
     assert.equal((await s.call(path, { uid: 'u1' }, 'Bearer bad')).status, 401);
   }
   assert.deepEqual(s.asked, []);
+});
+
+test('each lookup asks for its own service', async (t) => {
+  const s = await server(t, async (_, service) => (service === 'calendar' ? 'calendar-token' : null));
+  assert.deepEqual((await s.call(GOOGLE_PATHS.search, {})).body, { connected: false });
+  assert.deepEqual((await s.call(GOOGLE_PATHS.read, { id: 'm1' })).body, { connected: false });
+  assert.deepEqual(s.google, []);
+  assert.equal((await s.call(GOOGLE_PATHS.events, {})).body.connected, true);
 });
 
 test('the account comes from the sign-in only, and the token never goes back', async (t) => {

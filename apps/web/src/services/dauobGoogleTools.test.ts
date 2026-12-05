@@ -9,7 +9,7 @@ import { GOOGLE_LIMITS, GOOGLE_PATHS } from './googleToolsProtocol';
 
 const NOW = new Date(2026, 10, 26, 10, 0);
 const data = { tasks: buildDemoTasks(NOW), contracts: buildDemoContracts(NOW), invoices: buildDemoInvoices(NOW) };
-const rules = { remindInvoices: true, google: true };
+const rules = { remindInvoices: true, google: { gmail: true, calendar: true } };
 
 /** The browser loop against the real chat round with a fake model, and a fake Google route. */
 function via(model: ChatModel, google: (path: string, body: any) => Response, paths: string[] = []): typeof fetch {
@@ -95,7 +95,9 @@ test('days are asked as local midnights, the last one whole', async () => {
 test('only lookups survive a reading, and the instructions follow the connection', () => {
   assert.ok(isLookup('list_invoices') && isLookup('read_mail'));
   for (const name of ['create_task', 'set_appearance', 'verify_payment', 'show_reminder', 'draft_contract', 'edit_draft', 'notify_owner', 'open_screen']) assert.ok(!isLookup(name), name);
-  const line = (google: boolean) => dauobSystemInstruction({ lang: 'ar', today: '2026-11-26', rules: { remindInvoices: true, google } });
-  assert.match(line(true), /search_mail/);
-  assert.match(line(false), /not connected to you/);
+  const line = (gmail: boolean, calendar: boolean) => dauobSystemInstruction({ lang: 'ar', today: '2026-11-26', rules: { remindInvoices: true, google: { gmail, calendar } } });
+  assert.match(line(true, true), /search_mail[^]*list_events/);
+  assert.match(line(true, false), /search_mail[^]*Google Calendar is not connected/);
+  assert.match(line(false, true), /Gmail is not connected[^]*list_events/);
+  assert.doesNotMatch(line(false, false), /search_mail|list_events/);
 });

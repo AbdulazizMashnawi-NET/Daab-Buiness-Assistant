@@ -1,5 +1,10 @@
 // What Dauob's Gmail and Calendar lookups ask and may return, shared by the server and the browser.
 
+/** Each is connected and disconnected on its own, possibly with a different Google account. */
+export const GOOGLE_SERVICES = ['gmail', 'calendar'] as const;
+export type GoogleService = (typeof GOOGLE_SERVICES)[number];
+export const isGoogleService = (value: unknown): value is GoogleService => GOOGLE_SERVICES.includes(value as GoogleService);
+
 export const GOOGLE_BASE_PATH = '/api/google-tools';
 
 export const GOOGLE_PATHS = {

@@ -1,20 +1,37 @@
-// The account's Google connection as the browser sees it. apiFetch adds the Firebase ID token; the
+// The account's Gmail and Calendar connections as the browser sees them. apiFetch adds the Firebase ID token; the
 // tokens Google gives stay on the server.
 import { apiFetch } from './apiFetch';
+import { isGoogleService, type GoogleService } from './googleToolsProtocol';
+
+export interface ServiceLink {
+  connected: boolean;
+  email: string | null;
+  /** Disconnecting it also ends the other one: both came from one earlier connection. */
+  joint: boolean;
+}
 
 export interface GoogleStatus {
   /** False when the server has no Google keys. */
   available: boolean;
-  connected: boolean;
-  email: string | null;
+  gmail: ServiceLink;
+  calendar: ServiceLink;
 }
 
-export type GoogleReturn = 'connected' | 'cancelled' | 'scopes' | 'error';
+export type GoogleResult = 'connected' | 'cancelled' | 'scopes' | 'error';
 
-/** What Google's redirect back says, from `?integration=google_…`. */
+export interface GoogleReturn {
+  /** Null when the answer could not be tied to one service. */
+  service: GoogleService | null;
+  result: GoogleResult;
+}
+
+/** What Google's redirect back says, from `?integration=gmail_…` or `calendar_…`. */
 export function readGoogleReturn(search: string): GoogleReturn | null {
-  const value = new URLSearchParams(search).get('integration');
-  return (['connected', 'cancelled', 'scopes', 'error'] as const).find((r) => value === `google_${r}`) ?? null;
+  const [name, result] = (new URLSearchParams(search).get('integration') ?? '').split('_');
+  const service = isGoogleService(name) ? name : null;
+  if (!service && name !== 'google') return null;
+  const known = (['connected', 'cancelled', 'scopes', 'error'] as const).find((r) => r === result);
+  return known ? { service, result: known } : null;
 }
 
 /** The same address without that answer, so a reload or a shared link does not repeat it. */
@@ -36,20 +53,20 @@ export async function googleStatus(fetchFn?: typeof fetch): Promise<GoogleStatus
   }
 }
 
-/** Google's consent page for this account, or null. */
-export async function googleConnectUrl(fetchFn?: typeof fetch): Promise<string | null> {
+/** Google's consent page for one service of this account, or null. */
+export async function googleConnectUrl(service: GoogleService, fetchFn?: typeof fetch): Promise<string | null> {
   try {
-    const res = await apiFetch('/api/auth/google/url', {}, fetchFn);
+    const res = await apiFetch(`/api/auth/google/url?service=${service}`, {}, fetchFn);
     return res.ok ? (((await res.json()) as { url?: string }).url ?? null) : null;
   } catch {
     return null;
   }
 }
 
-/** True once nothing is kept: removed now, or this server has nowhere to keep it. */
-export async function disconnectGoogle(fetchFn?: typeof fetch): Promise<boolean> {
+/** Removes one service, or both when none is named. True once nothing is kept. */
+export async function disconnectGoogle(service?: GoogleService, fetchFn?: typeof fetch): Promise<boolean> {
   try {
-    const res = await apiFetch('/api/integrations/google', { method: 'DELETE' }, fetchFn);
+    const res = await apiFetch(`/api/integrations/google${service ? `/${service}` : ''}`, { method: 'DELETE' }, fetchFn);
     return res.ok || res.status === 503 || res.status === 404;
   } catch {
     return false;

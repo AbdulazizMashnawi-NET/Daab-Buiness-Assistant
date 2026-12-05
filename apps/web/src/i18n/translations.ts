@@ -1067,18 +1067,24 @@ export interface Translations {
       note: string;
       /** Shown once Google can be connected. */
       googleNote: string;
+      /** When Google's answer names no service. */
+      googleAccount: string;
       connect: string;
       disconnect: string;
       connected: string;
       notConnected: string;
       retry: string;
-      disconnectTitle: string;
-      disconnectBody: (email: string) => string;
-      disconnected: string;
+      disconnectTitle: (service: string) => string;
+      disconnectBody: (service: string, email: string) => string;
+      /** An earlier connection covered both, so they end together. */
+      disconnectBothTitle: string;
+      disconnectBothBody: (email: string) => string;
+      disconnected: (service: string) => string;
+      disconnectedBoth: string;
       disconnectFailed: string;
       connectFailed: string;
       statusFailed: string;
-      returns: Record<'connected' | 'cancelled' | 'scopes' | 'error', string>;
+      returns: Record<'connected' | 'cancelled' | 'scopes' | 'error', (service: string) => string>;
       items: Record<'gmail' | 'calendar' | 'whatsapp' | 'zatca', { name: string; hint: string }>;
     };
     security: {
@@ -2841,23 +2847,27 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       integrations: {
         subtitle: 'Services connected to Daab',
         note: "Connections aren't available yet. Reminders you approve open in your own email app.",
-        googleNote: 'One Google account covers Gmail and Google Calendar. Dauob reads them only when you ask, and sends what it reads to Google Gemini. It cannot send or change anything. WhatsApp and ZATCA are not available yet.',
+        googleNote: 'Gmail and Google Calendar connect and disconnect separately, each with the Google account you choose. Dauob reads them only when you ask, and sends what it reads to Google Gemini. It cannot send or change anything. WhatsApp and ZATCA are not available yet.',
+        googleAccount: 'Google account',
         connect: 'Connect account',
         disconnect: 'Disconnect',
         connected: 'Connected',
         notConnected: 'Not connected',
         retry: 'Try again',
-        disconnectTitle: 'Disconnect your Google account?',
-        disconnectBody: (email) => `Daab will remove its access to ${email}, for both Gmail and Google Calendar.`,
-        disconnected: 'Google account disconnected.',
+        disconnectTitle: (service) => `Disconnect ${service}?`,
+        disconnectBody: (service, email) => `Daab will remove its connection to ${service} for ${email}.`,
+        disconnectBothTitle: 'Disconnect Gmail and Google Calendar?',
+        disconnectBothBody: (email) => `Both were connected to ${email} in one step, so they end together. You can then connect each on its own.`,
+        disconnected: (service) => `${service} disconnected.`,
+        disconnectedBoth: 'Gmail and Google Calendar disconnected.',
         disconnectFailed: 'The account could not be disconnected. Try again.',
         connectFailed: 'The connection could not be started. Try again.',
         statusFailed: 'The connection could not be checked.',
         returns: {
-          connected: 'Google account connected.',
-          cancelled: 'The connection was cancelled. Nothing was saved.',
-          scopes: 'Nothing was connected: allow all the Gmail and Calendar permissions on the Google page.',
-          error: 'The Google account could not be connected. Try again.',
+          connected: (service) => `${service} connected.`,
+          cancelled: () => 'The connection was cancelled. Nothing was saved.',
+          scopes: (service) => `${service} was not connected: allow all its permissions on the Google page.`,
+          error: (service) => `${service} could not be connected. Try again.`,
         },
         items: {
           gmail: { name: 'Gmail', hint: 'Read client emails and prepare replies' },
@@ -2972,19 +2982,19 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           id: 'google-connection',
           heading: 'Connecting Gmail and Google Calendar',
           paragraphs: [
-            'Connecting is optional and separate from signing in. It happens only when you start it in Settings → Integrations and approve it on Google’s page, and you may connect a different Google account from the one you sign in with.',
+            'Connecting is optional and separate from signing in. Gmail and Google Calendar are connected separately: each happens only when you start it in Settings → Integrations and approve it on Google’s page, and you may use a different Google account for each, and different from the one you sign in with.',
             'Dauob reads your mail or calendar only when you ask about them in the chat. A search covers your whole mailbox and returns, for up to 8 messages, the date, sender name, subject and a short preview; Dauob can then read the text of a message, up to 4,000 characters, without attachments. For appointments it reads titles, times, places and attendee names from your main calendar. Mail from or to a contact you excluded in Dauob’s limits is skipped.',
             'Daab’s server removes links, email addresses and long numbers such as phone and account numbers. What remains, including names and other details written in a message, is sent through your browser to Google’s Gemini API to answer you. The server does not store or log it; Dauob’s answer is saved with your conversation. Dauob cannot send mail or change your calendar, and we will update this policy before it can.',
             'Daab’s use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy and the Google Workspace API User Data and Developer Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy',
             'We use data from this connection only to provide features you see in Daab. We do not sell it, use it for advertising or to assess creditworthiness, or use it to create, train or improve AI or machine-learning models. No person reads it unless you explicitly agree for specific data, it is needed for security, or the law requires it.',
-            'The connection is kept until you disconnect it in Settings → Integrations or delete your account. Either one asks Google to withdraw Daab’s access and deletes the stored record with its token; if the record cannot be deleted while you delete your account, the account deletion stops. If you remove Daab’s access from your Google Account instead, Daab deletes the record the next time it tries to use the connection. If you do not allow all the permissions, the connection is not saved.',
-            'Daab asks Google for these permissions:',
+            'Each connection is kept until you disconnect it in Settings → Integrations or delete your account. Either one deletes the stored record with its token and asks Google to withdraw Daab’s access. Google can only withdraw all of an account’s access at once, so while the same Google account is still connected for the other service, disconnecting one deletes its record and token, and Google is asked to withdraw access when you disconnect the last one. A connection made before the two were separated covers both and ends for both together. If the record cannot be deleted while you delete your account, the account deletion stops. If you remove Daab’s access from your Google Account instead, Daab deletes a record the next time it tries to use it. If you do not allow all the permissions a service asks for, it is not saved.',
+            'Daab asks Google only for the permissions of the service you are connecting:',
           ],
           bullets: [
-            'openid and email: to identify the Google account you connect and show its address.',
-            'gmail.readonly: to read your Gmail messages and settings.',
-            'gmail.send: to send email on your behalf.',
-            'calendar.events: to view and edit events on your calendars.',
+            'openid and email (both services): to identify the Google account you connect and show its address.',
+            'gmail.readonly (Gmail): to read your Gmail messages and settings.',
+            'gmail.send (Gmail): to send email on your behalf.',
+            'calendar.events (Google Calendar): to view and edit events on your calendars.',
           ],
         },
         {
@@ -4848,23 +4858,27 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       integrations: {
         subtitle: 'الخدمات المربوطة بدأب',
         note: 'الربط بهذه الخدمات غير متاح بعد. التذكيرات اللي توافق عليها تنفتح في تطبيق بريدك.',
-        googleNote: 'حساب Google واحد يربط Gmail والتقويم معًا. دؤوب يقرأهما لما تسأله بس، ويرسل اللي يقرأه إلى Google Gemini، وما يرسل ولا يغيّر شي. واتساب وزاتكا غير متاحين بعد.',
+        googleNote: 'Gmail والتقويم كل واحد ينربط وينفصل لحاله، وبحساب Google اللي تختاره. دؤوب يقرأ منها لما تسأله بس، ويرسل اللي يقرأه إلى Google Gemini، وما يرسل ولا يغيّر شي. واتساب وزاتكا غير متاحين بعد.',
+        googleAccount: 'حساب Google',
         connect: 'ربط الحساب',
         disconnect: 'فصل الربط',
         connected: 'متصل',
         notConnected: 'غير متصل',
         retry: 'إعادة المحاولة',
-        disconnectTitle: 'فصل ربط حساب Google؟',
-        disconnectBody: (email) => `بيزيل دأب وصوله إلى ${email} في Gmail وتقويم Google.`,
-        disconnected: 'تم فصل ربط حساب Google.',
+        disconnectTitle: (service) => `فصل ربط ${service}؟`,
+        disconnectBody: (service, email) => `بيزيل دأب ربطه بخدمة ${service} للحساب ${email}.`,
+        disconnectBothTitle: 'فصل ربط Gmail وتقويم Google؟',
+        disconnectBothBody: (email) => `الاثنين انربطوا بالحساب ${email} في خطوة واحدة، فينفصلون معًا. وبعدها تقدر تربط كل واحد لحاله.`,
+        disconnected: (service) => `تم فصل ربط ${service}.`,
+        disconnectedBoth: 'تم فصل ربط Gmail وتقويم Google.',
         disconnectFailed: 'تعذّر فصل الربط. حاول مرة أخرى.',
         connectFailed: 'تعذّر بدء الربط. حاول مرة أخرى.',
         statusFailed: 'تعذّر التحقق من حالة الربط.',
         returns: {
-          connected: 'تم ربط حساب Google بنجاح',
-          cancelled: 'أُلغي الربط، وما انحفظ شيء.',
-          scopes: 'ما تم الربط: وافق على كل صلاحيات Gmail والتقويم في صفحة Google.',
-          error: 'تعذّر ربط حساب Google. حاول مرة أخرى.',
+          connected: (service) => `تم ربط ${service} بنجاح`,
+          cancelled: () => 'أُلغي الربط، وما انحفظ شيء.',
+          scopes: (service) => `ما تم ربط ${service}: وافق على كل صلاحياته في صفحة Google.`,
+          error: (service) => `تعذّر ربط ${service}. حاول مرة أخرى.`,
         },
         items: {
           gmail: { name: 'Gmail', hint: 'قراءة رسائل العملاء وتجهيز الردود' },
@@ -4979,19 +4993,19 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           id: 'google-connection',
           heading: 'ربط Gmail وتقويم Google',
           paragraphs: [
-            'الربط اختياري ومنفصل عن تسجيل الدخول، ولا يتم إلا إذا بدأته من الإعدادات ← التكاملات ووافقت عليه في صفحة Google. ويمكنك ربط حساب Google غير الذي تسجّل الدخول به.',
+            'الربط اختياري ومنفصل عن تسجيل الدخول. ويُربط Gmail وتقويم Google كل على حدة: لا يتم أي منهما إلا إذا بدأته من الإعدادات ← التكاملات ووافقت عليه في صفحة Google، ويمكنك استخدام حساب Google مختلف لكل منهما، وغير الذي تسجّل الدخول به.',
             'لا يقرأ دؤوب بريدك ولا تقويمك إلا عندما تسأله عنهما في المحادثة. والبحث يشمل بريدك كله ويرجع، لما لا يزيد على 8 رسائل، التاريخ واسم المرسل والعنوان ومقتطفاً قصيراً، ثم يمكنه قراءة نص رسالة حتى 4000 حرف دون المرفقات. وللمواعيد يقرأ من تقويمك الأساسي العناوين والأوقات والأماكن وأسماء الحضور. ويتجاوز البريد الوارد من جهة اتصال استثنيتها في حدود دؤوب أو المرسل إليها.',
             'يحذف خادم دأب الروابط وعناوين البريد والأرقام الطويلة كأرقام الجوال والحسابات، ويُرسل الباقي، ومنه الأسماء وما كُتب في الرسالة من تفاصيل، عبر متصفحك إلى Google Gemini API للرد عليك. ولا يحفظه الخادم ولا يسجّله؛ أما رد دؤوب فيُحفظ مع محادثتك. ولا يستطيع دؤوب إرسال بريد ولا تغيير تقويمك، وسنحدّث هذه السياسة قبل أن يستطيع.',
             'يلتزم دأب في استخدامه للمعلومات المستلمة من واجهات Google البرمجية ونقلها إلى أي تطبيق آخر بسياسة بيانات المستخدم لخدمات Google API وسياسة بيانات المستخدم والمطوّرين لواجهات Google Workspace، بما فيها متطلبات الاستخدام المحدود (Limited Use): ⁦https://developers.google.com/terms/api-services-user-data-policy⁩',
             'لا نستخدم بيانات هذا الربط إلا لتقديم مزايا تراها داخل دأب. ولا نبيعها، ولا نستخدمها للإعلانات أو لتقييم الجدارة الائتمانية، ولا لإنشاء نماذج ذكاء اصطناعي أو تعلّم آلي أو تدريبها أو تحسينها. ولا يطّلع عليها أي شخص إلا بموافقتك الصريحة على بيانات محددة، أو لضرورة أمنية، أو لإلزام نظامي.',
-            'يبقى الربط محفوظاً حتى تفصله من الإعدادات ← التكاملات أو تحذف حسابك. وفي الحالتين يطلب دأب من Google إلغاء وصوله ويحذف السجل المحفوظ مع رمزه؛ وإذا تعذّر حذف السجل أثناء حذف حسابك يتوقف حذف الحساب. أما إذا ألغيت وصول دأب من حسابك على Google، فيحذف دأب السجل عند أول محاولة لاستخدام الربط. وإذا لم توافق على كل الصلاحيات فلا يُحفظ الربط.',
-            'يطلب دأب من Google هذه الصلاحيات:',
+            'يبقى كل ربط محفوظاً حتى تفصله من الإعدادات ← التكاملات أو تحذف حسابك. وفي الحالتين يحذف دأب السجل المحفوظ مع رمزه ويطلب من Google إلغاء وصوله. ولا تستطيع Google إلا إلغاء وصول الحساب كاملاً، فما دام حساب Google نفسه مربوطاً بالخدمة الأخرى، يحذف فصلُ إحداهما سجلها ورمزها، ويُطلب من Google إلغاء الوصول عند فصل الأخيرة. والربط الذي تم قبل فصل الخدمتين يشملهما وينتهي لهما معاً. وإذا تعذّر حذف السجل أثناء حذف حسابك يتوقف حذف الحساب. أما إذا ألغيت وصول دأب من حسابك على Google، فيحذف دأب السجل عند أول محاولة لاستخدامه. وإذا لم توافق على كل صلاحيات الخدمة فلا يُحفظ ربطها.',
+            'يطلب دأب من Google صلاحيات الخدمة التي تربطها فقط:',
           ],
           bullets: [
-            '⁦openid⁩ و⁦email⁩: للتعرّف على حساب Google الذي تربطه وعرض عنوانه.',
-            '⁦gmail.readonly⁩: قراءة رسائل Gmail وإعداداته.',
-            '⁦gmail.send⁩: إرسال البريد نيابةً عنك.',
-            '⁦calendar.events⁩: عرض المواعيد في تقاويمك وتعديلها.',
+            '⁦openid⁩ و⁦email⁩ (للخدمتين): للتعرّف على حساب Google الذي تربطه وعرض عنوانه.',
+            '⁦gmail.readonly⁩ (Gmail): قراءة رسائل Gmail وإعداداته.',
+            '⁦gmail.send⁩ (Gmail): إرسال البريد نيابةً عنك.',
+            '⁦calendar.events⁩ (تقويم Google): عرض المواعيد في تقاويمك وتعديلها.',
           ],
         },
         {

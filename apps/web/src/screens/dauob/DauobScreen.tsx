@@ -170,7 +170,8 @@ export function DauobScreen({
   const { draftContract, ensureConsent, consentModal } = useDauobDraft(ownerKey);
   const { profile } = useOnboardingProfile(ownerKey);
   const google = useGoogleLink(ownerKey && ownerKey !== 'guest' ? ownerKey : null).status;
-  const googleConnected = typeof google === 'object' && google.connected;
+  const gmailConnected = typeof google === 'object' && google.gmail.connected;
+  const calendarConnected = typeof google === 'object' && google.calendar.connected;
   const { library } = useContractLibrary(ownerKey);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const shownRef = useRef('');
@@ -301,7 +302,7 @@ export function DauobScreen({
           contact: profile.contactChannel,
           account: ownerKey === 'guest' ? 'guest' : ownerKey ? 'signed_in' : undefined,
           channels: external?.channels ?? [],
-          google: googleConnected,
+          google: { gmail: gmailConnected, calendar: calendarConnected },
         },
         openDraft: open && draftSummary(open.draft),
         openParty: open?.draft.secondParty.name,
@@ -350,7 +351,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, profile.businessName, profile.businessType, profile.teamSize, profile.contactChannel, profile.excluded, external?.channels, googleConnected, ownerKey, fullName],
+    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, profile.businessName, profile.businessType, profile.teamSize, profile.contactChannel, profile.excluded, external?.channels, gmailConnected, calendarConnected, ownerKey, fullName],
   );
 
   // A question handed over from another screen is sent once per key.

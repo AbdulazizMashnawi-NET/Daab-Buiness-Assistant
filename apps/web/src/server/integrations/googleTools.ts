@@ -3,15 +3,15 @@
 // addresses and long numbers removed. Nothing is stored or logged, and nothing here changes anything.
 import type { Express, Request, Response } from 'express';
 import { isExcluded } from '../../services/dauobInbox';
-import { GOOGLE_LIMITS, GOOGLE_PATHS } from '../../services/googleToolsProtocol';
+import { GOOGLE_LIMITS, GOOGLE_PATHS, type GoogleService } from '../../services/googleToolsProtocol';
 
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 const CALENDAR = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 const DAY = 86_400_000;
 
 export interface GoogleToolsOptions {
-  /** registerGoogle's: null when the account is not connected. */
-  accessToken: (uid: string) => Promise<string | null>;
+  /** registerGoogle's: null when the account has not connected that service. */
+  accessToken: (uid: string, service: GoogleService) => Promise<string | null>;
   fetchFn?: typeof fetch;
   now?: () => number;
 }
@@ -133,14 +133,14 @@ export function registerGoogleTools(app: Express, options: GoogleToolsOptions) {
   const { accessToken, fetchFn = fetch, now = Date.now } = options;
 
   /** Answers one lookup for the verified account. */
-  const route = (path: string, run: (body: Record<string, unknown>, read: <T>(url: URL) => Promise<T>, res: Response) => Promise<object | null>) => {
+  const route = (path: string, service: GoogleService, run: (body: Record<string, unknown>, read: <T>(url: URL) => Promise<T>, res: Response) => Promise<object | null>) => {
     app.post(path, async (req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'no-store');
       // Set by aiGuard from the ID token; anything the body says about the account is ignored.
       const uid: unknown = res.locals.uid;
       if (typeof uid !== 'string' || !uid) return void res.status(401).json({ error: 'Not signed in.' });
       try {
-        const token = await accessToken(uid);
+        const token = await accessToken(uid, service);
         if (!token) return void res.json({ connected: false });
         const read = async <T>(url: URL): Promise<T> => {
           const answer = await fetchFn(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
@@ -158,7 +158,7 @@ export function registerGoogleTools(app: Express, options: GoogleToolsOptions) {
     });
   };
 
-  route(GOOGLE_PATHS.search, async (body, read) => {
+  route(GOOGLE_PATHS.search, 'gmail', async (body, read) => {
     const words = typeof body.query === 'string' ? body.query.trim().slice(0, GOOGLE_LIMITS.query) : '';
     const days = typeof body.days === 'number' && Number.isFinite(body.days) ? Math.min(Math.max(Math.round(body.days), 1), GOOGLE_LIMITS.maxDays) : GOOGLE_LIMITS.days;
     const list = new URL(GMAIL);
@@ -183,7 +183,7 @@ export function registerGoogleTools(app: Express, options: GoogleToolsOptions) {
     return { days, messages: mails.filter((m) => m !== null) };
   });
 
-  route(GOOGLE_PATHS.read, async (body, read, res) => {
+  route(GOOGLE_PATHS.read, 'gmail', async (body, read, res) => {
     const id = typeof body.id === 'string' ? body.id : '';
     // It becomes part of Google's address: nothing that could change the path.
     if (!/^[\w-]{1,64}$/.test(id)) {
@@ -202,7 +202,7 @@ export function registerGoogleTools(app: Express, options: GoogleToolsOptions) {
     };
   });
 
-  route(GOOGLE_PATHS.events, async (body, read) => {
+  route(GOOGLE_PATHS.events, 'calendar', async (body, read) => {
     const time = (value: unknown) => (typeof value === 'string' ? Date.parse(value) : NaN);
     const from = Number.isNaN(time(body.from)) ? now() : time(body.from);
     const asked = time(body.to);

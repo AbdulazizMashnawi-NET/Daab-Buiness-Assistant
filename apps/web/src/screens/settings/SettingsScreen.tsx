@@ -2,7 +2,7 @@
 // Phone: a grouped list (M12); each row opens that section's card on its own.
 // Only controls that work are interactive. What has no backend yet (notifications, WhatsApp, ZATCA) is
 // listed as "not available yet" instead of showing toggles or connect buttons that do nothing. Gmail and
-// Calendar share one Google connection: the Gmail row connects and disconnects it.
+// Calendar are connected each on its own.
 import { ChevronRight, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -25,6 +25,7 @@ import { GoogleLinkControl, integrationsSummary } from './GoogleLinkControl';
 import { NamesCard } from './NamesCard';
 import { Segmented } from '../../ui/Segmented';
 import type { GoogleReturn } from '../../services/googleLink';
+import { isGoogleService, type GoogleService } from '../../services/googleToolsProtocol';
 import {
   SETTINGS_SECTIONS,
   activeLimitCount,
@@ -75,7 +76,9 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
   const [activeSection, setActiveSection] = useState<SettingsSection>('account');
   const [policyOpen, setPolicyOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
-  const [confirm, setConfirm] = useState<'delete' | 'clear' | 'exitGuest' | 'disconnectGoogle' | null>(null);
+  const [confirm, setConfirm] = useState<'delete' | 'clear' | 'exitGuest' | null>(null);
+  // The Google service whose disconnection waits for a yes.
+  const [leaving, setLeaving] = useState<GoogleService | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const displayName = guest ? t.header.guestName : user?.displayName || user?.email || t.header.accountFallback;
@@ -97,28 +100,34 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
 
   const google = useGoogleLink(user?.uid ?? null);
   const googleState = typeof google.status === 'string' ? null : google.status;
+  const serviceName = (service: GoogleService | null) => (service ? S.integrations.items[service].name : S.integrations.googleAccount);
+  const leavingLink = leaving ? googleState?.[leaving] : undefined;
 
   // Declared after the effect above, which clears the notice as it opens the section.
   useEffect(() => {
     if (!googleReturn || google.status === 'loading') return;
     const G = S.integrations;
-    if (googleReturn !== 'connected') setNotice({ tone: 'error', text: G.returns[googleReturn] });
+    const { service, result } = googleReturn;
+    const name = serviceName(service);
+    if (result !== 'connected') setNotice({ tone: 'error', text: G.returns[result](name) });
     // The address alone proves nothing: success is said only when the server agrees.
-    else if (googleState?.connected) setNotice({ tone: 'ok', text: G.returns.connected });
-    else setNotice({ tone: 'error', text: google.status === 'failed' ? G.statusFailed : G.returns.error });
+    else if (service && googleState?.[service].connected) setNotice({ tone: 'ok', text: G.returns.connected(name) });
+    else setNotice({ tone: 'error', text: google.status === 'failed' ? G.statusFailed : G.returns.error(name) });
     onGoogleReturnShown?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [googleReturn, google.status]);
 
-  const connectGoogle = async () => {
+  const connectGoogle = async (service: GoogleService) => {
     setNotice(null);
-    if (!(await google.connect())) setNotice({ tone: 'error', text: S.integrations.connectFailed });
+    if (!(await google.connect(service))) setNotice({ tone: 'error', text: S.integrations.connectFailed });
   };
 
   const disconnectGoogle = async () => {
-    setConfirm(null);
-    const ok = await google.disconnect();
-    setNotice(ok ? { tone: 'ok', text: S.integrations.disconnected } : { tone: 'error', text: S.integrations.disconnectFailed });
+    if (!leaving) return;
+    const done = leavingLink?.joint ? S.integrations.disconnectedBoth : S.integrations.disconnected(serviceName(leaving));
+    setLeaving(null);
+    const ok = await google.disconnect(leaving);
+    setNotice(ok ? { tone: 'ok', text: done } : { tone: 'error', text: S.integrations.disconnectFailed });
   };
 
   const clearGuestData = () => {
@@ -380,13 +389,13 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
                     <p className="font-display text-[15px] font-semibold text-ink">{S.integrations.items[id].name}</p>
                     <p className="font-body text-[13px] text-ink-muted">{S.integrations.items[id].hint}</p>
                   </div>
-                  {id === 'gmail' || id === 'calendar' ? (
+                  {isGoogleService(id) ? (
                     <GoogleLinkControl
                       status={google.status}
-                      primary={id === 'gmail'}
+                      service={id}
                       busy={google.busy}
-                      onConnect={() => void connectGoogle()}
-                      onDisconnect={() => setConfirm('disconnectGoogle')}
+                      onConnect={() => void connectGoogle(id)}
+                      onDisconnect={() => setLeaving(id)}
                       onRetry={() => void google.reload()}
                       notAvailable={<NotAvailable label={S.notAvailable} />}
                     />
@@ -394,14 +403,14 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
                     <NotAvailable label={S.notAvailable} />
                   )}
                   {/* The connected address on its own line, so a long one is read whole on a phone. */}
-                  {id === 'gmail' && googleState?.connected && googleState.email && (
+                  {isGoogleService(id) && googleState?.[id].connected && googleState[id].email && (
                     <p className="basis-full break-all ps-[58px] font-body text-[13px] font-medium leading-[1.7] text-ink">
-                      <bdi dir="ltr">{googleState.email}</bdi>
+                      <bdi dir="ltr">{googleState[id].email}</bdi>
                     </p>
                   )}
                 </div>
               ))}
-              <p className="pt-[var(--space-2)] font-body text-[13px] text-ink-muted">{googleState?.available || googleState?.connected ? S.integrations.googleNote : S.integrations.note}</p>
+              <p className="pt-[var(--space-2)] font-body text-[13px] text-ink-muted">{googleState?.available || googleState?.gmail.connected || googleState?.calendar.connected ? S.integrations.googleNote : S.integrations.note}</p>
             </div>,
           )}
 
@@ -477,14 +486,14 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
         onCancel={() => setConfirm(null)}
       />
       <ConfirmDialog
-        open={confirm === 'disconnectGoogle'}
-        title={S.integrations.disconnectTitle}
-        body={S.integrations.disconnectBody(googleState?.email ?? '')}
+        open={leaving !== null}
+        title={leavingLink?.joint ? S.integrations.disconnectBothTitle : S.integrations.disconnectTitle(serviceName(leaving))}
+        body={leavingLink?.joint ? S.integrations.disconnectBothBody(leavingLink.email ?? '') : S.integrations.disconnectBody(serviceName(leaving), leavingLink?.email ?? '')}
         confirmLabel={S.integrations.disconnect}
         cancelLabel={S.cancel}
         closeAriaLabel={t.privacyModal.closeAria}
         onConfirm={() => void disconnectGoogle()}
-        onCancel={() => setConfirm(null)}
+        onCancel={() => setLeaving(null)}
       />
       <ConfirmDialog
         open={confirm === 'exitGuest'}

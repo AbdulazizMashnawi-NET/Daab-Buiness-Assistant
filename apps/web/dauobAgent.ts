@@ -259,7 +259,7 @@ export async function chatRound(body: unknown, callModel: ChatModel, slowMs = CH
       contact: (['calls', 'messages', 'both'] as const).find((c) => c === rules?.contact),
       business: cleanBusiness(rules?.business),
       autoReply: rules?.autoReply === true,
-      google: rules?.google === true,
+      google: { gmail: rules?.google?.gmail === true, calendar: rules?.google?.calendar === true },
       account: (['guest', 'signed_in'] as const).find((a) => a === rules?.account),
       channels: (['whatsapp', 'gmail'] as const).filter((c) => Array.isArray(rules?.channels) && rules.channels.includes(c)),
     },
