@@ -2470,7 +2470,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           other: { title: 'Other email', hint: 'Any IMAP email' },
         },
         privacyTitle: 'Your privacy is protected',
-        privacyBody: 'Connecting a Google account lets Daab read your whole mailbox, not only client emails, send from it, and view and edit your calendar events. Today Dauob only reads them: when you ask about your mail or appointments, what it reads is sent to Google Gemini. You can disconnect anytime in Settings.',
+        privacyBody: 'Connecting a Google account lets Daab read your whole mailbox, not only client emails, send from it, and view and edit your calendar events. Today Dauob only reads them: when you ask about your mail or appointments, what it reads is sent to Google Gemini. You can disconnect anytime in Settings. Daab currently uses Gemini’s free tier: Google may use what is sent to improve its models and people may read it, so don’t send sensitive information.',
         connect: (provider) => `Choose ${provider}`,
       },
       limits: {
@@ -2945,7 +2945,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       security: {
         subtitle: 'Your data and how you sign in',
         aiTitle: 'AI features (Gemini)',
-        aiHint: 'Sends text you paste, documents you upload to be read, your messages to Dauob, and the records, mail and appointments Dauob looks up to answer you, to Google Gemini. If you turn it off, entries are saved as typed, documents are not read and Dauob gives basic replies.',
+        aiHint: 'Sends text you paste, documents you upload to be read, your messages to Dauob, and the records, mail and appointments Dauob looks up to answer you, to Google Gemini. If you turn it off, entries are saved as typed, documents are not read and Dauob gives basic replies. Daab currently uses Gemini’s free tier: Google may use what is sent to improve its models and people may read it, so don’t send sensitive information.',
         policy: 'Privacy policy',
         policyHint: 'What Daab stores and why',
         terms: 'Terms of use',
@@ -3056,7 +3056,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             'Google provides sign-in (Firebase Authentication) and Cloud Firestore storage for Daab. Google processes this data on our behalf, to run the app, under its data-processing terms. It is stored in Google\'s data centers, which may be outside your country.',
             'Daab’s server runs at a cloud hosting provider, which may be outside your country. What the app sends the server passes through it. The AI features, account emails, Google connections and client conversations go through this server.',
-            'AI features need a signed-in account and your permission. Smart parsing sends the text you enter to Google’s Gemini API. Reading a document sends the whole PDF or image you chose, with everything written in it; the server keeps the file’s name and what was read from it in memory for up to ten minutes. Asking Dauob to draft a contract sends your request and business name, and asking it to change a draft sends the draft’s text without the parties’ contact fields.',
+            'AI features need a signed-in account and your permission. Smart parsing sends the text you enter to Google’s Gemini API. Reading a document sends the whole PDF or image you chose, with everything written in it; the server keeps the file’s name and what was read from it in memory for up to ten minutes. Asking Dauob to draft a contract sends your request and business name, and asking it to change a draft sends the draft’s text without the parties’ contact fields. Daab currently uses the free tier of the Gemini API. Its terms let Google use what is sent, and the responses, to provide, improve and develop its products and machine-learning models, and human reviewers may read them. This includes what Dauob reads from a connected Google account and client messages handled by auto replies. Do not send sensitive, confidential or personal information through these features.',
             'When you chat with Dauob, your recent messages and a summary of an open draft are sent to Gemini with your name, the name used with clients, your business name, field and team size, and what Dauob looks up to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses, names of your saved clauses and templates, its recent activity, and who sent a client message, when and of what type. Opening an empty chat also sends a short summary of your invoices, contracts and tasks to suggest what to ask. Email addresses, phone numbers, tax numbers, addresses, notes and attachments are not added from your records, but anything you type in a message or write in a title is sent as written. What Dauob reads from a connected Google account is described under Connecting Gmail and Google Calendar.',
             'The connection between your browser and the web version of Daab may pass through Cloudflare’s network. We use Cloudflare Turnstile to check that requests to the AI features come from a person and not a bot: when you use them, Cloudflare processes your IP address and signals about your browser and device. Turnstile is not given your messages or records. Cloudflare’s Turnstile Privacy Addendum applies to this check: https://www.cloudflare.com/turnstile-privacy-policy/',
             'Account emails (sign-in link, address confirmation and password reset) are sent through Gmail from the operator’s mailbox, or by Firebase. Your email address and the message go through that service, and a copy may stay in the sending mailbox. The app loads its fonts from Google Fonts, so Google receives your IP address and browser details when the page loads.',
@@ -3179,7 +3179,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     aiConsentModal: {
       title: 'Smart features',
       closeAria: 'Close consent dialog',
-      body: 'When you use smart parsing, document reading or Dauob, Daab sends your text or file through our server to Google’s Gemini API. With your messages to Dauob go your name, your business details, and what it looks up in your records to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses. From your records it sends no contact details, notes or attachments; a document you upload to be read is sent whole. If you connected Google and ask about your mail or appointments, what it reads from them is sent too.',
+      body: 'When you use smart parsing, document reading or Dauob, Daab sends your text or file through our server to Google’s Gemini API. With your messages to Dauob go your name, your business details, and what it looks up in your records to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses. From your records it sends no contact details, notes or attachments; a document you upload to be read is sent whole. If you connected Google and ask about your mail or appointments, what it reads from them is sent too. Daab currently uses Gemini’s free tier: Google may use what is sent to improve its models and people may read it, so don’t send sensitive information.',
       details:
         'Dauob changes none of your records without your approval on a card; the theme and language change when you ask. When you are signed in, your conversations with Dauob are saved in your account. If you choose Not now, entries are saved as typed, documents are not read, and Dauob gives basic replies and a sample draft without AI. You can change this anytime in Settings → Privacy & security.',
       allowBtn: 'Allow',
@@ -3401,7 +3401,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         title: "Dauob's limits",
         approve: { title: 'Never commits to anything without your approval', hint: 'Always on' },
         noPrice: { title: 'Never quotes or negotiates a price', hint: 'Discount and deferral requests come to you' },
-        autoReply: { title: 'Client replies', hint: 'Acknowledges by email and WhatsApp, in your name. Client messages and attachments are read by Google Gemini and not kept. Needs a signed-in account and the server set up.' },
+        autoReply: { title: 'Client replies', hint: 'Acknowledges by email and WhatsApp, in your name. Client messages and attachments are read by Google Gemini and not kept. Needs a signed-in account and the server set up. On Gemini’s current free tier, Google may use them to improve its models and people may read them.' },
         reminders: { title: 'Suggests reminders for late invoices', hint: 'After the days set in Settings; nothing is sent without you' },
         never: { title: 'Never signs or pays', hint: "Protected and can't be changed" },
         reply: { ask: 'With my permission', auto: 'Automatic', askHint: 'Dauob tells you about the message and sends nothing.' },
@@ -4578,7 +4578,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           other: { title: 'بريد آخر', hint: 'أي بريد يدعم IMAP' },
         },
         privacyTitle: 'خصوصيتك محفوظة',
-        privacyBody: 'ربط حساب Google يعطي دأب صلاحية قراءة بريدك كله، مو رسائل العملاء بس، والإرسال منه، وعرض مواعيد تقويمك وتعديلها. دؤوب اليوم يقرأ فقط: لما تسأله عن بريدك أو مواعيدك يُرسل اللي يقرأه إلى Google Gemini. وتقدر تفصل الربط من الإعدادات متى ما تبي.',
+        privacyBody: 'ربط حساب Google يعطي دأب صلاحية قراءة بريدك كله، مو رسائل العملاء بس، والإرسال منه، وعرض مواعيد تقويمك وتعديلها. دؤوب اليوم يقرأ فقط: لما تسأله عن بريدك أو مواعيدك يُرسل اللي يقرأه إلى Google Gemini. وتقدر تفصل الربط من الإعدادات متى ما تبي. والنسخة المستخدمة حاليًا من Gemini مجانية: قد تستخدم Google ما يُرسل لتحسين نماذجها وقد يقرؤه أشخاص، فلا ترسل معلومات حساسة.',
         connect: (provider) => `اختيار ${provider}`,
       },
       limits: {
@@ -5053,7 +5053,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       security: {
         subtitle: 'بياناتك وطريقة دخولك',
         aiTitle: 'مزايا الذكاء الاصطناعي (Gemini)',
-        aiHint: 'يرسل إلى Google Gemini النص الذي تلصقه، والمستندات التي ترفعها لقراءتها، ورسائلك لدؤوب، وما يرجع إليه من سجلاتك وبريدك ومواعيدك ليرد عليك. عند إيقافه تُحفظ المدخلات كما كتبتها، ولا تُقرأ المستندات، ويرد دؤوب ردودًا أساسية.',
+        aiHint: 'يرسل إلى Google Gemini النص الذي تلصقه، والمستندات التي ترفعها لقراءتها، ورسائلك لدؤوب، وما يرجع إليه من سجلاتك وبريدك ومواعيدك ليرد عليك. عند إيقافه تُحفظ المدخلات كما كتبتها، ولا تُقرأ المستندات، ويرد دؤوب ردودًا أساسية. والنسخة المستخدمة حاليًا من Gemini مجانية: قد تستخدم Google ما يُرسل لتحسين نماذجها وقد يقرؤه أشخاص، فلا ترسل معلومات حساسة.',
         policy: 'سياسة الخصوصية',
         policyHint: 'وش يحفظ دأب وليش',
         terms: 'شروط الاستخدام',
@@ -5164,7 +5164,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             'توفّر Google تسجيل الدخول (Firebase Authentication) وتخزين Cloud Firestore لتطبيق دأب. وتعالج Google هذه البيانات نيابةً عنا لتشغيل التطبيق وفق شروط معالجة البيانات لديها. وتُحفظ في مراكز بيانات Google، وقد تكون خارج بلدك.',
             'يعمل خادم دأب لدى مزوّد استضافة سحابية قد يكون خارج بلدك، ويمر به ما يرسله التطبيق إلى الخادم. ومن خلال هذا الخادم تعمل مزايا الذكاء الاصطناعي ورسائل الحساب وربط Google ومحادثات العملاء.',
-            'مزايا الذكاء الاصطناعي تحتاج حسابًا مسجّلًا وموافقتك. التحليل الذكي يرسل النص الذي تدخله إلى Google Gemini API. وقراءة مستند ترسل ملف PDF أو الصورة التي اخترتها كاملة بكل ما كُتب فيها؛ ويبقي الخادم اسم الملف وما قُرئ منه في ذاكرته مدة لا تزيد على عشر دقائق. وعند طلب صياغة عقد من دؤوب يُرسل طلبك واسم منشأتك، وعند طلب تعديل مسودة يُرسل نصها دون حقول التواصل للطرفين.',
+            'مزايا الذكاء الاصطناعي تحتاج حسابًا مسجّلًا وموافقتك. التحليل الذكي يرسل النص الذي تدخله إلى Google Gemini API. وقراءة مستند ترسل ملف PDF أو الصورة التي اخترتها كاملة بكل ما كُتب فيها؛ ويبقي الخادم اسم الملف وما قُرئ منه في ذاكرته مدة لا تزيد على عشر دقائق. وعند طلب صياغة عقد من دؤوب يُرسل طلبك واسم منشأتك، وعند طلب تعديل مسودة يُرسل نصها دون حقول التواصل للطرفين. ويستخدم دأب حاليًا النسخة المجانية من Gemini API، وشروطها تسمح لـ Google باستخدام ما يُرسل إليها وردودها لتقديم منتجاتها ونماذج التعلّم الآلي لديها وتحسينها وتطويرها، وقد يقرأها مراجعون بشريون. ويشمل ذلك ما يقرؤه دؤوب من حساب Google المربوط ورسائل العملاء في الرد التلقائي. لا ترسل عبر هذه المزايا معلومات حساسة أو سرية أو شخصية.',
             'وعند محادثة دؤوب تُرسل إلى Gemini رسائلك الأخيرة وملخص المسودة المفتوحة، ومعها اسمك واسمك عند العملاء واسم نشاطك ومجاله وحجم الفريق، وما يرجع إليه للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات، وأسماء البنود والقوالب المحفوظة، ونشاط دؤوب الأخير، ومن أرسل رسالة من العملاء ومتى ونوعها. وفتح محادثة جديدة يرسل أيضًا ملخصًا قصيرًا لفواتيرك وعقودك ومهامك لاقتراح ما تسأل عنه. ولا يُضاف من سجلاتك البريد أو الجوال أو الرقم الضريبي أو العنوان أو الملاحظات أو المرفقات، لكن ما تكتبه في رسالة أو عنوان يُرسل كما كتبته. أما ما يقرؤه دؤوب من حساب Google المربوط فمذكور في قسم ربط Gmail وتقويم Google.',
             'قد يمر الاتصال بين متصفحك ونسخة الويب من دأب عبر شبكة Cloudflare. ونستخدم خدمة Cloudflare Turnstile للتأكد من أن طلبات مزايا الذكاء الاصطناعي صادرة من إنسان لا من برنامج آلي: عند استخدامك هذه المزايا تعالج Cloudflare عنوان IP وإشارات عن متصفحك وجهازك. ولا تُسلَّم إلى Turnstile رسائلك ولا سجلاتك. ويسري على هذا الفحص ملحق خصوصية Turnstile من Cloudflare: ⁦https://www.cloudflare.com/turnstile-privacy-policy/⁩',
             'تُرسل رسائل الحساب (رابط الدخول وتأكيد البريد وإعادة تعيين كلمة المرور) عبر Gmail من بريد المشغّل، أو عبر Firebase. يمر بريدك والرسالة بهذه الخدمة، وقد تبقى نسخة منها في البريد المرسِل. ويحمّل التطبيق خطوطه من Google Fonts، فيصل إلى Google عنوان IP وبيانات متصفحك عند تحميل الصفحة.',
@@ -5287,7 +5287,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     aiConsentModal: {
       title: 'الميزات الذكية',
       closeAria: 'إغلاق نافذة الموافقة',
-      body: 'عند استخدام التحليل الذكي أو قراءة المستندات أو دؤوب، يرسل دأب نصك أو ملفك عبر خادمنا إلى Google Gemini API. ومع رسائلك لدؤوب يُرسل اسمك وبيانات نشاطك وما يرجع إليه من سجلاتك للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات. ولا يُرسل من سجلاتك بيانات التواصل أو الملاحظات أو المرفقات، أما المستند الذي ترفعه لقراءته فيُرسل كاملًا. وإذا ربطت حساب Google وسألت عن بريدك أو مواعيدك يُرسل أيضًا ما يقرؤه منها.',
+      body: 'عند استخدام التحليل الذكي أو قراءة المستندات أو دؤوب، يرسل دأب نصك أو ملفك عبر خادمنا إلى Google Gemini API. ومع رسائلك لدؤوب يُرسل اسمك وبيانات نشاطك وما يرجع إليه من سجلاتك للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات. ولا يُرسل من سجلاتك بيانات التواصل أو الملاحظات أو المرفقات، أما المستند الذي ترفعه لقراءته فيُرسل كاملًا. وإذا ربطت حساب Google وسألت عن بريدك أو مواعيدك يُرسل أيضًا ما يقرؤه منها. والنسخة المستخدمة حاليًا من Gemini مجانية: قد تستخدم Google ما يُرسل لتحسين نماذجها وقد يقرؤه أشخاص، فلا ترسل معلومات حساسة.',
       details:
         'لا يغيّر دؤوب شيئًا في سجلاتك إلا بعد اعتمادك على البطاقة، أما المظهر واللغة فيغيّرهما حين تطلب. ومع تسجيل الدخول تُحفظ محادثاتك مع دؤوب في حسابك. إذا اخترت «ليس الآن» تُحفظ مدخلاتك كما كتبتها، ولا تُقرأ المستندات، ويعطيك دؤوب ردودًا أساسية ومسودة تجريبية دون ذكاء اصطناعي. تغيّر اختيارك في أي وقت من الإعدادات ← الخصوصية والأمان.',
       allowBtn: 'سماح',
@@ -5509,7 +5509,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         title: 'حدود دؤوب',
         approve: { title: 'ما يلتزم بشي بدون موافقتك', hint: 'مفعّل دائمًا' },
         noPrice: { title: 'ما يعرض سعر ولا يفاوض', hint: 'طلبات الخصم والمهلة توصلك أنت' },
-        autoReply: { title: 'ردود العملاء', hint: 'يستلم رسائل البريد وواتساب ويرد باسمك. رسائل العملاء ومرفقاتهم يقرأها Google Gemini ولا نحفظ نصها. يحتاج حسابًا مسجلًا وإعداد الخادم.' },
+        autoReply: { title: 'ردود العملاء', hint: 'يستلم رسائل البريد وواتساب ويرد باسمك. رسائل العملاء ومرفقاتهم يقرأها Google Gemini ولا نحفظ نصها. يحتاج حسابًا مسجلًا وإعداد الخادم. ونسخة Gemini الحالية مجانية، فقد تستخدمها Google لتحسين نماذجها وقد يقرؤها أشخاص.' },
         reminders: { title: 'يقترح تذكير الفواتير المتأخرة', hint: 'بعد المدة اللي تحددها في الإعدادات، وما يرسل بدونك' },
         never: { title: 'ما يوقّع ولا يدفع أبدًا', hint: 'محميّ ولا يتغيّر' },
         reply: { ask: 'بإذني فقط', auto: 'تلقائيًا', askHint: 'يبلغك دؤوب بالرسالة ولا يرسل شيئًا.' },
