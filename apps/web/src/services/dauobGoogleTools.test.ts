@@ -4,7 +4,7 @@ import { chatRound, validContents, type ChatModel, type ChatModelRequest } from 
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../fixtures/demo/businessDemo';
 import { askDauob } from './dauobChat';
 import { fitResponse, openMail, runGoogleTool } from './dauobGoogleTools';
-import { placeholderParty, withSenderParty, type DauobDraft } from './dauobDraftShape';
+import { draftForEditing, draftSummary, placeholderParty, sanitizeContractDraft, withSenderParty, type DauobDraft } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, dauobSystemInstruction, isLookup } from './dauobPolicy';
 import { GOOGLE_LIMITS, GOOGLE_PATHS } from './googleToolsProtocol';
 
@@ -124,3 +124,23 @@ test('the sender of a mail becomes the other party, keeping a name the owner gav
   const named = withSenderParty({ ...draft, secondParty: { name: 'شركة رواد' } } as DauobDraft, { name: 'سارة', email: 'bad' });
   assert.deepEqual([named.secondParty.name, named.secondParty.email], ['شركة رواد', undefined]);
 });
+
+test('a mail read for a message is listed to be shown, and a contract can ask for its sender', async () => {
+  const read = script(calls(['read_mail', { id: 'm1' }]), answer('هذي رسالته.'));
+  const shown = await askDauob('وش قال بالنص؟', [], data, { lang: 'ar', rules, now: NOW, fetchFn: via(read.model, mail) });
+  assert.deepEqual(shown?.mails, ['m1']);
+
+  const draft = script(calls(['draft_contract', { request: 'عقد صيانة مع A A بقيمة 5000 لمدة شهر', ourRole: 'provider', fromMail: true }]), answer('جهزتها.'));
+  const made = await askDauob('سو لي عقد صيانة مع A A بإيميله، 5000 لمدة شهر، أنا أنفذ', [], data, { lang: 'ar', rules, now: NOW, fetchFn: via(draft.model, mail) });
+  assert.equal(made?.draftFromMail, true);
+  assert.ok(made?.draftRequest);
+  assert.equal(made?.mails, undefined);
+});
+
+test('the sender’s address put into a draft is in nothing the draft sends to the model', () => {
+  const plain = sanitizeContractDraft({ title: 'عقد صيانة' }, { lang: 'ar', today: '2026-12-06', businessName: 'استوديو' });
+  const made = withSenderParty(plain, { name: 'سارة', email: 'sara@client.example' });
+  assert.equal(made.secondParty.email, 'sara@client.example');
+  assert.doesNotMatch(JSON.stringify(draftForEditing(made)) + draftSummary(made), /client\.example/);
+});
+

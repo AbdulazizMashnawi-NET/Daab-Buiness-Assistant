@@ -255,14 +255,15 @@ export function DauobScreen({
       const userEntry: ChatEntry = { id: retry?.userId ?? newId(), role: 'user', text: clean };
 
       /** Replaces the `pendingId` entry with the finished draft card. */
-      const runDraft = async (request: string, pendingId: string, role?: DraftRole, senderOf?: string) => {
+      const runDraft = async (request: string, pendingId: string, role?: DraftRole, senderOf?: string | null) => {
         try {
           const result = await draftContract(request, lang, role);
           let { draft: made, notice } = result;
           // The sender's address goes from the mail into the draft here, without passing the model.
-          if (senderOf) {
-            const opened = await mails.load(senderOf);
-            if ('mail' in opened) made = withSenderParty(made, opened.mail.from);
+          // Null: he meant a sender, and no mail is shown in this conversation to take it from.
+          if (senderOf !== undefined) {
+            const opened = senderOf ? await mails.load(senderOf) : undefined;
+            if (opened && 'mail' in opened) made = withSenderParty(made, opened.mail.from);
             else notice = [notice, D.mail.partyFailed].filter(Boolean).join(' ');
           }
           setEntries((prev) => prev.map((e) => (e.id === pendingId ? { id: pendingId, role: 'dauob', event: 'draftReady', draft: made, notice } : e)));
@@ -358,7 +359,7 @@ export function DauobScreen({
       // Whose mail the contract is with: the one he pressed on, else the last one shown.
       const pressed = contractMail.current && `${clean} ${result.draftRequest ?? ''}`.includes(contractMail.current.name) ? contractMail.current.id : undefined;
       const lastShown = current().flatMap((e) => ('event' in e && e.event === 'mail' ? [e.mailId] : [])).at(-1);
-      const senderOf = result.draftRequest ? (pressed ?? (result.draftFromMail ? lastShown : undefined)) : undefined;
+      const senderOf = result.draftRequest ? (pressed ?? (result.draftFromMail ? (lastShown ?? null) : undefined)) : undefined;
       if (result.draftRequest) contractMail.current = null;
       const draftId = result.draftRequest ? newId() : null;
       if (draftId) added.push({ id: draftId, role: 'dauob', event: 'drafting' });

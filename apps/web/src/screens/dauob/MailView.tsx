@@ -94,7 +94,7 @@ export function MailDialog({ id, state, onLoad, onClose, onContract }: {
       {mail ? (
         <div className="flex flex-col gap-[14px]">
           <div className="flex items-center gap-[var(--space-3)] border-b border-line pb-[14px]">
-            <span aria-hidden="true" className="flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-pill bg-tint font-display text-[17px] font-bold text-on-tint">
+            <span aria-hidden="true" className="flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-pill bg-surface font-display text-[17px] font-bold text-ink">
               {[...senderOf(mail)][0]?.toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
