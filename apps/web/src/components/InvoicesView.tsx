@@ -6,10 +6,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { useOnboardingProfile } from '../hooks/useOnboardingProfile';
 import type { OutboundSend } from '../hooks/useOutboundSend';
+import { lockDraftCard } from '../screens/dauob/DauobScreen';
 import { InvoiceDetail, type PaymentMethod } from '../screens/invoices/InvoiceDetail';
 import { InvoiceForm, type InvoicePayload, type OutgoingMail } from '../screens/invoices/InvoiceForm';
 import { InvoicesList } from '../screens/invoices/InvoicesScreens';
-import { ACTIVITY, emptyInvoiceForm, invoiceFormForContract, invoiceFormFromInvoice, nextInvoiceNumber, type InvoiceFormState } from '../screens/invoices/invoiceFormModel';
+import { ACTIVITY, emptyInvoiceForm, invoiceFormForContract, invoiceFormFromInvoice, nextInvoiceNumber, type InvoiceFormState, invoiceFormForMail, type MailInvoicePrefill } from '../screens/invoices/invoiceFormModel';
 import { getTodayIsoDate } from '../types/task';
 import type { AttachFile } from './UploadStatus';
 import type { Contract, DocumentParty, Invoice, InvoiceStatus } from '../types/business';
@@ -33,6 +34,9 @@ interface InvoicesViewProps {
   /** Each new `key` opens a new invoice filled from this contract. */
   contractRequest?: { contractId: string; key: number } | null;
   onContractRequestHandled?: () => void;
+  /** Each new `key` opens a new invoice proposed from a mail; `cardId` is its Dauob card. */
+  mailRequest?: (MailInvoicePrefill & { cardId: string; key: number }) | null;
+  onMailRequestHandled?: () => void;
   /** Top-bar search text; filters by invoice number or client. */
   searchQuery?: string;
   /** Your details as the seller on new invoices. */
@@ -44,7 +48,7 @@ interface InvoicesViewProps {
   onSubpageChange?: (open: boolean) => void;
 }
 
-type FormState = { key: number; initial: InvoiceFormState; originalId?: string };
+type FormState = { key: number; initial: InvoiceFormState; originalId?: string; dauobCardId?: string };
 
 export function InvoicesView({
   invoices,
@@ -60,6 +64,8 @@ export function InvoicesView({
   onCreateRequestHandled,
   contractRequest = null,
   onContractRequestHandled,
+  mailRequest = null,
+  onMailRequestHandled,
   searchQuery = '',
   ownerParty = {},
   ownerKey = null,
@@ -133,6 +139,17 @@ export function InvoicesView({
     onContractRequestHandled?.();
   }, [contractRequest, onContractRequestHandled]);
 
+  const openForMailRef = useRef((_request: NonNullable<InvoicesViewProps['mailRequest']>) => {});
+  openForMailRef.current = (request) => {
+    setForm({ key: Date.now(), initial: invoiceFormForMail(emptyInvoiceForm(todayIso, vendor, nextInvoiceNumber(invoices)), request), dauobCardId: request.cardId });
+    toTop();
+  };
+  useEffect(() => {
+    if (!mailRequest) return;
+    openForMailRef.current(mailRequest);
+    onMailRequestHandled?.();
+  }, [mailRequest, onMailRequestHandled]);
+
   const openEdit = (inv: Invoice) => {
     setForm({ key: Date.now(), initial: invoiceFormFromInvoice(inv), originalId: inv.id });
     toTop();
@@ -147,6 +164,7 @@ export function InvoicesView({
     }
     const before = payload.id ? invoices.find((i) => i.id === payload.id) : undefined;
     const saved = onSaveInvoice(payload);
+    if (form?.dauobCardId) lockDraftCard(ownerKey, form.dauobCardId);
     setForm(null);
     setSelectedId(saved.id);
     toTop();

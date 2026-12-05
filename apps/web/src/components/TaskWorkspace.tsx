@@ -44,6 +44,7 @@ import { ClientBrief } from '../screens/notifications/ClientBrief';
 import { formatFullDate } from '../utils/format';
 import { invoiceFromAction, invoiceWithPayment, renewedContract, verifyPaymentAction, type DauobAction } from '../services/dauobActions';
 import { withOwnerParty } from '../services/dauobDraftShape';
+import type { MailInvoicePrefill } from '../screens/invoices/invoiceFormModel';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import { readGoogleReturn, withoutGoogleReturn } from '../services/googleLink';
 import type { SettingsSection } from '../screens/settings/settingsModel';
@@ -124,6 +125,8 @@ export function TaskWorkspace() {
   const [invoiceForContract, setInvoiceForContract] = useState<{ contractId: string; key: number } | null>(null);
   const clearRenewRequest = useCallback(() => setRenewRequest(null), []);
   const clearInvoiceForContract = useCallback(() => setInvoiceForContract(null), []);
+  const [invoiceFromMail, setInvoiceFromMail] = useState<(MailInvoicePrefill & { cardId: string; key: number }) | null>(null);
+  const clearInvoiceFromMail = useCallback(() => setInvoiceFromMail(null), []);
   const clearContractCreateRequest = useCallback(() => setContractCreateRequest(0), []);
   const clearInvoiceCreateRequest = useCallback(() => setInvoiceCreateRequest(0), []);
   const [activeView, setActiveView] = useState<TaskViewFilter>('today');
@@ -985,6 +988,10 @@ export function TaskWorkspace() {
                   onBack={() => handleSelectView('today')}
                   onCreateTasks={handleAddTasksBatch}
                   onOpenInvoice={handleOpenInvoiceFromHome}
+                  onOpenInvoiceDraft={(prefill) => {
+                    setInvoiceFromMail({ ...prefill, key: Date.now() });
+                    handleSelectView('invoices');
+                  }}
                   onOpenContractDraft={(draft) => {
                     setContractDraftRequest({ draft, key: Date.now() });
                     handleSelectView('contracts');
@@ -1272,6 +1279,8 @@ export function TaskWorkspace() {
                     createRequest={invoiceCreateRequest}
                     contractRequest={invoiceForContract}
                     onContractRequestHandled={clearInvoiceForContract}
+                    mailRequest={invoiceFromMail}
+                    onMailRequestHandled={clearInvoiceFromMail}
                     onCreateRequestHandled={clearInvoiceCreateRequest}
                     searchQuery={searchQuery}
                     ownerParty={ownerParty}

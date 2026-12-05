@@ -426,6 +426,15 @@ export function InvoiceForm({ initial, original, invoices, contracts, todayIso, 
               onChange={(e) => update({ client: { ...form.client, email: e.target.value } })}
               error={err('email') ? F.errors.email : undefined}
             />
+            {form.client.phone !== undefined && (
+              <TextField
+                label={F.phone}
+                type="tel"
+                ltrValue
+                value={form.client.phone}
+                onChange={(e) => update({ client: { ...form.client, phone: e.target.value } })}
+              />
+            )}
           </Section>
 
           <Section n={2} title={F.sections.dates.title} hint={F.sections.dates.hint}>

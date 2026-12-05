@@ -5,6 +5,7 @@
 import type { Express, Request, Response } from 'express';
 import { isExcluded } from '../../services/dauobInbox';
 import { GOOGLE_LIMITS, GOOGLE_PATHS, type GoogleService, type ShownMail } from '../../services/googleToolsProtocol';
+import { outsideText } from '../../services/outsideText';
 
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 const CALENDAR = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
@@ -49,26 +50,7 @@ const decodeEntities = (text: string) =>
     return code <= 0x10ffff ? String.fromCodePoint(code) : all;
   });
 
-/** Text someone outside wrote, as it may reach the model. */
-export function outsideText(value: unknown, max: number): string {
-  if (typeof value !== 'string') return '';
-  return (
-    value
-      .slice(0, max * 3)
-      // Invisible characters hide words from the person while the model reads them.
-      .replace(/[​-‏‪-‮⁠-⁩﻿\u{E0000}-\u{E007F}]/gu, '')
-      // «[app:» is how the app marks its own notes in the chat.
-      .replace(/\[\s*app\s*:/gi, '(')
-      .replace(/(?:https?:\/\/|www\.)\S+/gi, '…')
-      .replace(/[^\s@<>()]{1,64}@[^\s@<>()]{1,255}\.[^\s@<>()]{1,63}/g, '…')
-      // Phone, account and card numbers; a date followed by an hour is not one.
-      .replace(/\+?[\d٠-٩](?:[ .()-]{0,2}[\d٠-٩]){8,}/g, (run) => (/^\d{4}-\d{2}-\d{2}(?!\d)/.test(run) ? run : '…'))
-      .replace(/[^\S\n]+/g, ' ')
-      .replace(/ ?\n[\s]*/g, '\n')
-      .trim()
-      .slice(0, max)
-  );
-}
+export { outsideText };
 
 const header = (mail: Mail, name: string) => mail.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ?? '';
 

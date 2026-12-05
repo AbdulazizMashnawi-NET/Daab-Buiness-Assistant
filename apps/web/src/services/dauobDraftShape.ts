@@ -68,15 +68,48 @@ export function isPlaceholderParty(name: string): boolean {
   return (['ar', 'en'] as const).some((lang) => name === placeholderParty(lang, 'first') || name === placeholderParty(lang, 'second'));
 }
 
-/** The other party is the sender of a mail the owner pointed at: their address, and their name where the request gave none. */
-export function withSenderParty(draft: DauobDraft, sender: { name: string; email: string }): DauobDraft {
+/** The other party is the sender of a mail the owner pointed at: their address and phone, and their name where the request gave none. */
+export function withSenderParty(draft: DauobDraft, sender: { name: string; email: string; phone?: string }): DauobDraft {
   const previous = draft.secondParty.name;
   const name = isPlaceholderParty(previous) && sender.name.trim() ? sender.name.trim() : previous;
   const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender.email) ? sender.email : draft.secondParty.email;
+  const { phone } = contactOf({ secondPartyPhone: sender.phone });
   return {
     ...draft,
-    secondParty: { ...draft.secondParty, name, ...(email ? { email } : {}) },
+    secondParty: { ...draft.secondParty, name, ...(email ? { email } : {}), ...(phone ? { phone } : {}) },
     obligations: draft.obligations.map((o) => (o.responsibleParty === previous ? { ...o, responsibleParty: name } : o)),
+  };
+}
+
+/** What a mail said about a contract, as read by services/mailFacts. */
+export interface MailTerms {
+  name: string;
+  title: string;
+  request: string;
+  amount?: number;
+  duration?: { value: number; unit: string };
+}
+
+/**
+ * A draft made from a mail holds no figure or end date the mail did not name, whatever the model wrote:
+ * the rest is left for the owner. A sample draft (no AI) keeps only the mail's own words.
+ */
+export function withMailTerms(draft: DauobDraft, mail: MailTerms, sample: boolean): DauobDraft {
+  const previous = draft.secondParty.name;
+  const name = mail.name || previous;
+  const endDate = mail.duration ? endOfTerm(draft.startDate, mail.duration.value, mail.duration.unit) : null;
+  const obligations = sample ? [] : draft.obligations.filter((o) => !isPayment(o));
+  return {
+    ...draft,
+    ...(sample ? { title: mail.title, description: mail.request, scopeOfWork: mail.request, clauses: [], contractType: 'service' as const } : {}),
+    secondParty: { ...draft.secondParty, name },
+    financialTerms: { ...draft.financialTerms, totalValue: mail.amount ?? 0, paymentSchedule: '' },
+    endDate,
+    obligations: obligations.map(({ dueDate, ...o }) => ({
+      ...o,
+      ...(dueDate && endDate && dueDate <= endDate ? { dueDate } : {}),
+      responsibleParty: o.responsibleParty === previous ? name : o.responsibleParty,
+    })),
   };
 }
 
@@ -93,7 +126,7 @@ export function withOwnerParty(draft: DauobDraft, owner?: Partial<DocumentParty>
 }
 
 /** Arabic-Indic digits to Latin, so «٠٥٥…» is stored like any other number. */
-const latinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+export const latinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
 
 /** Contact details the request gave for the other side; anything malformed is left for the user to type. */
 function contactOf(data: Record<string, unknown>) {

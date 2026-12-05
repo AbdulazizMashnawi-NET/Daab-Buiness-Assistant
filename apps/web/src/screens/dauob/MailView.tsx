@@ -2,16 +2,19 @@
 // draft») that opens it in a window (Figma «Modal», phone «Sheet»). The text comes from the server
 // straight to this screen: the model never writes it, and the chat keeps only the message's id.
 import { RotateCcw } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
 import { useLanguage } from '../../context/LanguageContext';
 import { openMail, type OpenedMail } from '../../services/dauobGoogleTools';
+import { mailFacts } from '../../services/mailFacts';
 import type { ShownMail } from '../../services/googleToolsProtocol';
 import { Button } from '../../ui';
 import { BandsLoader } from '../../ui/BandsLoader';
-import { formatDayMonth, formatTime } from '../../utils/format';
+import { formatDayMonth, formatMoney, formatTime, moneyDir } from '../../utils/format';
 
 export type MailState = OpenedMail | 'loading' | undefined;
+/** What the window's buttons make from a mail. */
+export type MailCreate = 'contract' | 'invoice' | 'all';
 
 /** The mails opened on this screen, kept in memory only and dropped with the account. */
 export function useMails(ownerKey: string | null, excluded: string[] | undefined) {
@@ -67,13 +70,42 @@ export function MailCard({ state, onOpen }: { state: MailState; onOpen: () => vo
   );
 }
 
-export function MailDialog({ id, state, onLoad, onClose, onContract }: {
+/** What the app itself found in the mail; only what is there is listed. */
+function MailDetails({ mail }: { mail: ShownMail }) {
+  const { lang, t } = useLanguage();
+  const F = t.dauob.mail.facts;
+  const facts = mailFacts(mail);
+  const rows: [string, ReactNode][] = [];
+  if (facts.phone) rows.push([F.phone, <bdi dir="ltr">{facts.phone}</bdi>]);
+  if (facts.want) rows.push([F.want, <bdi>{facts.want}</bdi>]);
+  if (facts.amount !== undefined) rows.push([F.amount, <span dir={moneyDir(lang)}>{formatMoney(facts.amount, 'SAR', lang, t.dashboard.currency)}</span>]);
+  if (facts.duration) rows.push([F.duration, <bdi>{facts.duration.text}</bdi>]);
+  if (facts.date) rows.push([F.date, <bdi>{facts.date}</bdi>]);
+  if (!rows.length) return null;
+  return (
+    <section aria-labelledby="dauob-mail-facts" className="flex flex-col gap-[var(--space-2)] rounded-field bg-surface p-[var(--space-3)]">
+      <h3 id="dauob-mail-facts" className="font-display text-[13px] font-semibold text-ink">{F.title}</h3>
+      <dl className="flex flex-col gap-[var(--space-1)]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex gap-[var(--space-3)] font-body text-[14px] leading-[1.75]">
+            <dt className="w-[96px] shrink-0 text-ink-muted">{label}</dt>
+            <dd className="min-w-0 flex-1 break-words text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export function MailDialog({ id, state, onLoad, onClose, onCreate, busy }: {
   /** The mail on screen; null when the window is closed. */
   id: string | null;
   state: MailState;
   onLoad: (id: string) => void;
   onClose: () => void;
-  onContract: (id: string, mail: ShownMail) => void;
+  onCreate: (what: MailCreate, id: string, mail: ShownMail) => void;
+  /** A draft is being written: no second one until it is done. */
+  busy?: boolean;
 }) {
   const { t } = useLanguage();
   const M = t.dauob.mail;
@@ -109,8 +141,15 @@ export function MailDialog({ id, state, onLoad, onClose, onContract }: {
           </div>
           <p dir="auto" className="whitespace-pre-wrap break-words font-body text-[length:var(--text-size-body)] leading-[1.75] text-ink [unicode-bidi:plaintext]">{mail.text || M.empty}</p>
           {mail.cut && <p className="font-body text-[13px] text-ink-muted">{M.cut}</p>}
+          <MailDetails mail={mail} />
           <p className="font-body text-[13px] text-ink-muted">{M.note}</p>
-          <Button fullWidth onClick={() => onContract(id ?? '', mail)}>{M.contract}</Button>
+          <div className="flex flex-col gap-[var(--space-2)]">
+            <Button fullWidth disabled={busy} onClick={() => onCreate('contract', id ?? '', mail)}>{M.contract}</Button>
+            <div className="grid grid-cols-2 gap-[var(--space-2)]">
+              <Button variant="secondary" fullWidth onClick={() => onCreate('invoice', id ?? '', mail)}>{M.invoice}</Button>
+              <Button variant="secondary" fullWidth disabled={busy} onClick={() => onCreate('all', id ?? '', mail)}>{M.all}</Button>
+            </div>
+          </div>
         </div>
       ) : error ? (
         <div className="flex flex-col items-start gap-[var(--space-3)]">

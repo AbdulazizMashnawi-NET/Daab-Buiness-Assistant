@@ -25,6 +25,8 @@ export interface ClientForm {
   taxId: string;
   email: string;
   address: string;
+  /** Only on a client who came with one, such as a mail’s sender. */
+  phone?: string;
 }
 
 export interface InvoiceFormState {
@@ -95,7 +97,7 @@ export function invoiceFormFromInvoice(inv: Invoice): InvoiceFormState {
     status: inv.status,
     invoiceNumber: inv.invoiceNumber,
     vendor: inv.vendor,
-    client: { name: inv.client.name, taxId: inv.client.taxId ?? '', email: inv.client.email ?? '', address: inv.client.address ?? '' },
+    client: { name: inv.client.name, taxId: inv.client.taxId ?? '', email: inv.client.email ?? '', address: inv.client.address ?? '', ...(inv.client.phone ? { phone: inv.client.phone } : {}) },
     issueDate: inv.issueDate,
     dueDate: inv.dueDate,
     relatedContractId: inv.relatedContractId ?? '',
@@ -160,6 +162,7 @@ export function invoiceFromForm(f: InvoiceFormState, status: InvoiceStatus, orig
     ...(f.client.taxId.trim() ? { taxId: f.client.taxId.trim() } : {}),
     ...(f.client.email.trim() ? { email: f.client.email.trim() } : {}),
     ...(f.client.address.trim() ? { address: f.client.address.trim() } : {}),
+    ...(f.client.phone?.trim() ? { phone: f.client.phone.trim() } : {}),
   };
   return {
     ...(f.id ? { id: f.id } : {}),
@@ -294,6 +297,23 @@ export function invoiceFormForContract(base: InvoiceFormState, contract: Contrac
     due ?? { contractId: contract.id, contractTitle: contract.title, client: contract.secondParty, description: contract.title, dueDate: '', amount: contract.financialTerms.totalValue },
     todayIso,
   );
+}
+
+/** An invoice proposed from a mail the owner pointed at (Dauob). */
+export interface MailInvoicePrefill {
+  client: { name: string; email: string; phone?: string };
+  description: string;
+  /** Only an amount the mail itself named; the owner sets the price otherwise. */
+  amount?: number;
+}
+
+export function invoiceFormForMail(base: InvoiceFormState, mail: MailInvoicePrefill): InvoiceFormState {
+  const { name, email, phone } = mail.client;
+  return {
+    ...base,
+    client: { name, email, taxId: '', address: '', ...(phone ? { phone } : {}) },
+    items: [{ ...base.items[0], description: mail.description, unitPrice: mail.amount ?? 0 }],
+  };
 }
 
 /** Clients you have invoiced or contracted before, newest details first, for the client picker. */

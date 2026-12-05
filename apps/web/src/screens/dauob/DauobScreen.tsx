@@ -18,9 +18,11 @@ import { clientFacingName } from '../settings/settingsModel';
 import { usePreferences } from '../../context/PreferencesContext';
 import { useTheme } from '../../context/ThemeContext';
 import { editContractWithDauob, type DauobContractDraftResult } from '../../services/dauob';
-import { draftSummary, withSenderParty, type DraftChange, type DraftRole } from '../../services/dauobDraftShape';
+import { draftSummary, withMailTerms, withSenderParty, type DraftChange, type DraftRole } from '../../services/dauobDraftShape';
 import type { ShownMail } from '../../services/googleToolsProtocol';
-import { MailCard, MailDialog, useMails } from './MailView';
+import { mailFacts, mailTerms } from '../../services/mailFacts';
+import type { MailInvoicePrefill } from '../invoices/invoiceFormModel';
+import { MailCard, MailDialog, useMails, type MailCreate } from './MailView';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
 import { BandsLoader, Button, Chip, IconBack, IconDauob, IconSend } from '../../ui';
@@ -73,6 +75,8 @@ type ChatEntry =
   | { id: string; role: 'dauob'; event: 'draftReady'; draft: ContractDraft; notice?: string; changed?: DraftChange[]; saved?: boolean }
   | { id: string; role: 'dauob'; event: 'editFailed' }
   | { id: string; role: 'dauob'; event: 'action'; action: DauobAction; status: ActionStatus }
+  /** An invoice proposed from a mail: only the mail's id is kept, the form is filled when opened. */
+  | { id: string; role: 'dauob'; event: 'invoiceReady'; mailId: string; saved?: boolean; failed?: boolean }
   | { id: string; role: 'dauob'; event: 'draftFailed' };
 
 export interface DauobScreenProps {
@@ -96,6 +100,8 @@ export interface DauobScreenProps {
   onCreateTasks: (tasks: TaskInput[]) => unknown;
   outbound: OutboundSend;
   onOpenContractDraft: (draft: ContractDraft) => void;
+  /** Opens a new invoice filled from a mail; `cardId` locks its card once saved. */
+  onOpenInvoiceDraft: (prefill: MailInvoicePrefill & { cardId: string }) => void;
   onOpenInvoice: (id: string) => void;
   /** Carries out an approved action; returns how to undo it, or null when it could not be done. */
   /** `saved` settles false when a change that goes to the server did not get there. */
@@ -113,9 +119,9 @@ function editStored(owner: string | null, edit: (entries: ChatEntry[]) => ChatEn
   window.dispatchEvent(new Event(CHAT_CHANGED_EVENT));
 }
 
-/** Once a draft is saved as a contract, its card can no longer be changed from the chat. */
+/** Once a draft is saved as a contract or an invoice, its card can no longer be changed from the chat. */
 export function lockDraftCard(owner: string | null, cardId: string) {
-  editStored(owner, (entries) => entries.map((e) => (e.id === cardId && 'event' in e && e.event === 'draftReady' ? { ...e, saved: true } : e)));
+  editStored(owner, (entries) => entries.map((e) => (e.id === cardId && 'event' in e && (e.event === 'draftReady' || e.event === 'invoiceReady') ? { ...e, saved: true } : e)));
 }
 
 /** Puts a sent reminder back to waiting. */
@@ -131,7 +137,7 @@ const waitingIn = (session: ChatSession<ChatEntry>) =>
   session.entries.some(
     (e) =>
       ('card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')) ||
-      ('event' in e && e.event === 'draftReady' && !e.saved) ||
+      ('event' in e && (e.event === 'draftReady' || e.event === 'invoiceReady') && !e.saved) ||
       ('event' in e && e.event === 'action' && e.status === 'pending' && e.action.type !== 'open'),
   );
 
@@ -149,6 +155,7 @@ export function DauobScreen({
   onBack,
   onCreateTasks,
   onOpenContractDraft,
+  onOpenInvoiceDraft,
   onOpenInvoice,
   onAct,
   outbound,
@@ -179,16 +186,6 @@ export function DauobScreen({
   const { library } = useContractLibrary(ownerKey);
   const mails = useMails(ownerKey, profile.excluded);
   const [openMailId, setOpenMailId] = useState<string | null>(null);
-  // The mail whose «contract with this sender» was pressed, until that contract is drafted.
-  const contractMail = useRef<{ id: string; name: string } | null>(null);
-  const contractWith = (id: string, mail: ShownMail) => {
-    const name = mail.from.name || mail.from.email.split('@')[0];
-    contractMail.current = { id, name };
-    setOpenMailId(null);
-    setDraft(D.mail.contractPrompt(name));
-    // After the window has gone and given the focus back.
-    window.setTimeout(() => document.getElementById('dauob-composer')?.focus(), 320);
-  };
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const shownRef = useRef('');
   const handledPromptRef = useRef<number | null>(null);
@@ -241,6 +238,60 @@ export function DauobScreen({
   const updateEntry = (id: string, patch: (entry: ChatEntry) => ChatEntry) =>
     setEntries((prev) => prev.map((e) => (e.id === id ? patch(e) : e)));
 
+  /**
+   * Replaces the `pendingId` entry with the finished draft card. `senderOf` is the mail the other party
+   * comes from (null: he meant a sender and no mail is shown to take it from); `fromWindow` when the
+   * mail's own button asked, so only the mail's figures and end date are kept.
+   */
+  const runDraft = useCallback(
+    async (sid: string, request: string, pendingId: string, role?: DraftRole, senderOf?: string | null, fromWindow?: boolean) => {
+      const put = (entry: ChatEntry) => setEntriesFor(sid, (prev) => prev.map((e) => (e.id === pendingId ? entry : e)));
+      try {
+        const result = await draftContract(request, lang, role);
+        let { draft: made, notice } = result;
+        // The sender's address and phone go from the mail into the draft here, without passing the model.
+        if (senderOf !== undefined) {
+          const opened = senderOf ? await mails.load(senderOf) : undefined;
+          if (opened && 'mail' in opened) {
+            const facts = mailFacts(opened.mail);
+            if (fromWindow) made = withMailTerms(made, mailTerms(opened.mail, facts, D.mail.untitled), result.isMock);
+            made = withSenderParty(made, { ...opened.mail.from, phone: facts.phone });
+            if (fromWindow && facts.amount !== undefined) notice = [notice, D.mail.amountNotice].filter(Boolean).join(' ');
+          } else if (fromWindow) throw new Error('The mail could not be read again.');
+          else notice = [notice, D.mail.partyFailed].filter(Boolean).join(' ');
+        }
+        put({ id: pendingId, role: 'dauob', event: 'draftReady', draft: made, notice });
+        log('contractDrafted', made.title);
+      } catch {
+        put({ id: pendingId, role: 'dauob', event: 'draftFailed' });
+      }
+    },
+    [draftContract, lang, mails.load, log, setEntriesFor, D],
+  );
+
+  /** The mail window's buttons: each adds a draft to this conversation, for him to review and save. */
+  const createFromMail = (what: MailCreate, mailId: string, mail: ShownMail) => {
+    setOpenMailId(null);
+    const sid = storeRef.current.activeId;
+    const contractId = what === 'invoice' ? null : newId();
+    const added: ChatEntry[] = [];
+    if (contractId) added.push({ id: contractId, role: 'dauob', event: 'drafting' });
+    if (what !== 'contract') added.push({ id: newId(), role: 'dauob', event: 'invoiceReady', mailId });
+    setEntriesFor(sid, (prev) => [...prev, ...added]);
+    if (contractId) void runDraft(sid, D.mail.contractRequest(mailTerms(mail, mailFacts(mail), D.mail.untitled)), contractId, 'provider', mailId, true);
+  };
+
+  const openMailInvoice = async (cardId: string, mailId: string) => {
+    const sid = storeRef.current.activeId;
+    const mark = (failed: boolean) => setEntriesFor(sid, (prev) => prev.map((e) => (e.id === cardId && 'event' in e && e.event === 'invoiceReady' ? { ...e, failed } : e)));
+    const opened = await mails.load(mailId);
+    if (!('mail' in opened)) return mark(true);
+    mark(false);
+    const facts = mailFacts(opened.mail);
+    const terms = mailTerms(opened.mail, facts, D.mail.untitled);
+    onOpenInvoiceDraft({ cardId, client: { name: terms.name, email: opened.mail.from.email, phone: facts.phone }, description: terms.request, amount: facts.amount });
+  };
+
   const send = useCallback(
     async (text: string, retry?: NoReplyEntry) => {
       const clean = text.trim();
@@ -253,25 +304,6 @@ export function DauobScreen({
       const current = () => storeRef.current.sessions.find((s) => s.id === sid)?.entries ?? [];
       const reply = answer(clean, data, new Date());
       const userEntry: ChatEntry = { id: retry?.userId ?? newId(), role: 'user', text: clean };
-
-      /** Replaces the `pendingId` entry with the finished draft card. */
-      const runDraft = async (request: string, pendingId: string, role?: DraftRole, senderOf?: string | null) => {
-        try {
-          const result = await draftContract(request, lang, role);
-          let { draft: made, notice } = result;
-          // The sender's address goes from the mail into the draft here, without passing the model.
-          // Null: he meant a sender, and no mail is shown in this conversation to take it from.
-          if (senderOf !== undefined) {
-            const opened = senderOf ? await mails.load(senderOf) : undefined;
-            if (opened && 'mail' in opened) made = withSenderParty(made, opened.mail.from);
-            else notice = [notice, D.mail.partyFailed].filter(Boolean).join(' ');
-          }
-          setEntries((prev) => prev.map((e) => (e.id === pendingId ? { id: pendingId, role: 'dauob', event: 'draftReady', draft: made, notice } : e)));
-          log('contractDrafted', made.title);
-        } catch {
-          setEntries((prev) => prev.map((e) => (e.id === pendingId ? { id: pendingId, role: 'dauob', event: 'draftFailed' } : e)));
-        }
-      };
 
       const entryFor = (r: DauobReply): ChatEntry =>
         r.kind === 'reminder'
@@ -286,7 +318,7 @@ export function DauobScreen({
         if (reply.kind === 'draftContract') {
           const draftId = newId();
           setEntries((prev) => [...prev.filter((e) => e.id !== replacing), ...added, { id: draftId, role: 'dauob', event: 'drafting' }]);
-          void runDraft(clean, draftId);
+          void runDraft(sid, clean, draftId);
           return;
         }
         setEntries((prev) => [...prev.filter((e) => e.id !== replacing), ...added, entryFor(reply)]);
@@ -356,11 +388,9 @@ export function DauobScreen({
         added.push({ id: newId(), role: 'dauob', event: 'action', action, status: action.type === 'appearance' ? 'done' : 'pending' });
       }
       for (const mailId of result.mails ?? []) added.push({ id: newId(), role: 'dauob', event: 'mail', mailId });
-      // Whose mail the contract is with: the one he pressed on, else the last one shown.
-      const pressed = contractMail.current && `${clean} ${result.draftRequest ?? ''}`.includes(contractMail.current.name) ? contractMail.current.id : undefined;
+      // Whose mail the contract is with: the last one shown.
       const lastShown = current().flatMap((e) => ('event' in e && e.event === 'mail' ? [e.mailId] : [])).at(-1);
-      const senderOf = result.draftRequest ? (pressed ?? (result.draftFromMail ? (lastShown ?? null) : undefined)) : undefined;
-      if (result.draftRequest) contractMail.current = null;
+      const senderOf = result.draftRequest && result.draftFromMail ? (lastShown ?? null) : undefined;
       const draftId = result.draftRequest ? newId() : null;
       if (draftId) added.push({ id: draftId, role: 'dauob', event: 'drafting' });
       setEntries((prev) => prev.flatMap((e) => (e.id === pendingId ? added : [e])));
@@ -368,7 +398,7 @@ export function DauobScreen({
       // The newest mail opens by itself, unless he has moved to another conversation.
       for (const mailId of result.mails ?? []) void mails.load(mailId);
       if (result.mails?.length && storeRef.current.activeId === sid) setOpenMailId(result.mails[0]);
-      if (draftId) await runDraft(result.draftRequest!, draftId, result.draftRole, senderOf);
+      if (draftId) await runDraft(sid, result.draftRequest!, draftId, result.draftRole, senderOf);
       else if (editing) {
         // The same card is changed and moved to the end of the chat.
         const waiting = newId();
@@ -384,7 +414,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, profile.businessName, profile.businessType, profile.teamSize, profile.contactChannel, profile.excluded, external?.channels, gmailConnected, calendarConnected, ownerKey, fullName, mails.load, D],
+    [data, lang, theme, resolvedTheme, log, runDraft, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, profile.businessName, profile.businessType, profile.teamSize, profile.contactChannel, profile.excluded, external?.channels, gmailConnected, calendarConnected, ownerKey, fullName, mails.load, D],
   );
 
   // A question handed over from another screen is sent once per key.
@@ -645,6 +675,14 @@ export function DauobScreen({
                       <MailCard state={mails.get(entry.mailId)} onOpen={() => setOpenMailId(entry.mailId)} />
                     </DauobBubble>
                   );
+                case 'invoiceReady': {
+                  const state = mails.get(entry.mailId);
+                  return (
+                    <DauobBubble key={entry.id} wide>
+                      <InvoiceDraftCard mail={typeof state === 'object' && 'mail' in state ? state.mail : undefined} money={money} saved={entry.saved} failed={entry.failed} onOpen={() => void openMailInvoice(entry.id, entry.mailId)} />
+                    </DauobBubble>
+                  );
+                }
                 case 'editFailed':
                   return <DauobBubble key={entry.id}><p>{D.reply.editFailed}</p></DauobBubble>;
                 case 'draftFailed':
@@ -751,7 +789,7 @@ export function DauobScreen({
       <ResponsiveModal open={panel === 'activity'} onClose={() => setPanel((p) => (p === 'activity' ? null : p))} titleId="dauob-activity-title" title={D.activity.title} closeAriaLabel={t.privacyModal.closeAria} sheet>
         <div className="[&>section]:p-0 [&_h2]:sr-only"><ActivityCard entries={activity} lang={lang} t={t} now={now} /></div>
       </ResponsiveModal>
-      <MailDialog id={openMailId} state={openMailId ? mails.get(openMailId) : undefined} onLoad={mails.load} onClose={() => setOpenMailId(null)} onContract={contractWith} />
+      <MailDialog id={openMailId} state={openMailId ? mails.get(openMailId) : undefined} onLoad={mails.load} onClose={() => setOpenMailId(null)} onCreate={createFromMail} busy={busy} />
       {consentModal}
     </div>
   );
@@ -1014,6 +1052,34 @@ function ContractDraftCard({ draft, notice, money, saved, edited, onOpen }: { dr
         <p className="font-body text-[12px] text-ink-muted">{t.dauob.card.savedHint}</p>
       ) : (
         <Button variant="dark" onClick={onOpen} className="self-start">{t.dauob.reply.openDraft}</Button>
+      )}
+    </div>
+  );
+}
+
+function InvoiceDraftCard({ mail, money, saved, failed, onOpen }: { mail?: ShownMail; money: (n: number, c: string) => string; saved?: boolean; failed?: boolean; onOpen: () => void }) {
+  const { lang, t } = useLanguage();
+  const M = t.dauob.mail;
+  const facts = mail && mailFacts(mail);
+  const terms = mail && facts && mailTerms(mail, facts, M.untitled);
+  return (
+    <div className={`daab-build ${saved ? '' : 'daab-breathe'} flex flex-col gap-[10px] rounded-[16px] bg-surface p-[var(--space-4)] min-[600px]:border min-[600px]:border-line min-[600px]:bg-surface-raised`}>
+      <span className={`self-start rounded-pill px-[var(--space-2)] py-[2px] font-body text-[11px] font-medium ${saved ? 'bg-success-bg text-success' : 'bg-tint text-on-tint'}`}>
+        {saved ? t.dauob.card.saved : t.dauob.card.awaiting}
+      </span>
+      <p className="font-display text-[length:var(--text-size-body)] font-semibold text-ink">{terms ? M.invoiceTitle(terms.name) : M.invoiceDraft}</p>
+      {terms && <p dir="auto" className="break-words font-body text-[13px] text-ink-muted">{terms.request}</p>}
+      {facts && (
+        <p className="font-body text-[13px] text-ink-muted">
+          {facts.amount === undefined ? M.noPrice : <>{M.facts.amount}: <span dir={moneyDir(lang)}>{money(facts.amount, 'SAR')}</span></>}
+        </p>
+      )}
+      {!saved && facts?.amount !== undefined && <p className="font-body text-[12px] text-ink-muted">{M.amountNotice}</p>}
+      {failed && <p role="alert" className="font-body text-[13px] text-danger">{M.errors.failed}</p>}
+      {saved ? (
+        <p className="font-body text-[12px] text-ink-muted">{M.invoiceSaved}</p>
+      ) : (
+        <Button variant="dark" onClick={onOpen} className="self-start">{M.openInvoice}</Button>
       )}
     </div>
   );
