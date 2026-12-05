@@ -2879,8 +2879,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       integrations: {
         subtitle: 'Services connected to Daab',
-        note: "Google and ZATCA connections aren't available yet. Reminders you approve open in your own email app.",
-        googleNote: 'Gmail and Google Calendar connect and disconnect separately, each with the Google account you choose. Dauob reads them only when you ask, and sends what it reads to Google Gemini. It cannot send or change anything. ZATCA is not available yet.',
+        note: 'Reminders you approve open in your own email app.',
+        googleNote: 'Gmail and Google Calendar connect and disconnect separately, each with the Google account you choose. Dauob reads them only when you ask, and sends what it reads to Google Gemini. It cannot send or change anything.',
         googleAccount: 'Google account',
         connect: 'Connect account',
         disconnect: 'Disconnect',
@@ -4937,8 +4937,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       integrations: {
         subtitle: 'الخدمات المربوطة بدأب',
-        note: 'ربط Google وزاتكا غير متاح بعد. التذكيرات اللي توافق عليها تنفتح في تطبيق بريدك.',
-        googleNote: 'Gmail والتقويم كل واحد ينربط وينفصل لحاله، وبحساب Google اللي تختاره. دؤوب يقرأ منها لما تسأله بس، ويرسل اللي يقرأه إلى Google Gemini، وما يرسل ولا يغيّر شي. زاتكا غير متاحة بعد.',
+        note: 'التذكيرات اللي توافق عليها تنفتح في تطبيق بريدك.',
+        googleNote: 'Gmail والتقويم كل واحد ينربط وينفصل لحاله، وبحساب Google اللي تختاره. دؤوب يقرأ منها لما تسأله بس، ويرسل اللي يقرأه إلى Google Gemini، وما يرسل ولا يغيّر شي.',
         googleAccount: 'حساب Google',
         connect: 'ربط الحساب',
         disconnect: 'فصل الربط',
