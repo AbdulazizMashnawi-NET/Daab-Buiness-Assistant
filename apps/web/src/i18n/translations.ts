@@ -1065,6 +1065,20 @@ export interface Translations {
     integrations: {
       subtitle: string;
       note: string;
+      /** Shown once Google can be connected. */
+      googleNote: string;
+      connect: string;
+      disconnect: string;
+      connected: string;
+      notConnected: string;
+      retry: string;
+      disconnectTitle: string;
+      disconnectBody: (email: string) => string;
+      disconnected: string;
+      disconnectFailed: string;
+      connectFailed: string;
+      statusFailed: string;
+      returns: Record<'connected' | 'cancelled' | 'scopes' | 'error', string>;
       items: Record<'gmail' | 'calendar' | 'whatsapp' | 'zatca', { name: string; hint: string }>;
     };
     security: {
@@ -2827,6 +2841,24 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       integrations: {
         subtitle: 'Services connected to Daab',
         note: "Connections aren't available yet. Reminders you approve open in your own email app.",
+        googleNote: 'One Google account covers Gmail and Google Calendar. Dauob does not read your mail or calendar yet. WhatsApp and ZATCA are not available yet.',
+        connect: 'Connect account',
+        disconnect: 'Disconnect',
+        connected: 'Connected',
+        notConnected: 'Not connected',
+        retry: 'Try again',
+        disconnectTitle: 'Disconnect your Google account?',
+        disconnectBody: (email) => `Daab will remove its access to ${email}, for both Gmail and Google Calendar.`,
+        disconnected: 'Google account disconnected.',
+        disconnectFailed: 'The account could not be disconnected. Try again.',
+        connectFailed: 'The connection could not be started. Try again.',
+        statusFailed: 'The connection could not be checked.',
+        returns: {
+          connected: 'Google account connected.',
+          cancelled: 'The connection was cancelled. Nothing was saved.',
+          scopes: 'Nothing was connected: allow all the Gmail and Calendar permissions on the Google page.',
+          error: 'The Google account could not be connected. Try again.',
+        },
         items: {
           gmail: { name: 'Gmail', hint: 'Read client emails and prepare replies' },
           calendar: { name: 'Google Calendar', hint: 'Sync tasks and meetings' },
@@ -4776,6 +4808,24 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       integrations: {
         subtitle: 'الخدمات المربوطة بدأب',
         note: 'الربط بهذه الخدمات غير متاح بعد. التذكيرات اللي توافق عليها تنفتح في تطبيق بريدك.',
+        googleNote: 'حساب Google واحد يربط Gmail والتقويم معًا. دؤوب ما يقرأ بريدك ولا تقويمك للحين. واتساب وزاتكا غير متاحين بعد.',
+        connect: 'ربط الحساب',
+        disconnect: 'فصل الربط',
+        connected: 'متصل',
+        notConnected: 'غير متصل',
+        retry: 'إعادة المحاولة',
+        disconnectTitle: 'فصل ربط حساب Google؟',
+        disconnectBody: (email) => `بيزيل دأب وصوله إلى ${email} في Gmail وتقويم Google.`,
+        disconnected: 'تم فصل ربط حساب Google.',
+        disconnectFailed: 'تعذّر فصل الربط. حاول مرة أخرى.',
+        connectFailed: 'تعذّر بدء الربط. حاول مرة أخرى.',
+        statusFailed: 'تعذّر التحقق من حالة الربط.',
+        returns: {
+          connected: 'تم ربط حساب Google بنجاح',
+          cancelled: 'أُلغي الربط، وما انحفظ شيء.',
+          scopes: 'ما تم الربط: وافق على كل صلاحيات Gmail والتقويم في صفحة Google.',
+          error: 'تعذّر ربط حساب Google. حاول مرة أخرى.',
+        },
         items: {
           gmail: { name: 'Gmail', hint: 'قراءة رسائل العملاء وتجهيز الردود' },
           calendar: { name: 'تقويم Google', hint: 'مزامنة المهام والاجتماعات' },

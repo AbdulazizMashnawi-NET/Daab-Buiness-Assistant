@@ -27,6 +27,7 @@ import { SessionGuard } from '../components/SessionGuard';
 import { clearStore } from '../screens/dauob/chatStore';
 import { LINK_EMAIL_KEY, sendConfirmationEmail, sendResetEmail, sendSignInEmail } from '../services/authEmail';
 import { isIdle, type SessionEndReason } from '../services/sessionPolicy';
+import { disconnectGoogle } from '../services/googleLink';
 import { clearContractLibrary } from '../hooks/useContractLibrary';
 import { clearSuggestionMemory } from '../hooks/useSuggestionMemory';
 import { endedReason, lastActivity, releaseSession, setEndedReason } from '../services/sessionRegistry';
@@ -424,6 +425,13 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       const usesGoogle = currentUser.providerData.some((p) => p.providerId === 'google.com');
       if (isStaleSession && usesGoogle) {
         await reauthenticateWithPopup(currentUser, googleProvider);
+      }
+
+      // The Google connection lives where the browser cannot delete it: the server removes it, while
+      // the account can still prove who it is.
+      if (!(await disconnectGoogle())) {
+        const en = document.documentElement.lang === 'en';
+        return { ok: false, error: en ? 'The Google connection could not be removed, so nothing was deleted. Try again.' : 'تعذّر فصل ربط Google، فلم يُحذف شيء. حاول مرة أخرى.' };
       }
 
       // Off the list first, so removing the sessions below is not read as a sign-in elsewhere.

@@ -7,6 +7,9 @@ test('the service account comes from a variable first, and a broken one is never
   assert.equal(serviceAccount({}), undefined);
   assert.deepEqual(serviceAccount({ FIREBASE_SERVICE_ACCOUNT_JSON: ' {"project_id":"p"} ', FIREBASE_SERVICE_ACCOUNT_FILE: '/missing' }), { project_id: 'p' });
   assert.throws(() => serviceAccount({ FIREBASE_SERVICE_ACCOUNT_JSON: 'SECRET-KEY{' }), (err: Error) => !err.message.includes('SECRET'));
+  // A key pasted into a host's variable with its line breaks escaped twice.
+  const pasted = JSON.stringify({ project_id: 'p', private_key: 'BEGIN\\nabc\\nEND' });
+  assert.equal(serviceAccount({ FIREBASE_SERVICE_ACCOUNT_JSON: pasted })?.private_key, 'BEGIN\nabc\nEND');
 });
 
 async function server(configured = true) {

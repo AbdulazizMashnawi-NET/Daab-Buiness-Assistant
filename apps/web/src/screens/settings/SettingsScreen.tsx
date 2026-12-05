@@ -1,7 +1,8 @@
 // Settings (Figma «10 — الإعدادات», phone «M12 — الإعدادات»). Desktop: section nav beside the cards.
 // Phone: a grouped list (M12); each row opens that section's card on its own.
-// Only controls that work are interactive. Notifications and integrations have no backend yet, so they
-// are listed as "not available yet" instead of showing toggles or connect buttons that do nothing.
+// Only controls that work are interactive. What has no backend yet (notifications, WhatsApp, ZATCA) is
+// listed as "not available yet" instead of showing toggles or connect buttons that do nothing. Gmail and
+// Calendar share one Google connection: the Gmail row connects and disconnects it.
 import { ChevronRight, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -20,8 +21,10 @@ import { Button, Chip, IconBack, Switch, TextField } from '../../ui';
 import { LimitsCard } from '../dauob/LimitsCard';
 import { AlertThresholds } from './AlertThresholds';
 import { EmailBrief } from './EmailBrief';
+import { GoogleLinkControl, integrationsSummary } from './GoogleLinkControl';
 import { NamesCard } from './NamesCard';
 import { Segmented } from '../../ui/Segmented';
+import type { GoogleReturn } from '../../services/googleLink';
 import {
   SETTINGS_SECTIONS,
   activeLimitCount,
@@ -29,6 +32,7 @@ import {
   initialOf,
   type SettingsSection,
 } from './settingsModel';
+import { useGoogleLink } from './useGoogleLink';
 
 export interface SettingsScreenProps {
   /** 'guest' or the Firebase uid; keys the business details and Dauob's limits. */
@@ -36,6 +40,9 @@ export interface SettingsScreenProps {
   /** Section to open (and scroll to) when the page is shown, e.g. 'security' from the account menu. */
   initialSection?: { section: SettingsSection; key: number } | null;
   onBack: () => void;
+  /** Google just sent the browser back: say how it went, once. */
+  googleReturn?: GoogleReturn | null;
+  onGoogleReturnShown?: () => void;
 }
 
 const BUSINESS_TYPES: BusinessType[] = ['design', 'consulting', 'tech', 'ecommerce', 'services', 'other'];
@@ -52,7 +59,7 @@ const NOTIFICATIONS = ['morning', 'approvals', 'payments'] as const;
 
 const sectionId = (s: SettingsSection) => `settings-${s}`;
 
-export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScreenProps) {
+export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn, onGoogleReturnShown }: SettingsScreenProps) {
   const { lang, setLang, t } = useLanguage();
   const S = t.settings;
   const { theme, setTheme } = useTheme();
@@ -68,7 +75,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
   const [activeSection, setActiveSection] = useState<SettingsSection>('account');
   const [policyOpen, setPolicyOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
-  const [confirm, setConfirm] = useState<'delete' | 'clear' | 'exitGuest' | null>(null);
+  const [confirm, setConfirm] = useState<'delete' | 'clear' | 'exitGuest' | 'disconnectGoogle' | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const displayName = guest ? t.header.guestName : user?.displayName || user?.email || t.header.accountFallback;
@@ -87,6 +94,32 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
     if (initialSection) openSection(initialSection.section);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSection?.key]);
+
+  const google = useGoogleLink(user?.uid ?? null);
+  const googleState = typeof google.status === 'string' ? null : google.status;
+
+  // Declared after the effect above, which clears the notice as it opens the section.
+  useEffect(() => {
+    if (!googleReturn || google.status === 'loading') return;
+    const G = S.integrations;
+    if (googleReturn !== 'connected') setNotice({ tone: 'error', text: G.returns[googleReturn] });
+    // The address alone proves nothing: success is said only when the server agrees.
+    else if (googleState?.connected) setNotice({ tone: 'ok', text: G.returns.connected });
+    else setNotice({ tone: 'error', text: google.status === 'failed' ? G.statusFailed : G.returns.error });
+    onGoogleReturnShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [googleReturn, google.status]);
+
+  const connectGoogle = async () => {
+    setNotice(null);
+    if (!(await google.connect())) setNotice({ tone: 'error', text: S.integrations.connectFailed });
+  };
+
+  const disconnectGoogle = async () => {
+    setConfirm(null);
+    const ok = await google.disconnect();
+    setNotice(ok ? { tone: 'ok', text: S.integrations.disconnected } : { tone: 'error', text: S.integrations.disconnectFailed });
+  };
 
   const clearGuestData = () => {
     try {
@@ -184,6 +217,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
             calendar: prefs.calendarType === 'hijri' ? S.preferences.hijri : S.preferences.gregorian,
             limits: S.phone.limitsValue(activeLimitCount(profile)),
           }}
+          integrationsValue={integrationsSummary(google.status, S)}
           onOpen={openSection}
           onSignOut={signOut}
           signOutLabel={guest ? S.security.exitGuest : S.security.signOut}
@@ -332,13 +366,13 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
             </div>,
           )}
 
-          {/* Integrations: none can be connected yet. */}
+          {/* Integrations: Google (Gmail and Calendar) per account; the rest not yet. */}
           {card(
             'integrations',
             <div className="flex flex-col">
               {cardHeader('integrations', S.integrations.subtitle)}
               {INTEGRATIONS.map(({ id, glyph }, i) => (
-                <div key={id} className={`flex items-center gap-[14px] py-[14px] ${i === INTEGRATIONS.length - 1 ? '' : 'border-b border-line'}`}>
+                <div key={id} className={`flex flex-wrap items-center gap-x-[14px] gap-y-[var(--space-2)] py-[14px] ${i === INTEGRATIONS.length - 1 ? '' : 'border-b border-line'}`}>
                   <span aria-hidden="true" className="flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-field bg-surface font-display text-[17px] font-bold text-ink" dir="ltr">
                     {glyph}
                   </span>
@@ -346,10 +380,28 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
                     <p className="font-display text-[15px] font-semibold text-ink">{S.integrations.items[id].name}</p>
                     <p className="font-body text-[13px] text-ink-muted">{S.integrations.items[id].hint}</p>
                   </div>
-                  <NotAvailable label={S.notAvailable} />
+                  {id === 'gmail' || id === 'calendar' ? (
+                    <GoogleLinkControl
+                      status={google.status}
+                      primary={id === 'gmail'}
+                      busy={google.busy}
+                      onConnect={() => void connectGoogle()}
+                      onDisconnect={() => setConfirm('disconnectGoogle')}
+                      onRetry={() => void google.reload()}
+                      notAvailable={<NotAvailable label={S.notAvailable} />}
+                    />
+                  ) : (
+                    <NotAvailable label={S.notAvailable} />
+                  )}
+                  {/* The connected address on its own line, so a long one is read whole on a phone. */}
+                  {id === 'gmail' && googleState?.connected && googleState.email && (
+                    <p className="basis-full break-all ps-[58px] font-body text-[13px] font-medium leading-[1.7] text-ink">
+                      <bdi dir="ltr">{googleState.email}</bdi>
+                    </p>
+                  )}
                 </div>
               ))}
-              <p className="pt-[var(--space-2)] font-body text-[13px] text-ink-muted">{S.integrations.note}</p>
+              <p className="pt-[var(--space-2)] font-body text-[13px] text-ink-muted">{googleState?.available || googleState?.connected ? S.integrations.googleNote : S.integrations.note}</p>
             </div>,
           )}
 
@@ -422,6 +474,16 @@ export function SettingsScreen({ ownerKey, initialSection, onBack }: SettingsScr
         cancelLabel={S.cancel}
         closeAriaLabel={t.privacyModal.closeAria}
         onConfirm={clearGuestData}
+        onCancel={() => setConfirm(null)}
+      />
+      <ConfirmDialog
+        open={confirm === 'disconnectGoogle'}
+        title={S.integrations.disconnectTitle}
+        body={S.integrations.disconnectBody(googleState?.email ?? '')}
+        confirmLabel={S.integrations.disconnect}
+        cancelLabel={S.cancel}
+        closeAriaLabel={t.privacyModal.closeAria}
+        onConfirm={() => void disconnectGoogle()}
         onCancel={() => setConfirm(null)}
       />
       <ConfirmDialog
@@ -498,13 +560,14 @@ interface PhoneListProps {
   initial: string;
   photoUrl: string | null;
   rows: { messageName: string; business: string; theme: string; language: string; calendar: string; limits: string };
+  integrationsValue: string;
   onOpen: (section: SettingsSection) => void;
   onSignOut: () => void;
   signOutLabel: string;
 }
 
 /** Phone list (M12): profile card, grouped rows that open each section, sign out and the version. */
-function PhoneList({ displayName, subtitle, initial, photoUrl, rows, onOpen, onSignOut, signOutLabel }: PhoneListProps) {
+function PhoneList({ displayName, subtitle, initial, photoUrl, rows, integrationsValue, onOpen, onSignOut, signOutLabel }: PhoneListProps) {
   const { t } = useLanguage();
   const S = t.settings;
   const group = (label: string, items: { title: string; value?: string; section: SettingsSection }[]) => (
@@ -548,7 +611,7 @@ function PhoneList({ displayName, subtitle, initial, photoUrl, rows, onOpen, onS
       {group(S.phone.dauobGroup, [
         { title: S.phone.limits, value: rows.limits, section: 'dauob' },
         { title: S.sections.notifications, value: S.notAvailable, section: 'notifications' },
-        { title: S.sections.integrations, value: S.notAvailable, section: 'integrations' },
+        { title: S.sections.integrations, value: integrationsValue, section: 'integrations' },
       ])}
 
       <button type="button" onClick={onSignOut} className="daab-focus-ring flex min-h-[var(--size-control)] items-center rounded-[22px] bg-surface-raised px-[18px] py-[var(--space-3)] text-start font-body text-[14px] font-medium text-danger">

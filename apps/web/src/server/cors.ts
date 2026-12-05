@@ -14,7 +14,7 @@ export function cors(allowedOrigin: string | undefined) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Access-Control-Expose-Headers', TURNSTILE_PASS_HEADER);
       if (req.method === 'OPTIONS') {
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', `Content-Type, Authorization, ${TURNSTILE_TOKEN_HEADER}, ${TURNSTILE_PASS_HEADER}`);
       }
     }

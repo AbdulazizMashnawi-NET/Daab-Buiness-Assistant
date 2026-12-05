@@ -45,6 +45,7 @@ import { formatFullDate } from '../utils/format';
 import { invoiceFromAction, invoiceWithPayment, renewedContract, verifyPaymentAction, type DauobAction } from '../services/dauobActions';
 import { withOwnerParty } from '../services/dauobDraftShape';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
+import { readGoogleReturn, withoutGoogleReturn } from '../services/googleLink';
 import type { SettingsSection } from '../screens/settings/settingsModel';
 import { isDauobEnabled } from '../services/dauob';
 import { invoiceRemaining, isOpenInvoice, isoDay } from '../screens/home/homeModel';
@@ -139,6 +140,8 @@ export function TaskWorkspace() {
   // Settings (Figma 10 / M12) is a page of its own like Dauob; `settingsSection` opens it at a section.
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<{ section: SettingsSection; key: number } | null>(null);
+  // Google sent the browser back after the consent page.
+  const [googleReturn, setGoogleReturn] = useState(() => readGoogleReturn(window.location.search));
   const [aiConsentOpen, setAiConsentOpen] = useState(false);
   const [lastDeletedTask, setLastDeletedTask] = useState<Task | null>(null);
   const [restoring, setRestoring] = useState(false);
@@ -486,6 +489,14 @@ export function TaskWorkspace() {
     setNotificationsOpen(false);
     setSettingsSection(section ? { section, key: Date.now() } : null);
     window.scrollTo({ top: 0 });
+  }, []);
+
+  useEffect(() => {
+    if (!googleReturn) return;
+    window.history.replaceState(null, '', withoutGoogleReturn(window.location));
+    openSettings('integrations');
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openNotifications = useCallback(() => {
@@ -947,7 +958,13 @@ export function TaskWorkspace() {
             )}
 
             {settingsOpen && (
-              <SettingsScreen ownerKey={ownerKey} initialSection={settingsSection} onBack={() => handleSelectView('today')} />
+              <SettingsScreen
+                ownerKey={ownerKey}
+                initialSection={settingsSection}
+                onBack={() => handleSelectView('today')}
+                googleReturn={googleReturn}
+                onGoogleReturnShown={() => setGoogleReturn(null)}
+              />
             )}
 
             {dauobMounted && (

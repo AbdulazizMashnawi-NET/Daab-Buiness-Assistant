@@ -1,15 +1,16 @@
 // Daab's own account emails over Gmail SMTP. Firebase makes the link (service account); this server
 // puts it in the brand's message and sends it. Without both keys the routes answer 503 and the app
 // falls back to Firebase's own email.
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Express, Request, Response } from 'express';
-import { cert, getApps, initializeApp, type ServiceAccount } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import nodemailer from 'nodemailer';
 import { clientIp } from '../clientIp';
+import { adminApp, serviceAccount, type ServiceAccountKey } from '../firebaseAdmin';
 import { verificationEmail, type Theme } from './verificationEmail';
+
+export { serviceAccount };
 
 export interface AuthLinks {
   signIn: (email: string) => Promise<string>;
@@ -45,22 +46,8 @@ function limiter(now: () => number) {
   };
 }
 
-/** The service account: its JSON in a variable (hosts with nowhere to put a file), else a file. */
-export function serviceAccount(env: Record<string, string | undefined>): (ServiceAccount & { project_id: string }) | undefined {
-  const inline = env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
-  const file = env.FIREBASE_SERVICE_ACCOUNT_FILE?.trim();
-  if (!inline && !file) return undefined;
-  const text = inline || readFileSync(file!, 'utf8');
-  try {
-    return JSON.parse(text);
-  } catch {
-    // The parser's own message quotes the text, and this text is a private key.
-    throw new Error('The Firebase service account is not valid JSON.');
-  }
-}
-
-function firebaseLinks(key: ServiceAccount & { project_id: string }): AuthLinks {
-  const app = getApps()[0] ?? initializeApp({ credential: cert(key) });
+function firebaseLinks(key: ServiceAccountKey): AuthLinks {
+  const app = adminApp(key);
   // Firebase insists on an authorized continue address for a sign-in link. The project's own domain
   // always is one, and only the code is used (appLink), so nobody has to add the app's domain.
   const projectUrl = `https://${key.project_id}.firebaseapp.com`;

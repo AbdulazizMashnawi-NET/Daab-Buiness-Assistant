@@ -13,6 +13,7 @@ import { contentRefusal, safeFileName } from './src/services/fileSafety';
 import { firebaseVerifier } from './src/server/webhooks/auth';
 import { cors } from './src/server/cors';
 import { turnstileGate } from './src/server/turnstile';
+import { registerGoogle } from './src/server/integrations/google';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -144,12 +145,15 @@ async function startServer() {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
-  const firebaseApiKey: string = JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8')).apiKey;
+  const firebase: { apiKey: string; firestoreDatabaseId: string } = JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8'));
+  const firebaseApiKey = firebase.apiKey;
   registerAiGuard(app, firebaseVerifier(firebaseApiKey), Date.now, turnstileGate({ secret: process.env.TURNSTILE_SECRET_KEY, production }));
   // The WhatsApp signature is computed over the bytes as received.
   app.use(express.json({ limit: '15mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
   registerDauobAgent(app);
   registerAuthEmails(app, { env: process.env });
+  // Dauob's Gmail and Calendar tools will take the account's token from here (accessToken(uid)).
+  registerGoogle(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey) });
   registerDauobExternal(app, {
     env: process.env,
     firebaseApiKey,
