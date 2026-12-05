@@ -1,0 +1,221 @@
+// «Send and follow up» on the server. A send is claimed in the store before it leaves and confirmed
+// after: one that was claimed and never confirmed is not tried again, because a client who gets the
+// same mail twice is worse off than one who missed a follow-up.
+import { randomUUID } from 'node:crypto';
+import type { Express, Request, Response } from 'express';
+import { afterOwnerReply, isActive, onMessages, onSilence, textLang, type Decision, type FollowUp, type SendKind } from '../../services/followUpModel';
+import { FOLLOW_UP_LIMITS, FOLLOW_UP_PATH, type FollowUpView, type NewFollowUp } from '../../services/followUpProtocol';
+import { withIdentity } from '../../services/dauobExternal';
+import type { VerifyToken } from '../webhooks/auth';
+import { gmailThreads, GmailRefused, isFinal } from './gmailThread';
+import type { FollowUpStore, Stored } from './store';
+
+export const SWEEP_MS = 5 * 60_000;
+/** A claim older than this belongs to a send that never reported back. */
+export const CLAIM_MS = 10 * 60_000;
+const DAY = 86_400_000;
+const ADDRESS = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]+$/;
+
+export interface FollowUpOptions {
+  store: FollowUpStore;
+  verify: VerifyToken;
+  /** registerGoogle's: null when the account's Gmail is not connected. */
+  accessToken: (uid: string, service: 'gmail') => Promise<string | null>;
+  fetchFn?: typeof fetch;
+  now?: () => number;
+  /** Zero in tests, which sweep by hand. */
+  sweepMs?: number;
+}
+
+const view = ({ uid: _uid, handled: _handled, threadId: _thread, ...rest }: FollowUp): FollowUpView => rest;
+const line = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const words = (v: unknown) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').trim() : '');
+const bodyOk = (v: string) => v.length > 0 && v.length <= FOLLOW_UP_LIMITS.body;
+
+/** The three approved follow-ups, or null. */
+const chasesOf = (v: unknown): string[] | null => {
+  if (!Array.isArray(v) || v.length !== 3) return null;
+  const all = v.map(words);
+  return all.every(bodyOk) ? all : null;
+};
+
+export function parseNew(raw: unknown): NewFollowUp | null {
+  const b = (raw ?? {}) as Record<string, unknown>;
+  const to = line(b.to, 200);
+  const ownerName = line(b.ownerName, FOLLOW_UP_LIMITS.name);
+  const subject = line(b.subject, FOLLOW_UP_LIMITS.subject);
+  const body = words(b.body);
+  const chases = chasesOf(b.chases);
+  if (!ADDRESS.test(to) || !ownerName || !subject || !bodyOk(body) || !chases) return null;
+  return { to, ownerName, clientName: line(b.clientName, FOLLOW_UP_LIMITS.name) || to, subject, body, chases };
+}
+
+export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepMs'>) {
+  const { store, accessToken, now = Date.now } = options;
+  const gmail = gmailThreads(options.fetchFn);
+  const date = () => new Date(now());
+
+  /** Writes `change` over whatever is there now; a stop written meanwhile is read again, not lost. */
+  async function update(id: string, change: (f: FollowUp) => FollowUp): Promise<FollowUp | undefined> {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const found = await store.get(id);
+      if (!found) return undefined;
+      const next = change(found.value);
+      if (await store.replace(next, found.version)) return next;
+    }
+    throw new Error('A follow-up kept changing and could not be saved.');
+  }
+
+  const fail = (id: string, reason: 'refused' | 'gone') => update(id, (f) => ({ ...f, pending: undefined, status: 'failed', reason }));
+
+  /** Claims, sends and confirms one message. False when another writer got there first. */
+  async function deliver(found: Stored, decision: Decision & { send: { kind: SendKind; body: string } }, token: string, automatic: boolean): Promise<boolean> {
+    const claimed: FollowUp = { ...decision.next, pending: { kind: decision.send.kind, at: date().toISOString() } };
+    if (!(await store.replace(claimed, found.version))) return false;
+    let sent: { id: string; threadId: string };
+    try {
+      sent = await gmail.send(token, { to: claimed.to, subject: claimed.subject, body: decision.send.body, threadId: claimed.threadId || undefined, automatic });
+    } catch (err) {
+      // A refusal sent nothing. Any other failure leaves the claim: whether Google took the mail is unknown.
+      if (isFinal(err)) await fail(claimed.id, 'refused');
+      throw err;
+    }
+    await update(claimed.id, (f) => ({ ...f, pending: undefined, threadId: sent.threadId, handled: [...f.handled, sent.id], lastSentAt: date().toISOString() }));
+    return true;
+  }
+
+  /** One conversation: what is new in it, else what silence calls for. */
+  async function step(id: string): Promise<void> {
+    const found = await store.get(id);
+    if (!found || !isActive(found.value)) return;
+    const f = found.value;
+    if (f.pending) {
+      if (now() - Date.parse(f.pending.at) > CLAIM_MS) await store.replace({ ...f, pending: undefined, status: 'failed', reason: 'unknownSend' }, found.version);
+      return;
+    }
+    const token = await accessToken(f.uid, 'gmail');
+    if (!token) return void (await store.replace({ ...f, status: 'failed', reason: 'disconnected' }, found.version));
+    const messages = await gmail.read(token, f.threadId).catch(async (err) => {
+      // He deleted the conversation, or the connection may not read it: it would fail every sweep.
+      if (!isFinal(err)) throw err;
+      await fail(id, err.status === 404 ? 'gone' : 'refused');
+      return null;
+    });
+    if (!messages) return;
+    const heard = onMessages(f, messages, date());
+    const decision = heard.next === f ? onSilence(f, date()) : heard;
+    if (decision.send) await deliver(found, { next: decision.next, send: decision.send }, token, true);
+    else if (decision.next !== f) await store.replace(decision.next, found.version);
+  }
+
+  let sweeping = false;
+  return {
+    step,
+    async sweep() {
+      if (sweeping) return;
+      sweeping = true;
+      try {
+        for (const { value } of await store.active()) {
+          // One account's trouble does not hold up the others.
+          await step(value.id).catch((err) => console.warn('A follow-up could not be handled:', err instanceof Error ? err.message : String(err)));
+        }
+      } finally {
+        sweeping = false;
+      }
+    },
+    /** The owner approved: the first mail leaves now. */
+    async start(uid: string, input: NewFollowUp): Promise<FollowUp | 'notConnected' | 'limit' | 'refused'> {
+      const mine = (await store.ofAccount(uid)).map((s) => s.value);
+      if (mine.filter(isActive).length >= FOLLOW_UP_LIMITS.active || mine.filter((f) => now() - Date.parse(f.createdAt) < DAY).length >= FOLLOW_UP_LIMITS.perDay) return 'limit';
+      const token = await accessToken(uid, 'gmail');
+      if (!token) return 'notConnected';
+      const at = date().toISOString();
+      const f: FollowUp = {
+        id: randomUUID(), uid, to: input.to, clientName: input.clientName, ownerName: input.ownerName, subject: input.subject,
+        lang: textLang(input.body), chases: input.chases, threadId: '', handled: [], status: 'waiting',
+        since: at, lastSentAt: at, chased: 0, clientReplies: 0, acked: false, createdAt: at,
+      };
+      await store.add(f);
+      // The first mail is the owner's own words, signed by the identity line like every other.
+      try {
+        await deliver((await store.get(f.id))!, { next: f, send: { kind: 'first', body: withIdentity(input.body, f.ownerName, f.lang) } }, token, false);
+      } catch (err) {
+        if (isFinal(err)) return 'refused';
+        throw err;
+      }
+      return (await store.get(f.id))!.value;
+    },
+    /** The owner's answer to the client, sent in the same conversation, which is followed again. */
+    async reply(uid: string, id: string, body: string, chases?: string[]): Promise<FollowUp | 'missing' | 'notConnected' | 'busy' | 'refused'> {
+      const found = await store.get(id);
+      if (!found || found.value.uid !== uid || !isActive(found.value)) return 'missing';
+      if (found.value.pending) return 'busy';
+      const token = await accessToken(uid, 'gmail');
+      if (!token) return 'notConnected';
+      const next = afterOwnerReply(found.value, date(), chases);
+      try {
+        const sent = await deliver(found, { next, send: { kind: 'reply', body: withIdentity(body, next.ownerName, next.lang) } }, token, false);
+        return sent ? (await store.get(id))!.value : 'busy';
+      } catch (err) {
+        if (isFinal(err)) return 'refused';
+        throw err;
+      }
+    },
+    stop: async (uid: string, id: string) => {
+      const found = await store.get(id);
+      if (!found || found.value.uid !== uid) return undefined;
+      return update(id, (f) => (isActive(f) ? { ...f, status: 'stopped', reason: 'owner' } : f));
+    },
+  };
+}
+
+export function registerFollowUps(app: Express, options: FollowUpOptions) {
+  const runner = followUpRunner(options);
+  const { store, verify, sweepMs = SWEEP_MS } = options;
+
+  /** The account of the verified ID token; nothing in the body says whose it is. */
+  const handle = (run: (uid: string, req: Request, res: Response) => Promise<unknown>) => async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
+      const uid = token ? await verify(token) : null;
+      if (!uid) return void res.status(401).json({ error: 'Not signed in.' });
+      await run(uid, req, res);
+    } catch (err) {
+      console.warn('A follow-up request failed:', err instanceof Error ? err.message : String(err));
+      res.status(502).json({ error: 'It could not be done.' });
+    }
+  };
+  const refuse = (res: Response, why: 'notConnected' | 'limit' | 'missing' | 'busy' | 'refused') =>
+    res.status({ notConnected: 409, limit: 429, missing: 404, busy: 409, refused: 409 }[why]).json({ error: why });
+
+  app.get(FOLLOW_UP_PATH, handle(async (uid, _req, res) => {
+    const mine = (await store.ofAccount(uid)).map((s) => view(s.value)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    res.json({ followUps: mine });
+  }));
+  app.post(FOLLOW_UP_PATH, handle(async (uid, req, res) => {
+    const input = parseNew(req.body);
+    if (!input) return res.status(400).json({ error: 'invalid' });
+    const made = await runner.start(uid, input);
+    return typeof made === 'string' ? refuse(res, made) : res.json({ followUp: view(made) });
+  }));
+  app.post(`${FOLLOW_UP_PATH}/:id/reply`, handle(async (uid, req, res) => {
+    const body = words(req.body?.body);
+    const chases = req.body?.chases === undefined ? undefined : chasesOf(req.body.chases);
+    if (!bodyOk(body) || chases === null) return res.status(400).json({ error: 'invalid' });
+    const made = await runner.reply(uid, req.params.id, body, chases);
+    return typeof made === 'string' ? refuse(res, made) : res.json({ followUp: view(made) });
+  }));
+  app.post(`${FOLLOW_UP_PATH}/:id/stop`, handle(async (uid, req, res) => {
+    const made = await runner.stop(uid, req.params.id);
+    return made ? res.json({ followUp: view(made) }) : refuse(res, 'missing');
+  }));
+  // Deleting the account.
+  app.delete(FOLLOW_UP_PATH, handle(async (uid, _req, res) => {
+    await store.removeAccount(uid);
+    res.json({ ok: true });
+  }));
+
+  if (sweepMs > 0) setInterval(() => void runner.sweep().catch((err) => console.warn('Follow-ups could not be read:', err instanceof Error ? err.message : String(err))), sweepMs).unref();
+  return runner;
+}
