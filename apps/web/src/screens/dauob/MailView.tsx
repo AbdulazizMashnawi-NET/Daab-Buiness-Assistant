@@ -1,7 +1,7 @@
 // A mail Dauob read, shown as its sender wrote it: a card in the chat (Figma «Action card · email
 // draft») that opens it in a window (Figma «Modal», phone «Sheet»). The text comes from the server
 // straight to this screen: the model never writes it, and the chat keeps only the message's id.
-import { Mail, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ResponsiveModal } from '../../components/ResponsiveModal';
 import { useLanguage } from '../../context/LanguageContext';
@@ -49,11 +49,10 @@ export function MailCard({ state, onOpen }: { state: MailState; onOpen: () => vo
   const when = useWhen();
   const mail = typeof state === 'object' && 'mail' in state ? state.mail : undefined;
   return (
-    <div className="flex flex-col gap-[10px] rounded-card border border-line bg-surface-raised p-[var(--space-4)]">
-      <p className="flex flex-wrap items-center gap-[var(--space-2)] font-body text-[13px] font-medium text-ink-muted">
-        <Mail size={16} aria-hidden="true" />
-        {mail ? <bdi>{senderOf(mail)}</bdi> : M.fromYourMail}
-        {mail?.date && <span>· {when(mail.date)}</span>}
+    <div className="flex flex-col gap-[10px] rounded-[14px] bg-surface p-[var(--space-3)] min-[600px]:rounded-[16px] min-[600px]:border min-[600px]:border-line min-[600px]:bg-surface-raised min-[600px]:p-[var(--space-4)]">
+      <p className="font-body text-[13px] font-medium text-ink-muted">
+        {mail ? M.from(senderOf(mail)) : M.fromYourMail}
+        {mail?.date && ` · ${when(mail.date)}`}
       </p>
       {mail && (
         <>

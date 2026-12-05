@@ -1228,6 +1228,7 @@ export interface Translations {
     /** A mail Dauob read, shown as written (screens/dauob/MailView). */
     mail: {
       fromYourMail: string;
+      from: (name: string) => string;
       title: string;
       open: string;
       loading: string;
@@ -3210,6 +3211,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       mail: {
         fromYourMail: 'A message from your mail',
+        from: (name) => `Email · from ⁨${name}⁩`,
         title: 'Message',
         open: 'View message',
         loading: 'Opening the message',
@@ -5240,6 +5242,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       mail: {
         fromYourMail: 'رسالة من بريدك',
+        from: (name) => `رسالة بريد · من ⁨${name}⁩`,
         title: 'رسالة',
         open: 'عرض الرسالة',
         loading: 'جاري فتح الرسالة',
