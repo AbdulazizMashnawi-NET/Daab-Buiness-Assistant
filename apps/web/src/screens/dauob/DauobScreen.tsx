@@ -23,6 +23,8 @@ import type { ShownMail } from '../../services/googleToolsProtocol';
 import { mailFacts, mailTerms } from '../../services/mailFacts';
 import type { MailInvoicePrefill } from '../invoices/invoiceFormModel';
 import { MailCard, MailDialog, useMails, type MailCreate } from './MailView';
+import { MeetingCard } from './MeetingCard';
+import { meetingDraft, type MeetingDraft } from '../../services/meetingModel';
 import { FollowUpDraftCard, FollowUpList, FollowUpStatus, personTask, useFollowUps, type FollowUpDraft } from './FollowUpCard';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
@@ -80,6 +82,7 @@ type ChatEntry =
   /** An invoice proposed from a mail: only the mail's id is kept, the form is filled when opened. */
   | { id: string; role: 'dauob'; event: 'invoiceReady'; mailId: string; saved?: boolean; failed?: boolean }
   | ({ id: string; role: 'dauob'; event: 'followUp' } & FollowUpDraft)
+  | { id: string; role: 'dauob'; event: 'meeting'; meeting: MeetingDraft }
   | { id: string; role: 'dauob'; event: 'draftFailed' };
 
 export interface DauobScreenProps {
@@ -291,6 +294,36 @@ export function DauobScreen({
     if (contractId) void runDraft(sid, D.mail.contractRequest(mailTerms(mail, mailFacts(mail), D.mail.untitled)), contractId, 'provider', mailId, true);
   };
 
+  /** An appointment card, filled from a mail as written and from what the owner said. Nothing happens until he approves it. */
+  const meetingEntry = (mailId: string | undefined, mail: ShownMail | undefined, owner?: { title?: string; date?: string; time?: string; minutes?: number }, previous?: MeetingDraft['previous'], title?: string): ChatEntry => ({
+    id: newId(),
+    role: 'dauob',
+    event: 'meeting',
+    meeting: meetingDraft({ mailId, mail, owner, previous, title: title || owner?.title || D.meeting.defaultTitle(mail?.from.name ?? '') }),
+  });
+
+  const scheduleMail = (mailId: string, mail: ShownMail) => {
+    setOpenMailId(null);
+    const card = meetingEntry(mailId, mail);
+    setEntries((prev) => [...prev, card]);
+  };
+
+  /** The client answered a reply: the answer is shown as written, with a card for what he decides. */
+  const meetingAnswered = async (entryId: string, asked: MeetingDraft, mailId: string) => {
+    const sid = storeRef.current.activeId;
+    const opened = await mails.load(mailId);
+    if (!('mail' in opened) || !asked.eventId) return;
+    const card = meetingEntry(mailId, opened.mail, undefined, { date: asked.date, time: asked.time, minutes: asked.minutes, eventId: asked.eventId }, asked.title);
+    setEntriesFor(sid, (prev) => {
+      if (prev.some((e) => e.id === entryId && 'event' in e && e.event === 'meeting' && e.meeting.answered)) return prev;
+      return [
+        ...prev.map((e) => (e.id === entryId && 'event' in e && e.event === 'meeting' ? { ...e, meeting: { ...e.meeting, answered: true } } : e)),
+        { id: newId(), role: 'dauob', event: 'mail', mailId },
+        card,
+      ];
+    });
+  };
+
   /** «Reply and follow up» from the mail window: a card in this conversation, sent only on approval. */
   const followUpMail = (mailId: string, mail: ShownMail) => {
     setOpenMailId(null);
@@ -391,7 +424,7 @@ export function DauobScreen({
       }
       const editing = result.draftEdit && open ? open : undefined;
       const added: ChatEntry[] = [
-        { id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing || result.actions?.length), suggestions: result.suggestions },
+        { id: pendingId, role: 'dauob', ai: result.reply, question: clean, hidden: Boolean(result.draftRequest || editing || result.actions?.length || result.meeting), suggestions: result.suggestions },
       ];
       if (result.reminder) {
         added.push({ id: newId(), role: 'dauob', reply: { kind: 'reminder', reminder: result.reminder }, card: { status: 'pending', deadline: result.reminder.deadline } });
@@ -405,8 +438,14 @@ export function DauobScreen({
         added.push({ id: newId(), role: 'dauob', event: 'action', action, status: action.type === 'appearance' ? 'done' : 'pending' });
       }
       for (const mailId of result.mails ?? []) added.push({ id: newId(), role: 'dauob', event: 'mail', mailId });
-      // Whose mail the contract is with: the last one shown.
+      // Whose mail the contract or appointment is with: the last one shown.
       const lastShown = current().flatMap((e) => ('event' in e && e.event === 'mail' ? [e.mailId] : [])).at(-1);
+      if (result.meeting) {
+        const from = result.meeting.fromMail ? lastShown : undefined;
+        const opened = from ? await mails.load(from) : undefined;
+        const mail = opened && 'mail' in opened ? opened.mail : undefined;
+        added.push(meetingEntry(mail ? from : undefined, mail, result.meeting));
+      }
       const senderOf = result.draftRequest && result.draftFromMail ? (lastShown ?? null) : undefined;
       const draftId = result.draftRequest ? newId() : null;
       if (draftId) added.push({ id: draftId, role: 'dauob', event: 'drafting' });
@@ -690,7 +729,7 @@ export function DauobScreen({
                 case 'mail':
                   return (
                     <DauobBubble key={entry.id} wide>
-                      <MailCard state={mails.get(entry.mailId)} onOpen={() => setOpenMailId(entry.mailId)} />
+                      <MailCard state={mails.get(entry.mailId)} onOpen={() => setOpenMailId(entry.mailId)} onSchedule={calendarConnected ? (mail) => scheduleMail(entry.mailId, mail) : undefined} />
                     </DauobBubble>
                   );
                 case 'invoiceReady': {
@@ -698,6 +737,15 @@ export function DauobScreen({
                   return (
                     <DauobBubble key={entry.id} wide>
                       <InvoiceDraftCard mail={typeof state === 'object' && 'mail' in state ? state.mail : undefined} money={money} saved={entry.saved} failed={entry.failed} onOpen={() => void openMailInvoice(entry.id, entry.mailId)} />
+                    </DauobBubble>
+                  );
+                }
+                case 'meeting': {
+                  const state = entry.meeting.mailId ? mails.get(entry.meeting.mailId) : undefined;
+                  const patch = (change: Partial<MeetingDraft>) => updateEntry(entry.id, (e) => ('event' in e && e.event === 'meeting' ? { ...e, meeting: { ...e.meeting, ...change } } : e));
+                  return (
+                    <DauobBubble key={entry.id} wide>
+                      <MeetingCard cardId={entry.id} draft={entry.meeting} mailState={state} onLoadMail={(id) => void mails.load(id)} ownerName={ownerName} excluded={profile.excluded} onChange={patch} onAnswer={(id) => void meetingAnswered(entry.id, entry.meeting, id)} />
                     </DauobBubble>
                   );
                 }
@@ -825,7 +873,7 @@ export function DauobScreen({
       <ResponsiveModal open={panel === 'activity'} onClose={() => setPanel((p) => (p === 'activity' ? null : p))} titleId="dauob-activity-title" title={D.activity.title} closeAriaLabel={t.privacyModal.closeAria} sheet>
         <div className="[&>section]:p-0 [&_h2]:sr-only"><ActivityCard entries={activity} lang={lang} t={t} now={now} /></div>
       </ResponsiveModal>
-      <MailDialog id={openMailId} state={openMailId ? mails.get(openMailId) : undefined} onLoad={mails.load} onClose={() => setOpenMailId(null)} onCreate={createFromMail} onFollowUp={signedIn && gmailConnected ? followUpMail : undefined} busy={busy} />
+      <MailDialog id={openMailId} state={openMailId ? mails.get(openMailId) : undefined} onLoad={mails.load} onClose={() => setOpenMailId(null)} onCreate={createFromMail} onFollowUp={signedIn && gmailConnected ? followUpMail : undefined} onSchedule={signedIn && calendarConnected ? scheduleMail : undefined} busy={busy} />
       {consentModal}
     </div>
   );

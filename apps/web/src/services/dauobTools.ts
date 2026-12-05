@@ -11,12 +11,22 @@ import { netTotal } from '../utils/invoiceAdjustments';
 import { isActionTool, planAction, type DauobAction, type DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
 import { DAUOB_CHAT_LIMITS, isDauobTool } from './dauobPolicy';
+import { isDate, isTime } from './meetingModel';
 
 const REMINDER_HELD = {
   call: 'The owner reaches clients by calls only. Offer to add a task to call.',
   capped: 'This client was reminded twice already: no third reminder is drafted. Offer to add a task to follow up himself.',
   stopped: 'This client asked not to be messaged: never draft or suggest a message to them.',
 };
+
+/** What an appointment card starts from: the owner's words, and the shown mail when he means it. */
+export interface MeetingAsk {
+  fromMail?: boolean;
+  title?: string;
+  date?: string;
+  time?: string;
+  minutes?: number;
+}
 
 export interface DauobToolResult {
   response: Record<string, unknown>;
@@ -31,6 +41,8 @@ export interface DauobToolResult {
   draftEdit?: string;
   /** A change waiting for the owner's approval. */
   action?: DauobAction;
+  /** An appointment card to show. */
+  meeting?: MeetingAsk;
 }
 
 /** Free text may hold contact details someone typed into a title: strip them. */
@@ -269,6 +281,16 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
     case 'read_mail':
     case 'list_events':
       return { response: { error: 'Not available here.' } };
+    case 'schedule_meeting': {
+      const meeting: MeetingAsk = {
+        ...(args.fromMail === true ? { fromMail: true } : {}),
+        ...(str(args.title) ? { title: safeText(str(args.title)) } : {}),
+        ...(isDate(args.date) ? { date: args.date } : {}),
+        ...(isTime(args.time) ? { time: args.time } : {}),
+        ...(typeof args.minutes === 'number' ? { minutes: args.minutes } : {}),
+      };
+      return { response: { shown: true, note: 'An appointment card is on screen. It checks his calendar and waits for his approval. Nothing is booked or sent.' }, meeting };
+    }
     case 'show_reminder': {
       const inv = findInvoice(invoices, str(args.number));
       if (!inv) return { response: { shown: false, reason: 'No invoice with that number.' } };

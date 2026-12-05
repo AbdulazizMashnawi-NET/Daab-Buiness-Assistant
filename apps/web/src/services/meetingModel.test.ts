@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freeSlots, instant, meetingFacts, meetingReply, overlapping, rfc3339, riyadhSlot } from './meetingModel';
+import { freeSlots, instant, isTentative, meetingDraft, meetingFacts, meetingReply, overlapping, ownerTimes, replyKind, replyText, rfc3339, riyadhSlot, withTime } from './meetingModel';
 
 // Sunday 6 December 2026, 10:00 in Riyadh.
 const now = new Date('2026-12-06T07:00:00Z');
@@ -68,4 +68,27 @@ test('the reply asks whether the time suits', () => {
   assert.match(text, /الخميس/);
   assert.match(text, /4:00 م بتوقيت الرياض/);
   assert.match(text, /كذا مناسب لكم؟/);
+});
+
+test('a card takes the mail’s time, and the reply follows what he then picks', () => {
+  const d = meetingDraft({ title: 'موعد', mailId: 'm1', mail: { text: 'نجتمع الخميس الساعة 4 العصر', date: '2026-12-06T07:00:00Z' }, now });
+  assert.deepEqual([d.date, d.time, d.lang, d.sendReply, replyKind(d), isTentative(d)], ['2026-12-10', '16:00', 'ar', true, 'asked', true]);
+  const other = { ...d, reply: 'كلامي', ...withTime({ ...d, reply: 'كلامي' }, { time: '10:00' }) };
+  assert.equal(replyKind(other), 'other');
+  assert.match(replyText(other), /الوقت المطلوب ما يناسبنا[\s\S]*10:00 ص/);
+});
+
+test('an answer that names no new time confirms the set one', () => {
+  const previous = { date: '2026-12-10', time: '16:00', minutes: 30, eventId: 'e' };
+  const d = meetingDraft({ title: 'موعد', mailId: 'm2', mail: { text: 'تمام مناسب', date: '2026-12-06T07:00:00Z' }, previous, now });
+  assert.deepEqual([d.date, d.time, d.minutes, replyKind(d), isTentative(d)], ['2026-12-10', '16:00', 30, 'confirmed', false]);
+  // Another hour that is not clear is asked, not carried over.
+  const unsure = meetingDraft({ title: 'موعد', mailId: 'm3', mail: { text: 'خلها الساعة 5', date: '2026-12-06T07:00:00Z' }, previous, now });
+  assert.deepEqual([unsure.date, unsure.time, unsure.times], ['2026-12-10', '', ['05:00', '17:00']]);
+});
+
+test('an hour the model filled in is dropped unless his words say it', () => {
+  assert.deepEqual(ownerTimes({ date: '2026-12-10', time: '17:00' }, 'ضيف موعد الخميس الساعة 5', ['ضيف موعد الخميس الساعة 5'], true, now), { date: '2026-12-10' });
+  assert.deepEqual(ownerTimes({}, 'ضيف موعد بكرة الساعة 5 العصر', [], true, now), { date: '2026-12-07', time: '17:00' });
+  assert.deepEqual(ownerTimes({ date: '2026-12-09', time: '09:00' }, 'ضيف موعد', ['ضيف موعد'], false, now), {});
 });

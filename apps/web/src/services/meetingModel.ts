@@ -265,3 +265,96 @@ export function meetingReply(kind: ReplyKind, slot: Slot, lang: MeetingLang): st
   if (kind === 'moved') return `نقترح تغيير موعدنا إلى ${when}.\nكذا مناسب لكم؟`;
   return `تم تأكيد موعدنا ${when}.\nشاكرين لكم.`;
 }
+
+// ---- The card in the chat.
+
+/** An appointment waiting for approval, or approved. No address is kept: it is the mail's sender. */
+export interface MeetingDraft {
+  /** The mail it came from, and the only one a reply goes back to. */
+  mailId?: string;
+  title: string;
+  /** Empty until it is settled. */
+  date: string;
+  time: string;
+  minutes: number;
+  /** Choices when the words allow more than one. */
+  dates: string[];
+  times: string[];
+  /** The exact time the other side named. */
+  asked?: Slot;
+  /** The set appointment this card moves or confirms. */
+  previous?: Slot & { minutes: number; eventId: string };
+  /** The language of the reply. */
+  lang: MeetingLang;
+  sendReply: boolean;
+  /** The owner's own wording; the fixed one when absent, so it always names the chosen time. */
+  reply?: string;
+  status: 'pending' | 'booked' | 'dismissed';
+  eventId?: string;
+  replyState?: 'none' | 'sent' | 'failed' | 'unknown';
+  sentId?: string;
+  /** The client's answer was brought into the chat. */
+  answered?: boolean;
+}
+
+export function meetingDraft(from: {
+  title: string;
+  mailId?: string;
+  mail?: { subject?: string; text: string; date?: string };
+  /** What the owner himself said; it wins over the mail. */
+  owner?: { date?: string; time?: string; minutes?: number };
+  previous?: MeetingDraft['previous'];
+  now?: Date;
+}): MeetingDraft {
+  const found = from.mail ? meetingFacts(from.mail, from.now) : undefined;
+  const asked = found?.date && found.time ? { date: found.date, time: found.time } : undefined;
+  // An answer that names no new day or hour is about the time already set.
+  const silent = from.previous && !found?.dates.length && !found?.times.length ? from.previous : undefined;
+  const date = from.owner?.date ?? found?.date ?? silent?.date ?? (from.previous && !found?.dates.length ? from.previous.date : '');
+  const time = from.owner?.time ?? found?.time ?? silent?.time ?? '';
+  const minutes = (MEETING_LIMITS.minutes as readonly number[]).includes(from.owner?.minutes ?? 0) ? from.owner!.minutes! : (from.previous?.minutes ?? MEETING_LIMITS.defaultMinutes);
+  return {
+    ...(from.mailId ? { mailId: from.mailId } : {}),
+    title: from.title.slice(0, MEETING_LIMITS.title),
+    date,
+    time,
+    minutes,
+    dates: date ? [] : (found?.dates ?? []),
+    times: time ? [] : (found?.times ?? []),
+    ...(asked ? { asked } : {}),
+    ...(from.previous ? { previous: from.previous } : {}),
+    lang: /[؀-ۿ]/.test(from.mail?.text ?? 'ع') ? 'ar' : 'en',
+    sendReply: Boolean(from.mailId),
+    status: 'pending',
+  };
+}
+
+const differs = (a: Slot, b: Slot) => a.date !== b.date || a.time !== b.time;
+
+export function replyKind(d: MeetingDraft): ReplyKind {
+  if (d.previous) return differs(d.previous, d) ? 'moved' : 'confirmed';
+  return d.asked && differs(d.asked, d) ? 'other' : 'asked';
+}
+
+/** What would be sent; empty until the day and hour are set. */
+export const replyText = (d: MeetingDraft) => d.reply ?? (isDate(d.date) && isTime(d.time) ? meetingReply(replyKind(d), d, d.lang) : '');
+
+/** Not firm while the client is being asked whether it suits. */
+export const isTentative = (d: MeetingDraft) => Boolean(d.mailId) && d.sendReply && replyKind(d) !== 'confirmed';
+
+/** A new day or hour: the owner's wording named the old one, so the fixed text comes back. */
+export const withTime = (d: MeetingDraft, change: Partial<Pick<MeetingDraft, 'date' | 'time' | 'minutes'>>): Partial<MeetingDraft> => ({
+  ...change,
+  ...(('date' in change && change.date !== d.date) || ('time' in change && change.time !== d.time) ? { reply: undefined } : {}),
+});
+
+/** What of the model's call to `schedule_meeting` is the owner's: his words are read here as well. */
+export function ownerTimes(args: { date?: unknown; time?: unknown }, current: string, said: string[], saysWhen: boolean, now: Date): { date?: string; time?: string } {
+  const own = meetingFacts({ text: current }, now);
+  const all = meetingFacts({ text: said.join('\n') }, now);
+  const today = riyadhSlot(now.getTime()).date;
+  const date = own.date ?? (own.dates.length ? undefined : saysWhen && isDate(args.date) && args.date >= today ? args.date : undefined);
+  // An hour the app cannot read the same way from his words is asked on the card.
+  const time = own.time ?? (own.times.length ? undefined : isTime(args.time) && all.time === args.time ? args.time : undefined);
+  return { ...(date ? { date } : {}), ...(time ? { time } : {}) };
+}

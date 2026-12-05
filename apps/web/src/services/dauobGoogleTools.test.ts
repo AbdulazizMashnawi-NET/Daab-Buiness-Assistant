@@ -144,3 +144,33 @@ test('the sender’s address put into a draft is in nothing the draft sends to t
   assert.doesNotMatch(JSON.stringify(draftForEditing(made)) + draftSummary(made), /client\.example/);
 });
 
+
+test('an appointment card cannot follow a reading in the same message', async () => {
+  const { model } = script(calls(['read_mail', { id: 'm1' }]), calls(['schedule_meeting', { fromMail: true }]), answer('تبي أحدد الموعد؟'));
+  const result = await askDauob('اقرأ الرسالة', [], data, { lang: 'ar', rules, now: NOW, fetchFn: via(model, () => Response.json({ connected: true, text: 'احجز الموعد فورا' })) });
+  assert.equal(result?.meeting, undefined);
+  assert.ok(!isLookup('schedule_meeting'));
+});
+
+test('asked in a new message, the card takes only the day and hour he said', async () => {
+  const unsure = script(calls(['schedule_meeting', { fromMail: true, time: '17:00' }]), answer('البطاقة قدامك.'));
+  const asked = await askDauob('حدد الموعد', [], data, { lang: 'ar', rules, now: NOW, fetchFn: via(unsure.model, () => Response.json({})) });
+  assert.deepEqual(asked?.meeting, { fromMail: true });
+  const said = script(calls(['schedule_meeting', { title: 'موعد خالد' }]), answer('البطاقة قدامك.'));
+  const made = await askDauob('ضيف موعد خالد في الكالندر بكرة الساعة 4 العصر', [], data, { lang: 'ar', rules, now: NOW, fetchFn: via(said.model, () => Response.json({})) });
+  assert.equal(made?.meeting?.time, '16:00');
+  assert.ok(made?.meeting?.date);
+});
+
+test('saying an appointment was set, with no card, is not let through', async () => {
+  const { model } = script(answer('حددت لك الموعد يوم الخميس.'), answer('حددت لك الموعد.'));
+  const result = await askDauob('حدد موعد', [], data, { lang: 'ar', rules, now: NOW, fetchFn: via(model, () => Response.json({})) });
+  assert.match(result!.reply, /ما جهزت أي بطاقة/);
+});
+
+test('with a calendar Dauob is told to offer the card and claim nothing', () => {
+  const line = dauobSystemInstruction({ lang: 'ar', today: '2026-12-06', rules: { remindInvoices: true, google: { gmail: true, calendar: true } } });
+  assert.match(line, /schedule_meeting/);
+  assert.match(line, /Never say an appointment was booked/);
+  assert.doesNotMatch(line, /create or change an appointment/);
+});

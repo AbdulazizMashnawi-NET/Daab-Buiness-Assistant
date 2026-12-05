@@ -8,12 +8,15 @@ import type { DauobAction, DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
 import { fitResponse, runGoogleTool, type GoogleToolResult } from './dauobGoogleTools';
 import { DAUOB_CHAT_LIMITS, fixedRefusal, isGoogleTool, isLookup, type DauobRules } from './dauobPolicy';
-import { runDauobTool, type DauobToolResult } from './dauobTools';
+import { runDauobTool, type DauobToolResult, type MeetingAsk } from './dauobTools';
 import { GOOGLE_LIMITS } from './googleToolsProtocol';
+import { ownerTimes } from './meetingModel';
 
 // The lighter model sometimes says it changed a draft without calling the tool: checked here, not trusted.
 const CLAIMS_CARD =
   /(?:تم|جهزت|جهّزت|عدلت|عدّلت|حدثت|حدّثت|أضفت|اضفت|ضفت|سجلت|سجّلت|أنشأت|انشأت|سويت|أرسلت|ارسلت|حطيت|طلعت|أصدرت|اصدرت)[^.\n]{0,40}(?:مسود|بطاق|كرت|كارت|تعديل|تحديث|مهم|فاتور|دفع|تسجيل|إضافة|اضافة|إنشاء)|راجع البطاق|شف(?:ها)? ب?(?:كرت|كارت|البطاقة)|\b(?:prepared|updated|changed|added|created|recorded|saved|sent|issued)\b[^.\n]{0,40}\b(?:draft|card|task|invoice|payment|contract)\b/i;
+// Saying an appointment was set is such a claim too; «سارة أرسلت تطلب موعد» is not.
+const CLAIMS_MEETING = /(?:حددت|حجزت|[أا]ضفت|ضفت|سجلت|سجّلت|تم (?:تحديد|إضافة|اضافة|حجز))[^.\n]{0,30}(?:موعد|الاجتماع|تقويم|كالندر)|\bI(?:['’]ve| have)? (?:booked|scheduled|added)\b[^.\n]{0,40}\b(?:appointment|meeting|calendar)\b/i;
 const CALL_THE_TOOL = 'Nothing was shown or changed: you did not call a tool. Call the right tool now, or say what you still need.';
 
 // The owner's own words must say who performs the work: the model has guessed it when they did not.
@@ -93,6 +96,7 @@ interface ShownEntry {
   action?: unknown;
   status?: string;
   reply?: unknown;
+  meeting?: { status: string };
 }
 
 /**
@@ -112,8 +116,9 @@ export function chatHistory(entries: ShownEntry[], skip?: string): ChatTurn[] {
     else if (typeof e.ai === 'string') add('model', e.ai);
     else if (e.event === 'action') add('model', `[app: card ${JSON.stringify(e.action).slice(0, 300)} status ${e.status}]`);
     else if (e.event === 'draftReady') add('model', '[app: contract draft card shown]');
-    else if (e.event === 'mail') add('model', '[app: a mail was shown to him as written; draft_contract can take its sender with fromMail]');
+    else if (e.event === 'mail') add('model', '[app: a mail was shown to him as written; draft_contract can take its sender, and schedule_meeting its day and hour, with fromMail]');
     else if (e.event === 'invoiceReady') add('model', '[app: an invoice draft card made from a mail was shown]');
+    else if (e.event === 'meeting') add('model', `[app: an appointment card was shown, status ${e.meeting?.status}]`);
     else if (e.event === 'followUp') add('model', `[app: a «reply and follow up» card was shown${e.status === 'sent' ? ', and the owner approved it' : ''}]`);
     else if (e.event === 'noReply') add('model', '[app: an error was shown because the model did not answer]');
     else if (e.reply) add('model', '[app: a basic reply from the app was shown]');
@@ -147,6 +152,7 @@ export interface DauobChatResult {
   draftFromMail?: boolean;
   draftEdit?: string;
   actions?: DauobAction[];
+  meeting?: MeetingAsk;
   suggestions?: string[];
   /** Ids of mails read for this message. */
   mails?: string[];
@@ -181,6 +187,7 @@ export async function askDauob(
   let retried = false;
   let refused: string | null = null;
   const actions: DauobAction[] = [];
+  let meeting: MeetingAsk | undefined;
   // Set once this message has read mail or calendar, and once a change was then held back.
   let readOutside = false;
   let held = false;
@@ -195,6 +202,7 @@ export async function askDauob(
       ? { reply, reminder, draftEdit: message, actions, suggestions }
       : { reply, reminder, draftRequest, draftRole, draftEdit, actions, suggestions };
     if (draftFromMail && result.draftRequest) result.draftFromMail = true;
+    if (meeting) result.meeting = meeting;
     if (mails.length) result.mails = mails.slice(0, SHOWN_MAILS);
     return result;
   };
@@ -222,7 +230,7 @@ export async function askDauob(
       if (typeof payload.reply === 'string' && payload.reply.trim()) {
         const reply = payload.reply.replace(APP_NOTE, '').trim();
         if (!reply) return null;
-        if (reminder || draftRequest || draftEdit || actions.length || !CLAIMS_CARD.test(reply)) return done(reply, payload.suggestions);
+        if (reminder || draftRequest || draftEdit || actions.length || meeting || !(CLAIMS_CARD.test(reply) || CLAIMS_MEETING.test(reply))) return done(reply, payload.suggestions);
         // After a reading no tool can make good on it, and a mail retold reads the same: say what is true under it.
         if (readOutside) {
           held = true;
@@ -270,6 +278,12 @@ export async function askDauob(
         draftFromMail = result.draftFromMail ?? draftFromMail;
         if (result.mailId && !mails.includes(result.mailId)) mails.push(result.mailId);
         draftEdit = result.draftEdit ?? draftEdit;
+        if (result.meeting) {
+          // The day and hour are his words or nothing: the card takes them from the mail or asks.
+          const said = [...history.filter((h) => h.role === 'user').map((h) => h.text).slice(-6), message];
+          const { date: _date, time: _time, ...rest } = result.meeting;
+          meeting = { ...rest, ...ownerTimes(result.meeting, message, said, said.some((s) => SAYS_WHEN.test(s)), now) };
+        }
         if (result.action && !actions.some((a) => JSON.stringify(a) === JSON.stringify(result.action))) actions.push(result.action);
         return { functionResponse: { ...(functionCall.id ? { id: functionCall.id } : {}), name: functionCall.name, response } };
       });

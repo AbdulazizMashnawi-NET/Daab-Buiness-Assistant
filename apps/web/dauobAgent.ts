@@ -103,6 +103,13 @@ const chatTools: FunctionDeclaration[] = [
   tool('search_mail', 'Searches the owner’s own Gmail, only when he asks about his mail. Read only; gives the id read_mail takes.', { query: { type: Type.STRING, description: 'Gmail search words, such as a name, a subject word or is:unread; empty for the newest.' }, days: { type: Type.NUMBER, description: 'How many days back; 30 when empty.' } }),
   tool('read_mail', 'The text of one mail found by search_mail. Read only.', { id: str }, ['id']),
   tool('list_events', 'The appointments in the owner’s Google Calendar. Read only.', { from: { type: Type.STRING, description: 'YYYY-MM-DD; empty for today.' }, to: { type: Type.STRING, description: 'YYYY-MM-DD, included; empty for seven days.' } }),
+  tool('schedule_meeting', 'Shows an appointment card for the owner’s Google Calendar. The app checks his calendar and nothing is added or sent until he approves.', {
+    fromMail: { type: Type.BOOLEAN, description: 'True when it is about the mail the app showed in this chat.' },
+    title: { type: Type.STRING, description: 'Short title; empty when fromMail.' },
+    date: { type: Type.STRING, description: 'YYYY-MM-DD, only from the owner’s own words.' },
+    time: { type: Type.STRING, description: 'HH:MM 24h, only from the owner’s own words and only when morning or evening is clear.' },
+    minutes: { type: Type.NUMBER, description: 'Length, only when he said it.' },
+  }),
   tool('verify_payment', 'For a client who says he paid or sent a receipt: a card asking the owner to confirm the money arrived. Changes nothing by itself.', { number: str, amount: num, date: { type: Type.STRING, description: 'YYYY-MM-DD on the receipt.' }, reference: str }, ['number']),
   tool('set_invoice_status', 'Proposes issuing or cancelling a draft invoice. An approved invoice is locked.', { number: str, status: oneOf('pending', 'cancelled') }, ['number', 'status']),
   tool('renew_contract', 'Proposes a renewal draft of a contract, same terms with new dates.', { record: { type: Type.STRING, description: 'Contract title or client.' }, endDate: { type: Type.STRING, description: 'YYYY-MM-DD; empty keeps the same length.' } }, ['record']),
@@ -114,7 +121,7 @@ const chatTools: FunctionDeclaration[] = [
     fromMail: { type: Type.BOOLEAN, description: 'True when the other party is the sender of the mail the app showed in this chat («العقد بإيميله», «سو له عقد»).' },
   }, ['request', 'ourRole']),
   tool('edit_draft', 'Changes the open contract draft.', { change: { type: Type.STRING, description: 'What to change, in the owner’s words with every value.' } }, ['change']),
-  tool('create_task', 'Proposes a new task, reminder or appointment («ذكّرني», «موعد»). Needs a due date or noDueDate said by the owner.', { title: str, dueDate: { type: Type.STRING, description: 'YYYY-MM-DD' }, dueTime: { type: Type.STRING, description: 'HH:MM, 24h, only when the owner said an hour.' }, noDueDate: { type: Type.BOOLEAN }, record: { type: Type.STRING, description: 'Invoice number, or contract title or client, the task is about.' }, priority: oneOf('low', 'medium', 'high') }, ['title']),
+  tool('create_task', 'Proposes a new task or reminder («ذكّرني»); an appointment for his calendar is schedule_meeting when Calendar is connected. Needs a due date or noDueDate said by the owner.', { title: str, dueDate: { type: Type.STRING, description: 'YYYY-MM-DD' }, dueTime: { type: Type.STRING, description: 'HH:MM, 24h, only when the owner said an hour.' }, noDueDate: { type: Type.BOOLEAN }, record: { type: Type.STRING, description: 'Invoice number, or contract title or client, the task is about.' }, priority: oneOf('low', 'medium', 'high') }, ['title']),
   tool('update_task', 'Proposes completing a task or changing its title, due date or priority.', { title: str, newTitle: str, completed: { type: Type.BOOLEAN }, dueDate: str, priority: oneOf('low', 'medium', 'high') }, ['title']),
   tool(
     'create_invoice',

@@ -7,6 +7,7 @@ import { ResponsiveModal } from '../../components/ResponsiveModal';
 import { useLanguage } from '../../context/LanguageContext';
 import { openMail, type OpenedMail } from '../../services/dauobGoogleTools';
 import { mailFacts } from '../../services/mailFacts';
+import { meetingFacts, slotLabel } from '../../services/meetingModel';
 import type { ShownMail } from '../../services/googleToolsProtocol';
 import { Button } from '../../ui';
 import { BandsLoader } from '../../ui/BandsLoader';
@@ -46,11 +47,18 @@ function useWhen() {
   return (iso: string) => (iso ? `${formatDayMonth(iso.slice(0, 10), lang)} · ${formatTime(iso, lang)}` : '');
 }
 
-export function MailCard({ state, onOpen }: { state: MailState; onOpen: () => void }) {
-  const { t } = useLanguage();
+export function MailCard({ state, onOpen, onSchedule }: {
+  state: MailState;
+  onOpen: () => void;
+  /** «Schedule»; absent when this account has no calendar to add to. */
+  onSchedule?: (mail: ShownMail) => void;
+}) {
+  const { lang, t } = useLanguage();
   const M = t.dauob.mail;
   const when = useWhen();
   const mail = typeof state === 'object' && 'mail' in state ? state.mail : undefined;
+  // Worked out here from the mail as written: the model offers nothing after reading it.
+  const meeting = mail && onSchedule ? meetingFacts(mail) : undefined;
   return (
     <div className="flex flex-col gap-[10px] rounded-[14px] bg-surface p-[var(--space-3)] min-[600px]:rounded-[16px] min-[600px]:border min-[600px]:border-line min-[600px]:bg-surface-raised min-[600px]:p-[var(--space-4)]">
       <p className="font-body text-[13px] font-medium text-ink-muted">
@@ -63,9 +71,17 @@ export function MailCard({ state, onOpen }: { state: MailState; onOpen: () => vo
           <p dir="auto" className="line-clamp-2 break-words font-body text-[14px] leading-[1.75] text-ink">{mail.text}</p>
         </>
       )}
-      <Button variant="secondary" className="self-start" onClick={onOpen}>
-        {M.open}
-      </Button>
+      {meeting?.asks && (
+        <p className="font-body text-[14px] font-medium leading-[1.75] text-ink">
+          {meeting.date && meeting.time ? t.dauob.meeting.asks(slotLabel({ date: meeting.date, time: meeting.time }, lang)) : t.dauob.meeting.asksOpen}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-[var(--space-2)]">
+        {meeting?.asks && <Button onClick={() => onSchedule!(mail!)}>{t.dauob.meeting.button}</Button>}
+        <Button variant="secondary" onClick={onOpen}>
+          {M.open}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -97,7 +113,7 @@ function MailDetails({ mail }: { mail: ShownMail }) {
   );
 }
 
-export function MailDialog({ id, state, onLoad, onClose, onCreate, onFollowUp, busy }: {
+export function MailDialog({ id, state, onLoad, onClose, onCreate, onFollowUp, onSchedule, busy }: {
   /** The mail on screen; null when the window is closed. */
   id: string | null;
   state: MailState;
@@ -106,6 +122,8 @@ export function MailDialog({ id, state, onLoad, onClose, onCreate, onFollowUp, b
   onCreate: (what: MailCreate, id: string, mail: ShownMail) => void;
   /** «Reply and follow up»; absent when this account's Gmail cannot send. */
   onFollowUp?: (id: string, mail: ShownMail) => void;
+  /** «Schedule»; absent when this account has no calendar to add to. */
+  onSchedule?: (id: string, mail: ShownMail) => void;
   /** A draft is being written: no second one until it is done. */
   busy?: boolean;
 }) {
@@ -151,6 +169,9 @@ export function MailDialog({ id, state, onLoad, onClose, onCreate, onFollowUp, b
               <Button variant="secondary" fullWidth onClick={() => onCreate('invoice', id ?? '', mail)}>{M.invoice}</Button>
               <Button variant="secondary" fullWidth disabled={busy} onClick={() => onCreate('all', id ?? '', mail)}>{M.all}</Button>
             </div>
+            {onSchedule && (
+              <Button variant="secondary" fullWidth onClick={() => onSchedule(id ?? '', mail)}>{t.dauob.meeting.button}</Button>
+            )}
             {onFollowUp && mail.from.email && (
               <Button variant="secondary" fullWidth onClick={() => onFollowUp(id ?? '', mail)}>{t.dauob.followUp.button}</Button>
             )}

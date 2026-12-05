@@ -1282,6 +1282,55 @@ export interface Translations {
       loading: string;
       task: (name: string) => string;
     };
+    /** An appointment the owner approves: his calendar and one reply (screens/dauob/MeetingCard). */
+    meeting: {
+      button: string;
+      asks: (when: string) => string;
+      asksOpen: string;
+      title: string;
+      moveTitle: string;
+      previous: (when: string) => string;
+      name: string;
+      defaultTitle: (name: string) => string;
+      untitled: string;
+      date: string;
+      time: string;
+      duration: string;
+      minutes: (n: number) => string;
+      pickDate: string;
+      pickTime: string;
+      needTime: string;
+      checking: string;
+      free: string;
+      busy: string;
+      freeTimes: string;
+      noFree: string;
+      allDay: (names: string) => string;
+      sendReply: string;
+      to: string;
+      replyLabel: string;
+      tentativeNote: string;
+      ownNote: string;
+      approve: string;
+      approveSend: string;
+      approveAnyway: string;
+      confirmTitle: string;
+      confirmAdd: (title: string, when: string) => string;
+      confirmAnyway: string;
+      confirmSend: (address: string) => string;
+      confirm: string;
+      working: string;
+      booked: string;
+      dismissed: string;
+      replySent: string;
+      replyFailed: string;
+      replyUnknown: string;
+      retryReply: string;
+      checkAnswer: string;
+      noAnswer: string;
+      answered: string;
+      errors: Record<'calendar' | 'gmail' | 'excluded' | 'noReply' | 'past' | 'gone' | 'signIn' | 'failed' | 'needName' | 'needFields', string>;
+    };
     mail: {
       fromYourMail: string;
       from: (name: string) => string;
@@ -2508,7 +2557,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           other: { title: 'Other email', hint: 'Any IMAP email' },
         },
         privacyTitle: 'Your privacy is protected',
-        privacyBody: 'Connecting a Google account lets Daab read your whole mailbox, not only client emails, send from it, and view and edit your calendar events. Dauob reads them when you ask about your mail or appointments, and what it reads is sent to Google Gemini. It sends mail only after you approve a reply and its follow-ups. You can disconnect anytime in Settings. Daab is a trial platform on Gemini’s free tier for now: Google may use what is sent to improve its models and people may read it, so don’t send sensitive information. We will move to the paid service before the official launch.',
+        privacyBody: 'Connecting a Google account lets Daab read your whole mailbox, not only client emails, send from it, and view and edit your calendar events. Dauob reads them when you ask about your mail or appointments, and what it reads is sent to Google Gemini. It sends mail, and adds or changes an appointment in your calendar, only after you approve it. You can disconnect anytime in Settings. Daab is a trial platform on Gemini’s free tier for now: Google may use what is sent to improve its models and people may read it, so don’t send sensitive information. We will move to the paid service before the official launch.',
         connect: (provider) => `Choose ${provider}`,
       },
       limits: {
@@ -2941,7 +2990,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       integrations: {
         subtitle: 'Services connected to Daab',
         note: 'Reminders you approve open in your own email app.',
-        googleNote: 'Gmail and Google Calendar connect and disconnect separately, each with the Google account you choose. Dauob reads them only when you ask. What it reads for the chat is sent to Google Gemini; what the morning summary shows is not. It sends mail only after you approve a reply and its follow-ups.',
+        googleNote: 'Gmail and Google Calendar connect and disconnect separately, each with the Google account you choose. Dauob reads them when you ask, and checks your calendar while an appointment card is waiting. What it reads for the chat is sent to Google Gemini; what the morning summary and appointment cards show is not. It sends mail and changes your calendar only after you approve.',
         googleAccount: 'Google account',
         connect: 'Connect account',
         disconnect: 'Disconnect',
@@ -2965,7 +3014,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         items: {
           gmail: { name: 'Gmail', hint: 'Dauob reads your mail when you ask about it' },
-          calendar: { name: 'Google Calendar', hint: 'Dauob reads your appointments when you ask about them' },
+          calendar: { name: 'Google Calendar', hint: 'Dauob reads your appointments, and adds one when you approve it' },
           whatsapp: { name: 'WhatsApp Business', hint: 'Client messages, answered by Dauob when you turn replies on' },
           telegram: { name: 'Telegram', hint: 'Client messages to a Telegram bot' },
           payments: { name: 'Payment links', hint: 'A link on the invoice for the client to pay on a payment provider’s page' },
@@ -3113,9 +3162,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'Connecting Gmail and Google Calendar',
           paragraphs: [
             'Connecting is optional and separate from signing in. Gmail and Google Calendar are connected separately: each happens only when you start it in Settings → Integrations and approve it on Google’s page, and you may use a different Google account for each, and different from the one you sign in with.',
-            'Dauob reads your mail or calendar when you ask: about them in the chat, or by pressing the button for them in the morning summary on Home. The one other case is a conversation you asked it to follow (see Reply and follow up below). In the chat, a search covers your whole mailbox and returns, for up to 8 messages, the date, sender name, subject and a short preview; Dauob can then read the text of a message, up to 4,000 characters, without attachments. For appointments it reads titles, times, places and attendee names from your main calendar. Mail from or to a contact you excluded in Dauob’s limits is skipped.',
+            'Dauob reads your mail or calendar when you ask: about them in the chat, or by pressing the button for them in the morning summary on Home. The two other cases are a conversation you asked it to follow and an appointment card (see Reply and follow up, and Appointments, below). In the chat, a search covers your whole mailbox and returns, for up to 8 messages, the date, sender name, subject and a short preview; Dauob can then read the text of a message, up to 4,000 characters, without attachments. For appointments it reads titles, times, places and attendee names from your main calendar. Mail from or to a contact you excluded in Dauob’s limits is skipped.',
             'Daab’s server removes links, email addresses and long numbers such as phone and account numbers. What remains, including names and other details written in a message, is sent through your browser to Google’s Gemini API to answer you. The server does not store or log it; Dauob’s answer is saved with your conversation. When Dauob reads a message, the app can also show it to you exactly as written, with the sender’s name and address: that copy goes from Daab’s server to your screen only, not to Gemini, and your conversation keeps just a reference to the message. From that copy the app itself, without Gemini, picks out a phone number, an amount, a duration, a date and the line saying what is asked. If you ask for a contract or an invoice with that sender, the app puts their name, address, phone and any amount the message names into the draft; the address and phone are not sent to Gemini. To write a contract from the message’s own buttons, the sender’s name, the subject, the request line (without links, addresses or phone numbers) and any amount, duration or date it names are sent to Gemini. A contract draft is saved with your conversation, with those details; an invoice draft keeps only a reference to the message until you save the invoice. The morning summary’s buttons fetch, for up to 8 unread messages of the past day, the date, sender name, subject and short preview (it shows the sender and subject), or today’s appointments; they are cleaned the same way, reach your screen only, are not sent to Gemini and are not saved.',
             'Reply and follow up: from a message’s window you can write an answer and three follow-ups and approve them once. Daab’s server then sends the answer from your connected Gmail, and each follow-up after 3, 6 and 9 days without a reply. When the client first writes back it sends one fixed receipt, or, if they ask for a person, a fixed promise of an answer within 5 working days; the approval card shows both texts. Every message sent this way opens with a line saying it is from Dauob on your behalf. While a conversation is followed the server checks it in your Gmail every few minutes. Gemini is not used for this. Following stops when you stop it, when the client asks not to be messaged, when you answer from Gmail yourself, after 10 replies from the client, after the last follow-up goes unanswered, or 30 days after Dauob’s last message if you have not answered a reply.',
+            'Appointments: you can start an appointment card from a message shown to you, or by asking Dauob in a new chat message. The app itself, without Gemini, reads the day and hour from the message shown to you. While a card with a day and hour is waiting, Daab’s server reads your main calendar from that day for about 11 days to find clashes and free times; the titles and times it finds clashing, and whole-day entries, reach your screen only, are not sent to Gemini and are not saved.',
+            'Nothing is written until you approve the card. Then the server adds the appointment to your main calendar (title and times, marked as made by Daab, with the Gmail conversation’s identifier; tentative while the client is being asked) and, if you left the reply ticked, sends it from your connected Gmail to the sender of that message, opening with the line saying it is from Dauob on your behalf. No calendar invitation is sent. So that the same reply is not sent twice, a fingerprint of it and the sent message’s identifier are noted on the calendar entry. Later, with your approval, Daab can move or confirm only appointments it made; it deletes none. When a card waiting for an answer is checked, by your press, the server looks in that conversation and shows you the answer as written, without sending it to Gemini. The card (its title, which may hold the sender’s name, the day, hour, your reply text and the identifiers) is saved with your conversation with Dauob, without the address.',
             'For each followed conversation the server keeps, in Daab’s database where your browser cannot read it directly: your account, the client’s address and name, your name, the subject, the follow-ups you approved, Gmail’s message and conversation identifiers, dates and the state. It does not keep the client’s words. The approval card, with the address and your texts, is saved with your conversation with Dauob. These records are kept until you delete your account.',
             'Daab is a trial platform for now and uses the free tier of the Gemini API, so the Limited Use requirements of the Google API Services User Data Policy are not met today for what Dauob sends to Gemini: Google may use it to improve its products and models, and human reviewers may read it. At this stage, do not connect an account that holds sensitive or confidential mail.',
             'Before the official launch we will move to the paid Gemini service and update this policy. From then on, Daab’s use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy and the Google Workspace API User Data and Developer Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy',
@@ -3345,6 +3396,65 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         invoices: 'Show my invoices',
         clientNews: 'What’s new from my clients?',
         contracts: "Summarise this month's contracts",
+      },
+      meeting: {
+        button: 'Schedule',
+        asks: (when) => `Asks for an appointment: ${when}. Shall I set it up?`,
+        asksOpen: 'Asks for an appointment without one clear time. Shall I set it up?',
+        title: 'New appointment',
+        moveTitle: 'The client’s answer about the appointment',
+        previous: (when) => `Set now: ${when}`,
+        name: 'Appointment title',
+        defaultTitle: (name) => (name ? `Appointment with ${name}` : 'Appointment'),
+        untitled: 'Untitled',
+        date: 'Date',
+        time: 'Time (Riyadh)',
+        duration: 'Length',
+        minutes: (n) => `${n} minutes`,
+        pickDate: 'More than one day fits. Pick one:',
+        pickTime: 'The hour can be read more than one way. Pick one:',
+        needTime: 'Set the day and hour so I can check your calendar.',
+        checking: 'Checking your calendar…',
+        free: 'Nothing else is in your calendar then.',
+        busy: 'That time is taken:',
+        freeTimes: 'Free times (Sunday to Thursday, 9 AM to 5 PM):',
+        noFree: 'No free time found in the next 10 days.',
+        allDay: (names) => `Also that day: ${names}`,
+        sendReply: 'Send the client a reply',
+        to: 'To',
+        replyLabel: 'Reply text',
+        tentativeNote: 'Added to your calendar as tentative until the client answers. No invitation is sent.',
+        ownNote: 'Added to your calendar only. No invitation is sent.',
+        approve: 'Approve and add',
+        approveSend: 'Approve, add and send',
+        approveAnyway: 'Add despite the clash',
+        confirmTitle: 'Approve this appointment?',
+        confirmAdd: (title, when) => `“${title}” goes into your calendar: ${when}.`,
+        confirmAnyway: 'Something else is at that time.',
+        confirmSend: (address) => `The reply goes to ${address} and cannot be taken back.`,
+        confirm: 'Approve',
+        working: 'One moment…',
+        booked: 'In your calendar',
+        dismissed: 'Dismissed',
+        replySent: 'The reply was sent.',
+        replyFailed: 'The reply was not sent. The appointment is in your calendar.',
+        replyUnknown: 'Sending could not be confirmed. Check Sent in Gmail before sending again.',
+        retryReply: 'Send the reply again',
+        checkAnswer: 'Check for an answer',
+        noAnswer: 'No answer yet.',
+        answered: 'The answer arrived. Read it below and approve what you decide.',
+        errors: {
+          calendar: 'Google Calendar is not connected. Connect it in Settings, under Integrations.',
+          gmail: 'Gmail is not connected. Connect it in Settings, under Integrations.',
+          excluded: 'You excluded this contact: nothing is read or sent.',
+          noReply: 'This sender cannot be answered (an automated or missing address). Untick the reply.',
+          past: 'That time has passed.',
+          gone: 'The appointment was removed from your calendar. Start a new card.',
+          signIn: 'Sign in to your account first.',
+          failed: 'It could not be done. Try again.',
+          needName: 'Add your name in Settings: it signs the reply.',
+          needFields: 'Fill in the title, day, hour and reply.',
+        },
       },
       followUp: {
         button: 'Reply and follow up',
@@ -4686,7 +4796,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           other: { title: 'بريد آخر', hint: 'أي بريد يدعم IMAP' },
         },
         privacyTitle: 'خصوصيتك محفوظة',
-        privacyBody: 'ربط حساب Google يعطي دأب صلاحية قراءة بريدك كله، مو رسائل العملاء بس، والإرسال منه، وعرض مواعيد تقويمك وتعديلها. دؤوب يقرأ لما تسأله عن بريدك أو مواعيدك، واللي يقرأه يُرسل إلى Google Gemini. وما يرسل بريد إلا بعد ما توافق على رد ومتابعاته. وتقدر تفصل الربط من الإعدادات متى ما تبي. ودأب الآن منصة تجريبية على نسخة Gemini المجانية: قد تستخدم Google ما يُرسل لتحسين نماذجها وقد يقرؤه أشخاص، فلا ترسل معلومات حساسة. وقبل الإطلاق الفعلي ننتقل إلى النسخة المدفوعة.',
+        privacyBody: 'ربط حساب Google يعطي دأب صلاحية قراءة بريدك كله، مو رسائل العملاء بس، والإرسال منه، وعرض مواعيد تقويمك وتعديلها. دؤوب يقرأ لما تسأله عن بريدك أو مواعيدك، واللي يقرأه يُرسل إلى Google Gemini. وما يرسل بريد ولا يضيف أو يعدّل موعد في تقويمك إلا بعد ما توافق. وتقدر تفصل الربط من الإعدادات متى ما تبي. ودأب الآن منصة تجريبية على نسخة Gemini المجانية: قد تستخدم Google ما يُرسل لتحسين نماذجها وقد يقرؤه أشخاص، فلا ترسل معلومات حساسة. وقبل الإطلاق الفعلي ننتقل إلى النسخة المدفوعة.',
         connect: (provider) => `اختيار ${provider}`,
       },
       limits: {
@@ -5119,7 +5229,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       integrations: {
         subtitle: 'الخدمات المربوطة بدأب',
         note: 'التذكيرات اللي توافق عليها تنفتح في تطبيق بريدك.',
-        googleNote: 'Gmail والتقويم كل واحد ينربط وينفصل لحاله، وبحساب Google اللي تختاره. دؤوب يقرأ منها بطلبك بس. اللي يقرأه للمحادثة يُرسل إلى Google Gemini، واللي يعرضه الملخص الصباحي ما يُرسل. وما يرسل بريد إلا بعد ما توافق على رد ومتابعاته.',
+        googleNote: 'Gmail والتقويم كل واحد ينربط وينفصل لحاله، وبحساب Google اللي تختاره. دؤوب يقرأ منها بطلبك، ويشيّك تقويمك وبطاقة الموعد تنتظرك. اللي يقرأه للمحادثة يُرسل إلى Google Gemini، واللي يعرضه الملخص الصباحي ما يُرسل. وما يرسل بريد ولا يضيف أو يعدّل موعد في تقويمك إلا بعد ما توافق.',
         googleAccount: 'حساب Google',
         connect: 'ربط الحساب',
         disconnect: 'فصل الربط',
@@ -5143,7 +5253,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         items: {
           gmail: { name: 'Gmail', hint: 'دؤوب يقرأ بريدك لما تسأله عنه' },
-          calendar: { name: 'تقويم Google', hint: 'دؤوب يقرأ مواعيدك لما تسأله عنها' },
+          calendar: { name: 'تقويم Google', hint: 'دؤوب يقرأ مواعيدك، ويضيف الموعد بعد موافقتك' },
           whatsapp: { name: 'واتساب للأعمال', hint: 'رسائل العملاء، ويرد عليها دؤوب إذا شغّلت الردود' },
           telegram: { name: 'تيليجرام', hint: 'رسائل العملاء على بوت تيليجرام' },
           payments: { name: 'روابط الدفع', hint: 'رابط على الفاتورة يدفع منه العميل في صفحة مزوّد الدفع' },
@@ -5291,9 +5401,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'ربط Gmail وتقويم Google',
           paragraphs: [
             'الربط اختياري ومنفصل عن تسجيل الدخول. ويُربط Gmail وتقويم Google كل على حدة: لا يتم أي منهما إلا إذا بدأته من الإعدادات ← التكاملات ووافقت عليه في صفحة Google، ويمكنك استخدام حساب Google مختلف لكل منهما، وغير الذي تسجّل الدخول به.',
-            'يقرأ دؤوب بريدك وتقويمك بطلب منك: حين تسأله عنهما في المحادثة، أو حين تضغط زر أي منهما في الملخص الصباحي في الرئيسية. والحالة الأخرى الوحيدة هي محادثة طلبت منه متابعتها (انظر «رد وتابع» أدناه). والبحث في المحادثة يشمل بريدك كله ويرجع، لما لا يزيد على 8 رسائل، التاريخ واسم المرسل والعنوان ومقتطفاً قصيراً، ثم يمكنه قراءة نص رسالة حتى 4000 حرف دون المرفقات. وللمواعيد يقرأ من تقويمك الأساسي العناوين والأوقات والأماكن وأسماء الحضور. ويتجاوز البريد الوارد من جهة اتصال استثنيتها في حدود دؤوب أو المرسل إليها.',
+            'يقرأ دؤوب بريدك وتقويمك بطلب منك: حين تسأله عنهما في المحادثة، أو حين تضغط زر أي منهما في الملخص الصباحي في الرئيسية. والحالتان الأخريان هما محادثة طلبت منه متابعتها، وبطاقة موعد (انظر «رد وتابع» و«المواعيد» أدناه). والبحث في المحادثة يشمل بريدك كله ويرجع، لما لا يزيد على 8 رسائل، التاريخ واسم المرسل والعنوان ومقتطفاً قصيراً، ثم يمكنه قراءة نص رسالة حتى 4000 حرف دون المرفقات. وللمواعيد يقرأ من تقويمك الأساسي العناوين والأوقات والأماكن وأسماء الحضور. ويتجاوز البريد الوارد من جهة اتصال استثنيتها في حدود دؤوب أو المرسل إليها.',
             'يحذف خادم دأب الروابط وعناوين البريد والأرقام الطويلة كأرقام الجوال والحسابات، ويُرسل الباقي، ومنه الأسماء وما كُتب في الرسالة من تفاصيل، عبر متصفحك إلى Google Gemini API للرد عليك. ولا يحفظه الخادم ولا يسجّله؛ أما رد دؤوب فيُحفظ مع محادثتك. وحين يقرأ دؤوب رسالة يمكن للتطبيق أن يعرضها لك كما وصلت مع اسم المرسل وبريده: هذه النسخة تنتقل من خادم دأب إلى شاشتك فقط ولا تُرسل إلى Gemini، ولا تحفظ محادثتك منها إلا مرجعاً للرسالة. ومن هذه النسخة يستخرج التطبيق نفسه، دون Gemini، رقم الجوال والمبلغ والمدة والموعد والسطر الذي يبيّن المطلوب. وإذا طلبت عقداً أو فاتورة مع مرسلها يضع التطبيق في المسودة اسمه وبريده وجواله وأي مبلغ ذكرته الرسالة، دون إرسال بريده أو جواله إلى Gemini. ولكتابة عقد من أزرار الرسالة يُرسل إلى Gemini اسم المرسل والموضوع وسطر الطلب (دون روابط أو عناوين بريد أو أرقام جوال) وأي مبلغ أو مدة أو موعد مذكور. وتُحفظ مسودة العقد مع محادثتك بهذه البيانات، أما مسودة الفاتورة فلا تحفظ إلا مرجعاً للرسالة حتى تحفظ الفاتورة. أما زرا الملخص الصباحي فيجلبان، لما لا يزيد على 8 رسائل غير مقروءة من اليوم الماضي، التاريخ واسم المرسل والعنوان ومقتطفاً قصيراً (ويعرض المرسل والعنوان)، أو مواعيد اليوم، وتُنقّى بالطريقة نفسها وتصل إلى شاشتك فقط، ولا تُرسل إلى Gemini ولا تُحفظ.',
             '«رد وتابع»: من نافذة الرسالة تكتب رداً وثلاث متابعات وتوافق عليها مرة واحدة. فيرسل خادم دأب الرد من Gmail المربوط بحسابك، وكل متابعة بعد 3 و6 و9 أيام دون رد. وعند أول رد من العميل يرسل إيصال استلام ثابتاً، وإن طلب التحدث إلى شخص يرسل وعداً ثابتاً بالرد خلال 5 أيام عمل؛ وبطاقة الموافقة تعرض النصين. وكل رسالة تُرسل بهذه الطريقة تبدأ بسطر يبيّن أنها من دؤوب نيابةً عنك. وطوال متابعة المحادثة يتفقدها الخادم في بريدك كل بضع دقائق. ولا يُستخدم Gemini في ذلك. وتتوقف المتابعة حين توقفها، أو حين يطلب العميل عدم مراسلته، أو حين ترد بنفسك من Gmail، أو بعد 10 ردود من العميل، أو حين تبقى المتابعة الأخيرة دون رد، أو بعد 30 يوماً من آخر رسالة لدؤوب إن لم ترد على رد العميل.',
+            '«المواعيد»: تبدأ بطاقة موعد من رسالة معروضة لك، أو بطلبك من دؤوب في رسالة جديدة في المحادثة. والتطبيق نفسه، دون Gemini، يقرأ اليوم والساعة من الرسالة المعروضة لك. وطوال انتظار بطاقة فيها يوم وساعة يقرأ خادم دأب تقويمك الأساسي من ذلك اليوم لنحو 11 يوماً ليعرف التعارض والأوقات الفاضية؛ وعناوين المواعيد المتعارضة وأوقاتها ومواعيد اليوم الكامل تصل إلى شاشتك فقط، ولا تُرسل إلى Gemini ولا تُحفظ.',
+            'ولا يُكتب شيء حتى توافق على البطاقة. فعندها يضيف الخادم الموعد إلى تقويمك الأساسي (العنوان والوقت، وعلامة أنه من دأب مع معرّف المحادثة في Gmail، ويكون مبدئياً طالما العميل يُسأل عنه)، وإن أبقيت خيار الرد يرسله من Gmail المربوط بحسابك إلى مرسل تلك الرسالة، مبتدئاً بسطر يبيّن أنه من دؤوب نيابةً عنك. ولا تُرسل دعوة تقويم. ولئلا يُرسل الرد نفسه مرتين تُدوَّن على الموعد في التقويم بصمة للرد ومعرّف الرسالة المرسلة. وبعدها، بموافقتك، لا يعدّل دأب أو يؤكد إلا المواعيد التي أنشأها، ولا يحذف شيئاً. وحين تضغط التحقق من رد العميل يبحث الخادم في تلك المحادثة ويعرض لك رده كما وصل دون إرساله إلى Gemini. وتُحفظ البطاقة (عنوانها، وقد يتضمن اسم المرسل، واليوم والساعة ونص ردك والمعرّفات) مع محادثتك مع دؤوب، دون البريد.',
             'ويحفظ الخادم لكل محادثة متابَعة، في قاعدة بيانات دأب حيث لا يقرؤها متصفحك مباشرة: حسابك، وبريد العميل واسمه، واسمك، والعنوان، والمتابعات التي وافقت عليها، ومعرّفات الرسائل والمحادثة في Gmail، والتواريخ والحالة. ولا يحفظ كلام العميل. وتُحفظ بطاقة الموافقة، بما فيها البريد ونصوصك، مع محادثتك مع دؤوب. وتبقى هذه السجلات حتى تحذف حسابك.',
             'دأب الآن منصة تجريبية تستخدم النسخة المجانية من Gemini API، لذلك لا تتحقق حاليًا متطلبات الاستخدام المحدود (Limited Use) في سياسة بيانات المستخدم لخدمات Google API فيما يرسله دؤوب إلى Gemini: قد تستخدمه Google لتحسين منتجاتها ونماذجها، وقد يقرؤه مراجعون بشريون. لا تربط في هذه المرحلة حسابًا فيه مراسلات حساسة أو سرية.',
             'وقبل الإطلاق الفعلي ننتقل إلى خدمة Gemini المدفوعة ونحدّث هذه السياسة. ومن حينها يلتزم دأب في استخدامه للمعلومات المستلمة من واجهات Google البرمجية ونقلها إلى أي تطبيق آخر بسياسة بيانات المستخدم لخدمات Google API وسياسة بيانات المستخدم والمطوّرين لواجهات Google Workspace، بما فيها متطلبات الاستخدام المحدود (Limited Use): ⁦https://developers.google.com/terms/api-services-user-data-policy⁩',
@@ -5523,6 +5635,65 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         invoices: 'اعرض فواتيري',
         clientNews: 'وش الجديد من عملائي؟',
         contracts: 'لخّص عقود الشهر',
+      },
+      meeting: {
+        button: 'حدد موعد',
+        asks: (when) => `يطلب موعد: ${when}. تبي أحدده؟`,
+        asksOpen: 'فيه طلب موعد بدون وقت واضح. تبي تحدده؟',
+        title: 'موعد جديد',
+        moveTitle: 'رد العميل على الموعد',
+        previous: (when) => `الموعد الحالي: ${when}`,
+        name: 'عنوان الموعد',
+        defaultTitle: (name) => (name ? `موعد مع ${name}` : 'موعد'),
+        untitled: 'بلا عنوان',
+        date: 'التاريخ',
+        time: 'الوقت (الرياض)',
+        duration: 'المدة',
+        minutes: (n) => `${n} دقيقة`,
+        pickDate: 'فيه أكثر من يوم محتمل. اختر:',
+        pickTime: 'الساعة تنقرأ بأكثر من وجه. اختر:',
+        needTime: 'حدد اليوم والساعة عشان أشيك تقويمك.',
+        checking: 'أشيك تقويمك…',
+        free: 'ما عندك شي ثاني في هذا الوقت.',
+        busy: 'الوقت مشغول:',
+        freeTimes: 'أوقات فاضية (الأحد إلى الخميس، 9 ص إلى 5 م):',
+        noFree: 'ما لقيت وقت فاضي خلال 10 أيام.',
+        allDay: (names) => `وفي نفس اليوم: ${names}`,
+        sendReply: 'أرسل رد للعميل',
+        to: 'يرسل إلى',
+        replyLabel: 'نص الرد',
+        tentativeNote: 'يُضاف لتقويمك موعد مبدئي إلى أن يرد العميل، بدون دعوة.',
+        ownNote: 'يُضاف لتقويمك فقط، بدون دعوة لأحد.',
+        approve: 'اعتمد وأضف',
+        approveSend: 'اعتمد: أضف وأرسل',
+        approveAnyway: 'أضفه رغم التعارض',
+        confirmTitle: 'تعتمد الموعد؟',
+        confirmAdd: (title, when) => `يُضاف «${title}» في تقويمك: ${when}.`,
+        confirmAnyway: 'فيه موعد ثاني في نفس الوقت.',
+        confirmSend: (address) => `ويُرسل الرد إلى ${address}، وما يمكن التراجع عن الإرسال.`,
+        confirm: 'اعتمد',
+        working: 'لحظة…',
+        booked: 'في تقويمك',
+        dismissed: 'أُلغيت البطاقة',
+        replySent: 'انرسل الرد.',
+        replyFailed: 'ما انرسل الرد. الموعد مضاف في تقويمك.',
+        replyUnknown: 'ما تأكد إرسال الرد. شيّك المرسل في Gmail قبل ما تعيده.',
+        retryReply: 'أعد إرسال الرد',
+        checkAnswer: 'شف رد العميل',
+        noAnswer: 'ما وصل رد للحين.',
+        answered: 'وصل رده. اقرأه تحت واعتمد اللي تشوفه.',
+        errors: {
+          calendar: 'تقويم Google غير مربوط. اربطه من الإعدادات، قسم التكاملات.',
+          gmail: 'Gmail غير مربوط. اربطه من الإعدادات، قسم التكاملات.',
+          excluded: 'أنت مستثني هذا العميل: ما يُقرأ ولا يُرسل له شي.',
+          noReply: 'هذا المرسل ما يُرد عليه (آلي أو بدون عنوان). ألغِ خيار الرد.',
+          past: 'هذا الوقت فات.',
+          gone: 'الموعد انحذف من تقويمك. ابدأ بطاقة جديدة.',
+          signIn: 'سجل دخولك لحسابك أول.',
+          failed: 'ما تم. حاول مرة ثانية.',
+          needName: 'اكتب اسمك في الإعدادات: به يتعرّف الرد.',
+          needFields: 'أكمل العنوان واليوم والساعة والرد.',
+        },
       },
       followUp: {
         button: 'رد وتابع',
