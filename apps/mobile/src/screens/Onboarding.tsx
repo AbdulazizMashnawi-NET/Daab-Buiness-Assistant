@@ -5,6 +5,7 @@ import { Pressable, View, type ViewStyle } from 'react-native';
 import type { BusinessType, DauobRule, EmailProvider, TeamSize } from '../../../web/src/hooks/useOnboardingProfile';
 import { useLanguage } from '../i18n';
 import { DEFAULT_PROFILE, type OnboardingProfile } from '../profile';
+import { APP_STRINGS } from '../strings';
 import { radius, useColors } from '../theme';
 import { Button, Chip, Screen, Spacer, TextField, TextLink, Toggle, Txt } from '../ui';
 
@@ -36,7 +37,7 @@ function Option({ selected, onPress, style, children }: { selected: boolean; onP
 
 export function Onboarding({ onDone }: { onDone: (profile: OnboardingProfile) => void }) {
   const colors = useColors();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const O = t.onboarding;
   const [step, setStep] = useState(1);
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
@@ -58,7 +59,7 @@ export function Onboarding({ onDone }: { onDone: (profile: OnboardingProfile) =>
           <Check size={44} strokeWidth={2.2} color={colors['on-brand']} />
         </View>
         <Txt display weight="bold" size={28} center>{O.done.titleNoName}</Txt>
-        <Txt color="ink-muted" center line={1.7}>{O.done.body}</Txt>
+        <Txt color="ink-muted" center line={1.7}>{APP_STRINGS[lang].onboardingDone}</Txt>
         <View style={{ backgroundColor: colors['surface-raised'], borderRadius: 20, paddingHorizontal: 16 }}>
           {rows.map((row, i) => (
             <View key={row.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: i < rows.length - 1 ? 1 : 0, borderBottomColor: colors.line }}>
@@ -90,7 +91,7 @@ export function Onboarding({ onDone }: { onDone: (profile: OnboardingProfile) =>
       </View>
       <View style={{ gap: 8 }}>
         <Txt display weight="bold" size={26}>{heading.title}</Txt>
-        <Txt size={14} color="ink-muted" line={1.65}>{heading.body}</Txt>
+        <Txt size={14} color="ink-muted" line={1.65}>{step === 2 ? APP_STRINGS[lang].onboardingEmail : heading.body}</Txt>
       </View>
 
       {step === 1 && (

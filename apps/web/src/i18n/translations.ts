@@ -2919,7 +2919,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       security: {
         subtitle: 'Your data and how you sign in',
-        aiTitle: 'Smart parsing (Gemini AI)',
+        aiTitle: 'AI features (Gemini)',
         aiHint: 'Sends text you paste, documents you upload to be read, your messages to Dauob, and the records, mail and appointments Dauob looks up to answer you, to Google Gemini. If you turn it off, entries are saved as typed, documents are not read and Dauob gives basic replies.',
         policy: 'Privacy policy',
         policyHint: 'What Daab stores and why',
@@ -3083,7 +3083,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             'Tasks, contracts, invoices, files and conversations stay saved until you delete them or delete your account. A deleted conversation leaves an empty marker, without its title or words, so your other devices remove it too.',
             'Deleting your account removes your tasks, contracts, invoices, archived files, conversations, signed-in browser list, Google connections, client-conversation records and sign-in record. It does not clear everything kept on your devices: your business details and settings, Dauob’s activity log, notification state and unfinished forms stay in the browser until you clear the site’s data.',
-            'A document sent to be read is dropped from server memory within ten minutes, and the addresses and account identifiers used to limit requests stay in memory for up to about a day. What Google, Cloudflare and the hosting provider keep follows their own terms.',
+            'A document sent to be read is dropped from server memory within ten minutes. The IP addresses and account identifiers used to limit requests, and the email addresses an account email was asked for, can stay in server memory until the server restarts; the limits count only recent requests. What Google, Cloudflare and the hosting provider keep follows their own terms.',
             'A Google connection stays saved until you disconnect it or delete your account.',
             'Client-conversation records stay on the server until the contact is excluded, newer entries push them past the limits above, the account is deleted, or you ask us to delete them.',
           ],
@@ -3104,7 +3104,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           id: 'guest',
           heading: 'Guest mode',
           paragraphs: [
-            'In guest mode, your business operations are saved only in this browser on this device. They are never sent to us or to Cloud Firestore, and they are lost if you clear site data or select "Clear local guest data".',
+            'In guest mode, your business operations are saved only in this browser on this device. They are not saved on our server or in Cloud Firestore, and they are lost if you clear site data or select "Clear local guest data". The AI features need an account: if you allow them and try one as a guest, the request reaches Daab’s server, which refuses it without reading it.',
           ],
         },
         {
@@ -5015,7 +5015,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       },
       security: {
         subtitle: 'بياناتك وطريقة دخولك',
-        aiTitle: 'التحليل الذكي (Gemini AI)',
+        aiTitle: 'مزايا الذكاء الاصطناعي (Gemini)',
         aiHint: 'يرسل إلى Google Gemini النص الذي تلصقه، والمستندات التي ترفعها لقراءتها، ورسائلك لدؤوب، وما يرجع إليه من سجلاتك وبريدك ومواعيدك ليرد عليك. عند إيقافه تُحفظ المدخلات كما كتبتها، ولا تُقرأ المستندات، ويرد دؤوب ردودًا أساسية.',
         policy: 'سياسة الخصوصية',
         policyHint: 'وش يحفظ دأب وليش',
@@ -5179,7 +5179,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           paragraphs: [
             'تبقى المهام والعقود والفواتير والملفات والمحادثات محفوظة حتى تحذفها أو تحذف حسابك. والمحادثة المحذوفة تترك علامة فارغة بلا عنوان ولا كلام، لتُحذف من أجهزتك الأخرى.',
             'حذف حسابك يزيل مهامك وعقودك وفواتيرك وملفاتك المؤرشفة ومحادثاتك وقائمة المتصفحات المسجّلة وربط Google وسجلات محادثات العملاء وسجل تسجيل الدخول. ولا يمسح كل ما هو محفوظ على أجهزتك: بيانات نشاطك وإعداداتك وسجل نشاط دؤوب وحالة الإشعارات والنماذج غير المكتملة تبقى في المتصفح حتى تمسح بيانات الموقع.',
-            'المستند المرسل لقراءته يُزال من ذاكرة الخادم خلال عشر دقائق، وعناوين الاتصال ومعرّفات الحسابات المستخدمة لتحديد عدد الطلبات تبقى في الذاكرة نحو يوم على الأكثر. أما ما تحتفظ به Google وCloudflare ومزوّد الاستضافة فيخضع لشروطهم.',
+            'المستند المرسل لقراءته يُزال من ذاكرة الخادم خلال عشر دقائق. أما عناوين IP ومعرّفات الحسابات المستخدمة لتحديد عدد الطلبات، وعناوين البريد التي طُلبت لها رسالة حساب، فقد تبقى في ذاكرة الخادم حتى يُعاد تشغيله، ولا يُحتسب في الحدود إلا الطلبات الحديثة. وما تحتفظ به Google وCloudflare ومزوّد الاستضافة يخضع لشروطهم.',
             'ويبقى ربط Google محفوظًا حتى تفصله أو تحذف حسابك.',
             'وتبقى سجلات محادثات العملاء على الخادم حتى تُستثنى جهة الاتصال، أو تزيحها سجلات أحدث عند بلوغ الحدود أعلاه، أو يُحذف الحساب، أو تطلب منا حذفها.',
           ],
@@ -5200,7 +5200,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           id: 'guest',
           heading: 'وضع الضيف',
           paragraphs: [
-            'في وضع الضيف، تُحفظ بياناتك في هذا المتصفح على هذا الجهاز فقط. ولا تُرسل إلينا أو إلى Cloud Firestore مطلقاً، وتُفقد إذا مسحت بيانات الموقع أو اخترت "مسح بيانات الضيف المحلية".',
+            'في وضع الضيف، تُحفظ بياناتك في هذا المتصفح على هذا الجهاز فقط. ولا تُحفظ على خادمنا ولا في Cloud Firestore، وتُفقد إذا مسحت بيانات الموقع أو اخترت "مسح بيانات الضيف المحلية". ومزايا الذكاء الاصطناعي تحتاج حسابًا: إن سمحت بها وجرّبت إحداها وأنت ضيف يصل الطلب إلى خادم دأب فيرفضه دون أن يقرأه.',
           ],
         },
         {
