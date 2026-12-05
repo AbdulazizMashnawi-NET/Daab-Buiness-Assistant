@@ -215,6 +215,17 @@ export function InvoiceDetail(props: InvoiceDetailProps) {
 
           <AdjustmentList invoice={inv} />
 
+          {/* No payment provider is connected: the place is shown, and it does nothing. */}
+          {open && (
+            <section aria-labelledby="inv-pay-link" className="flex flex-col items-start gap-[var(--space-2)] max-[599px]:rounded-card max-[599px]:bg-surface-raised max-[599px]:p-[18px]">
+              <h3 id="inv-pay-link" className="font-display text-[15px] font-semibold text-ink">{D.payLink.title}</h3>
+              <p id="inv-pay-link-why" className="font-body text-[13px] text-ink-muted">{D.payLink.notAvailable}</p>
+              <button type="button" disabled aria-describedby="inv-pay-link-why" className="inline-flex min-h-[var(--size-control)] items-center rounded-pill border border-line px-[var(--space-5)] font-body text-[14px] font-medium text-ink-muted">
+                {D.payLink.create}
+              </button>
+            </section>
+          )}
+
           {/* Phone: the items as a list (M14); the full document is in the PDF. */}
           <section aria-labelledby="inv-items-phone" className="flex flex-col gap-[var(--space-3)] rounded-card bg-surface-raised p-[18px] min-[600px]:hidden">
             <div className="flex items-center justify-between gap-[var(--space-3)]">

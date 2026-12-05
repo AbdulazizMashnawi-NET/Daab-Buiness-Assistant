@@ -90,6 +90,8 @@ export interface Translations {
     duplicate: string;
     attach: string;
     delete: string;
+    /** The payment link's place on an invoice, while no provider is connected. */
+    payLink: { title: string; notAvailable: string; create: string };
     dauobTitle: string;
     overdueTitle: (days: number) => string;
     overdueBody: (lastReminder: string | null) => string;
@@ -1097,7 +1099,7 @@ export interface Translations {
       connectFailed: string;
       statusFailed: string;
       returns: Record<'connected' | 'cancelled' | 'scopes' | 'error', (service: string) => string>;
-      items: Record<'gmail' | 'calendar' | 'whatsapp' | 'telegram' | 'zatca', { name: string; hint: string }>;
+      items: Record<'gmail' | 'calendar' | 'whatsapp' | 'telegram' | 'payments' | 'zatca', { name: string; hint: string }>;
       /** The one WhatsApp number set up on the server, as its owner sees it. */
       whatsappState: Record<'ready' | 'missing' | 'refused' | 'unreachable' | 'readyNote', string> & {
         missingKeys: (keys: string) => string;
@@ -1699,6 +1701,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       duplicate: 'Duplicate as draft',
       attach: 'Attach a file',
       delete: 'Delete invoice',
+      payLink: { title: 'Payment link', notAvailable: 'Not available yet. Daab makes no payment links and receives no money; record the payment once it arrives.', create: 'Create payment link' },
       dauobTitle: 'Dauob on this invoice',
       overdueTitle: (days) => `${days === 1 ? '1 day' : `${days} days`} overdue with no payment`,
       overdueBody: (last) =>
@@ -2927,6 +2930,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           calendar: { name: 'Google Calendar', hint: 'Dauob reads your appointments when you ask about them' },
           whatsapp: { name: 'WhatsApp Business', hint: 'Client messages, answered by Dauob when you turn replies on' },
           telegram: { name: 'Telegram', hint: 'Client messages to a Telegram bot' },
+          payments: { name: 'Payment links', hint: 'A link on the invoice for the client to pay on a payment provider’s page' },
           zatca: { name: 'Fatoora (ZATCA)', hint: 'Send e-invoices to ZATCA' },
         },
         whatsappState: {
@@ -3797,6 +3801,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       duplicate: 'انسخها كمسودة',
       attach: 'أرفق ملفًا',
       delete: 'احذف الفاتورة',
+      payLink: { title: 'رابط الدفع', notAvailable: 'غير متاح بعد. دأب لا ينشئ روابط دفع ولا يستلم أموالًا؛ سجّل الدفعة بعد وصولها.', create: 'أنشئ رابط دفع' },
       dauobTitle: 'دؤوب على هذه الفاتورة',
       overdueTitle: (days) => `متأخرة ${arDays(days)} بلا رد`,
       overdueBody: (last) =>
@@ -5033,6 +5038,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           calendar: { name: 'تقويم Google', hint: 'دؤوب يقرأ مواعيدك لما تسأله عنها' },
           whatsapp: { name: 'واتساب للأعمال', hint: 'رسائل العملاء، ويرد عليها دؤوب إذا شغّلت الردود' },
           telegram: { name: 'تيليجرام', hint: 'رسائل العملاء على بوت تيليجرام' },
+          payments: { name: 'روابط الدفع', hint: 'رابط على الفاتورة يدفع منه العميل في صفحة مزوّد الدفع' },
           zatca: { name: 'منصة فاتورة (زاتكا)', hint: 'إرسال الفواتير الإلكترونية إلى زاتكا' },
         },
         whatsappState: {

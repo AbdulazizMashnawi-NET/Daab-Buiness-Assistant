@@ -14,6 +14,7 @@ import { firebaseVerifier } from './src/server/webhooks/auth';
 import { cors } from './src/server/cors';
 import { turnstileGate } from './src/server/turnstile';
 import { registerGoogle } from './src/server/integrations/google';
+import { registerPayments } from './src/server/payments';
 import { registerGoogleTools } from './src/server/integrations/googleTools';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -164,6 +165,9 @@ async function startServer() {
       return apiKey ? understandMessage(apiKey, text, attachment) : Promise.reject(new Error('No Gemini key.'));
     },
   });
+
+  // Groundwork only: no payment provider is connected.
+  registerPayments(app, { env: process.env, firebaseApiKey });
 
   app.post('/api/parse-tasks', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY?.trim();

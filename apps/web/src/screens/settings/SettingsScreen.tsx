@@ -57,6 +57,7 @@ const INTEGRATIONS = [
   { id: 'calendar', glyph: '31' },
   { id: 'whatsapp', glyph: 'W' },
   { id: 'telegram', glyph: 'T' },
+  { id: 'payments', glyph: 'P' },
   { id: 'zatca', glyph: 'Z' },
 ] as const;
 const NOTIFICATIONS = ['morning', 'approvals', 'payments'] as const;
