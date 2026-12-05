@@ -2921,8 +2921,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'Google sign-in; your ID is the key your business data is stored under',
         },
         {
-          data: 'Your Google connection, only if you connect Gmail and Google Calendar: the connected Google address, the permissions you granted, the date of the connection and an encrypted refresh token',
-          why: 'To keep Gmail and Google Calendar connected to your account until you disconnect',
+          data: 'Your Google connections, only if you connect Gmail or Google Calendar: for each, the connected Google address, the permissions you granted, the date of the connection and an encrypted refresh token',
+          why: 'To keep each service you connected linked to your account until you disconnect',
           where: 'Cloud Firestore, at users/{your ID}/integrations/google. Only Daab’s server reads it; your browser is told only whether you are connected and to which address',
         },
         {
@@ -4932,8 +4932,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           where: 'تسجيل الدخول عبر Google؛ معرّفك هو المفتاح الذي تُحفظ تحته بياناتك',
         },
         {
-          data: 'ربط حساب Google، فقط إذا ربطت Gmail وتقويم Google: عنوان الحساب المربوط والصلاحيات التي وافقت عليها وتاريخ الربط ورمز تحديث (refresh token) مشفّر',
-          why: 'ليبقى Gmail وتقويم Google مربوطين بحسابك حتى تفصل الربط',
+          data: 'ربط حساب Google، فقط إذا ربطت Gmail أو تقويم Google: لكل ربط، عنوان الحساب المربوط والصلاحيات التي وافقت عليها وتاريخ الربط ورمز تحديث (refresh token) مشفّر',
+          why: 'لتبقى كل خدمة ربطتها مربوطة بحسابك حتى تفصل ربطها',
           where: 'Cloud Firestore في المسار ⁦users/{uid}/integrations/google⁩. لا يقرؤه إلا خادم دأب؛ ولا يعرف متصفحك إلا حالة الربط وعنوان الحساب المربوط',
         },
         {
