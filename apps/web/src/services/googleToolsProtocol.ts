@@ -24,7 +24,51 @@ export const GOOGLE_PATHS = {
   /** One mail as written, for the owner's screen only: never part of what the model reads. */
   open: `${GOOGLE_BASE_PATH}/gmail/open`,
   events: `${GOOGLE_BASE_PATH}/calendar/events`,
+  /** What clashes with a time and which times are free, for the owner's screen only. */
+  slots: `${GOOGLE_BASE_PATH}/calendar/check`,
+  /** The only writes: an appointment the owner approved, and the one reply that goes with it. */
+  book: `${GOOGLE_BASE_PATH}/meetings/book`,
+  /** The client's answer to that reply, if one came. */
+  answer: `${GOOGLE_BASE_PATH}/meetings/answer`,
 } as const;
+
+/** A time already taken, as the owner's calendar names it. */
+export interface Clash {
+  title: string;
+  start: string;
+  end: string;
+}
+
+export interface SlotsFound {
+  clashes: Clash[];
+  /** Whole-day entries on that day: said, but not counted as taken. */
+  allDay: string[];
+  free: { date: string; time: string }[];
+}
+
+export interface BookRequest {
+  /** Names the card, so that approving twice makes one appointment. */
+  cardId: string;
+  /** The mail it came from; the reply goes to its sender and to nobody else. */
+  mailId?: string;
+  /** An appointment Daab made, to be moved or confirmed. */
+  eventId?: string;
+  title: string;
+  date: string;
+  time: string;
+  minutes: number;
+  tentative: boolean;
+  /** Booked although something else is at that time. */
+  anyway?: boolean;
+  /** The words approved for the client; none sends nothing. */
+  reply?: string;
+  ownerName?: string;
+  lang?: 'ar' | 'en';
+  excluded?: string[];
+}
+
+/** `unknown`: it may have gone; it is never sent again by itself. */
+export type ReplyState = 'none' | 'sent' | 'failed' | 'unknown';
 
 export const GOOGLE_LIMITS = {
   /** Mails one search returns. */

@@ -1,11 +1,13 @@
 // Read-only Gmail and Calendar lookups for Dauob. The account is the one aiGuard verified
 // (res.locals.uid) and Google's token stays here. What the model reads is a few short fields with
 // links, addresses and long numbers removed; `open` returns one mail as written, for the owner's own
-// screen. Nothing is stored or logged, and nothing here changes anything.
+// screen. Nothing is stored or logged, and nothing in this file changes anything: what the owner
+// approves about an appointment is in googleMeetings.ts.
 import type { Express, Request, Response } from 'express';
-import { isExcluded } from '../../services/dauobInbox';
 import { GOOGLE_LIMITS, GOOGLE_PATHS, type GoogleService, type ShownMail } from '../../services/googleToolsProtocol';
 import { outsideText } from '../../services/outsideText';
+import { addressIn, excludedFrom, header, isHidden, oneLine, REORDERING, type Mail, type MailPart } from './googleMail';
+import { registerGoogleMeetings } from './googleMeetings';
 
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 const CALENDAR = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
@@ -16,21 +18,6 @@ export interface GoogleToolsOptions {
   accessToken: (uid: string, service: GoogleService) => Promise<string | null>;
   fetchFn?: typeof fetch;
   now?: () => number;
-}
-
-interface MailPart {
-  mimeType?: string;
-  filename?: string;
-  headers?: { name: string; value: string }[];
-  body?: { data?: string };
-  parts?: MailPart[];
-}
-
-interface Mail {
-  id: string;
-  snippet?: string;
-  internalDate?: string;
-  payload?: MailPart;
 }
 
 interface CalendarEvent {
@@ -52,22 +39,12 @@ const decodeEntities = (text: string) =>
 
 export { outsideText };
 
-const header = (mail: Mail, name: string) => mail.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ?? '';
-
 /** The sender's name, or only the domain when the mail carries no name. */
 function sender(from: string): string {
   const name = from.replace(/<[^<>]*>/g, '').replace(/"/g, '').trim();
   const shown = name && !name.includes('@') ? name : (/@([\w.-]+)/.exec(from)?.[1] ?? '');
   return outsideText(shown, GOOGLE_LIMITS.name);
 }
-
-/** The addresses the owner told Dauob never to read, as the app sends them. */
-const excludedFrom = (value: unknown): string[] =>
-  Array.isArray(value) ? value.slice(0, GOOGLE_LIMITS.excluded).filter((v): v is string => typeof v === 'string' && v.length <= 200) : [];
-
-/** A mail from or to one of them. */
-const isHidden = (mail: Mail, excluded: string[]) =>
-  ['from', 'to', 'cc'].some((name) => (header(mail, name).match(/[^\s<>(),;:"]{1,64}@[\w.-]{1,255}/g) ?? []).some((address) => isExcluded(excluded, 'gmail', address)));
 
 const day = (mail: Mail) => {
   const at = Number(mail.internalDate);
@@ -106,19 +83,14 @@ function mailText(mail: Mail): string {
   return html === undefined ? decodeEntities(mail.snippet ?? '') : htmlToText(html);
 }
 
-/** Characters that reorder text on screen, so that it reads as something it does not say. */
-const REORDERING = /[\u202A-\u202E\u2066-\u2069]/g;
-
-const oneLine = (text: string, max: number) => text.replace(REORDERING, '').replace(/\s+/g, ' ').trim().slice(0, max);
-
 /** The mail for the owner's screen: his own message, whole and unedited. */
 function shownMail(mail: Mail): ShownMail {
   const from = header(mail, 'from');
-  const address = (/<([^<>\s]+@[^<>\s]+)>/.exec(from) ?? /([^\s<>"]+@[^\s<>"]+)/.exec(from))?.[1] ?? '';
+  const address = addressIn(from);
   const name = from.replace(/<[^<>]*>/g, '').replace(/"/g, '').trim();
   const text = mailText(mail).replace(/\r\n?/g, '\n').replace(REORDERING, '').trim();
   return {
-    from: { name: oneLine(name && name !== address ? name : '', GOOGLE_LIMITS.name), email: oneLine(address, 200) },
+    from: { name: oneLine(name && name !== address ? name : '', GOOGLE_LIMITS.name), email: address },
     date: day(mail),
     subject: oneLine(header(mail, 'subject'), 300),
     text: text.slice(0, GOOGLE_LIMITS.shown),
@@ -208,6 +180,8 @@ export function registerGoogleTools(app: Express, options: GoogleToolsOptions) {
     text: outsideText(mailText(mail), GOOGLE_LIMITS.body),
   }));
   oneMail(GOOGLE_PATHS.open, (mail) => ({ mail: shownMail(mail) }));
+
+  registerGoogleMeetings(app, options);
 
   route(GOOGLE_PATHS.events, 'calendar', async (body, read) => {
     const time = (value: unknown) => (typeof value === 'string' ? Date.parse(value) : NaN);
