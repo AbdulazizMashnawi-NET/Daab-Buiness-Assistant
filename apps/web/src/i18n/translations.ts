@@ -3310,7 +3310,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         {
           heading: 'Contracts, invoices and sending',
-          body: 'Daab is not connected to ZATCA and sends it no invoices; the invoice QR code covers the phase-one fields only, and meeting your tax obligations is your responsibility. Daab offers no electronic signature and moves no money; payments are records you enter. Reminders, invoices and contracts open in your own mail or messaging app, and you send them. The exception is Reply and follow up: what you approve there is sent from your connected Gmail, and you are responsible for it.',
+          body: 'Daab is not connected to ZATCA and sends it no invoices; the invoice QR code covers the phase-one fields only, and meeting your tax obligations is your responsibility. Daab offers no electronic signature and moves no money; payments are records you enter. Reminders, invoices and contracts open in your own mail or messaging app, and you send them. The exceptions are Reply and follow up and appointment cards: what you approve there is sent from your connected Gmail or added or changed in your Google Calendar, and you are responsible for it.',
         },
         {
           heading: 'Integrations and automatic replies',
@@ -5549,7 +5549,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         {
           heading: 'العقود والفواتير والإرسال',
-          body: 'دأب غير مربوط بهيئة الزكاة والضريبة والجمارك ولا يرسل إليها فواتير؛ ورمز QR في الفاتورة يغطي حقول المرحلة الأولى فقط، والوفاء بالتزاماتك الضريبية مسؤوليتك. ولا يقدّم دأب توقيعًا إلكترونيًا ولا ينقل أموالًا، فالدفعات سجلات تدخلها أنت. والتذكيرات والفواتير والعقود تُفتح في تطبيق بريدك أو مراسلتك، وأنت من يرسلها. والاستثناء «رد وتابع»: ما توافق عليه فيه يُرسل من Gmail المربوط بحسابك، وأنت المسؤول عنه.',
+          body: 'دأب غير مربوط بهيئة الزكاة والضريبة والجمارك ولا يرسل إليها فواتير؛ ورمز QR في الفاتورة يغطي حقول المرحلة الأولى فقط، والوفاء بالتزاماتك الضريبية مسؤوليتك. ولا يقدّم دأب توقيعًا إلكترونيًا ولا ينقل أموالًا، فالدفعات سجلات تدخلها أنت. والتذكيرات والفواتير والعقود تُفتح في تطبيق بريدك أو مراسلتك، وأنت من يرسلها. والاستثناء «رد وتابع» وبطاقات المواعيد: ما توافق عليه فيها يُرسل من Gmail المربوط بحسابك أو يُضاف أو يُعدّل في تقويم Google، وأنت المسؤول عنه.',
         },
         {
           heading: 'التكاملات والرد التلقائي',
