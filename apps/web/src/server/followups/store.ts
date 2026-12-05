@@ -14,6 +14,8 @@ export interface Stored {
 export interface FollowUpStore {
   get(id: string): Promise<Stored | undefined>;
   ofAccount(uid: string): Promise<Stored[]>;
+  /** Whether this Gmail conversation is being followed for some account. */
+  followed(threadId: string): Promise<boolean>;
   active(): Promise<Stored[]>;
   add(value: FollowUp): Promise<void>;
   /** False when someone else wrote since `version`: the caller must read again. */
@@ -28,6 +30,7 @@ export function memoryFollowUps(): FollowUpStore {
     get: async (id) => (all.has(id) ? copy(all.get(id)!) : undefined),
     ofAccount: async (uid) => [...all.values()].filter((s) => s.value.uid === uid).map(copy),
     active: async () => [...all.values()].filter((s) => isActive(s.value)).map(copy),
+    followed: async (threadId) => [...all.values()].some((s) => isActive(s.value) && s.value.threadId === threadId),
     add: async (value) => void all.set(value.id, { value: structuredClone(value), version: 1 }),
     async replace(value, version) {
       if (all.get(value.id)?.version !== version) return false;
@@ -56,6 +59,7 @@ export function firestoreFollowUps(app: App, databaseId: string): FollowUpStore 
     },
     ofAccount: async (uid) => (await all.where('uid', '==', uid).get()).docs.map((d) => stored(d.data())),
     active: async () => (await all.where('active', '==', true).get()).docs.map((d) => stored(d.data())),
+    followed: async (threadId) => (await all.where('threadId', '==', threadId).get()).docs.some((d) => d.data().active === true),
     add: async (value) => void (await all.doc(value.id).create(doc(value, 1))),
     replace: (value, version) =>
       db.runTransaction(async (tx) => {

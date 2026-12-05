@@ -69,6 +69,12 @@ export function gmailThreads(fetchFn: typeof fetch = fetch) {
       }));
     },
 
+    /** The conversation a mail belongs to, with everything already in it. */
+    async locate(token: string, messageId: string): Promise<{ threadId: string; subject: string; ids: string[] }> {
+      const found = await call<Message>(token, `messages/${encodeURIComponent(messageId)}?format=full`);
+      return { threadId: found.threadId, subject: oneLine(header(found, 'subject')), ids: (await thread(token, found.threadId)).map((m) => m.id) };
+    },
+
     async send(token: string, mail: Outgoing): Promise<{ id: string; threadId: string }> {
       const earlier = mail.threadId ? await thread(token, mail.threadId) : [];
       const last = earlier.filter((m) => !m.labelIds?.includes('DRAFT')).at(-1);

@@ -23,6 +23,7 @@ import type { ShownMail } from '../../services/googleToolsProtocol';
 import { mailFacts, mailTerms } from '../../services/mailFacts';
 import type { MailInvoicePrefill } from '../invoices/invoiceFormModel';
 import { MailCard, MailDialog, useMails, type MailCreate } from './MailView';
+import { FollowUpDraftCard, FollowUpList, FollowUpStatus, personTask, useFollowUps, type FollowUpDraft } from './FollowUpCard';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
 import { BandsLoader, Button, Chip, IconBack, IconDauob, IconSend } from '../../ui';
@@ -78,6 +79,7 @@ type ChatEntry =
   | { id: string; role: 'dauob'; event: 'action'; action: DauobAction; status: ActionStatus }
   /** An invoice proposed from a mail: only the mail's id is kept, the form is filled when opened. */
   | { id: string; role: 'dauob'; event: 'invoiceReady'; mailId: string; saved?: boolean; failed?: boolean }
+  | ({ id: string; role: 'dauob'; event: 'followUp' } & FollowUpDraft)
   | { id: string; role: 'dauob'; event: 'draftFailed' };
 
 export interface DauobScreenProps {
@@ -176,7 +178,7 @@ export function DauobScreen({
     [],
   );
   const setEntries = (change: (prev: ChatEntry[]) => ChatEntry[]) => setEntriesFor(store.activeId, change);
-  const [panel, setPanel] = useState<'chats' | 'limits' | 'activity' | null>(null);
+  const [panel, setPanel] = useState<'chats' | 'limits' | 'activity' | 'followUps' | null>(null);
   const [draft, setDraft] = useState('');
   const { entries: activity, log } = useDauobActivity(ownerKey);
   const { draftContract, ensureConsent, consentModal } = useDauobDraft(ownerKey);
@@ -187,6 +189,13 @@ export function DauobScreen({
   const { library } = useContractLibrary(ownerKey);
   const mails = useMails(ownerKey, profile.excluded);
   const [openMailId, setOpenMailId] = useState<string | null>(null);
+  const signedIn = Boolean(ownerKey) && ownerKey !== 'guest';
+  const follows = useFollowUps(ownerKey, profile.excluded, (found) => {
+    // A client asked for a person and was promised a day: it goes on the owner's list.
+    const task = personTask(ownerKey, found, D.followUp.task(found.clientName));
+    if (task) onCreateTasks([task]);
+  });
+  const ownerName = (profile.introName?.trim() || fullName?.trim() || '').slice(0, 80);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const shownRef = useRef('');
   const handledPromptRef = useRef<number | null>(null);
@@ -280,6 +289,13 @@ export function DauobScreen({
     if (what !== 'contract') added.push({ id: newId(), role: 'dauob', event: 'invoiceReady', mailId });
     setEntriesFor(sid, (prev) => [...prev, ...added]);
     if (contractId) void runDraft(sid, D.mail.contractRequest(mailTerms(mail, mailFacts(mail), D.mail.untitled)), contractId, 'provider', mailId, true);
+  };
+
+  /** «Reply and follow up» from the mail window: a card in this conversation, sent only on approval. */
+  const followUpMail = (mailId: string, mail: ShownMail) => {
+    setOpenMailId(null);
+    const card: ChatEntry = { id: newId(), role: 'dauob', event: 'followUp', mailId, to: mail.from.email, clientName: (mail.from.name || mail.from.email).slice(0, 80), subject: (mail.subject || D.mail.noSubject).slice(0, 200), body: '', chases: [...D.followUp.chaseDefaults], status: 'pending' };
+    setEntries((prev) => [...prev, card]);
   };
 
   const openMailInvoice = async (cardId: string, mailId: string) => {
@@ -527,6 +543,7 @@ export function DauobScreen({
       onDelete={(id) => setStore((prev) => removeSession(prev, id))}
       onLimits={() => setPanel('limits')}
       onActivity={() => setPanel('activity')}
+      onFollowUps={signedIn ? () => { setPanel('followUps'); void follows.refresh(); } : undefined}
     />
   );
   const headerButton = 'daab-focus-ring inline-flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-pill bg-surface-raised text-ink min-[600px]:bg-surface xl:hidden';
@@ -684,6 +701,21 @@ export function DauobScreen({
                     </DauobBubble>
                   );
                 }
+                case 'followUp': {
+                  const found = follows.list?.find((f) => f.id === entry.followId);
+                  const patch = (change: Partial<FollowUpDraft>) => updateEntry(entry.id, (e) => ('event' in e && e.event === 'followUp' ? { ...e, ...change } : e));
+                  return (
+                    <DauobBubble key={entry.id} wide>
+                      {found ? (
+                        <FollowUpStatus found={found} onChanged={follows.put} onOpenReply={setOpenMailId} />
+                      ) : entry.status === 'sent' ? (
+                        <p>{follows.failed ? D.followUp.listFailed : D.followUp.loading}</p>
+                      ) : (
+                        <FollowUpDraftCard draft={entry} ownerName={ownerName} onChange={patch} onSent={(made) => { follows.put(made); patch({ status: 'sent', followId: made.id }); }} />
+                      )}
+                    </DauobBubble>
+                  );
+                }
                 case 'editFailed':
                   return <DauobBubble key={entry.id}><p>{D.reply.editFailed}</p></DauobBubble>;
                 case 'draftFailed':
@@ -784,13 +816,16 @@ export function DauobScreen({
       <ResponsiveModal open={panel === 'chats'} onClose={() => setPanel((p) => (p === 'chats' ? null : p))} titleId="dauob-chats-title" title={D.chats.title} closeAriaLabel={t.privacyModal.closeAria} sheet>
         <div className="flex h-[60dvh] flex-col">{conversations}</div>
       </ResponsiveModal>
+      <ResponsiveModal open={panel === 'followUps'} onClose={() => setPanel((p) => (p === 'followUps' ? null : p))} titleId="dauob-followups-title" title={D.followUp.list} closeAriaLabel={t.privacyModal.closeAria} sheet>
+        <FollowUpList list={follows.list} failed={follows.failed} onRetry={() => void follows.refresh()} onChanged={follows.put} onOpenReply={(id) => { setPanel(null); setOpenMailId(id); }} />
+      </ResponsiveModal>
       <ResponsiveModal open={panel === 'limits'} onClose={() => setPanel((p) => (p === 'limits' ? null : p))} titleId="dauob-limits-title" title={D.limits.title} closeAriaLabel={t.privacyModal.closeAria} sheet>
         <div className="[&>section]:p-0 [&_h2]:sr-only"><LimitsCard ownerKey={ownerKey} /></div>
       </ResponsiveModal>
       <ResponsiveModal open={panel === 'activity'} onClose={() => setPanel((p) => (p === 'activity' ? null : p))} titleId="dauob-activity-title" title={D.activity.title} closeAriaLabel={t.privacyModal.closeAria} sheet>
         <div className="[&>section]:p-0 [&_h2]:sr-only"><ActivityCard entries={activity} lang={lang} t={t} now={now} /></div>
       </ResponsiveModal>
-      <MailDialog id={openMailId} state={openMailId ? mails.get(openMailId) : undefined} onLoad={mails.load} onClose={() => setOpenMailId(null)} onCreate={createFromMail} busy={busy} />
+      <MailDialog id={openMailId} state={openMailId ? mails.get(openMailId) : undefined} onLoad={mails.load} onClose={() => setOpenMailId(null)} onCreate={createFromMail} onFollowUp={signedIn && gmailConnected ? followUpMail : undefined} busy={busy} />
       {consentModal}
     </div>
   );

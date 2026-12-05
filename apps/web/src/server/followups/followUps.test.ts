@@ -31,6 +31,8 @@ function setup(token: string | null = 't') {
       fake.messages.push({ id, labelIds: ['SENT'], text: body });
       return Response.json({ id, threadId: 'th1' });
     }
+    const one = /\/messages\/(\w+)\?/.exec(String(url));
+    if (one) return Response.json({ id: one[1], threadId: 'th1', payload: { headers: [{ name: 'Subject', value: 'طلب عرض' }] } });
     return Response.json({
       messages: fake.messages.map((m) => ({ id: m.id, threadId: 'th1', labelIds: m.labelIds, payload: { mimeType: 'text/plain', headers: (m.headers ?? []).map(([name, value]) => ({ name, value })), body: { data: Buffer.from(m.text).toString('base64url') } } })),
     });
@@ -83,7 +85,7 @@ test('the first reply gets one receipt and the conversation comes back to the ow
   assert.match(s.fake.sent[1].body, /وصلتنا رسالتك/);
   assert.match(s.fake.sent[1].mime, /Auto-Submitted: auto-generated/);
   s.client('وكمان سؤال');
-  s.pass(30);
+  s.pass(20);
   await s.runner.sweep();
   const f = await state(s, id);
   assert.deepEqual([s.fake.sent.length, f.status, f.clientReplies, f.replyId], [2, 'yourTurn', 2, 'c3']);
@@ -183,4 +185,28 @@ test('stopping, a lost connection and bad input', async () => {
   assert.equal(await setup(null).runner.start('u1', input), 'notConnected');
   assert.ok(parseNew(input));
   for (const bad of [{ to: 'a@b.com\r\nBcc: c@d.com x' }, { chases: ['واحد'] }, { body: '' }, { ownerName: ' ' }]) assert.equal(parseNew({ ...input, ...bad }), null);
+});
+
+test('an answer to a client’s mail goes in its conversation, and what was already there is not a reply', async () => {
+  const s = setup();
+  s.client('أبغى عرض سعر');
+  const made = await s.runner.start('u1', { ...input, replyTo: 'c0' });
+  assert.ok(typeof made !== 'string');
+  await s.runner.sweep();
+  const f = await state(s, made.id);
+  assert.deepEqual([s.fake.sent.length, f.status, f.clientReplies, f.threadId], [1, 'waiting', 0, 'th1']);
+  assert.match(s.fake.sent[0].mime, /Subject: =\?UTF-8\?B\?/);
+  assert.equal(await s.runner.start('u1', { ...input, replyTo: 'c0' }), 'already');
+  assert.equal(parseNew({ ...input, replyTo: '../x' }), null);
+});
+
+test('the owner answers only when the client wrote, and an unanswered reply is let go after a month', async () => {
+  const s = setup();
+  const id = await started(s);
+  assert.equal(await s.runner.reply('u1', id, 'x'), 'busy');
+  s.client('تمام');
+  await s.runner.sweep();
+  s.pass(31);
+  await s.runner.sweep();
+  assert.deepEqual([(await state(s, id)).status, (await state(s, id)).reason, s.fake.sent.length], ['done', 'expired', 2]);
 });

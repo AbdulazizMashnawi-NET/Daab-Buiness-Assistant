@@ -10,10 +10,12 @@ export const CHASE_DAYS = [3, 6, 9] as const;
 export const AFTER_LAST_DAYS = 3;
 export const MAX_CLIENT_REPLIES = 10;
 export const HUMAN_WORKING_DAYS = 5;
-const DAY = 86_400_000;
+/** A reply the owner has not answered is followed no longer than this after Dauob's last message. */
+export const STALE_DAYS = 30;
+export const DAY = 86_400_000;
 
 export type FollowUpStatus = 'waiting' | 'yourTurn' | 'done' | 'stopped' | 'failed';
-export type FollowUpReason = 'noReply' | 'maxReplies' | 'clientStop' | 'owner' | 'ownerByHand' | 'disconnected' | 'refused' | 'gone' | 'unknownSend';
+export type FollowUpReason = 'noReply' | 'maxReplies' | 'clientStop' | 'owner' | 'ownerByHand' | 'disconnected' | 'refused' | 'gone' | 'unknownSend' | 'expired';
 export type SendKind = 'first' | 'chase' | 'ack' | 'human' | 'reply';
 
 export interface FollowUp {
@@ -122,14 +124,15 @@ export function onMessages(f: FollowUp, messages: ThreadMessage[], now: Date): D
 }
 
 /** What silence calls for now: the next follow-up, the end, or nothing. */
-export function onSilence(f: FollowUp, now: Date): Decision {
-  if (f.status !== 'waiting' || f.pending) return { next: f };
+export function onSilence(f: FollowUp, now: Date, day: number = DAY): Decision {
+  if (f.pending || !isActive(f)) return { next: f };
   const quiet = now.getTime() - Date.parse(f.lastSentAt);
+  if (f.status === 'yourTurn') return { next: quiet >= STALE_DAYS * day ? stop(f, 'done', 'expired') : f };
   if (f.chased >= f.chases.length || f.chased >= CHASE_DAYS.length) {
-    return { next: quiet >= AFTER_LAST_DAYS * DAY ? stop(f, 'done', 'noReply') : f };
+    return { next: quiet >= AFTER_LAST_DAYS * day ? stop(f, 'done', 'noReply') : f };
   }
   // A server that was off for a week sends one follow-up, not all it missed.
-  if (now.getTime() - Date.parse(f.since) < CHASE_DAYS[f.chased] * DAY || quiet < DAY) return { next: f };
+  if (now.getTime() - Date.parse(f.since) < CHASE_DAYS[f.chased] * day || quiet < day) return { next: f };
   return { next: { ...f, chased: f.chased + 1 }, send: { kind: 'chase', body: withIdentity(f.chases[f.chased], f.ownerName, f.lang) } };
 }
 

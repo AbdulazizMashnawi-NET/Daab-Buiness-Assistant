@@ -1248,6 +1248,40 @@ export interface Translations {
     disclaimer: string;
     summary: { title: string; tasks: string; invoices: string; drafts: string; order: string; invoiceStep: (client: string, invoice: string) => string; contractStep: (title: string) => string };
     /** A mail Dauob read, shown as written (screens/dauob/MailView). */
+    followUp: {
+      button: string;
+      title: string;
+      to: (name: string) => string;
+      address: string;
+      message: string;
+      messagePlaceholder: string;
+      chase: (n: number, days: number) => string;
+      chaseDefaults: [string, string, string];
+      autoTitle: string;
+      autoAck: string;
+      autoHuman: string;
+      terms: (max: number) => string;
+      approve: string;
+      sending: string;
+      dismissed: string;
+      needName: string;
+      needFields: string;
+      errors: Record<'notConnected' | 'limit' | 'missing' | 'busy' | 'refused' | 'already' | 'unavailable' | 'invalid' | 'unknown', string>;
+      waiting: (date: string) => string;
+      waitingLast: string;
+      yourTurn: string;
+      person: (date: string) => string;
+      ended: Record<'noReply' | 'maxReplies' | 'clientStop' | 'owner' | 'ownerByHand' | 'disconnected' | 'refused' | 'gone' | 'unknownSend' | 'expired', string>;
+      stop: string;
+      openReply: string;
+      reply: string;
+      sendReply: string;
+      list: string;
+      listEmpty: string;
+      listFailed: string;
+      loading: string;
+      task: (name: string) => string;
+    };
     mail: {
       fromYourMail: string;
       from: (name: string) => string;
@@ -2474,7 +2508,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           other: { title: 'Other email', hint: 'Any IMAP email' },
         },
         privacyTitle: 'Your privacy is protected',
-        privacyBody: 'Connecting a Google account lets Daab read your whole mailbox, not only client emails, send from it, and view and edit your calendar events. Today Dauob only reads them: when you ask about your mail or appointments, what it reads is sent to Google Gemini. You can disconnect anytime in Settings. Daab is a trial platform on Gemini’s free tier for now: Google may use what is sent to improve its models and people may read it, so don’t send sensitive information. We will move to the paid service before the official launch.',
+        privacyBody: 'Connecting a Google account lets Daab read your whole mailbox, not only client emails, send from it, and view and edit your calendar events. Dauob reads them when you ask about your mail or appointments, and what it reads is sent to Google Gemini. It sends mail only after you approve a reply and its follow-ups. You can disconnect anytime in Settings. Daab is a trial platform on Gemini’s free tier for now: Google may use what is sent to improve its models and people may read it, so don’t send sensitive information. We will move to the paid service before the official launch.',
         connect: (provider) => `Choose ${provider}`,
       },
       limits: {
@@ -2547,7 +2581,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         kicker: "You're in control",
         title: 'Dauob works for you, by your rules',
         points: [
-          'Sends nothing without your approval, except short acknowledgements to clients if you turn automatic replies on',
+          'Sends nothing without your approval; the only automatic texts are short acknowledgements to clients, if you turn automatic replies on or approve a follow-up',
           'Never signs a contract or makes a payment',
           'Never quotes or negotiates a price: that stays with you',
           'A log of its main actions and when they happened',
@@ -2907,7 +2941,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       integrations: {
         subtitle: 'Services connected to Daab',
         note: 'Reminders you approve open in your own email app.',
-        googleNote: 'Gmail and Google Calendar connect and disconnect separately, each with the Google account you choose. Dauob reads them only when you ask. What it reads for the chat is sent to Google Gemini; what the morning summary shows is not. It cannot send or change anything.',
+        googleNote: 'Gmail and Google Calendar connect and disconnect separately, each with the Google account you choose. Dauob reads them only when you ask. What it reads for the chat is sent to Google Gemini; what the morning summary shows is not. It sends mail only after you approve a reply and its follow-ups.',
         googleAccount: 'Google account',
         connect: 'Connect account',
         disconnect: 'Disconnect',
@@ -3079,8 +3113,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'Connecting Gmail and Google Calendar',
           paragraphs: [
             'Connecting is optional and separate from signing in. Gmail and Google Calendar are connected separately: each happens only when you start it in Settings → Integrations and approve it on Google’s page, and you may use a different Google account for each, and different from the one you sign in with.',
-            'Dauob reads your mail or calendar only when you ask: about them in the chat, or by pressing the button for them in the morning summary on Home. In the chat, a search covers your whole mailbox and returns, for up to 8 messages, the date, sender name, subject and a short preview; Dauob can then read the text of a message, up to 4,000 characters, without attachments. For appointments it reads titles, times, places and attendee names from your main calendar. Mail from or to a contact you excluded in Dauob’s limits is skipped.',
-            'Daab’s server removes links, email addresses and long numbers such as phone and account numbers. What remains, including names and other details written in a message, is sent through your browser to Google’s Gemini API to answer you. The server does not store or log it; Dauob’s answer is saved with your conversation. When Dauob reads a message, the app can also show it to you exactly as written, with the sender’s name and address: that copy goes from Daab’s server to your screen only, not to Gemini, and your conversation keeps just a reference to the message. From that copy the app itself, without Gemini, picks out a phone number, an amount, a duration, a date and the line saying what is asked. If you ask for a contract or an invoice with that sender, the app puts their name, address, phone and any amount the message names into the draft; the address and phone are not sent to Gemini. To write a contract from the message’s own buttons, the sender’s name, the subject, the request line (without links, addresses or phone numbers) and any amount, duration or date it names are sent to Gemini. A contract draft is saved with your conversation, with those details; an invoice draft keeps only a reference to the message until you save the invoice. The morning summary’s buttons fetch, for up to 8 unread messages of the past day, the date, sender name, subject and short preview (it shows the sender and subject), or today’s appointments; they are cleaned the same way, reach your screen only, are not sent to Gemini and are not saved. Dauob cannot send mail or change your calendar, and we will update this policy before it can.',
+            'Dauob reads your mail or calendar when you ask: about them in the chat, or by pressing the button for them in the morning summary on Home. The one other case is a conversation you asked it to follow (see Reply and follow up below). In the chat, a search covers your whole mailbox and returns, for up to 8 messages, the date, sender name, subject and a short preview; Dauob can then read the text of a message, up to 4,000 characters, without attachments. For appointments it reads titles, times, places and attendee names from your main calendar. Mail from or to a contact you excluded in Dauob’s limits is skipped.',
+            'Daab’s server removes links, email addresses and long numbers such as phone and account numbers. What remains, including names and other details written in a message, is sent through your browser to Google’s Gemini API to answer you. The server does not store or log it; Dauob’s answer is saved with your conversation. When Dauob reads a message, the app can also show it to you exactly as written, with the sender’s name and address: that copy goes from Daab’s server to your screen only, not to Gemini, and your conversation keeps just a reference to the message. From that copy the app itself, without Gemini, picks out a phone number, an amount, a duration, a date and the line saying what is asked. If you ask for a contract or an invoice with that sender, the app puts their name, address, phone and any amount the message names into the draft; the address and phone are not sent to Gemini. To write a contract from the message’s own buttons, the sender’s name, the subject, the request line (without links, addresses or phone numbers) and any amount, duration or date it names are sent to Gemini. A contract draft is saved with your conversation, with those details; an invoice draft keeps only a reference to the message until you save the invoice. The morning summary’s buttons fetch, for up to 8 unread messages of the past day, the date, sender name, subject and short preview (it shows the sender and subject), or today’s appointments; they are cleaned the same way, reach your screen only, are not sent to Gemini and are not saved.',
+            'Reply and follow up: from a message’s window you can write an answer and three follow-ups and approve them once. Daab’s server then sends the answer from your connected Gmail, and each follow-up after 3, 6 and 9 days without a reply. When the client first writes back it sends one fixed receipt, or, if they ask for a person, a fixed promise of an answer within 5 working days; the approval card shows both texts. Every message sent this way opens with a line saying it is from Dauob on your behalf. While a conversation is followed the server checks it in your Gmail every few minutes. Gemini is not used for this. Following stops when you stop it, when the client asks not to be messaged, when you answer from Gmail yourself, after 10 replies from the client, after the last follow-up goes unanswered, or 30 days after Dauob’s last message if you have not answered a reply.',
+            'For each followed conversation the server keeps, in Daab’s database where your browser cannot read it directly: your account, the client’s address and name, your name, the subject, the follow-ups you approved, Gmail’s message and conversation identifiers, dates and the state. It does not keep the client’s words. The approval card, with the address and your texts, is saved with your conversation with Dauob. These records are kept until you delete your account.',
             'Daab is a trial platform for now and uses the free tier of the Gemini API, so the Limited Use requirements of the Google API Services User Data Policy are not met today for what Dauob sends to Gemini: Google may use it to improve its products and models, and human reviewers may read it. At this stage, do not connect an account that holds sensitive or confidential mail.',
             'Before the official launch we will move to the paid Gemini service and update this policy. From then on, Daab’s use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy and the Google Workspace API User Data and Developer Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy',
             'Daab itself uses data from this connection only to provide features you see in it. We do not sell it, use it for advertising or to assess creditworthiness, or train models with it. The Daab team does not read it unless you explicitly agree for specific data, it is needed for security, or the law requires it.',
@@ -3223,7 +3259,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         {
           heading: 'Contracts, invoices and sending',
-          body: 'Daab is not connected to ZATCA and sends it no invoices; the invoice QR code covers the phase-one fields only, and meeting your tax obligations is your responsibility. Daab offers no electronic signature and moves no money; payments are records you enter. Reminders, invoices and contracts open in your own mail or messaging app, and you send them.',
+          body: 'Daab is not connected to ZATCA and sends it no invoices; the invoice QR code covers the phase-one fields only, and meeting your tax obligations is your responsibility. Daab offers no electronic signature and moves no money; payments are records you enter. Reminders, invoices and contracts open in your own mail or messaging app, and you send them. The exception is Reply and follow up: what you approve there is sent from your connected Gmail, and you are responsible for it.',
         },
         {
           heading: 'Integrations and automatic replies',
@@ -3309,6 +3345,65 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         invoices: 'Show my invoices',
         clientNews: 'What’s new from my clients?',
         contracts: "Summarise this month's contracts",
+      },
+      followUp: {
+        button: 'Reply and follow up',
+        title: 'Reply and follow up',
+        to: (name) => `To ${name}`,
+        address: 'Email address',
+        message: 'Your answer',
+        messagePlaceholder: 'Write what Dauob should send to the client',
+        chase: (n, days) => `Follow-up ${n}, after ${days} days without a reply`,
+        chaseDefaults: [
+          'We are following up on our last message. We would be glad to hear from you.',
+          'A reminder about our earlier message, whenever it suits you.',
+          'This is our last follow-up on this. Reply any time and we will continue.',
+        ],
+        autoTitle: 'Sent without asking you again',
+        autoAck: 'When the client first replies',
+        autoHuman: 'If they ask for a person',
+        terms: (max) => `One approval covers the answer, the three follow-ups and these two texts. Following stops if the client asks, if you stop it or answer from Gmail, or after ${max} replies.`,
+        approve: 'Approve and send',
+        sending: 'Sending',
+        dismissed: 'Set aside',
+        needName: 'Add your name in Settings first: every message is signed with it.',
+        needFields: 'Fill in the address, your answer and the three follow-ups.',
+        errors: {
+          notConnected: 'Gmail is not connected. Connect it in Settings, under Integrations.',
+          limit: 'You reached the limit of followed conversations. Stop one and try again.',
+          missing: 'That message or follow-up is no longer there.',
+          busy: 'A message is still being sent, or there is nothing to answer yet.',
+          refused: 'Gmail refused it, so nothing was sent.',
+          already: 'This conversation is already being followed.',
+          unavailable: 'Follow-ups are not set up on this server yet. Nothing was sent.',
+          invalid: 'Check the address and the texts. Nothing was sent.',
+          unknown: 'No answer came back. Check your sent mail before trying again.',
+        },
+        waiting: (date) => `Waiting for a reply. Next follow-up around ${date}.`,
+        waitingLast: 'All follow-ups sent. Waiting for a reply.',
+        yourTurn: 'The client replied. Your turn.',
+        person: (date) => `The client asked for a person and was promised an answer by ${date}.`,
+        ended: {
+          noReply: 'No reply after the three follow-ups.',
+          maxReplies: 'The client replied many times. Continue from Gmail.',
+          clientStop: 'The client asked not to be messaged.',
+          owner: 'You stopped it.',
+          ownerByHand: 'Stopped because you answered from Gmail.',
+          disconnected: 'Stopped: Gmail is no longer connected.',
+          refused: 'Gmail refused the message, so it was not sent.',
+          gone: 'Stopped: the conversation is no longer in Gmail.',
+          unknownSend: 'Stopped: a message may or may not have been sent. Check your sent mail.',
+          expired: 'Closed after a month without your answer.',
+        },
+        stop: 'Stop following',
+        openReply: 'Open the reply',
+        reply: 'Your reply',
+        sendReply: 'Send reply',
+        list: 'Follow-ups',
+        listEmpty: 'No conversation is being followed.',
+        listFailed: 'Follow-ups could not be loaded.',
+        loading: 'Loading',
+        task: (name) => `Answer ${name}: a person was asked for`,
       },
       mail: {
         fromYourMail: 'A message from your mail',
@@ -4591,7 +4686,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           other: { title: 'بريد آخر', hint: 'أي بريد يدعم IMAP' },
         },
         privacyTitle: 'خصوصيتك محفوظة',
-        privacyBody: 'ربط حساب Google يعطي دأب صلاحية قراءة بريدك كله، مو رسائل العملاء بس، والإرسال منه، وعرض مواعيد تقويمك وتعديلها. دؤوب اليوم يقرأ فقط: لما تسأله عن بريدك أو مواعيدك يُرسل اللي يقرأه إلى Google Gemini. وتقدر تفصل الربط من الإعدادات متى ما تبي. ودأب الآن منصة تجريبية على نسخة Gemini المجانية: قد تستخدم Google ما يُرسل لتحسين نماذجها وقد يقرؤه أشخاص، فلا ترسل معلومات حساسة. وقبل الإطلاق الفعلي ننتقل إلى النسخة المدفوعة.',
+        privacyBody: 'ربط حساب Google يعطي دأب صلاحية قراءة بريدك كله، مو رسائل العملاء بس، والإرسال منه، وعرض مواعيد تقويمك وتعديلها. دؤوب يقرأ لما تسأله عن بريدك أو مواعيدك، واللي يقرأه يُرسل إلى Google Gemini. وما يرسل بريد إلا بعد ما توافق على رد ومتابعاته. وتقدر تفصل الربط من الإعدادات متى ما تبي. ودأب الآن منصة تجريبية على نسخة Gemini المجانية: قد تستخدم Google ما يُرسل لتحسين نماذجها وقد يقرؤه أشخاص، فلا ترسل معلومات حساسة. وقبل الإطلاق الفعلي ننتقل إلى النسخة المدفوعة.',
         connect: (provider) => `اختيار ${provider}`,
       },
       limits: {
@@ -4664,7 +4759,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         kicker: 'أنت المتحكم',
         title: 'دؤوب يشتغل عنك، بقواعدك',
         points: [
-          'ما يرسل شي بدون موافقتك، إلا ردود استلام قصيرة للعملاء إذا شغّلت الرد التلقائي',
+          'ما يرسل شي بدون موافقتك، واللي يطلع تلقائيًا ردود استلام قصيرة للعملاء إذا شغّلت الرد التلقائي أو وافقت على متابعة',
           'ما يوقّع عقد ولا يدفع مبلغ أبدًا',
           'ما يعرض سعر ولا يفاوض، القرار يبقى لك',
           'سجل لأبرز اللي سواه ومتى',
@@ -5024,7 +5119,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       integrations: {
         subtitle: 'الخدمات المربوطة بدأب',
         note: 'التذكيرات اللي توافق عليها تنفتح في تطبيق بريدك.',
-        googleNote: 'Gmail والتقويم كل واحد ينربط وينفصل لحاله، وبحساب Google اللي تختاره. دؤوب يقرأ منها بطلبك بس. اللي يقرأه للمحادثة يُرسل إلى Google Gemini، واللي يعرضه الملخص الصباحي ما يُرسل. وما يرسل ولا يغيّر شي.',
+        googleNote: 'Gmail والتقويم كل واحد ينربط وينفصل لحاله، وبحساب Google اللي تختاره. دؤوب يقرأ منها بطلبك بس. اللي يقرأه للمحادثة يُرسل إلى Google Gemini، واللي يعرضه الملخص الصباحي ما يُرسل. وما يرسل بريد إلا بعد ما توافق على رد ومتابعاته.',
         googleAccount: 'حساب Google',
         connect: 'ربط الحساب',
         disconnect: 'فصل الربط',
@@ -5196,8 +5291,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'ربط Gmail وتقويم Google',
           paragraphs: [
             'الربط اختياري ومنفصل عن تسجيل الدخول. ويُربط Gmail وتقويم Google كل على حدة: لا يتم أي منهما إلا إذا بدأته من الإعدادات ← التكاملات ووافقت عليه في صفحة Google، ويمكنك استخدام حساب Google مختلف لكل منهما، وغير الذي تسجّل الدخول به.',
-            'لا يقرأ دؤوب بريدك ولا تقويمك إلا بطلب منك: حين تسأله عنهما في المحادثة، أو حين تضغط زر أي منهما في الملخص الصباحي في الرئيسية. والبحث في المحادثة يشمل بريدك كله ويرجع، لما لا يزيد على 8 رسائل، التاريخ واسم المرسل والعنوان ومقتطفاً قصيراً، ثم يمكنه قراءة نص رسالة حتى 4000 حرف دون المرفقات. وللمواعيد يقرأ من تقويمك الأساسي العناوين والأوقات والأماكن وأسماء الحضور. ويتجاوز البريد الوارد من جهة اتصال استثنيتها في حدود دؤوب أو المرسل إليها.',
-            'يحذف خادم دأب الروابط وعناوين البريد والأرقام الطويلة كأرقام الجوال والحسابات، ويُرسل الباقي، ومنه الأسماء وما كُتب في الرسالة من تفاصيل، عبر متصفحك إلى Google Gemini API للرد عليك. ولا يحفظه الخادم ولا يسجّله؛ أما رد دؤوب فيُحفظ مع محادثتك. وحين يقرأ دؤوب رسالة يمكن للتطبيق أن يعرضها لك كما وصلت مع اسم المرسل وبريده: هذه النسخة تنتقل من خادم دأب إلى شاشتك فقط ولا تُرسل إلى Gemini، ولا تحفظ محادثتك منها إلا مرجعاً للرسالة. ومن هذه النسخة يستخرج التطبيق نفسه، دون Gemini، رقم الجوال والمبلغ والمدة والموعد والسطر الذي يبيّن المطلوب. وإذا طلبت عقداً أو فاتورة مع مرسلها يضع التطبيق في المسودة اسمه وبريده وجواله وأي مبلغ ذكرته الرسالة، دون إرسال بريده أو جواله إلى Gemini. ولكتابة عقد من أزرار الرسالة يُرسل إلى Gemini اسم المرسل والموضوع وسطر الطلب (دون روابط أو عناوين بريد أو أرقام جوال) وأي مبلغ أو مدة أو موعد مذكور. وتُحفظ مسودة العقد مع محادثتك بهذه البيانات، أما مسودة الفاتورة فلا تحفظ إلا مرجعاً للرسالة حتى تحفظ الفاتورة. أما زرا الملخص الصباحي فيجلبان، لما لا يزيد على 8 رسائل غير مقروءة من اليوم الماضي، التاريخ واسم المرسل والعنوان ومقتطفاً قصيراً (ويعرض المرسل والعنوان)، أو مواعيد اليوم، وتُنقّى بالطريقة نفسها وتصل إلى شاشتك فقط، ولا تُرسل إلى Gemini ولا تُحفظ. ولا يستطيع دؤوب إرسال بريد ولا تغيير تقويمك، وسنحدّث هذه السياسة قبل أن يستطيع.',
+            'يقرأ دؤوب بريدك وتقويمك بطلب منك: حين تسأله عنهما في المحادثة، أو حين تضغط زر أي منهما في الملخص الصباحي في الرئيسية. والحالة الأخرى الوحيدة هي محادثة طلبت منه متابعتها (انظر «رد وتابع» أدناه). والبحث في المحادثة يشمل بريدك كله ويرجع، لما لا يزيد على 8 رسائل، التاريخ واسم المرسل والعنوان ومقتطفاً قصيراً، ثم يمكنه قراءة نص رسالة حتى 4000 حرف دون المرفقات. وللمواعيد يقرأ من تقويمك الأساسي العناوين والأوقات والأماكن وأسماء الحضور. ويتجاوز البريد الوارد من جهة اتصال استثنيتها في حدود دؤوب أو المرسل إليها.',
+            'يحذف خادم دأب الروابط وعناوين البريد والأرقام الطويلة كأرقام الجوال والحسابات، ويُرسل الباقي، ومنه الأسماء وما كُتب في الرسالة من تفاصيل، عبر متصفحك إلى Google Gemini API للرد عليك. ولا يحفظه الخادم ولا يسجّله؛ أما رد دؤوب فيُحفظ مع محادثتك. وحين يقرأ دؤوب رسالة يمكن للتطبيق أن يعرضها لك كما وصلت مع اسم المرسل وبريده: هذه النسخة تنتقل من خادم دأب إلى شاشتك فقط ولا تُرسل إلى Gemini، ولا تحفظ محادثتك منها إلا مرجعاً للرسالة. ومن هذه النسخة يستخرج التطبيق نفسه، دون Gemini، رقم الجوال والمبلغ والمدة والموعد والسطر الذي يبيّن المطلوب. وإذا طلبت عقداً أو فاتورة مع مرسلها يضع التطبيق في المسودة اسمه وبريده وجواله وأي مبلغ ذكرته الرسالة، دون إرسال بريده أو جواله إلى Gemini. ولكتابة عقد من أزرار الرسالة يُرسل إلى Gemini اسم المرسل والموضوع وسطر الطلب (دون روابط أو عناوين بريد أو أرقام جوال) وأي مبلغ أو مدة أو موعد مذكور. وتُحفظ مسودة العقد مع محادثتك بهذه البيانات، أما مسودة الفاتورة فلا تحفظ إلا مرجعاً للرسالة حتى تحفظ الفاتورة. أما زرا الملخص الصباحي فيجلبان، لما لا يزيد على 8 رسائل غير مقروءة من اليوم الماضي، التاريخ واسم المرسل والعنوان ومقتطفاً قصيراً (ويعرض المرسل والعنوان)، أو مواعيد اليوم، وتُنقّى بالطريقة نفسها وتصل إلى شاشتك فقط، ولا تُرسل إلى Gemini ولا تُحفظ.',
+            '«رد وتابع»: من نافذة الرسالة تكتب رداً وثلاث متابعات وتوافق عليها مرة واحدة. فيرسل خادم دأب الرد من Gmail المربوط بحسابك، وكل متابعة بعد 3 و6 و9 أيام دون رد. وعند أول رد من العميل يرسل إيصال استلام ثابتاً، وإن طلب التحدث إلى شخص يرسل وعداً ثابتاً بالرد خلال 5 أيام عمل؛ وبطاقة الموافقة تعرض النصين. وكل رسالة تُرسل بهذه الطريقة تبدأ بسطر يبيّن أنها من دؤوب نيابةً عنك. وطوال متابعة المحادثة يتفقدها الخادم في بريدك كل بضع دقائق. ولا يُستخدم Gemini في ذلك. وتتوقف المتابعة حين توقفها، أو حين يطلب العميل عدم مراسلته، أو حين ترد بنفسك من Gmail، أو بعد 10 ردود من العميل، أو حين تبقى المتابعة الأخيرة دون رد، أو بعد 30 يوماً من آخر رسالة لدؤوب إن لم ترد على رد العميل.',
+            'ويحفظ الخادم لكل محادثة متابَعة، في قاعدة بيانات دأب حيث لا يقرؤها متصفحك مباشرة: حسابك، وبريد العميل واسمه، واسمك، والعنوان، والمتابعات التي وافقت عليها، ومعرّفات الرسائل والمحادثة في Gmail، والتواريخ والحالة. ولا يحفظ كلام العميل. وتُحفظ بطاقة الموافقة، بما فيها البريد ونصوصك، مع محادثتك مع دؤوب. وتبقى هذه السجلات حتى تحذف حسابك.',
             'دأب الآن منصة تجريبية تستخدم النسخة المجانية من Gemini API، لذلك لا تتحقق حاليًا متطلبات الاستخدام المحدود (Limited Use) في سياسة بيانات المستخدم لخدمات Google API فيما يرسله دؤوب إلى Gemini: قد تستخدمه Google لتحسين منتجاتها ونماذجها، وقد يقرؤه مراجعون بشريون. لا تربط في هذه المرحلة حسابًا فيه مراسلات حساسة أو سرية.',
             'وقبل الإطلاق الفعلي ننتقل إلى خدمة Gemini المدفوعة ونحدّث هذه السياسة. ومن حينها يلتزم دأب في استخدامه للمعلومات المستلمة من واجهات Google البرمجية ونقلها إلى أي تطبيق آخر بسياسة بيانات المستخدم لخدمات Google API وسياسة بيانات المستخدم والمطوّرين لواجهات Google Workspace، بما فيها متطلبات الاستخدام المحدود (Limited Use): ⁦https://developers.google.com/terms/api-services-user-data-policy⁩',
             'ودأب نفسه لا يستخدم بيانات هذا الربط إلا لتقديم مزايا تراها داخله. ولا نبيعها، ولا نستخدمها للإعلانات أو لتقييم الجدارة الائتمانية، ولا ندرّب بها نماذج. ولا يطّلع عليها فريق دأب إلا بموافقتك الصريحة على بيانات محددة، أو لضرورة أمنية، أو لإلزام نظامي.',
@@ -5340,7 +5437,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         {
           heading: 'العقود والفواتير والإرسال',
-          body: 'دأب غير مربوط بهيئة الزكاة والضريبة والجمارك ولا يرسل إليها فواتير؛ ورمز QR في الفاتورة يغطي حقول المرحلة الأولى فقط، والوفاء بالتزاماتك الضريبية مسؤوليتك. ولا يقدّم دأب توقيعًا إلكترونيًا ولا ينقل أموالًا، فالدفعات سجلات تدخلها أنت. والتذكيرات والفواتير والعقود تُفتح في تطبيق بريدك أو مراسلتك، وأنت من يرسلها.',
+          body: 'دأب غير مربوط بهيئة الزكاة والضريبة والجمارك ولا يرسل إليها فواتير؛ ورمز QR في الفاتورة يغطي حقول المرحلة الأولى فقط، والوفاء بالتزاماتك الضريبية مسؤوليتك. ولا يقدّم دأب توقيعًا إلكترونيًا ولا ينقل أموالًا، فالدفعات سجلات تدخلها أنت. والتذكيرات والفواتير والعقود تُفتح في تطبيق بريدك أو مراسلتك، وأنت من يرسلها. والاستثناء «رد وتابع»: ما توافق عليه فيه يُرسل من Gmail المربوط بحسابك، وأنت المسؤول عنه.',
         },
         {
           heading: 'التكاملات والرد التلقائي',
@@ -5426,6 +5523,65 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         invoices: 'اعرض فواتيري',
         clientNews: 'وش الجديد من عملائي؟',
         contracts: 'لخّص عقود الشهر',
+      },
+      followUp: {
+        button: 'رد وتابع',
+        title: 'رد وتابع',
+        to: (name) => `إلى ${name}`,
+        address: 'البريد',
+        message: 'ردك',
+        messagePlaceholder: 'اكتب اللي يرسله دؤوب للعميل',
+        chase: (n, days) => `المتابعة ${n}، بعد ${days} أيام بدون رد`,
+        chaseDefaults: [
+          'حبينا نتابع معكم بخصوص رسالتنا السابقة، ويسعدنا ردكم.',
+          'تذكير برسالتنا السابقة، ننتظر ردكم في الوقت المناسب لكم.',
+          'هذي آخر متابعة منا بهذا الخصوص، وإذا رديتم بأي وقت نكمل معكم.',
+        ],
+        autoTitle: 'يُرسل بدون ما يرجع لك',
+        autoAck: 'عند أول رد من العميل',
+        autoHuman: 'إذا طلب يكلم شخص',
+        terms: (max) => `موافقة واحدة تشمل ردك والمتابعات الثلاث وهذين النصين. تتوقف المتابعة إذا طلب العميل، أو أوقفتها، أو رديت من Gmail، أو بعد ${max} ردود.`,
+        approve: 'وافق وأرسل',
+        sending: 'يرسل',
+        dismissed: 'تجاهلتها',
+        needName: 'أضف اسمك في الإعدادات أولًا: كل رسالة تتوقع به.',
+        needFields: 'عبّ البريد وردك والمتابعات الثلاث.',
+        errors: {
+          notConnected: 'Gmail غير مربوط. اربطه من الإعدادات، قسم الربط.',
+          limit: 'وصلت حد المحادثات المتابَعة. أوقف واحدة وحاول مرة ثانية.',
+          missing: 'الرسالة أو المتابعة ما عادت موجودة.',
+          busy: 'فيه رسالة لسا تنرسل، أو ما فيه رد تجاوبه.',
+          refused: 'Gmail رفضها، فما انرسل شي.',
+          already: 'هذي المحادثة متابَعة من قبل.',
+          unavailable: 'المتابعة غير مفعّلة على هذا الخادم. ما انرسل شي.',
+          invalid: 'راجع البريد والنصوص. ما انرسل شي.',
+          unknown: 'ما وصلنا رد من الخادم. شيّك على البريد المرسل قبل ما تعيد.',
+        },
+        waiting: (date) => `ينتظر رد العميل. المتابعة الجاية تقريبًا ${date}.`,
+        waitingLast: 'انرسلت المتابعات كلها، وينتظر الرد.',
+        yourTurn: 'العميل رد، والدور عليك.',
+        person: (date) => `العميل طلب يكلم شخص، ووُعد بالرد قبل ${date}.`,
+        ended: {
+          noReply: 'ما رد بعد المتابعات الثلاث.',
+          maxReplies: 'كثرت ردود العميل. كمّل معه من Gmail.',
+          clientStop: 'العميل طلب عدم مراسلته.',
+          owner: 'أنت أوقفتها.',
+          ownerByHand: 'توقفت لأنك رديت من Gmail.',
+          disconnected: 'توقفت: Gmail ما عاد مربوط.',
+          refused: 'Gmail رفض الرسالة، فما انرسلت.',
+          gone: 'توقفت: المحادثة ما عادت في Gmail.',
+          unknownSend: 'توقفت: فيه رسالة ما تأكدنا إنها انرسلت. شيّك على البريد المرسل.',
+          expired: 'انقفلت بعد شهر بدون ردك.',
+        },
+        stop: 'أوقف المتابعة',
+        openReply: 'افتح الرد',
+        reply: 'ردك على العميل',
+        sendReply: 'أرسل الرد',
+        list: 'المتابعات',
+        listEmpty: 'ما فيه محادثة متابَعة.',
+        listFailed: 'تعذّر تحميل المتابعات.',
+        loading: 'يحمّل',
+        task: (name) => `رد على ${name}: طلب يكلم شخص`,
       },
       mail: {
         fromYourMail: 'رسالة من بريدك',

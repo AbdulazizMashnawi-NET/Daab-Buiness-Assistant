@@ -17,9 +17,11 @@ interface ConversationsProps<E extends ChatItem> {
   onDelete: (id: string) => void;
   onLimits: () => void;
   onActivity: () => void;
+  /** Absent for a guest, who has nothing to follow. */
+  onFollowUps?: () => void;
 }
 
-export function Conversations<E extends ChatItem>({ sessions, activeId, waiting, onOpen, onNew, onDelete, onLimits, onActivity }: ConversationsProps<E>) {
+export function Conversations<E extends ChatItem>({ sessions, activeId, waiting, onOpen, onNew, onDelete, onLimits, onActivity, onFollowUps }: ConversationsProps<E>) {
   const { lang, isRtl, t } = useLanguage();
   const C = t.dauob.chats;
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -74,7 +76,7 @@ export function Conversations<E extends ChatItem>({ sessions, activeId, waiting,
       </div>
 
       <div className="flex shrink-0 flex-col border-t border-line pt-[var(--space-2)]">
-        {([[t.dauob.limits.title, onLimits], [t.dauob.activity.title, onActivity]] as const).map(([label, open]) => (
+        {[...(onFollowUps ? [[t.dauob.followUp.list, onFollowUps] as const] : []), [t.dauob.limits.title, onLimits] as const, [t.dauob.activity.title, onActivity] as const].map(([label, open]) => (
           <button key={label} type="button" onClick={open} className="daab-focus-ring flex min-h-[var(--size-control)] items-center justify-between rounded-field px-[var(--space-3)] text-start font-body text-[14px] text-ink">
             {label}
             <Chevron size={16} aria-hidden="true" className="text-ink-muted" />

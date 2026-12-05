@@ -23,6 +23,8 @@ export interface ExternalOptions {
   understand: InboundDeps['understand'];
   store?: InboxStore;
   verify?: VerifyToken;
+  /** Gmail conversations the follow-ups look after: the automatic reply leaves them alone. */
+  followed?: (threadId: string) => Promise<boolean>;
 }
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -256,7 +258,7 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       try {
         const handled = new Set(seen);
         const addresses = profile.contacts.flatMap((c) => (c.email && !isExcluded(profile.excluded, 'gmail', c.email) ? [c.email] : []));
-        for (const message of await gmail.unread(addresses, (id) => handled.has(`gmail:${id}`))) await inbound.handle(message);
+        for (const message of await gmail.unread(addresses, (id) => handled.has(`gmail:${id}`), options.followed)) await inbound.handle(message);
       } catch (err) {
         console.warn('Dauob could not read Gmail:', err instanceof Error ? err.message : err);
       } finally {

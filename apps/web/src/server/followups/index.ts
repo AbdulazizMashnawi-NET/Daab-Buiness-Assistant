@@ -3,8 +3,8 @@
 // same mail twice is worse off than one who missed a follow-up.
 import { randomUUID } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
-import { afterOwnerReply, isActive, onMessages, onSilence, textLang, type Decision, type FollowUp, type SendKind } from '../../services/followUpModel';
-import { FOLLOW_UP_LIMITS, FOLLOW_UP_PATH, type FollowUpView, type NewFollowUp } from '../../services/followUpProtocol';
+import { afterOwnerReply, DAY, isActive, onMessages, onSilence, textLang, type Decision, type FollowUp, type SendKind } from '../../services/followUpModel';
+import { FOLLOW_UP_LIMITS, FOLLOW_UP_PATH, type FollowUpRefusal, type FollowUpView, type NewFollowUp } from '../../services/followUpProtocol';
 import { withIdentity } from '../../services/dauobExternal';
 import type { VerifyToken } from '../webhooks/auth';
 import { gmailThreads, GmailRefused, isFinal } from './gmailThread';
@@ -13,7 +13,7 @@ import type { FollowUpStore, Stored } from './store';
 export const SWEEP_MS = 5 * 60_000;
 /** A claim older than this belongs to a send that never reported back. */
 export const CLAIM_MS = 10 * 60_000;
-const DAY = 86_400_000;
+const MESSAGE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const ADDRESS = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]+$/;
 
 export interface FollowUpOptions {
@@ -25,6 +25,8 @@ export interface FollowUpOptions {
   now?: () => number;
   /** Zero in tests, which sweep by hand. */
   sweepMs?: number;
+  /** How long a day of silence lasts: shorter only to try the follow-ups out on a development server. */
+  dayMs?: number;
 }
 
 const view = ({ uid: _uid, handled: _handled, threadId: _thread, ...rest }: FollowUp): FollowUpView => rest;
@@ -46,12 +48,13 @@ export function parseNew(raw: unknown): NewFollowUp | null {
   const subject = line(b.subject, FOLLOW_UP_LIMITS.subject);
   const body = words(b.body);
   const chases = chasesOf(b.chases);
-  if (!ADDRESS.test(to) || !ownerName || !subject || !bodyOk(body) || !chases) return null;
-  return { to, ownerName, clientName: line(b.clientName, FOLLOW_UP_LIMITS.name) || to, subject, body, chases };
+  const replyTo = b.replyTo === undefined ? undefined : typeof b.replyTo === 'string' && MESSAGE_ID.test(b.replyTo) ? b.replyTo : null;
+  if (!ADDRESS.test(to) || !ownerName || !subject || !bodyOk(body) || !chases || replyTo === null) return null;
+  return { to, ownerName, clientName: line(b.clientName, FOLLOW_UP_LIMITS.name) || to, subject, body, chases, ...(replyTo ? { replyTo } : {}) };
 }
 
 export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepMs'>) {
-  const { store, accessToken, now = Date.now } = options;
+  const { store, accessToken, now = Date.now, dayMs = DAY } = options;
   const gmail = gmailThreads(options.fetchFn);
   const date = () => new Date(now());
 
@@ -103,7 +106,7 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
     });
     if (!messages) return;
     const heard = onMessages(f, messages, date());
-    const decision = heard.next === f ? onSilence(f, date()) : heard;
+    const decision = heard.next === f ? onSilence(f, date(), dayMs) : heard;
     if (decision.send) await deliver(found, { next: decision.next, send: decision.send }, token, true);
     else if (decision.next !== f) await store.replace(decision.next, found.version);
   }
@@ -111,6 +114,7 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
   let sweeping = false;
   return {
     step,
+    followed: (threadId: string) => store.followed(threadId),
     async sweep() {
       if (sweeping) return;
       sweeping = true;
@@ -124,15 +128,26 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
       }
     },
     /** The owner approved: the first mail leaves now. */
-    async start(uid: string, input: NewFollowUp): Promise<FollowUp | 'notConnected' | 'limit' | 'refused'> {
+    async start(uid: string, input: NewFollowUp): Promise<FollowUp | 'notConnected' | 'limit' | 'refused' | 'missing' | 'already'> {
       const mine = (await store.ofAccount(uid)).map((s) => s.value);
       if (mine.filter(isActive).length >= FOLLOW_UP_LIMITS.active || mine.filter((f) => now() - Date.parse(f.createdAt) < DAY).length >= FOLLOW_UP_LIMITS.perDay) return 'limit';
       const token = await accessToken(uid, 'gmail');
       if (!token) return 'notConnected';
+      // An answer to a mail: what is already in its conversation is old news, not the client's reply.
+      let earlier: { threadId: string; subject: string; ids: string[] } | undefined;
+      if (input.replyTo) {
+        try {
+          earlier = await gmail.locate(token, input.replyTo);
+        } catch (err) {
+          if (!isFinal(err)) throw err;
+          return err.status === 404 ? 'missing' : 'refused';
+        }
+        if (mine.some((f) => isActive(f) && f.threadId === earlier!.threadId)) return 'already';
+      }
       const at = date().toISOString();
       const f: FollowUp = {
-        id: randomUUID(), uid, to: input.to, clientName: input.clientName, ownerName: input.ownerName, subject: input.subject,
-        lang: textLang(input.body), chases: input.chases, threadId: '', handled: [], status: 'waiting',
+        id: randomUUID(), uid, to: input.to, clientName: input.clientName, ownerName: input.ownerName, subject: earlier?.subject || input.subject,
+        lang: textLang(input.body), chases: input.chases, threadId: earlier?.threadId ?? '', handled: earlier?.ids ?? [], status: 'waiting',
         since: at, lastSentAt: at, chased: 0, clientReplies: 0, acked: false, createdAt: at,
       };
       await store.add(f);
@@ -149,7 +164,8 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
     async reply(uid: string, id: string, body: string, chases?: string[]): Promise<FollowUp | 'missing' | 'notConnected' | 'busy' | 'refused'> {
       const found = await store.get(id);
       if (!found || found.value.uid !== uid || !isActive(found.value)) return 'missing';
-      if (found.value.pending) return 'busy';
+      // One answer for each time the client writes: nothing here sends mail on demand.
+      if (found.value.pending || found.value.status !== 'yourTurn') return 'busy';
       const token = await accessToken(uid, 'gmail');
       if (!token) return 'notConnected';
       const next = afterOwnerReply(found.value, date(), chases);
@@ -186,8 +202,8 @@ export function registerFollowUps(app: Express, options: FollowUpOptions) {
       res.status(502).json({ error: 'It could not be done.' });
     }
   };
-  const refuse = (res: Response, why: 'notConnected' | 'limit' | 'missing' | 'busy' | 'refused') =>
-    res.status({ notConnected: 409, limit: 429, missing: 404, busy: 409, refused: 409 }[why]).json({ error: why });
+  const refuse = (res: Response, why: Exclude<FollowUpRefusal, 'unavailable' | 'invalid'>) =>
+    res.status({ notConnected: 409, limit: 429, missing: 404, busy: 409, refused: 409, already: 409 }[why]).json({ error: why });
 
   app.get(FOLLOW_UP_PATH, handle(async (uid, _req, res) => {
     const mine = (await store.ofAccount(uid)).map((s) => view(s.value)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));

@@ -93,7 +93,7 @@ export function gmailClient(config: GmailConfig, fetchFn: typeof fetch = fetch) 
 
   return {
     /** Unread mail of the last day from these addresses, skipping what was already handled. */
-    async unread(addresses: string[], handled: (id: string) => boolean): Promise<InboundMessage[]> {
+    async unread(addresses: string[], handled: (id: string) => boolean, followed?: (threadId: string) => Promise<boolean>): Promise<InboundMessage[]> {
       const safe = addresses.map((a) => a.trim().toLowerCase()).filter((a) => /^[^\s"(){}]+@[^\s"(){}]+\.[^\s"(){}]+$/.test(a));
       const out: InboundMessage[] = [];
       for (let i = 0; i < safe.length; i += 40) {
@@ -104,6 +104,8 @@ export function gmailClient(config: GmailConfig, fetchFn: typeof fetch = fetch) 
           if (handled(id)) continue;
           const message = await get(id);
           if (isAutomated(message.payload)) continue;
+          // «Reply and follow up» answers that conversation: one receipt, not two.
+          if (await followed?.(message.threadId)) continue;
           const file = flatten(message.payload).find((p) => p.body?.attachmentId && readableType(p.mimeType ?? '') && (p.body.size ?? 0) <= MAX_ATTACHMENT_BYTES);
           const data = file
             ? (await call<{ data?: string }>(`messages/${encodeURIComponent(id)}/attachments/${encodeURIComponent(file.body!.attachmentId!)}`)).data

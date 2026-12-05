@@ -21,7 +21,12 @@ export interface NewFollowUp {
   body: string;
   /** Exactly three, as shown on the approval card. */
   chases: string[];
+  /** The Gmail id of the client's mail this answers: the first message then goes in that conversation. */
+  replyTo?: string;
 }
+
+/** Why the server did not do it. */
+export type FollowUpRefusal = 'notConnected' | 'limit' | 'missing' | 'busy' | 'refused' | 'already' | 'unavailable' | 'invalid';
 
 /** What the owner's screen is told; the thread's bookkeeping stays on the server. */
 export type FollowUpView = Omit<FollowUp, 'uid' | 'handled' | 'threadId'>;

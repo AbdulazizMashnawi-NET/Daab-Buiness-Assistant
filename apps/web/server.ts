@@ -17,6 +17,7 @@ import { registerGoogle } from './src/server/integrations/google';
 import { registerPayments } from './src/server/payments';
 import { registerZatca } from './src/server/zatca';
 import { registerGoogleTools } from './src/server/integrations/googleTools';
+import { wireFollowUps } from './src/server/followups/wire';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -158,7 +159,10 @@ async function startServer() {
   const google = registerGoogle(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey) });
   // Dauob's Gmail and Calendar lookups: behind registerAiGuard, which says whose account it is.
   registerGoogleTools(app, { accessToken: google.accessToken });
+  // «Reply and follow up»: sends from the account's own Gmail what its owner approved.
+  const followUps = wireFollowUps(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey), accessToken: google.accessToken });
   registerDauobExternal(app, {
+    followed: followUps?.followed,
     env: process.env,
     firebaseApiKey,
     understand: (text, attachment) => {

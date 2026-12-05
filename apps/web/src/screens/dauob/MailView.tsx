@@ -97,13 +97,15 @@ function MailDetails({ mail }: { mail: ShownMail }) {
   );
 }
 
-export function MailDialog({ id, state, onLoad, onClose, onCreate, busy }: {
+export function MailDialog({ id, state, onLoad, onClose, onCreate, onFollowUp, busy }: {
   /** The mail on screen; null when the window is closed. */
   id: string | null;
   state: MailState;
   onLoad: (id: string) => void;
   onClose: () => void;
   onCreate: (what: MailCreate, id: string, mail: ShownMail) => void;
+  /** «Reply and follow up»; absent when this account's Gmail cannot send. */
+  onFollowUp?: (id: string, mail: ShownMail) => void;
   /** A draft is being written: no second one until it is done. */
   busy?: boolean;
 }) {
@@ -149,6 +151,9 @@ export function MailDialog({ id, state, onLoad, onClose, onCreate, busy }: {
               <Button variant="secondary" fullWidth onClick={() => onCreate('invoice', id ?? '', mail)}>{M.invoice}</Button>
               <Button variant="secondary" fullWidth disabled={busy} onClick={() => onCreate('all', id ?? '', mail)}>{M.all}</Button>
             </div>
+            {onFollowUp && mail.from.email && (
+              <Button variant="secondary" fullWidth onClick={() => onFollowUp(id ?? '', mail)}>{t.dauob.followUp.button}</Button>
+            )}
           </div>
         </div>
       ) : error ? (
