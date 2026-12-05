@@ -15,6 +15,7 @@ import { cors } from './src/server/cors';
 import { turnstileGate } from './src/server/turnstile';
 import { registerGoogle } from './src/server/integrations/google';
 import { registerPayments } from './src/server/payments';
+import { registerZatca } from './src/server/zatca';
 import { registerGoogleTools } from './src/server/integrations/googleTools';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -168,6 +169,8 @@ async function startServer() {
 
   // Groundwork only: no payment provider is connected.
   registerPayments(app, { env: process.env, firebaseApiKey });
+  // Groundwork only: nothing is sent to ZATCA.
+  registerZatca(app, { env: process.env, firebaseApiKey });
 
   app.post('/api/parse-tasks', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY?.trim();

@@ -52,7 +52,7 @@ export interface ContractFormState {
 
 export const TITLE_MAX = 300;
 export const DESCRIPTION_MAX = 300;
-const VAT_ID = /^3\d{13}3$/;
+export const VAT_ID = /^3\d{13}3$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const emptyParty = (): PartyForm => ({ name: '', taxId: '', email: '', phone: '', address: '' });
