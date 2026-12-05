@@ -18,7 +18,7 @@ Status: alpha version, not production-ready yet.
 
 ## Screens
 
-These are Figma design screens with example data, not captures of the running app. Some details are not implemented yet, such as sending messages from inside Daab, reading a dropped contract file, and tracking that a client has opened an invoice. See "Not implemented yet".
+These are Figma design screens with example data, not captures of the running app. Some details are not implemented yet, such as sending messages from inside Daab and tracking that a client has opened an invoice. See "Not implemented yet".
 
 <table>
 <tr>
@@ -30,7 +30,7 @@ These are Figma design screens with example data, not captures of the running ap
 <td width="50%"><img src="docs/screenshots/04-extracted-tasks.png" width="100%" alt="Extracted tasks to review" /><br/>Extracted tasks to review</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/05-contracts.png" width="100%" alt="Contracts" /><br/>Contracts (reading a dropped file is a demo in the app today)</td>
+<td width="50%"><img src="docs/screenshots/05-contracts.png" width="100%" alt="Contracts" /><br/>Contracts</td>
 <td width="50%"><img src="docs/screenshots/06-contract-details.png" width="100%" alt="Contract details" /><br/>Contract details (design; some elements are not implemented)</td>
 </tr>
 <tr>
@@ -75,6 +75,7 @@ These are Figma design screens with example data, not captures of the running ap
 - Print the contract or save it as PDF through the browser print dialog.
 - "Send for signature" changes the status, adds a task, and opens your mail app.
 - No electronic signature.
+- Document import: a signed-in user uploads a PDF, JPG or PNG contract or invoice. The server sends it to Gemini (`/api/documents/*`), and you review the extracted fields before saving. Large PDFs may not be kept as attachments (a record holds about 700,000 characters of file content, and images are shrunk).
 
 ### Invoices
 
@@ -93,10 +94,17 @@ These are Figma design screens with example data, not captures of the running ap
 - Changes the theme and language directly when you ask.
 - Does not delete, send, sign or pay.
 - Asks for your approval before sending data to AI.
-- Conversations and the activity log are saved on the device only.
+- Conversations of signed-in users sync to Cloud Firestore. The activity log stays on the device.
 - Without a Gemini key: a basic offline reply, and a placeholder draft that is clearly labelled as a placeholder.
 - Hidden in production builds unless `VITE_ENABLE_AGENT=true` is set.
 - Temporary agent, not the final version.
+
+### Integrations
+
+- **Gmail and Google Calendar:** each account can connect its own in Settings. This needs server keys. It is experimental: the Google app is in Testing mode, and the separate per-service connection has not been run live.
+- Dauob can only read mail and calendar, and only when you ask.
+- **WhatsApp and Gmail client auto-replies:** built for one owner account configured on the server. Off by default, and never run live.
+- ZATCA is not connected. Outlook is not available.
 
 ### Everywhere
 
@@ -108,22 +116,20 @@ These are Figma design screens with example data, not captures of the running ap
 
 ### Accounts and data
 
-- **Guest mode:** data is saved in the browser's localStorage.
-- **Sign in with Google account.**
-- **Sign in with email and password:** present in the code, and must be enabled in Firebase.
+- **Guest mode:** data is saved in the browser's localStorage. Guest mode cannot use AI features.
+- **Sign-in options:** Google, email and password, and an email sign-in link. Email and password must be enabled in Firebase.
+- AI routes require a signed-in account. They are rate limited per account and per IP, and in production they require a Cloudflare Turnstile bot check.
+- A signed-in account is kept in two browsers at most, and signs out after 10 minutes idle.
 - When signed in, tasks, contracts, invoices and the document archive are saved in Cloud Firestore. The rules in `firebase/firestore.rules` allow each owner to access only their own documents.
-- Conversations, notification read state, setup, theme, language and preferences stay on the device even when signed in.
+- The activity log, notification read state, setup, theme, language and preferences stay on the device even when signed in.
 - `firebase-config.json` is the Firebase web configuration, which is public by nature. Restrict the key to your domains.
 
 ---
 
 ## Not implemented yet
 
-- **Document import:** the screen shows a sample extraction, labelled as a demo, unless `VITE_DOCUMENT_ANALYSIS_ENDPOINT` is set. The server has real analysis routes, but the app does not call them yet.
-- **Integrations:** Gmail, Google Calendar, WhatsApp and ZATCA are listed in settings as unavailable.
+- **Integrations:** ZATCA is not connected and Outlook is not available. Gmail, Google Calendar, WhatsApp and client auto-replies are experimental (see Integrations).
 - No sending from Daab, no payments, and no electronic signature.
-- **Server routes have no authentication and no rate limiting:** anyone who can reach the server can use up the Gemini key. Do not publish the app to the public before adding them.
-- **Large contract attachments** may fail to save for signed-in users, because they are stored inside a Firestore record, which has a size limit.
 - Firestore rules still need to be deployed.
 
 ---
@@ -136,7 +142,7 @@ cp apps/web/.env.example apps/web/.env
 npm run dev
 ```
 
-Set `GEMINI_API_KEY` in `apps/web/.env`, then open http://localhost:3000 and choose guest mode. Without the key the app runs, but AI features do not work (see "Not implemented yet").
+Set `GEMINI_API_KEY` in `apps/web/.env`, then open http://localhost:3000 and sign in. AI features need a signed-in account, so guest mode cannot use them. Without the key the app runs, but AI features do not work.
 
 ### Commands
 
@@ -157,7 +163,16 @@ Set `GEMINI_API_KEY` in `apps/web/.env`, then open http://localhost:3000 and cho
 | `PORT` | Server | Server port (default 3000) |
 | `VITE_ENABLE_AGENT` | Browser | Show or hide Dauob (`true` or `false`). Enabled in development, disabled in production unless set to `true` |
 | `VITE_DAUOB_ENDPOINT` | Browser | A different address for contract drafting. If not set, the app uses its own server route |
-| `VITE_DOCUMENT_ANALYSIS_ENDPOINT` | Browser | Document analysis service. If not set, a sample extraction appears |
+| `VITE_TURNSTILE_SITE_KEY` | Browser | Cloudflare Turnstile site key (public). Required in production for AI features; empty in development turns the check off |
+| `TURNSTILE_SECRET_KEY` | Server | Cloudflare Turnstile secret. Required in production for AI features |
+| `ALLOWED_ORIGIN` | Server | Your domain, for example `https://app.example.com` (comma-separated for several) |
+| `APP_URL` | Server | Where the link in an account email brings the user back |
+| `FIREBASE_SERVICE_ACCOUNT_FILE` or `FIREBASE_SERVICE_ACCOUNT_JSON` | Server | Firebase service account (a secret). Needed for account emails and the Google connections |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `ENCRYPTION_KEY` | Server | Gmail and Google Calendar connections in Settings. `ENCRYPTION_KEY` encrypts the saved Google tokens |
+| `DAUOB_OWNER_UID` | Server | Your Firebase user id, for the client auto-replies (off until set) |
+| `WHATSAPP_*`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Server | WhatsApp and Gmail client auto-replies (off until set; never run live) |
+
+The rest, with notes on each, is in `apps/web/.env.example`.
 
 ---
 
@@ -167,7 +182,9 @@ Set `GEMINI_API_KEY` in `apps/web/.env`, then open http://localhost:3000 and cho
 apps/web/                 React 19 + Vite + Tailwind 4, with an Express server for AI routes
 packages/design-tokens/   colours, fonts, spacing, radii (single source; tokens.json -> apps/web/src/styles/tokens.css)
 firebase/                 Firestore rules, data model and security spec
-docs/                     screenshots, privacy policy, archived (outdated) brand assets
+docs/                     screenshots, an old privacy policy PDF, archived (outdated) brand assets
 ```
+
+The privacy policy and terms of use are inside the app (strings in `apps/web/src/i18n/translations.ts`). `docs/privacy-policy-en.pdf` is an old export and is not current. Neither text has been reviewed by a lawyer.
 
 Stack: TypeScript, React 19, Tailwind CSS 4, Vite, Express, Firebase Auth and Cloud Firestore, Google Gemini.
