@@ -6,4 +6,4 @@ export const TURNSTILE_PASS_HEADER = 'X-Turnstile-Pass';
 export const TURNSTILE_REFUSED = 'turnstile';
 
 /** The routes that spend the Gemini key: signed in, counted, and (on POST) checked for bots. */
-export const AI_PATHS = ['/api/dauob/suggest', '/api/dauob/edit-contract', '/api/dauob/chat', '/api/dauob/draft-contract', '/api/parse-tasks', '/api/documents'];
+export const AI_PATHS = ['/api/dauob/suggest', '/api/dauob/edit-contract', '/api/dauob/chat', '/api/dauob/draft-contract', '/api/parse-tasks', '/api/documents', '/api/google-tools'];

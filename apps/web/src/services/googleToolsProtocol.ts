@@ -1,0 +1,31 @@
+// What Dauob's Gmail and Calendar lookups ask and may return, shared by the server and the browser.
+
+export const GOOGLE_BASE_PATH = '/api/google-tools';
+
+export const GOOGLE_PATHS = {
+  search: `${GOOGLE_BASE_PATH}/gmail/search`,
+  read: `${GOOGLE_BASE_PATH}/gmail/read`,
+  events: `${GOOGLE_BASE_PATH}/calendar/events`,
+} as const;
+
+export const GOOGLE_LIMITS = {
+  /** Mails one search returns. */
+  mails: 8,
+  query: 200,
+  /** Excluded contacts sent along, as many as the app keeps. */
+  excluded: 200,
+  days: 30,
+  maxDays: 365,
+  name: 80,
+  subject: 150,
+  snippet: 200,
+  /** Characters of one mail's text. */
+  body: 4000,
+  events: 20,
+  attendees: 5,
+  /** Days of calendar returned when no end is asked, and the most. */
+  range: 7,
+  maxRange: 31,
+  /** Characters of mail and calendar one chat message may send to the model. */
+  perMessage: 14_000,
+} as const;

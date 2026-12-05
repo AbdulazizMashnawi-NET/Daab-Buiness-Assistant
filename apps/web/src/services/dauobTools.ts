@@ -262,6 +262,11 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
       if (!change) return { response: { started: false, reason: 'The change is empty.' } };
       return { response: { started: true, note: 'The app is changing the draft card in this chat. Nothing is saved.' }, draftEdit: change };
     }
+    // Asked of the server, not of the records here (services/dauobGoogleTools).
+    case 'search_mail':
+    case 'read_mail':
+    case 'list_events':
+      return { response: { error: 'Not available here.' } };
     case 'show_reminder': {
       const inv = findInvoice(invoices, str(args.number));
       if (!inv) return { response: { shown: false, reason: 'No invoice with that number.' } };

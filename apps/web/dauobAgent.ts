@@ -1,7 +1,8 @@
 // Temporary Dauob agent (alpha) through the Gemini API: contract drafting, the chat and reading client
 // messages. This is the file to replace when the real agent is built. The server never reads the
 // database: drafting gets the typed request and business name; chat tools run in the browser
-// (src/services/dauobTools), where anything that changes records waits for the owner's approval.
+// (src/services/dauobTools), where anything that changes records waits for the owner's approval. Mail
+// and calendar lookups reach the model as tool results (src/services/dauobGoogleTools).
 import { FunctionCallingConfigMode, GoogleGenAI, Type, type FunctionDeclaration, type Schema } from '@google/genai';
 import type { Express } from 'express';
 import type { ChatContent, ChatResponse } from './src/services/dauobChat';
@@ -99,6 +100,9 @@ const chatTools: FunctionDeclaration[] = [
   tool('get_related', 'The contract, invoices and follow-up tasks linked to one record.', { record: { type: Type.STRING, description: 'Invoice number, or contract title or client.' } }, ['record']),
   tool('list_activity', 'What Dauob did recently.'),
   tool('list_client_messages', 'The brief of messages clients sent by Gmail or WhatsApp.'),
+  tool('search_mail', 'Searches the owner’s own Gmail, only when he asks about his mail. Read only; gives the id read_mail takes.', { query: { type: Type.STRING, description: 'Gmail search words, such as a name, a subject word or is:unread; empty for the newest.' }, days: { type: Type.NUMBER, description: 'How many days back; 30 when empty.' } }),
+  tool('read_mail', 'The text of one mail found by search_mail. Read only.', { id: str }, ['id']),
+  tool('list_events', 'The appointments in the owner’s Google Calendar. Read only.', { from: { type: Type.STRING, description: 'YYYY-MM-DD; empty for today.' }, to: { type: Type.STRING, description: 'YYYY-MM-DD, included; empty for seven days.' } }),
   tool('verify_payment', 'For a client who says he paid or sent a receipt: a card asking the owner to confirm the money arrived. Changes nothing by itself.', { number: str, amount: num, date: { type: Type.STRING, description: 'YYYY-MM-DD on the receipt.' }, reference: str }, ['number']),
   tool('set_invoice_status', 'Proposes issuing or cancelling a draft invoice. An approved invoice is locked.', { number: str, status: oneOf('pending', 'cancelled') }, ['number', 'status']),
   tool('renew_contract', 'Proposes a renewal draft of a contract, same terms with new dates.', { record: { type: Type.STRING, description: 'Contract title or client.' }, endDate: { type: Type.STRING, description: 'YYYY-MM-DD; empty keeps the same length.' } }, ['record']),
@@ -255,6 +259,7 @@ export async function chatRound(body: unknown, callModel: ChatModel, slowMs = CH
       contact: (['calls', 'messages', 'both'] as const).find((c) => c === rules?.contact),
       business: cleanBusiness(rules?.business),
       autoReply: rules?.autoReply === true,
+      google: rules?.google === true,
       account: (['guest', 'signed_in'] as const).find((a) => a === rules?.account),
       channels: (['whatsapp', 'gmail'] as const).filter((c) => Array.isArray(rules?.channels) && rules.channels.includes(c)),
     },

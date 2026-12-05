@@ -6,8 +6,10 @@ import { apiFetch } from './apiFetch';
 import { normalize, type DauobData, type ReminderDraft } from '../screens/dauob/dauobModel';
 import type { DauobAction, DauobDisplay } from './dauobActions';
 import type { DraftRole } from './dauobDraftShape';
-import { DAUOB_CHAT_LIMITS, fixedRefusal, type DauobRules } from './dauobPolicy';
-import { runDauobTool } from './dauobTools';
+import { fitResponse, runGoogleTool, type GoogleToolResult } from './dauobGoogleTools';
+import { DAUOB_CHAT_LIMITS, fixedRefusal, isGoogleTool, isLookup, type DauobRules } from './dauobPolicy';
+import { runDauobTool, type DauobToolResult } from './dauobTools';
+import { GOOGLE_LIMITS } from './googleToolsProtocol';
 
 // The lighter model sometimes says it changed a draft without calling the tool: checked here, not trusted.
 const CLAIMS_CARD =
@@ -69,6 +71,11 @@ const TOO_LONG = {
 const NO_CARD = {
   ar: 'ما جهزت أي بطاقة. اكتب لي الطلب كامل في رسالة وحدة وأجهزها لك.',
   en: 'I have not prepared a card. Send the whole request in one message and I will.',
+};
+
+const HELD_AFTER_READING = {
+  ar: 'ما جهزت أي بطاقة ولا غيّرت شي بعد قراءة بريدك أو تقويمك. إذا تبي، اطلبه برسالة جديدة.',
+  en: 'I prepared no card and changed nothing after reading your mail or calendar. Ask for it in a new message if you want it.',
 };
 
 /** Notes the app adds to its own earlier turns, so the model knows what was on screen. */
@@ -140,7 +147,7 @@ export async function askDauob(
   message: string,
   history: ChatTurn[],
   data: DauobData,
-  options: { lang: 'ar' | 'en'; rules: DauobRules; openDraft?: string; openParty?: string; draftSaved?: boolean; display?: DauobDisplay; now?: Date; endpoint?: string; fetchFn?: typeof fetch; onRefused?: (status: number) => void },
+  options: { lang: 'ar' | 'en'; rules: DauobRules; openDraft?: string; openParty?: string; draftSaved?: boolean; display?: DauobDisplay; excluded?: string[]; now?: Date; endpoint?: string; fetchFn?: typeof fetch; onRefused?: (status: number) => void },
 ): Promise<DauobChatResult | null> {
   // No retry would help: say what to change.
   if (message.length > DAUOB_CHAT_LIMITS.message) return { reply: TOO_LONG[options.lang], actions: [] };
@@ -162,8 +169,15 @@ export async function askDauob(
   let retried = false;
   let refused: string | null = null;
   const actions: DauobAction[] = [];
+  // Set once this message has read mail or calendar, and once a change was then held back.
+  let readOutside = false;
+  let held = false;
+  let outsideRoom: number = GOOGLE_LIMITS.perMessage;
   /** A «new draft» for the same other party while one is open is a change to it, whatever the model called. */
-  const done = (reply: string, suggestions?: string[]): DauobChatResult => {
+  const done = (text: string, offered?: string[]): DauobChatResult => {
+    // Quick replies are sent as the owner's own words: none may come from text someone else wrote.
+    const suggestions = readOutside ? undefined : offered;
+    const reply = held && text !== HELD_AFTER_READING[options.lang] ? `${text}\n${HELD_AFTER_READING[options.lang]}` : text;
     const again = draftRequest && options.openParty && draftRequest.includes(options.openParty) && !/عقد[اً]* (جديد|ثاني|آخر|اخر)|new contract/i.test(message);
     return again
       ? { reply, reminder, draftEdit: message, actions, suggestions }
@@ -194,6 +208,11 @@ export async function askDauob(
         const reply = payload.reply.replace(APP_NOTE, '').trim();
         if (!reply) return null;
         if (reminder || draftRequest || draftEdit || actions.length || !CLAIMS_CARD.test(reply)) return done(reply, payload.suggestions);
+        // After a reading no tool can make good on it, and a mail retold reads the same: say what is true under it.
+        if (readOutside) {
+          held = true;
+          return done(reply);
+        }
         // Said twice that something was done when nothing was: say the truth instead.
         if (nudged) return done(NO_CARD[options.lang]);
         nudged = true;
@@ -204,22 +223,40 @@ export async function askDauob(
       const calls = payload.content?.parts.filter((p) => p.functionCall) ?? [];
       if (!calls.length || calls.length > DAUOB_CHAT_LIMITS.callsPerStep) return null;
       model = payload.model;
-      contents.push(payload.content!, {
-        role: 'user',
-        parts: calls.map(({ functionCall }) => {
-          const missing = notSaid(functionCall.name, functionCall.args ?? {}, history, message, data.names);
-          if (missing) refused = missing.ask[options.lang];
-          const result = missing
-            ? { response: { shown: false, started: false, reason: missing.reason } }
-            : runDauobTool(functionCall.name, functionCall.args ?? {}, data, now, options.display);
-          reminder = result.reminder ?? reminder;
-          draftRequest = result.draftRequest ?? draftRequest;
-          draftRole = result.draftRole ?? draftRole;
-          draftEdit = result.draftEdit ?? draftEdit;
-          if (result.action && !actions.some((a) => JSON.stringify(a) === JSON.stringify(result.action))) actions.push(result.action);
-          return { functionResponse: { ...(functionCall.id ? { id: functionCall.id } : {}), name: functionCall.name, response: result.response } };
+      // Decided before any of this round runs: calls made beside the first reading were chosen without it.
+      const holding = readOutside;
+      const results = await Promise.all(
+        calls.map(async ({ functionCall }): Promise<DauobToolResult & GoogleToolResult> => {
+          const { name, args = {} } = functionCall;
+          if (holding && !isLookup(name)) {
+            held = true;
+            refused = HELD_AFTER_READING[options.lang];
+            return { response: { shown: false, started: false, reason: 'You read mail or calendar in this message: only lookups run now. Tell him to ask for this in a new message.' } };
+          }
+          if (isGoogleTool(name)) return runGoogleTool(name, args, { now, excluded: options.excluded, fetchFn, signal });
+          const missing = notSaid(name, args, history, message, data.names);
+          if (!missing) return runDauobTool(name, args, data, now, options.display);
+          refused = missing.ask[options.lang];
+          return { response: { shown: false, started: false, reason: missing.reason } };
         }),
+      );
+      const parts = calls.map(({ functionCall }, i) => {
+        const result = results[i];
+        let { response } = result;
+        if (result.outside) {
+          readOutside = true;
+          const free = DAUOB_CHAT_LIMITS.conversation - JSON.stringify([...contents, payload.content]).length - DAUOB_CHAT_LIMITS.spare;
+          response = fitResponse(response, Math.min(outsideRoom, free));
+          outsideRoom -= JSON.stringify(response).length;
+        }
+        reminder = result.reminder ?? reminder;
+        draftRequest = result.draftRequest ?? draftRequest;
+        draftRole = result.draftRole ?? draftRole;
+        draftEdit = result.draftEdit ?? draftEdit;
+        if (result.action && !actions.some((a) => JSON.stringify(a) === JSON.stringify(result.action))) actions.push(result.action);
+        return { functionResponse: { ...(functionCall.id ? { id: functionCall.id } : {}), name: functionCall.name, response } };
       });
+      contents.push(payload.content!, { role: 'user', parts });
     }
     // The model kept calling a tool the app had to refuse: ask the owner for what is missing.
     return refused ? done(refused) : null;

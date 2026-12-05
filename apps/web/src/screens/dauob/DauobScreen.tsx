@@ -10,6 +10,7 @@ import type { OutboundSend } from '../../hooks/useOutboundSend';
 import type { AppLanguage, Translations } from '../../i18n/translations';
 import { useContractLibrary } from '../../hooks/useContractLibrary';
 import { useDauobDraft } from '../../hooks/useDauobDraft';
+import { useGoogleLink } from '../settings/useGoogleLink';
 import { thresholdsOf, useOnboardingProfile } from '../../hooks/useOnboardingProfile';
 import { planDay, type PlanStep } from '../home/dayPlan';
 import { askDauob, chatHistory, suggestReplies } from '../../services/dauobChat';
@@ -168,6 +169,8 @@ export function DauobScreen({
   const { entries: activity, log } = useDauobActivity(ownerKey);
   const { draftContract, ensureConsent, consentModal } = useDauobDraft(ownerKey);
   const { profile } = useOnboardingProfile(ownerKey);
+  const google = useGoogleLink(ownerKey && ownerKey !== 'guest' ? ownerKey : null).status;
+  const googleConnected = typeof google === 'object' && google.connected;
   const { library } = useContractLibrary(ownerKey);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const shownRef = useRef('');
@@ -298,11 +301,13 @@ export function DauobScreen({
           contact: profile.contactChannel,
           account: ownerKey === 'guest' ? 'guest' : ownerKey ? 'signed_in' : undefined,
           channels: external?.channels ?? [],
+          google: googleConnected,
         },
         openDraft: open && draftSummary(open.draft),
         openParty: open?.draft.secondParty.name,
         draftSaved: lastDraft?.saved,
         display: { theme, resolvedTheme, language: lang },
+        excluded: profile.excluded,
         onRefused: (status) => { reason = status === 401 ? 'signIn' : status === 429 ? 'limit' : undefined; },
       });
       if (!result) {
@@ -345,7 +350,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, profile.businessName, profile.businessType, profile.teamSize, profile.contactChannel, external?.channels, ownerKey, fullName],
+    [data, lang, theme, resolvedTheme, log, draftContract, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, profile.businessName, profile.businessType, profile.teamSize, profile.contactChannel, profile.excluded, external?.channels, googleConnected, ownerKey, fullName],
   );
 
   // A question handed over from another screen is sent once per key.

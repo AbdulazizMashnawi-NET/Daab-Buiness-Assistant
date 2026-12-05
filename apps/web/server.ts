@@ -14,6 +14,7 @@ import { firebaseVerifier } from './src/server/webhooks/auth';
 import { cors } from './src/server/cors';
 import { turnstileGate } from './src/server/turnstile';
 import { registerGoogle } from './src/server/integrations/google';
+import { registerGoogleTools } from './src/server/integrations/googleTools';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -152,8 +153,9 @@ async function startServer() {
   app.use(express.json({ limit: '15mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
   registerDauobAgent(app);
   registerAuthEmails(app, { env: process.env });
-  // Dauob's Gmail and Calendar tools will take the account's token from here (accessToken(uid)).
-  registerGoogle(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey) });
+  const google = registerGoogle(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey) });
+  // Dauob's Gmail and Calendar lookups: behind registerAiGuard, which says whose account it is.
+  registerGoogleTools(app, { accessToken: google.accessToken });
   registerDauobExternal(app, {
     env: process.env,
     firebaseApiKey,
