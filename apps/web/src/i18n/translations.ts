@@ -2408,7 +2408,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           other: { title: 'Other email', hint: 'Any IMAP email' },
         },
         privacyTitle: 'Your privacy is protected',
-        privacyBody: 'Once email can be connected, Dauob will only read client emails related to your business, and you will be able to disconnect.',
+        privacyBody: 'Connecting a Google account lets Daab read your whole mailbox, not only client emails, send from it, and view and edit your calendar events. Dauob does not read your mail or calendar yet, and you can disconnect anytime in Settings.',
         connect: (provider) => `Choose ${provider}`,
       },
       limits: {
@@ -2902,13 +2902,18 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'Daab collects only what it needs to manage your business operations and workflows, and you can delete all of it from inside the app.',
       policyMeta:
-        'Last updated 3 December 2026 · Operator: Abdulaziz Mashnawi · Contact: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
+        'Last updated 5 December 2026 · Operator: Abdulaziz Mashnawi · Contact: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
       collectTableHeaders: ['Data', 'Why', 'Where it lives'],
       collectTableRows: [
         {
           data: 'Google account ID, email address, display name and profile photo (when you sign in with Google)',
           why: 'Only to authenticate your session',
           where: 'Google sign-in; your ID is the key your business data is stored under',
+        },
+        {
+          data: 'Your Google connection, only if you connect Gmail and Google Calendar: the connected Google address, the permissions you granted, the date of the connection and an encrypted refresh token',
+          why: 'To keep Gmail and Google Calendar connected to your account until you disconnect',
+          where: 'Cloud Firestore, at users/{your ID}/integrations/google. Only Daab’s server reads it; your browser is told only whether you are connected and to which address',
         },
         {
           data: 'Business operations: titles, priorities, due dates, categories and completion status',
@@ -2964,10 +2969,41 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           ],
         },
         {
+          id: 'google-connection',
+          heading: 'Connecting Gmail and Google Calendar',
+          paragraphs: [
+            'Connecting is optional and separate from signing in. It happens only when you start it in Settings → Integrations and approve it on Google’s page, and you may connect a different Google account from the one you sign in with.',
+            'Dauob does not read your mail or calendar yet. Daab does not currently read, send or store any email or calendar event through this connection, and sends nothing from them to Gemini. We will update this policy before any such feature starts.',
+            'Daab’s use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy and the Google Workspace API User Data and Developer Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy',
+            'We use data from this connection only to provide features you see in Daab. We do not sell it, use it for advertising or to assess creditworthiness, or use it to create, train or improve AI or machine-learning models. No person reads it unless you explicitly agree for specific data, it is needed for security, or the law requires it.',
+            'The connection is kept until you disconnect it in Settings → Integrations or delete your account. Either one asks Google to withdraw Daab’s access and deletes the stored record with its token; if the record cannot be deleted while you delete your account, the account deletion stops. If you remove Daab’s access from your Google Account instead, Daab deletes the record the next time it tries to use the connection. If you do not allow all the permissions, the connection is not saved.',
+            'Daab asks Google for these permissions:',
+          ],
+          bullets: [
+            'openid and email: to identify the Google account you connect and show its address.',
+            'gmail.readonly: to read your Gmail messages and settings.',
+            'gmail.send: to send email on your behalf.',
+            'calendar.events: to view and edit events on your calendars.',
+          ],
+        },
+        {
+          id: 'client-conversations',
+          heading: 'Client conversations over Gmail and WhatsApp',
+          paragraphs: [
+            'This is separate from the Google connection above. It uses one Gmail mailbox and one WhatsApp Business number that the operator sets up on Daab’s server for a single account; it is off for everyone else and until it is set up. Automatic replies are off until that account’s owner turns them on.',
+            'While you are signed in, the app sends Daab’s server the name used with clients, your automatic-reply settings, away hours and time zone, preferred contact method, excluded contacts, and the names, email addresses and phone numbers of clients in your contracts and invoices. The server keeps them only for the account these channels are set up for.',
+            'In Gmail, with automatic replies on, the server asks only for unread inbox messages of the last day from those client addresses, with a supported attachment (an image or a PDF up to 4 MB), and changes nothing already in the mailbox. WhatsApp messages sent to the business number reach the server through Meta’s WhatsApp Business Platform. Excluded contacts are not answered or recorded.',
+            'With automatic replies on, up to 1,500 characters of a client’s message and a supported attachment are sent to Google’s Gemini API to understand it. This does not happen once you take over the conversation or the client asks to stop. Replies are sent through Gmail or WhatsApp and say they come from Dauob, the owner’s assistant.',
+            'The server does not keep the words of messages or their attachments. On its own disk it keeps the settings above; for each conversation, the client’s address or number, the daily reply count and whether it was taken over or stopped; up to 200 summaries (time, channel, contact name or address, type of request, whether a reply was sent, preferred contact method, whether there was an attachment, any discount or delay asked for, and the amount, date, reference and invoice number of a payment claim); and the identifiers of up to 1,000 handled messages.',
+            'Excluding a contact removes that contact’s conversation records and summaries. Deleting your account does not yet remove this server file: email us to have it deleted. A client can ask to stop receiving messages in the conversation itself, or email us about their data.',
+          ],
+        },
+        {
           id: 'protect',
           heading: 'How we protect it',
           paragraphs: [
             'Cloud Firestore security rules allow every read, query, edit and deletion only for the verified owner of the data.',
+            'The Google refresh token is encrypted with AES-256-GCM and bound to your account, so a copy placed under another account cannot be opened. The rules deny browsers any access to the connection record; only Daab’s server reaches it.',
           ],
         },
         {
@@ -2975,6 +3011,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'How long we keep it',
           paragraphs: [
             'Your business operations stay saved until you delete them or delete your account. When you delete your account, we permanently remove your operations and your sign-in record.',
+            'A Google connection stays saved until you disconnect it or delete your account.',
+            'Client-conversation records stay on the server until the contact is excluded, newer entries push them past the limits above, or you ask us to delete them.',
           ],
         },
         {
@@ -2983,6 +3021,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           bullets: [
             'Delete any operation or entry, or all operations, at any time.',
             'Delete your account in Settings → Privacy & Account → Delete my account and data. It needs no email or call.',
+            'Disconnect Gmail and Google Calendar at any time in Settings → Integrations.',
             'Withdraw consent by turning off smart parsing in Privacy & Account, or signing out and removing Daab from the third-party connections in your Google Account.',
             'Ask for a copy of your data or a correction by emailing 253412782+AbdulazizMashnawi-NET@users.noreply.github.com.',
           ],
@@ -4375,7 +4414,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           other: { title: 'بريد آخر', hint: 'أي بريد يدعم IMAP' },
         },
         privacyTitle: 'خصوصيتك محفوظة',
-        privacyBody: 'عند توفّر الربط، يقرأ دؤوب رسائل العملاء المرتبطة بنشاطك فقط، وتقدر تفصله متى ما تبي.',
+        privacyBody: 'ربط حساب Google يعطي دأب صلاحية قراءة بريدك كله، مو رسائل العملاء بس، والإرسال منه، وعرض مواعيد تقويمك وتعديلها. دؤوب ما يقرأ بريدك ولا تقويمك للحين، وتقدر تفصل الربط من الإعدادات متى ما تبي.',
         connect: (provider) => `اختيار ${provider}`,
       },
       limits: {
@@ -4869,13 +4908,18 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'يجمع دأب فقط ما يحتاجه لإدارة عملياتك وسير أعمالك، ويمكنك حذف كل ذلك من داخل التطبيق.',
       policyMeta:
-        'آخر تحديث: 3 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
+        'آخر تحديث: 5 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
       collectTableHeaders: ['البيانات', 'السبب', 'مكان الحفظ'],
       collectTableRows: [
         {
           data: 'معرّف حساب Google والبريد الإلكتروني واسم العرض وصورة الملف الشخصي (عند تسجيل الدخول عبر Google)',
           why: 'فقط لتوثيق جلستك',
           where: 'تسجيل الدخول عبر Google؛ معرّفك هو المفتاح الذي تُحفظ تحته بياناتك',
+        },
+        {
+          data: 'ربط حساب Google، فقط إذا ربطت Gmail وتقويم Google: عنوان الحساب المربوط والصلاحيات التي وافقت عليها وتاريخ الربط ورمز تحديث (refresh token) مشفّر',
+          why: 'ليبقى Gmail وتقويم Google مربوطين بحسابك حتى تفصل الربط',
+          where: 'Cloud Firestore في المسار ⁦users/{uid}/integrations/google⁩. لا يقرؤه إلا خادم دأب؛ ولا يعرف متصفحك إلا حالة الربط وعنوان الحساب المربوط',
         },
         {
           data: 'العمليات والمهام: العناوين والأولويات وتواريخ الاستحقاق والفئات وحالة الإنجاز',
@@ -4931,10 +4975,41 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           ],
         },
         {
+          id: 'google-connection',
+          heading: 'ربط Gmail وتقويم Google',
+          paragraphs: [
+            'الربط اختياري ومنفصل عن تسجيل الدخول، ولا يتم إلا إذا بدأته من الإعدادات ← التكاملات ووافقت عليه في صفحة Google. ويمكنك ربط حساب Google غير الذي تسجّل الدخول به.',
+            'دؤوب لا يقرأ بريدك ولا تقويمك حتى الآن. ولا يقرأ دأب حالياً أي رسالة أو موعد عبر هذا الربط ولا يرسله ولا يحفظه، ولا يرسل شيئاً منها إلى Gemini. وسنحدّث هذه السياسة قبل تشغيل أي ميزة من هذا النوع.',
+            'يلتزم دأب في استخدامه للمعلومات المستلمة من واجهات Google البرمجية ونقلها إلى أي تطبيق آخر بسياسة بيانات المستخدم لخدمات Google API وسياسة بيانات المستخدم والمطوّرين لواجهات Google Workspace، بما فيها متطلبات الاستخدام المحدود (Limited Use): ⁦https://developers.google.com/terms/api-services-user-data-policy⁩',
+            'لا نستخدم بيانات هذا الربط إلا لتقديم مزايا تراها داخل دأب. ولا نبيعها، ولا نستخدمها للإعلانات أو لتقييم الجدارة الائتمانية، ولا لإنشاء نماذج ذكاء اصطناعي أو تعلّم آلي أو تدريبها أو تحسينها. ولا يطّلع عليها أي شخص إلا بموافقتك الصريحة على بيانات محددة، أو لضرورة أمنية، أو لإلزام نظامي.',
+            'يبقى الربط محفوظاً حتى تفصله من الإعدادات ← التكاملات أو تحذف حسابك. وفي الحالتين يطلب دأب من Google إلغاء وصوله ويحذف السجل المحفوظ مع رمزه؛ وإذا تعذّر حذف السجل أثناء حذف حسابك يتوقف حذف الحساب. أما إذا ألغيت وصول دأب من حسابك على Google، فيحذف دأب السجل عند أول محاولة لاستخدام الربط. وإذا لم توافق على كل الصلاحيات فلا يُحفظ الربط.',
+            'يطلب دأب من Google هذه الصلاحيات:',
+          ],
+          bullets: [
+            '⁦openid⁩ و⁦email⁩: للتعرّف على حساب Google الذي تربطه وعرض عنوانه.',
+            '⁦gmail.readonly⁩: قراءة رسائل Gmail وإعداداته.',
+            '⁦gmail.send⁩: إرسال البريد نيابةً عنك.',
+            '⁦calendar.events⁩: عرض المواعيد في تقاويمك وتعديلها.',
+          ],
+        },
+        {
+          id: 'client-conversations',
+          heading: 'محادثات العملاء عبر Gmail وواتساب',
+          paragraphs: [
+            'هذا منفصل عن ربط Google أعلاه. ويستخدم بريد Gmail واحداً ورقم WhatsApp Business واحداً يجهّزهما المشغّل على خادم دأب لحساب واحد فقط؛ وهو متوقف لبقية الحسابات وقبل تجهيزه. والرد التلقائي متوقف حتى يفعّله صاحب ذلك الحساب.',
+            'أثناء تسجيل دخولك يرسل التطبيق إلى خادم دأب الاسم المستخدم مع العملاء وإعدادات الرد التلقائي وأوقات عدم التوفر والمنطقة الزمنية وطريقة التواصل المفضلة وجهات الاتصال المستثناة، وأسماء العملاء في عقودك وفواتيرك وعناوين بريدهم وأرقام جوالاتهم. ولا يحفظها الخادم إلا للحساب المجهّزة له هذه القنوات.',
+            'في Gmail، ومع تشغيل الرد التلقائي، لا يطلب الخادم إلا رسائل الوارد غير المقروءة خلال آخر يوم من عناوين أولئك العملاء، مع مرفق مدعوم (صورة أو ملف PDF حتى 4 ميجابايت)، ولا يغيّر شيئاً موجوداً في البريد. أما رسائل واتساب المرسلة إلى رقم النشاط فتصل إلى الخادم عبر منصة WhatsApp Business من Meta. ولا يُرد على جهات الاتصال المستثناة ولا تُسجَّل.',
+            'مع تشغيل الرد التلقائي، يُرسل حتى 1500 حرف من رسالة العميل ومعها المرفق المدعوم إلى Google Gemini API لفهمها. ولا يحدث ذلك بعد استلامك المحادثة أو طلب العميل التوقف. وتُرسل الردود عبر Gmail أو واتساب، وتذكر أنها من دؤوب مساعد صاحب الحساب.',
+            'لا يحفظ الخادم نص الرسائل ولا مرفقاتها. ويحفظ على قرصه الإعدادات المذكورة أعلاه؛ ولكل محادثة عنوان العميل أو رقمه وعدد الردود اليومية وهل استلمتها أو أُوقفت؛ وحتى 200 ملخص (الوقت، القناة، اسم جهة الاتصال أو عنوانها، نوع الطلب، هل أُرسل رد، طريقة التواصل المفضلة، وجود مرفق، الخصم أو المهلة المطلوبة، ومبلغ ادعاء السداد وتاريخه ومرجعه ورقم الفاتورة)؛ ومعرّفات حتى 1000 رسالة عولجت.',
+            'استثناء جهة اتصال يحذف سجلات محادثتها وملخصاتها. وحذف حسابك لا يحذف هذا الملف على الخادم حتى الآن: راسلنا لحذفه. ويستطيع العميل طلب إيقاف الرسائل في المحادثة نفسها، أو مراسلتنا بشأن بياناته.',
+          ],
+        },
+        {
           id: 'protect',
           heading: 'كيف نحميها',
           paragraphs: [
             'تسمح قواعد أمان Cloud Firestore بكل عملية قراءة أو استعلام أو تعديل أو حذف للمالك الموثّق للبيانات فقط.',
+            'رمز تحديث Google مشفّر بخوارزمية ⁦AES-256-GCM⁩ ومرتبط بحسابك، فلا يمكن فتح نسخة منه توضع تحت حساب آخر. وتمنع القواعد المتصفحات من أي وصول إلى سجل الربط، ولا يصل إليه إلا خادم دأب.',
           ],
         },
         {
@@ -4942,6 +5017,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'مدة الاحتفاظ بالبيانات',
           paragraphs: [
             'تبقى بيانات عملياتك محفوظة حتى تحذفها أو تحذف حسابك. وعند حذف حسابك، نزيل سجلاتك وبياناتك نهائياً.',
+            'ويبقى ربط Google محفوظاً حتى تفصله أو تحذف حسابك.',
+            'وتبقى سجلات محادثات العملاء على الخادم حتى تُستثنى جهة الاتصال، أو تزيحها سجلات أحدث عند بلوغ الحدود أعلاه، أو تطلب منا حذفها.',
           ],
         },
         {
@@ -4950,6 +5027,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           bullets: [
             'حذف أي عملية أو بند، أو جميع العمليات، في أي وقت.',
             'حذف حسابك من الإعدادات ← الخصوصية والحساب ← حذف حسابي وبياناتي، دون الحاجة إلى بريد إلكتروني أو اتصال.',
+            'فصل ربط Gmail وتقويم Google في أي وقت من الإعدادات ← التكاملات.',
             'سحب الموافقة عبر إيقاف التحليل الذكي في الخصوصية والحساب، أو تسجيل الخروج وإزالة دأب من الاتصالات الخارجية في حسابك على Google.',
             'طلب نسخة من بياناتك أو تصحيحها عبر مراسلة ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩.',
           ],
