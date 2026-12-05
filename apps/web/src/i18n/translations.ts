@@ -1086,7 +1086,7 @@ export interface Translations {
       connectFailed: string;
       statusFailed: string;
       returns: Record<'connected' | 'cancelled' | 'scopes' | 'error', (service: string) => string>;
-      items: Record<'gmail' | 'calendar' | 'whatsapp' | 'zatca', { name: string; hint: string }>;
+      items: Record<'gmail' | 'calendar' | 'whatsapp' | 'telegram' | 'zatca', { name: string; hint: string }>;
       /** The one WhatsApp number set up on the server, as its owner sees it. */
       whatsappState: Record<'ready' | 'missing' | 'refused' | 'unreachable' | 'readyNote', string> & {
         missingKeys: (keys: string) => string;
@@ -1559,7 +1559,7 @@ export interface Translations {
       task: (client: string) => string;
       holdFailed: string;
       prefers: Record<'calls' | 'messages' | 'both', string>;
-      channel: Record<'whatsapp' | 'gmail', string>;
+      channel: Record<'whatsapp' | 'gmail' | 'telegram', string>;
       replied: string;
       next: (step: string) => string;
       noReply: string;
@@ -2906,6 +2906,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           gmail: { name: 'Gmail', hint: 'Dauob reads your mail when you ask about it' },
           calendar: { name: 'Google Calendar', hint: 'Dauob reads your appointments when you ask about them' },
           whatsapp: { name: 'WhatsApp Business', hint: 'Client messages, answered by Dauob when you turn replies on' },
+          telegram: { name: 'Telegram', hint: 'Client messages to a Telegram bot' },
           zatca: { name: 'Fatoora (ZATCA)', hint: 'Send e-invoices to ZATCA' },
         },
         whatsappState: {
@@ -3654,7 +3655,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           opt_out: 'Dauob stopped answering. Do not send this client messages.',
           message: 'Open the message where it came from and reply if it needs you.',
         },
-        channel: { whatsapp: 'From WhatsApp', gmail: 'From email' },
+        channel: { whatsapp: 'From WhatsApp', gmail: 'From email', telegram: 'From Telegram' },
         replied: 'Dauob acknowledged it.',
         next: (step) => `Next step: ${step}`,
         noReply: 'Dauob did not reply.',
@@ -5002,6 +5003,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           gmail: { name: 'Gmail', hint: 'دؤوب يقرأ بريدك لما تسأله عنه' },
           calendar: { name: 'تقويم Google', hint: 'دؤوب يقرأ مواعيدك لما تسأله عنها' },
           whatsapp: { name: 'واتساب للأعمال', hint: 'رسائل العملاء، ويرد عليها دؤوب إذا شغّلت الردود' },
+          telegram: { name: 'تيليجرام', hint: 'رسائل العملاء على بوت تيليجرام' },
           zatca: { name: 'منصة فاتورة (زاتكا)', hint: 'إرسال الفواتير الإلكترونية إلى زاتكا' },
         },
         whatsappState: {
@@ -5751,7 +5753,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           opt_out: 'توقف دؤوب عن الرد. لا ترسل لهذا العميل رسائل.',
           message: 'افتح الرسالة من مصدرها ورد إذا تحتاجك.',
         },
-        channel: { whatsapp: 'من واتساب', gmail: 'من البريد' },
+        channel: { whatsapp: 'من واتساب', gmail: 'من البريد', telegram: 'من تيليجرام' },
         replied: 'دؤوب أكّد له الاستلام.',
         next: (step) => `الخطوة الجاية: ${step}`,
         noReply: 'دؤوب ما رد.',

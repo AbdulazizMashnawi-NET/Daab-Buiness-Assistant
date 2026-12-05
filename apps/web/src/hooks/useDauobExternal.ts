@@ -1,6 +1,7 @@
 // The app's side of client conversations: hands the server the settings it answers with and reads the
 // brief of what Dauob did. Signed-in accounts only; where the server is not set up, nothing shows.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Channel } from '../services/dauobExternal';
 import type { ExternalEvent, ExternalProfile } from '../services/dauobInbox';
 import { shouldSendSettings } from '../services/dauobExternalSync';
 
@@ -10,7 +11,7 @@ type GetToken = (() => Promise<string>) | null;
 
 export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | null) {
   const [events, setEvents] = useState<ExternalEvent[]>([]);
-  const [channels, setChannels] = useState<('whatsapp' | 'gmail')[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
   const [held, setHeld] = useState<string[]>([]);
   const [optedOut, setOptedOut] = useState<string[]>([]);
   const tokenRef = useRef(getToken);
@@ -26,7 +27,7 @@ export function useDauobExternal(getToken: GetToken, profile: ExternalProfile | 
 
   const refresh = useCallback(async () => {
     const body = await call('events').catch(() => null);
-    setChannels((['whatsapp', 'gmail'] as const).filter((c) => body?.channels?.[c]));
+    setChannels((['whatsapp', 'gmail', 'telegram'] as const).filter((c) => body?.channels?.[c]));
     setEvents(body?.events ?? []);
     setHeld(body?.held ?? []);
     setOptedOut(body?.optedOut ?? []);

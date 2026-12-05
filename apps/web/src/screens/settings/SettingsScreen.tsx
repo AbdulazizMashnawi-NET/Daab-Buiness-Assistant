@@ -56,6 +56,7 @@ const INTEGRATIONS = [
   { id: 'gmail', glyph: 'G' },
   { id: 'calendar', glyph: '31' },
   { id: 'whatsapp', glyph: 'W' },
+  { id: 'telegram', glyph: 'T' },
   { id: 'zatca', glyph: 'Z' },
 ] as const;
 const NOTIFICATIONS = ['morning', 'approvals', 'payments'] as const;
@@ -378,7 +379,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
             </div>,
           )}
 
-          {/* Integrations: Google (Gmail and Calendar) per account; one WhatsApp number for the owner; ZATCA not yet. */}
+          {/* Integrations: Google (Gmail and Calendar) per account; one WhatsApp number for the owner; Telegram and ZATCA not yet. */}
           {card(
             'integrations',
             <div className="flex flex-col">

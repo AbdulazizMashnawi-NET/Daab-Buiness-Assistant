@@ -5,12 +5,13 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import type { Express, Request, Response } from 'express';
 import type { ContactChannel, UnavailableHours } from '../../services/dauobExternal';
-import { isExcluded, threadKey, type ClientContact, type ExternalProfile } from '../../services/dauobInbox';
+import { channelOf, isExcluded, threadKey, type ClientContact, type ExternalProfile } from '../../services/dauobInbox';
 import { proactiveScan } from '../../services/proactiveScan';
 import { firebaseVerifier, ownerOnly, type VerifyToken } from './auth';
 import { gmailClient } from './gmail';
 import { createInbound, type InboundDeps } from './inbound';
 import { fileStore, type InboxStore } from './store';
+import { parseTelegram, sendTelegram, telegramAttachment, telegramKeys, validSecret } from './telegram';
 import { checkWhatsApp, parseWhatsApp, sendWhatsApp, validSignature, whatsAppAttachment, whatsAppKeys } from './whatsapp';
 
 const GMAIL_POLL_MS = 60_000;
@@ -100,9 +101,10 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
   }
 
   const { config: whatsapp, missing } = whatsAppKeys(env);
+  const { config: telegram } = telegramKeys(env);
   // A host that rebuilds its disk on every deploy would forget who asked not to be messaged.
-  if (whatsapp && env.NODE_ENV === 'production' && !env.DAUOB_DATA_FILE?.trim()) {
-    console.warn('WhatsApp is on without DAUOB_DATA_FILE: point it at a persistent disk, or stopped conversations are lost on redeploy.');
+  if ((whatsapp || telegram) && env.NODE_ENV === 'production' && !env.DAUOB_DATA_FILE?.trim()) {
+    console.warn('A client channel is on without DAUOB_DATA_FILE: point it at a persistent disk, or stopped conversations are lost on redeploy.');
   }
   const gmail =
     env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN
@@ -114,6 +116,7 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
     understand: options.understand,
     send: async (channel, to, text, replyTo) => {
       if (channel === 'whatsapp' && whatsapp) await sendWhatsApp(whatsapp, to, text);
+      else if (channel === 'telegram' && telegram) await sendTelegram(telegram, to, text);
       else if (channel === 'gmail' && gmail) await gmail.reply(to, text, replyTo);
       else throw new Error(`${channel} is not configured.`);
     },
@@ -128,7 +131,7 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       hasSettings: Boolean(store!.read().profile),
       held: where('held'),
       optedOut: where('optedOut'),
-      channels: { whatsapp: Boolean(whatsapp), gmail: Boolean(gmail) },
+      channels: { whatsapp: Boolean(whatsapp), gmail: Boolean(gmail), telegram: Boolean(telegram) },
     });
   });
 
@@ -154,7 +157,7 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
 
   app.put('/api/dauob/external/thread', guard, (req, res) => {
     const { thread, held } = (req.body ?? {}) as Record<string, unknown>;
-    if (typeof thread !== 'string' || !/^(whatsapp|gmail):.{1,200}$/.test(thread) || typeof held !== 'boolean') {
+    if (typeof thread !== 'string' || !/^(whatsapp|gmail|telegram):.{1,200}$/.test(thread) || typeof held !== 'boolean') {
       res.status(400).json({ error: 'Invalid conversation.' });
       return;
     }
@@ -170,7 +173,7 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
     }
     const state = store!.read();
     const kept = (key: string) => {
-      const channel = key.startsWith('gmail:') ? 'gmail' : 'whatsapp';
+      const channel = channelOf(key);
       return !isExcluded(profile.excluded, channel, key.slice(channel.length + 1));
     };
     store!.write({ ...state, profile, events: state.events.filter((e) => kept(e.thread)), threads: Object.fromEntries(Object.entries(state.threads).filter(([key]) => kept(key))) });
@@ -201,6 +204,27 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       }
     })().catch((err) => console.warn('Dauob could not handle a WhatsApp delivery:', err instanceof Error ? err.message : err));
   });
+
+  // Without its keys the address does not exist.
+  if (telegram) {
+    app.post('/webhooks/telegram', (req, res) => {
+      if (!validSecret(req.headers['x-telegram-bot-api-secret-token'], telegram.webhookSecret)) {
+        res.sendStatus(401);
+        return;
+      }
+      // Telegram redelivers until it is answered.
+      res.sendStatus(200);
+      void (async () => {
+        for (const message of parseTelegram(req.body)) {
+          const { profile, threads } = store!.read();
+          const thread = threads[threadKey('telegram', message.from)];
+          const wanted = profile?.autoReply && !thread?.held && !thread?.optedOut;
+          const attachment = wanted ? await telegramAttachment(telegram, message).catch(() => undefined) : undefined;
+          await inbound.handle({ ...message, attachment });
+        }
+      })().catch((err) => console.warn('Dauob could not handle a Telegram delivery:', err instanceof Error ? err.message : err));
+    });
+  }
 
   if (gmail) {
     let busy = false;

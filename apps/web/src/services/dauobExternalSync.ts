@@ -5,13 +5,13 @@ import { apiFetch } from './apiFetch';
 let deleting = false;
 
 export interface ExternalStatus {
-  channels?: { whatsapp?: boolean; gmail?: boolean };
+  channels?: { whatsapp?: boolean; gmail?: boolean; telegram?: boolean };
   hasSettings?: boolean;
 }
 
 /** `status` is what the server answered this account, or null when it turned it away. */
 export function shouldSendSettings(status: ExternalStatus | null, changed: boolean): boolean {
-  if (deleting || !(status?.channels?.whatsapp || status?.channels?.gmail)) return false;
+  if (deleting || !status || !Object.values(status.channels ?? {}).some(Boolean)) return false;
   return changed || status.hasSettings === false;
 }
 

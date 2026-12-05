@@ -35,6 +35,7 @@ import { CHAT_CLOUD_EVENT } from '../../hooks/useChatSync';
 import { Conversations } from './Conversations';
 import { ActionCard, type ActionStatus } from './ActionCard';
 import type { DauobAction } from '../../services/dauobActions';
+import type { Channel } from '../../services/dauobExternal';
 import { contractTypeLabel } from '../../utils/businessLabels';
 import { formatDayMonth, formatMoney, formatMonth, formatTime, moneyDir } from '../../utils/format';
 import { isoDay, periodOfDay } from '../home/homeModel';
@@ -83,7 +84,7 @@ export interface DauobScreenProps {
   /** False while another page is shown: the conversation stays mounted so a reply in progress still arrives. */
   visible?: boolean;
   /** Client conversations: which channels are connected and the brief. */
-  external?: { channels: ('whatsapp' | 'gmail')[]; events: ClientNews[]; optedOut: string[] };
+  external?: { channels: Channel[]; events: ClientNews[]; optedOut: string[] };
   /** A card raised outside the chat (a client's payment claim), waiting for approval here. */
   proposal?: { action: DauobAction; key: number } | null;
   tasks: Task[];

@@ -262,7 +262,7 @@ export async function chatRound(body: unknown, callModel: ChatModel, slowMs = CH
       autoReply: rules?.autoReply === true,
       google: { gmail: rules?.google?.gmail === true, calendar: rules?.google?.calendar === true },
       account: (['guest', 'signed_in'] as const).find((a) => a === rules?.account),
-      channels: (['whatsapp', 'gmail'] as const).filter((c) => Array.isArray(rules?.channels) && rules.channels.includes(c)),
+      channels: (['whatsapp', 'gmail', 'telegram'] as const).filter((c) => Array.isArray(rules?.channels) && rules.channels.includes(c)),
     },
   });
   const rounds = contents.filter((c) => c.parts.some((p) => p.functionCall)).length;

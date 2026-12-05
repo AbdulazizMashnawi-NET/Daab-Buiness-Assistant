@@ -2,7 +2,7 @@
 // real tasks, contracts and invoices: it never invents records. Replies are structured data; the
 // screen turns them into text through translations.ts so both languages stay in one place.
 // Kept free of React so it can be tested with node:test (see dauobModel.test.ts).
-import type { BriefKind } from '../../services/dauobExternal';
+import type { BriefKind, Channel } from '../../services/dauobExternal';
 import { reminderState, type ReachRules, type ReminderState } from './clientReach';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
@@ -37,7 +37,7 @@ export interface DauobData {
 
 export interface ClientNews {
   at: string;
-  channel: 'whatsapp' | 'gmail';
+  channel: Channel;
   contact: string;
   kind: BriefKind;
   requested?: number;

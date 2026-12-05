@@ -62,9 +62,14 @@ export function findContact(contacts: ClientContact[], channel: Channel, address
     const email = address.trim().toLowerCase();
     return contacts.find((c) => c.email?.trim().toLowerCase() === email);
   }
+  // A Telegram chat id is a number but not a phone number: it names nobody in the records.
+  if (channel !== 'whatsapp') return undefined;
   const phone = digits(address);
   return phone ? contacts.find((c) => c.phone && digits(c.phone) === phone) : undefined;
 }
+
+/** The channel a conversation key names. */
+export const channelOf = (thread: string): Channel => (thread.startsWith('gmail:') ? 'gmail' : thread.startsWith('telegram:') ? 'telegram' : 'whatsapp');
 
 /** Whether the owner told Dauob never to read this sender. */
 export function isExcluded(excluded: string[] | undefined, channel: Channel, address: string): boolean {

@@ -8,6 +8,7 @@
     "build": "vite build",
     "start": "tsx server.ts",
     "preview": "vite preview",
+    "telegram:webhook": "tsx scripts/telegramWebhook.ts",
     "lint": "tsc --noEmit",
     "test": "tsx --test src/**/*.test.ts",
     "check:colors": "node ../../packages/design-tokens/check-hardcoded-colors.mjs src"

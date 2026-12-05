@@ -1,10 +1,10 @@
-// The rules of every conversation Dauob has with a client (Gmail, WhatsApp), shared by the server that
+// The rules of every conversation Dauob has with a client (Gmail, WhatsApp, Telegram), shared by the server that
 // answers and the app that shows the brief. The model only reads the client's message and may word a
 // plain acknowledgement; who is speaking and what the owner is told is decided here. Dauob never quotes
 // or negotiates a price, never changes a record and never gives a final word: that is the owner's.
 
 export type ClientLang = 'ar' | 'en';
-export type Channel = 'whatsapp' | 'gmail';
+export type Channel = 'whatsapp' | 'gmail' | 'telegram';
 
 export const EXTERNAL_LIMITS = {
   /** Characters of one client message shown to the model. It is never stored. */

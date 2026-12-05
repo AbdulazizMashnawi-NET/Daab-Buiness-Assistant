@@ -27,7 +27,7 @@ export const DAUOB_CHAT_LIMITS = {
 } as const;
 
 import { ACTION_TOOLS, type DauobDisplay } from './dauobActions';
-import { asksAboutDauob, westernDigits } from './dauobExternal';
+import { asksAboutDauob, westernDigits, type Channel } from './dauobExternal';
 
 /** Look things up in his records. */
 const RECORD_READS = ['get_overview', 'list_invoices', 'get_invoice', 'list_contracts', 'list_saved_library', 'list_tasks', 'plan_day', 'month_report', 'get_related', 'list_activity', 'list_client_messages'] as const;
@@ -101,7 +101,7 @@ export interface DauobRules {
   /** Replies to clients are switched on. */
   autoReply?: boolean;
   /** Channels the server actually has keys for; empty means client messages are not connected. */
-  channels?: ('whatsapp' | 'gmail')[];
+  channels?: Channel[];
   /** Which of his own Google services are connected. */
   google?: { gmail: boolean; calendar: boolean };
 }
@@ -131,7 +131,7 @@ function accountLine(account: DauobRules['account']): string {
 
 /** What is true right now about client messages, so Dauob neither denies the feature nor claims it runs. */
 function clientMessagesLine(rules: DauobRules): string {
-  const names = (rules.channels ?? []).map((c) => (c === 'gmail' ? 'Gmail' : 'WhatsApp'));
+  const names = (rules.channels ?? []).map((c) => ({ gmail: 'Gmail', whatsapp: 'WhatsApp', telegram: 'Telegram' })[c]);
   const state = !names.length
     ? 'Right now neither channel is connected: say it is not connected yet and needs the server set up and a signed-in account. Never say Daab cannot do it at all.'
     : rules.autoReply
