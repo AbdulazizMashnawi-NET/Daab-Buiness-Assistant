@@ -58,6 +58,8 @@ export interface FollowUp {
   chased: number;
   clientReplies: number;
   acked: boolean;
+  /** He answers this conversation himself (from Gmail, or he said so): Dauob sends nothing until he hands it back. */
+  tookOver?: boolean;
   /** The client asked for a person and was promised an answer by this day (YYYY-MM-DD). */
   personBy?: string;
   /** The client's last message, opened by the owner like any mail: its words are not kept here. */
@@ -102,7 +104,9 @@ export interface Decision {
 
 /** The thread as the model may see it: Dauob's side and the client's, cleaned of what outsiders must not reach it. */
 export interface ComposeInput {
-  kind: 'answer' | 'chase';
+  /** `owner`: a draft from the details the owner gave, which he reads before it is sent. */
+  kind: 'answer' | 'chase' | 'owner';
+  details?: string;
   lang: ClientLang;
   ownerName: string;
   thread: { side: 'owner' | 'client'; text: string }[];
@@ -178,8 +182,11 @@ export function onMessages(f: FollowUp, messages: ThreadMessage[], now: Date, ac
   for (const message of fresh) {
     // An out-of-office note is neither an answer nor something to answer.
     if (message.automated) continue;
-    // He wrote to the client himself, from Gmail: the conversation is his again.
-    if (message.fromOwner) return { next: stop(next, 'stopped', 'ownerByHand') };
+    // He wrote to the client himself, from Gmail: the conversation is his until he hands it back.
+    if (message.fromOwner) {
+      next = takeOver(next);
+      continue;
+    }
     next = { ...next, status: 'yourTurn', clientReplies: next.clientReplies + 1, replyId: message.id };
     if (asksToStop(message.text)) return { next: stop(next, 'stopped', 'clientStop') };
     held.push(needsOwner(message, f.to));
@@ -196,6 +203,8 @@ export function onMessages(f: FollowUp, messages: ThreadMessage[], now: Date, ac
     }
     if (next.clientReplies >= MAX_CLIENT_REPLIES) return { next: stop(next, 'done', 'maxReplies'), send };
   }
+  // His conversation: not even the receipt goes, he answers.
+  if (next.tookOver) return { next };
   if (!f.auto) return { next, send };
 
   // Dauob answers by itself only when every new message is plainly its to answer, and within its limits.
@@ -235,8 +244,14 @@ export function onSilence(f: FollowUp, now: Date, day: number = DAY): Decision {
   return f.auto ? { next: approved.next, compose: { kind: 'chase', refused: approved } } : approved;
 }
 
-/** The owner answered through Daab: silence is counted again from this message. */
+/** The owner answered through Daab: silence is counted again from this message, and Dauob carries on. */
 export function afterOwnerReply(f: FollowUp, now: Date, chases?: string[]): FollowUp {
   const at = now.toISOString();
-  return { ...f, status: 'waiting', reason: undefined, since: at, lastSentAt: at, chased: 0, ...(chases ? { chases } : {}) };
+  return { ...f, status: 'waiting', reason: undefined, needs: undefined, tookOver: false, since: at, lastSentAt: at, chased: 0, ...(chases ? { chases } : {}) };
 }
+
+/** He answers himself: nothing more is sent in this conversation until he hands it back. */
+export const takeOver = (f: FollowUp): FollowUp => ({ ...f, status: 'yourTurn', tookOver: true, needs: undefined });
+
+/** He hands the conversation back without writing: Dauob follows up again, counted from now. */
+export const handBackToDauob = (f: FollowUp, now: Date): FollowUp => afterOwnerReply(f, now);

@@ -4,7 +4,7 @@
 // the model is asked first and its text checked here; only then is the send claimed.
 import { randomUUID } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
-import { afterOwnerReply, AUTO_PER_ACCOUNT_DAY, DAY, isActive, isSafeAutoText, logSent, onMessages, onSilence, textLang, type ComposeInput, type Decision, type FollowUp, type SendKind, type ThreadMessage } from '../../services/followUpModel';
+import { afterOwnerReply, AUTO_PER_ACCOUNT_DAY, DAY, handBackToDauob, isActive, isSafeAutoText, takeOver, logSent, onMessages, onSilence, textLang, type ComposeInput, type Decision, type FollowUp, type SendKind, type ThreadMessage } from '../../services/followUpModel';
 import { FOLLOW_UP_LIMITS, FOLLOW_UP_PATH, type FollowUpRefusal, type FollowUpView, type NewFollowUp } from '../../services/followUpProtocol';
 import { languageOf, withIdentity } from '../../services/dauobExternal';
 import { outsideText } from '../../services/outsideText';
@@ -33,6 +33,16 @@ export interface FollowUpOptions {
   /** The model writing one message; absent without a Gemini key, when the approved and fixed texts are used. */
   compose?: (input: ComposeInput) => Promise<{ reply: string; handBack?: boolean } | null>;
 }
+
+const threadFor = (messages: ThreadMessage[]) =>
+  messages
+    .filter((m) => !m.automated)
+    .map((m) => ({ side: m.fromOwner ? ('owner' as const) : ('client' as const), text: forModel(m.text) }))
+    .filter((m) => m.text)
+    .slice(-8);
+
+/** Drafts Dauob writes from the owner's details, per account and day: each one is a model call. */
+export const DRAFTS_PER_DAY = 30;
 
 /** What the model may see of one message: no identity line, no links, addresses or long numbers. */
 const forModel = (text: string) => outsideText(text.split(/\r?\n/).filter((l) => !/دؤوب|Dauob/i.test(l)).join('\n'), 800);
@@ -98,13 +108,8 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
   /** The model's message, or null when it declined, failed or wrote what may not leave. */
   async function written(f: FollowUp, messages: ThreadMessage[], kind: 'answer' | 'chase', lang: 'ar' | 'en'): Promise<string | null> {
     if (!options.compose) return null;
-    const thread = messages
-      .filter((m) => !m.automated)
-      .map((m) => ({ side: m.fromOwner ? ('owner' as const) : ('client' as const), text: forModel(m.text) }))
-      .filter((m) => m.text)
-      .slice(-8);
     try {
-      const out = await options.compose({ kind, lang, ownerName: f.ownerName, thread });
+      const out = await options.compose({ kind, lang, ownerName: f.ownerName, thread: threadFor(messages) });
       const text = out?.reply?.trim() ?? '';
       return out && !out.handBack && isSafeAutoText(text, lang) ? text : null;
     } catch (err) {
@@ -152,6 +157,7 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
   }
 
   let sweeping = false;
+  const drafts = new Map<string, { day: string; count: number }>();
   return {
     step,
     followed: (threadId: string) => store.followed(threadId),
@@ -218,6 +224,41 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
       }
     },
     /** The owner's switch: Dauob answers by itself, or only follows up with his texts. */
+    /** `owner`: he answers himself and Dauob sends nothing here; `dauob`: he hands it back. */
+    async setMode(uid: string, id: string, mode: 'owner' | 'dauob'): Promise<FollowUp | 'missing' | 'busy'> {
+      const found = await store.get(id);
+      if (!found || found.value.uid !== uid || !isActive(found.value)) return 'missing';
+      if (mode === 'dauob' && found.value.status !== 'yourTurn') return 'busy';
+      return (await update(id, (f) => (!isActive(f) ? f : mode === 'owner' ? takeOver(f) : f.status === 'yourTurn' ? handBackToDauob(f, date()) : f))) ?? 'missing';
+    },
+
+    /** Dauob writes the answer from his details. Nothing is sent: he reads it and sends it himself. */
+    async draft(uid: string, id: string, details: string): Promise<string | 'missing' | 'notConnected' | 'limit' | 'refused'> {
+      const found = await store.get(id);
+      if (!found || found.value.uid !== uid || !isActive(found.value) || !found.value.threadId) return 'missing';
+      const day = date().toISOString().slice(0, 10);
+      const used = drafts.get(uid);
+      const count = used?.day === day ? used.count : 0;
+      if (count >= DRAFTS_PER_DAY) return 'limit';
+      if (!options.compose) return 'refused';
+      const token = await accessToken(uid, 'gmail');
+      if (!token) return 'notConnected';
+      let messages: ThreadMessage[];
+      try {
+        messages = await gmail.read(token, found.value.threadId);
+      } catch (err) {
+        if (isFinal(err)) return 'missing';
+        throw err;
+      }
+      drafts.set(uid, { day, count: count + 1 });
+      const last = messages.filter((m) => !m.fromOwner && !m.automated).at(-1);
+      const lang = last ? languageOf(last.text) : found.value.lang;
+      const out = await options.compose({ kind: 'owner', lang, ownerName: found.value.ownerName, thread: threadFor(messages), details }).catch(() => null);
+      const text = out?.reply?.trim() ?? '';
+      // He reads it before it leaves; it must still be in the client's language and carry no link.
+      return text && text.length <= FOLLOW_UP_LIMITS.body && languageOf(text) === lang && !/https?:|www\./i.test(text) ? text : 'refused';
+    },
+
     setAuto: async (uid: string, id: string, auto: boolean) => {
       const found = await store.get(id);
       if (!found || found.value.uid !== uid) return undefined;
@@ -267,6 +308,18 @@ export function registerFollowUps(app: Express, options: FollowUpOptions) {
     if (!bodyOk(body) || chases === null) return res.status(400).json({ error: 'invalid' });
     const made = await runner.reply(uid, req.params.id, body, chases);
     return typeof made === 'string' ? refuse(res, made) : res.json({ followUp: view(made) });
+  }));
+  app.post(`${FOLLOW_UP_PATH}/:id/mode`, handle(async (uid, req, res) => {
+    const mode = req.body?.mode;
+    if (mode !== 'owner' && mode !== 'dauob') return res.status(400).json({ error: 'invalid' });
+    const made = await runner.setMode(uid, req.params.id, mode);
+    return typeof made === 'string' ? refuse(res, made) : res.json({ followUp: view(made) });
+  }));
+  app.post(`${FOLLOW_UP_PATH}/:id/draft`, handle(async (uid, req, res) => {
+    const details = words(req.body?.details).slice(0, 1000);
+    if (!details) return res.status(400).json({ error: 'invalid' });
+    const made = await runner.draft(uid, req.params.id, details);
+    return made === 'missing' || made === 'notConnected' || made === 'limit' || made === 'refused' ? refuse(res, made) : res.json({ draft: made });
   }));
   app.post(`${FOLLOW_UP_PATH}/:id/auto`, handle(async (uid, req, res) => {
     if (typeof req.body?.auto !== 'boolean') return res.status(400).json({ error: 'invalid' });

@@ -5,7 +5,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { isExcluded } from '../../services/dauobInbox';
 import { CHASE_DAYS, DAY, fixedText, isActive, MAX_CLIENT_REPLIES, textLang } from '../../services/followUpModel';
 import { FOLLOW_UP_LIMITS, type FollowUpView } from '../../services/followUpProtocol';
-import { listFollowUps, replyFollowUp, setFollowUpAuto, startFollowUp, stopFollowUp, type FollowUpError } from '../../services/followUps';
+import { listFollowUps, draftFollowUp, replyFollowUp, setFollowUpAuto, setFollowUpMode, startFollowUp, stopFollowUp, type FollowUpError } from '../../services/followUps';
 import type { TaskInput } from '../../types/task';
 import { Button, Switch } from '../../ui';
 import { formatDayMonth, formatTime } from '../../utils/format';
@@ -200,6 +200,10 @@ export function FollowUpStatus({ found, onChanged, onOpenReply }: { found: Follo
   const { lang, t } = useLanguage();
   const F = t.dauob.followUp;
   const [text, setText] = useState('');
+  const [details, setDetails] = useState('');
+  const [drafted, setDrafted] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState<string>();
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<FollowUpError>();
   const active = isActive(found);
@@ -212,11 +216,29 @@ export function FollowUpStatus({ found, onChanged, onOpenReply }: { found: Follo
     setWorking(false);
     if ('error' in result) return setError(result.error);
     setText('');
+    setDetails('');
+    setDrafted(false);
     onChanged(result.followUp);
   };
 
+  const draft = async () => {
+    setDrafting(true);
+    setError(undefined);
+    setDraftError(undefined);
+    const result = await draftFollowUp(found.id, details);
+    setDrafting(false);
+    if ('error' in result) {
+      if (result.error === 'refused') return setDraftError(F.draftFailed);
+      if (result.error === 'limit') return setDraftError(F.draftLimit);
+      return setError(result.error);
+    }
+    setText(result.draft);
+    setDrafted(true);
+  };
+  const busy = working || drafting;
+
   const line =
-    found.status === 'yourTurn' ? F.yourTurn
+    found.status === 'yourTurn' ? (found.tookOver ? F.tookOver : F.yourTurn)
     : found.status !== 'waiting' ? F.ended[found.reason ?? 'owner']
     : found.chased < CHASE_DAYS.length ? F.waiting(date(isoDay(new Date(Date.parse(found.since) + CHASE_DAYS[found.chased] * DAY))))
     : F.waitingLast;
@@ -232,14 +254,27 @@ export function FollowUpStatus({ found, onChanged, onOpenReply }: { found: Follo
       {found.replyId && (
         <Button variant="secondary" className="self-start" onClick={() => onOpenReply(found.replyId!)}>{F.openReply}</Button>
       )}
-      {found.status === 'yourTurn' && (
+      {found.status === 'yourTurn' && !found.tookOver && (
         <>
           <label className={label}>
-            {F.reply}
-            <textarea dir="auto" rows={3} maxLength={FOLLOW_UP_LIMITS.body} value={text} disabled={working} onChange={(e) => setText(e.target.value)} className={area} />
+            {F.details}
+            <textarea dir="auto" rows={2} maxLength={1000} value={details} disabled={busy} onChange={(e) => setDetails(e.target.value)} className={area} />
           </label>
-          <Button className="self-start" disabled={working || !text.trim()} onClick={() => void run(() => replyFollowUp(found.id, text))}>{working ? F.sending : F.sendReply}</Button>
+          <Button variant="secondary" className="self-start" disabled={busy || !details.trim()} onClick={() => void draft()}>{drafting ? F.drafting : F.draft}</Button>
+          <label className={label}>
+            {F.reply}
+            <textarea dir="auto" rows={3} maxLength={FOLLOW_UP_LIMITS.body} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} className={area} />
+          </label>
+          {draftError && <p role="alert" className="font-body text-[13px] text-danger">{draftError}</p>}
+          {drafted && <p className="font-body text-[13px] text-ink-muted">{F.draftNote}</p>}
+          <div className="flex flex-wrap gap-[var(--space-2)]">
+            <Button disabled={busy || !text.trim()} onClick={() => void run(() => replyFollowUp(found.id, text))}>{working ? F.sending : F.sendReply}</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void run(() => setFollowUpMode(found.id, 'owner'))}>{F.takeOver}</Button>
+          </div>
         </>
+      )}
+      {found.status === 'yourTurn' && found.tookOver && (
+        <Button variant="secondary" className="self-start" disabled={busy} onClick={() => void run(() => setFollowUpMode(found.id, 'dauob'))}>{F.handBack}</Button>
       )}
       {error && <p role="alert" className="font-body text-[13px] text-danger">{F.errors[error]}</p>}
       {found.log && found.log.length > 0 && (

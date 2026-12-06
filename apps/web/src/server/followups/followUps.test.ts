@@ -133,14 +133,25 @@ test('asking for a person is told apart from asking what Dauob is, and from othe
 });
 
 test('a client who asks to stop, an owner writing by hand and an automatic note send nothing', async () => {
-  for (const [text, labels, reason] of [['أوقفوا الرسائل', ['INBOX'], 'clientStop'], ['رديت عليه بنفسي', ['SENT'], 'ownerByHand']] as const) {
-    const s = setup();
-    const id = await started(s);
-    s.fake.messages.push({ id: 'x', labelIds: [...labels], text });
-    s.pass(5);
-    await s.runner.sweep();
-    assert.deepEqual([s.fake.sent.length, (await state(s, id)).reason], [1, reason]);
-  }
+  const stopped = setup();
+  const stopId = await started(stopped);
+  stopped.fake.messages.push({ id: 'x', labelIds: ['INBOX'], text: 'أوقفوا الرسائل' });
+  stopped.pass(5);
+  await stopped.runner.sweep();
+  assert.deepEqual([stopped.fake.sent.length, (await state(stopped, stopId)).reason], [1, 'clientStop']);
+
+  // He answered from Gmail: the conversation is his until he hands it back, and nothing more goes.
+  const own = setup();
+  const ownId = await started(own);
+  own.fake.messages.push({ id: 'x', labelIds: ['SENT'], text: 'رديت عليه بنفسي' });
+  own.pass(5);
+  await own.runner.sweep();
+  own.client('تمام');
+  own.pass(10);
+  await own.runner.sweep();
+  const f = await state(own, ownId);
+  assert.deepEqual([own.fake.sent.length, f.status, f.tookOver], [1, 'yourTurn', true]);
+
   const s = setup();
   const id = await started(s);
   s.client('خارج المكتب', [['Auto-Submitted', 'auto-replied']]);
@@ -305,4 +316,47 @@ test('with answering on, Dauob writes each follow-up, and the approved one goes 
   assert.deepEqual([off.asked.length, kind(off).body.endsWith('تذكير أول')], [0, true]);
   assert.deepEqual((await off.runner.setAuto('u1', id, true))?.auto, true);
   assert.equal(await off.runner.setAuto('someone-else', id, false), undefined);
+});
+
+test('he takes a conversation over, then hands it back and Dauob follows up again', async () => {
+  const s = autoSetup(polite);
+  const made = await s.runner.start('u1', { ...input, auto: true });
+  assert.ok(typeof made !== 'string');
+  assert.equal(await s.runner.setMode('u1', made.id, 'dauob'), 'busy', 'nothing to hand back while Dauob has it');
+  const mine = await s.runner.setMode('u1', made.id, 'owner');
+  assert.ok(typeof mine !== 'string' && mine.tookOver && mine.status === 'yourTurn');
+  s.says('شكراً، وصلني');
+  s.pass(10);
+  await s.runner.sweep();
+  assert.deepEqual([s.fake.sent.length, s.asked.length], [1, 0]);
+  const back = await s.runner.setMode('u1', made.id, 'dauob');
+  assert.ok(typeof back !== 'string' && !back.tookOver && back.status === 'waiting');
+  s.pass(3);
+  await s.runner.sweep();
+  assert.equal(s.fake.sent.length, 2);
+  assert.equal(await s.runner.setMode('someone-else', made.id, 'owner'), 'missing');
+});
+
+test('Dauob writes his answer from his details, sends nothing, and refuses a draft it should not give', async () => {
+  const s = autoSetup(async (i) => (i.kind === 'owner' ? { reply: 'حياكم الله، السعر 5000 ريال ويشمل التركيب.', handBack: false } : null));
+  const made = await s.runner.start('u1', { ...input, auto: true });
+  assert.ok(typeof made !== 'string');
+  s.says('كم السعر؟');
+  await s.runner.sweep();
+  assert.equal((await state(s, made.id)).needs, 'money');
+  const draft = await s.runner.draft('u1', made.id, 'السعر 5000 شامل التركيب');
+  assert.equal(draft, 'حياكم الله، السعر 5000 ريال ويشمل التركيب.');
+  const asked = s.asked.at(-1)!;
+  assert.deepEqual([asked.kind, asked.details, asked.thread.some((m) => m.side === 'client' && m.text === 'كم السعر؟')], ['owner', 'السعر 5000 شامل التركيب', true]);
+  assert.equal(s.fake.sent.length, 2, 'only the first mail and the receipt');
+  assert.equal(await s.runner.draft('someone-else', made.id, 'x'), 'missing');
+
+  const linky = autoSetup(async () => ({ reply: 'ادفع هنا https://pay.example', handBack: false }));
+  const other = await linky.runner.start('u1', { ...input, auto: true });
+  assert.ok(typeof other !== 'string');
+  assert.equal(await linky.runner.draft('u1', other.id, 'رابط الدفع'), 'refused');
+  const english = autoSetup(async () => ({ reply: 'The price is 5000.', handBack: false }));
+  const third = await english.runner.start('u1', { ...input, auto: true });
+  assert.ok(typeof third !== 'string');
+  assert.equal(await english.runner.draft('u1', third.id, 'السعر 5000'), 'refused', 'not the client’s language');
 });
