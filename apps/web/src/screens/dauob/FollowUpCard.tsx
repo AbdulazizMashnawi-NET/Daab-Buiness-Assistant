@@ -5,10 +5,10 @@ import { useLanguage } from '../../context/LanguageContext';
 import { isExcluded } from '../../services/dauobInbox';
 import { CHASE_DAYS, DAY, fixedText, isActive, MAX_CLIENT_REPLIES, textLang } from '../../services/followUpModel';
 import { FOLLOW_UP_LIMITS, type FollowUpView } from '../../services/followUpProtocol';
-import { listFollowUps, replyFollowUp, startFollowUp, stopFollowUp, type FollowUpError } from '../../services/followUps';
+import { listFollowUps, replyFollowUp, setFollowUpAuto, startFollowUp, stopFollowUp, type FollowUpError } from '../../services/followUps';
 import type { TaskInput } from '../../types/task';
-import { Button } from '../../ui';
-import { formatDayMonth } from '../../utils/format';
+import { Button, Switch } from '../../ui';
+import { formatDayMonth, formatTime } from '../../utils/format';
 import { isoDay } from '../home/homeModel';
 
 const REFRESH_MS = 2 * 60_000;
@@ -23,6 +23,8 @@ export interface FollowUpDraft {
   chases: string[];
   status: 'pending' | 'sent' | 'dismissed';
   followId?: string;
+  /** Dauob answers and writes the follow-ups by itself; on unless he switches it off. */
+  auto?: boolean;
 }
 
 /** The account's followed conversations, asked for again while the screen is open. */
@@ -66,6 +68,15 @@ export function useFollowUps(ownerKey: string | null, excluded: string[] | undef
     };
   }, [signedIn, ownerKey, refresh]);
 
+  // A contact excluded while the app is open stops being followed at once.
+  const excludedKey = (excluded ?? []).join('|');
+  const firstExcluded = useRef(excludedKey);
+  useEffect(() => {
+    if (!signedIn || firstExcluded.current === excludedKey) return;
+    firstExcluded.current = excludedKey;
+    void refresh();
+  }, [signedIn, excludedKey, refresh]);
+
   return { list: current.list, failed: current.failed, refresh, put };
 }
 
@@ -101,6 +112,7 @@ export function FollowUpDraftCard({ draft, ownerName, onChange, onSent }: {
   const [error, setError] = useState<FollowUpError | 'needName' | 'needFields'>();
   const busy = useRef(false);
   const lang = textLang(draft.body || draft.chases[0] || '');
+  const auto = draft.auto !== false;
 
   if (draft.status !== 'pending') {
     return (
@@ -111,6 +123,13 @@ export function FollowUpDraftCard({ draft, ownerName, onChange, onSent }: {
     );
   }
 
+  const chaseFields = draft.chases.map((chase, i) => (
+    <label key={i} className={label}>
+      {F.chase(i + 1, CHASE_DAYS[i])}
+      <textarea dir="auto" rows={2} maxLength={FOLLOW_UP_LIMITS.body} value={chase} onChange={(e) => onChange({ chases: draft.chases.map((c, j) => (j === i ? e.target.value : c)) })} className={area} />
+    </label>
+  ));
+
   const approve = async () => {
     if (busy.current) return;
     if (!ownerName) return setError('needName');
@@ -118,7 +137,7 @@ export function FollowUpDraftCard({ draft, ownerName, onChange, onSent }: {
     busy.current = true;
     setSending(true);
     setError(undefined);
-    const result = await startFollowUp({ to: draft.to.trim(), clientName: draft.clientName, ownerName, subject: draft.subject, body: draft.body, chases: draft.chases, replyTo: draft.mailId });
+    const result = await startFollowUp({ to: draft.to.trim(), clientName: draft.clientName, ownerName, subject: draft.subject, body: draft.body, chases: draft.chases, auto, replyTo: draft.mailId });
     busy.current = false;
     setSending(false);
     if ('error' in result) return setError(result.error);
@@ -139,12 +158,23 @@ export function FollowUpDraftCard({ draft, ownerName, onChange, onSent }: {
           {F.message}
           <textarea dir="auto" rows={4} maxLength={FOLLOW_UP_LIMITS.body} placeholder={F.messagePlaceholder} value={draft.body} onChange={(e) => onChange({ body: e.target.value })} className={area} />
         </label>
-        {draft.chases.map((chase, i) => (
-          <label key={i} className={label}>
-            {F.chase(i + 1, CHASE_DAYS[i])}
-            <textarea dir="auto" rows={2} maxLength={FOLLOW_UP_LIMITS.body} value={chase} onChange={(e) => onChange({ chases: draft.chases.map((c, j) => (j === i ? e.target.value : c)) })} className={area} />
-          </label>
-        ))}
+        <div className="flex flex-col gap-[var(--space-2)] rounded-field bg-surface p-[var(--space-3)] max-[599px]:bg-surface-raised">
+          <Switch checked={auto} onChange={(next) => onChange({ auto: next })} label={<span className="font-body text-[14px] font-medium text-ink">{F.autoSwitch}</span>} />
+          {auto && (
+            <>
+              <p className="font-body text-[13px] leading-[1.75] text-ink">{F.autoCan}</p>
+              <p className="font-body text-[13px] leading-[1.75] text-ink-muted">{F.autoOwner}</p>
+            </>
+          )}
+        </div>
+        {auto ? (
+          <details className="flex flex-col gap-[var(--space-3)]">
+            <summary className="daab-focus-ring flex min-h-[var(--size-control)] cursor-pointer items-center rounded-field font-body text-[13px] font-medium text-ink-muted">{F.fallbackTitle}</summary>
+            <div className="flex flex-col gap-[var(--space-3)]">{chaseFields}</div>
+          </details>
+        ) : (
+          chaseFields
+        )}
       </fieldset>
       <section className="flex flex-col gap-[var(--space-2)] rounded-field bg-surface p-[var(--space-3)] max-[599px]:bg-surface-raised">
         <h3 className="font-display text-[13px] font-semibold text-ink">{F.autoTitle}</h3>
@@ -196,7 +226,9 @@ export function FollowUpStatus({ found, onChanged, onOpenReply }: { found: Follo
       <p className="font-display text-[15px] font-semibold text-ink"><bdi>{F.to(found.clientName)}</bdi></p>
       <p dir="auto" className="break-words font-body text-[13px] text-ink-muted">{found.subject}</p>
       <p role="status" className={`self-start rounded-field px-[var(--space-2)] py-[2px] font-body text-[13px] ${found.status === 'yourTurn' ? 'bg-tint text-on-tint' : found.status === 'failed' ? 'bg-danger-bg text-danger' : 'bg-line text-ink'}`}>{line}</p>
+      {found.status === 'yourTurn' && found.needs && found.needs !== 'person' && <p className="font-body text-[13px] leading-[1.75] text-ink">{F.needs[found.needs]}</p>}
       {active && found.personBy && <p className="font-body text-[13px] text-ink">{F.person(date(found.personBy))}</p>}
+      {active && <Switch checked={Boolean(found.auto)} disabled={working} onChange={(next) => void run(() => setFollowUpAuto(found.id, next))} label={<span className="font-body text-[14px] text-ink">{F.autoSwitch}</span>} />}
       {found.replyId && (
         <Button variant="secondary" className="self-start" onClick={() => onOpenReply(found.replyId!)}>{F.openReply}</Button>
       )}
@@ -210,6 +242,20 @@ export function FollowUpStatus({ found, onChanged, onOpenReply }: { found: Follo
         </>
       )}
       {error && <p role="alert" className="font-body text-[13px] text-danger">{F.errors[error]}</p>}
+      {found.log && found.log.length > 0 && (
+        <details>
+          <summary className="daab-focus-ring flex min-h-[var(--size-control)] cursor-pointer items-center rounded-field font-body text-[13px] font-medium text-ink-muted">{F.logTitle}</summary>
+          <ol className="flex flex-col gap-[var(--space-2)]">
+            {[...found.log].reverse().map((entry, i) => (
+              <li key={`${entry.at}-${i}`} className="flex flex-col gap-[2px] border-b border-line pb-[var(--space-2)] last:border-b-0">
+                <p className="font-body text-[12px] text-ink-muted">{F.logKinds[entry.kind]} · {formatDayMonth(entry.at.slice(0, 10), lang)} {formatTime(entry.at, lang)}</p>
+                {entry.text && <p dir="auto" className="whitespace-pre-wrap break-words font-body text-[13px] leading-[1.75] text-ink">{entry.text}</p>}
+                {entry.why && entry.why !== 'person' && <p className="font-body text-[13px] text-ink">{F.needs[entry.why]}</p>}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
       {active && (
         <button type="button" disabled={working} onClick={() => void run(() => stopFollowUp(found.id))} className="daab-focus-ring inline-flex min-h-[var(--size-control)] items-center self-start rounded-pill px-[var(--space-3)] font-body text-[14px] font-medium text-ink hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] disabled:opacity-50">
           {F.stop}

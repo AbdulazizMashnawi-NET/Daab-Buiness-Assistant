@@ -19,11 +19,13 @@ async function post(path: string, body: unknown, fetchFn?: typeof fetch): Promis
   }
 }
 
-const one = (id: string, action: 'reply' | 'stop') => `${FOLLOW_UP_PATH}/${encodeURIComponent(id)}/${action}`;
+const one = (id: string, action: 'reply' | 'stop' | 'auto') => `${FOLLOW_UP_PATH}/${encodeURIComponent(id)}/${action}`;
 
 export const startFollowUp = (input: NewFollowUp, fetchFn?: typeof fetch) => post(FOLLOW_UP_PATH, input, fetchFn);
 export const replyFollowUp = (id: string, body: string, fetchFn?: typeof fetch) => post(one(id, 'reply'), { body }, fetchFn);
 export const stopFollowUp = (id: string, fetchFn?: typeof fetch) => post(one(id, 'stop'), {}, fetchFn);
+/** Dauob answering by itself in one conversation, on or off. */
+export const setFollowUpAuto = (id: string, auto: boolean, fetchFn?: typeof fetch) => post(one(id, 'auto'), { auto }, fetchFn);
 
 /** Null when the server could not say. */
 export async function listFollowUps(fetchFn?: typeof fetch): Promise<FollowUpView[] | null> {
