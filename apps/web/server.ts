@@ -4,7 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { readFileSync } from 'fs';
-import { registerDauobAgent, understandMessage } from './dauobAgent';
+import { composeFollowUp, registerDauobAgent, understandMessage } from './dauobAgent';
 import { registerDauobExternal } from './src/server/webhooks';
 import { registerAuthEmails } from './src/server/email';
 import { registerAiGuard } from './src/server/aiGuard';
@@ -160,7 +160,13 @@ async function startServer() {
   // Dauob's Gmail and Calendar lookups: behind registerAiGuard, which says whose account it is.
   registerGoogleTools(app, { accessToken: google.accessToken });
   // «Reply and follow up»: sends from the account's own Gmail what its owner approved.
-  const followUps = wireFollowUps(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey), accessToken: google.accessToken });
+  const followUps = wireFollowUps(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey), accessToken: google.accessToken,
+    // Without a Gemini key Dauob writes nothing itself: the approved texts and the fixed receipt go out instead.
+    compose: (input) => {
+      const apiKey = process.env.GEMINI_API_KEY?.trim();
+      return apiKey ? composeFollowUp(apiKey, input) : Promise.resolve(null);
+    },
+  });
   registerDauobExternal(app, {
     followed: followUps?.followed,
     env: process.env,

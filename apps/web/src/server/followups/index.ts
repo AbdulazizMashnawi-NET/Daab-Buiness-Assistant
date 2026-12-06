@@ -1,16 +1,19 @@
 // «Send and follow up» on the server. A send is claimed in the store before it leaves and confirmed
 // after: one that was claimed and never confirmed is not tried again, because a client who gets the
-// same mail twice is worse off than one who missed a follow-up.
+// same mail twice is worse off than one who missed a follow-up. When Dauob writes a message itself,
+// the model is asked first and its text checked here; only then is the send claimed.
 import { randomUUID } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
-import { afterOwnerReply, DAY, isActive, onMessages, onSilence, textLang, type Decision, type FollowUp, type SendKind } from '../../services/followUpModel';
+import { afterOwnerReply, AUTO_PER_ACCOUNT_DAY, DAY, isActive, isSafeAutoText, logSent, onMessages, onSilence, textLang, type ComposeInput, type Decision, type FollowUp, type SendKind, type ThreadMessage } from '../../services/followUpModel';
 import { FOLLOW_UP_LIMITS, FOLLOW_UP_PATH, type FollowUpRefusal, type FollowUpView, type NewFollowUp } from '../../services/followUpProtocol';
-import { withIdentity } from '../../services/dauobExternal';
+import { languageOf, withIdentity } from '../../services/dauobExternal';
+import { outsideText } from '../../services/outsideText';
 import type { VerifyToken } from '../webhooks/auth';
 import { gmailThreads, GmailRefused, isFinal } from './gmailThread';
 import type { FollowUpStore, Stored } from './store';
 
-export const SWEEP_MS = 5 * 60_000;
+/** How often followed conversations are read: a client's reply is answered within about this long. */
+export const SWEEP_MS = 60_000;
 /** A claim older than this belongs to a send that never reported back. */
 export const CLAIM_MS = 10 * 60_000;
 const MESSAGE_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -27,7 +30,12 @@ export interface FollowUpOptions {
   sweepMs?: number;
   /** How long a day of silence lasts: shorter only to try the follow-ups out on a development server. */
   dayMs?: number;
+  /** The model writing one message; absent without a Gemini key, when the approved and fixed texts are used. */
+  compose?: (input: ComposeInput) => Promise<{ reply: string; handBack?: boolean } | null>;
 }
+
+/** What the model may see of one message: no identity line, no links, addresses or long numbers. */
+const forModel = (text: string) => outsideText(text.split(/\r?\n/).filter((l) => !/دؤوب|Dauob/i.test(l)).join('\n'), 800);
 
 const view = ({ uid: _uid, handled: _handled, threadId: _thread, ...rest }: FollowUp): FollowUpView => rest;
 const line = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -50,7 +58,7 @@ export function parseNew(raw: unknown): NewFollowUp | null {
   const chases = chasesOf(b.chases);
   const replyTo = b.replyTo === undefined ? undefined : typeof b.replyTo === 'string' && MESSAGE_ID.test(b.replyTo) ? b.replyTo : null;
   if (!ADDRESS.test(to) || !ownerName || !subject || !bodyOk(body) || !chases || replyTo === null) return null;
-  return { to, ownerName, clientName: line(b.clientName, FOLLOW_UP_LIMITS.name) || to, subject, body, chases, ...(replyTo ? { replyTo } : {}) };
+  return { to, ownerName, clientName: line(b.clientName, FOLLOW_UP_LIMITS.name) || to, subject, body, chases, auto: b.auto === true, ...(replyTo ? { replyTo } : {}) };
 }
 
 export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepMs'>) {
@@ -83,8 +91,33 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
       if (isFinal(err)) await fail(claimed.id, 'refused');
       throw err;
     }
-    await update(claimed.id, (f) => ({ ...f, pending: undefined, threadId: sent.threadId, handled: [...f.handled, sent.id], lastSentAt: date().toISOString() }));
+    await update(claimed.id, (f) => ({ ...logSent(f, decision.send.kind, decision.send.body, date()), pending: undefined, threadId: sent.threadId, handled: [...f.handled, sent.id], lastSentAt: date().toISOString() }));
     return true;
+  }
+
+  /** The model's message, or null when it declined, failed or wrote what may not leave. */
+  async function written(f: FollowUp, messages: ThreadMessage[], kind: 'answer' | 'chase', lang: 'ar' | 'en'): Promise<string | null> {
+    if (!options.compose) return null;
+    const thread = messages
+      .filter((m) => !m.automated)
+      .map((m) => ({ side: m.fromOwner ? ('owner' as const) : ('client' as const), text: forModel(m.text) }))
+      .filter((m) => m.text)
+      .slice(-8);
+    try {
+      const out = await options.compose({ kind, lang, ownerName: f.ownerName, thread });
+      const text = out?.reply?.trim() ?? '';
+      return out && !out.handBack && isSafeAutoText(text, lang) ? text : null;
+    } catch (err) {
+      console.warn('Dauob could not write a follow-up message:', err instanceof Error ? err.message : String(err));
+      return null;
+    }
+  }
+
+  /** What Dauob may still answer by itself today across this account. */
+  async function roomToday(uid: string): Promise<number> {
+    const day = date().toISOString().slice(0, 10);
+    const used = (await store.ofAccount(uid)).reduce((n, s) => n + (s.value.autoDay === day ? (s.value.autoToday ?? 0) : 0), 0);
+    return AUTO_PER_ACCOUNT_DAY - used;
   }
 
   /** One conversation: what is new in it, else what silence calls for. */
@@ -105,8 +138,15 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
       return null;
     });
     if (!messages) return;
-    const heard = onMessages(f, messages, date());
-    const decision = heard.next === f ? onSilence(f, date(), dayMs) : heard;
+    const heard = onMessages(f, messages, date(), f.auto ? await roomToday(f.uid) : 0);
+    let decision = heard.next === f ? onSilence(f, date(), dayMs) : heard;
+    if (decision.compose) {
+      const { kind, refused } = decision.compose;
+      const last = messages.filter((m) => !m.fromOwner && !m.automated).at(-1);
+      const lang = kind === 'answer' && last ? languageOf(last.text) : f.lang;
+      const text = await written(f, messages, kind, lang);
+      decision = text ? { next: decision.next, send: { kind, body: withIdentity(text, f.ownerName, lang) } } : refused;
+    }
     if (decision.send) await deliver(found, { next: decision.next, send: decision.send }, token, true);
     else if (decision.next !== f) await store.replace(decision.next, found.version);
   }
@@ -147,7 +187,7 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
       const at = date().toISOString();
       const f: FollowUp = {
         id: randomUUID(), uid, to: input.to, clientName: input.clientName, ownerName: input.ownerName, subject: earlier?.subject || input.subject,
-        lang: textLang(input.body), chases: input.chases, threadId: earlier?.threadId ?? '', handled: earlier?.ids ?? [], status: 'waiting',
+        lang: textLang(input.body), chases: input.chases, auto: input.auto === true, threadId: earlier?.threadId ?? '', handled: earlier?.ids ?? [], status: 'waiting',
         since: at, lastSentAt: at, chased: 0, clientReplies: 0, acked: false, createdAt: at,
       };
       await store.add(f);
@@ -176,6 +216,12 @@ export function followUpRunner(options: Omit<FollowUpOptions, 'verify' | 'sweepM
         if (isFinal(err)) return 'refused';
         throw err;
       }
+    },
+    /** The owner's switch: Dauob answers by itself, or only follows up with his texts. */
+    setAuto: async (uid: string, id: string, auto: boolean) => {
+      const found = await store.get(id);
+      if (!found || found.value.uid !== uid) return undefined;
+      return update(id, (f) => ({ ...f, auto }));
     },
     stop: async (uid: string, id: string) => {
       const found = await store.get(id);
@@ -221,6 +267,11 @@ export function registerFollowUps(app: Express, options: FollowUpOptions) {
     if (!bodyOk(body) || chases === null) return res.status(400).json({ error: 'invalid' });
     const made = await runner.reply(uid, req.params.id, body, chases);
     return typeof made === 'string' ? refuse(res, made) : res.json({ followUp: view(made) });
+  }));
+  app.post(`${FOLLOW_UP_PATH}/:id/auto`, handle(async (uid, req, res) => {
+    if (typeof req.body?.auto !== 'boolean') return res.status(400).json({ error: 'invalid' });
+    const made = await runner.setAuto(uid, req.params.id, req.body.auto);
+    return made ? res.json({ followUp: view(made) }) : refuse(res, 'missing');
   }));
   app.post(`${FOLLOW_UP_PATH}/:id/stop`, handle(async (uid, req, res) => {
     const made = await runner.stop(uid, req.params.id);

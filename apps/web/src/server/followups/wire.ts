@@ -13,6 +13,7 @@ export interface WireOptions {
   databaseId: string;
   verify: VerifyToken;
   accessToken: FollowUpOptions['accessToken'];
+  compose?: FollowUpOptions['compose'];
 }
 
 /** FOLLOW_UP_DAY_MS shortens a day for trying the follow-ups out. Never in production. */
@@ -21,7 +22,7 @@ export function dayLength(env: WireOptions['env']): number {
   return env.NODE_ENV !== 'production' && Number.isFinite(asked) && asked >= 60_000 && asked < DAY ? asked : DAY;
 }
 
-export function wireFollowUps(app: Express, { env, databaseId, verify, accessToken }: WireOptions) {
+export function wireFollowUps(app: Express, { env, databaseId, verify, accessToken, compose }: WireOptions) {
   const key = serviceAccount(env);
   if (!key) {
     app.use(FOLLOW_UP_PATH, (req, res) => void (req.method === 'DELETE' ? res.json({ ok: true }) : res.status(503).json({ error: 'unavailable' })));
@@ -29,5 +30,5 @@ export function wireFollowUps(app: Express, { env, databaseId, verify, accessTok
   }
   const dayMs = dayLength(env);
   if (dayMs !== DAY) console.warn(`FOLLOW_UP_DAY_MS is set: a follow-up «day» lasts ${dayMs / 1000}s. Real clients would get them that fast.`);
-  return registerFollowUps(app, { store: firestoreFollowUps(adminApp(key), databaseId), verify, accessToken, dayMs, sweepMs: Math.min(SWEEP_MS, dayMs / 4) });
+  return registerFollowUps(app, { store: firestoreFollowUps(adminApp(key), databaseId), verify, accessToken, compose, dayMs, sweepMs: Math.min(SWEEP_MS, dayMs / 4) });
 }

@@ -1,6 +1,6 @@
 // One conversation in the owner's own Gmail, with the short-lived token of that account's connection.
 import type { ThreadMessage } from '../../services/followUpModel';
-import { isAutomated, plainText } from '../webhooks/gmail';
+import { addressOf, isAutomated, plainText } from '../webhooks/gmail';
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
@@ -14,12 +14,16 @@ export interface Outgoing {
   automatic?: boolean;
 }
 
+type Payload = NonNullable<Parameters<typeof plainText>[0]>;
 interface Message {
   id: string;
   threadId: string;
   labelIds?: string[];
-  payload?: Parameters<typeof plainText>[0];
+  payload?: Payload;
 }
+
+/** Anything attached or inline: the model cannot see it, so it is not answered. */
+const hasAttachment = (part: Payload): boolean => Boolean(part.body?.attachmentId) || (part.parts ?? []).some(hasAttachment);
 
 const header = (message: Message, name: string) => message.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ?? '';
 const oneLine = (value: string) => value.replace(/[\r\n]+/g, ' ').trim();
@@ -66,6 +70,8 @@ export function gmailThreads(fetchFn: typeof fetch = fetch) {
         // Our own follow-ups are marked automatic; they are already in `handled`.
         automated: m.labelIds?.includes('DRAFT') || isAutomated(m.payload),
         text: m.payload ? plainText(m.payload) : '',
+        from: addressOf(header(m, 'from')),
+        attachment: m.payload ? hasAttachment(m.payload) : false,
       }));
     },
 

@@ -21,6 +21,8 @@ export interface NewFollowUp {
   body: string;
   /** Exactly three, as shown on the approval card. */
   chases: string[];
+  /** Dauob writes the follow-ups and answers the client by itself, within the limits the card shows. */
+  auto?: boolean;
   /** The Gmail id of the client's mail this answers: the first message then goes in that conversation. */
   replyTo?: string;
 }
