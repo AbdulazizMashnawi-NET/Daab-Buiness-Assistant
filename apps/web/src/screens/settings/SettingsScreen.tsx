@@ -412,7 +412,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
                   ) : id === 'telegram' ? (
                     <TelegramControl status={telegram.status} onRetry={() => void telegram.reload()} future={<NotAvailable label={S.integrations.future} />} />
                   ) : (
-                    <NotAvailable label={S.notAvailable} />
+                    <NotAvailable label={S.integrations.future} />
                   )}
                   {id === 'whatsapp' && <WhatsAppDetail status={whatsapp.status} />}
                   {id === 'telegram' && <TelegramDetail status={telegram.status} />}
