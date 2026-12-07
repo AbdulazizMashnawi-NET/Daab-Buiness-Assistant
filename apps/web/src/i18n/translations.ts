@@ -1099,7 +1099,7 @@ export interface Translations {
       connectFailed: string;
       statusFailed: string;
       returns: Record<'connected' | 'cancelled' | 'scopes' | 'error', (service: string) => string>;
-      items: Record<'gmail' | 'calendar' | 'whatsapp' | 'telegram' | 'payments' | 'zatca', { name: string; hint: string }>;
+      items: Record<'gmail' | 'calendar' | 'outlook' | 'whatsapp' | 'telegram' | 'payments' | 'zatca', { name: string; hint: string }>;
       /** The one WhatsApp number set up on the server, as its owner sees it. */
       whatsappState: Record<'ready' | 'missing' | 'refused' | 'unreachable' | 'readyNote', string> & {
         missingKeys: (keys: string) => string;
@@ -3034,6 +3034,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           whatsapp: { name: 'WhatsApp Business', hint: 'Client messages, answered by Dauob when you turn replies on' },
           telegram: { name: 'Telegram', hint: 'Client messages to a Telegram bot' },
           payments: { name: 'Payment links', hint: 'A link on the invoice for the client to pay on a payment provider’s page' },
+          outlook: { name: 'Outlook', hint: 'Mail and calendar from your Microsoft account' },
           zatca: { name: 'Fatoora (ZATCA)', hint: 'Send e-invoices to ZATCA' },
         },
         whatsappState: {
@@ -5300,6 +5301,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           whatsapp: { name: 'واتساب للأعمال', hint: 'رسائل العملاء، ويرد عليها دؤوب إذا شغّلت الردود' },
           telegram: { name: 'تيليجرام', hint: 'رسائل العملاء على بوت تيليجرام' },
           payments: { name: 'روابط الدفع', hint: 'رابط على الفاتورة يدفع منه العميل في صفحة مزوّد الدفع' },
+          outlook: { name: 'Outlook', hint: 'بريدك وتقويمك من حساب Microsoft' },
           zatca: { name: 'منصة فاتورة (زاتكا)', hint: 'إرسال الفواتير الإلكترونية إلى زاتكا' },
         },
         whatsappState: {

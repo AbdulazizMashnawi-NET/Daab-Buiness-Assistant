@@ -57,6 +57,7 @@ const THEMES: ThemePreference[] = ['light', 'dark', 'system'];
 const INTEGRATIONS = [
   { id: 'gmail', glyph: 'G' },
   { id: 'calendar', glyph: '31' },
+  { id: 'outlook', glyph: 'O' },
   { id: 'whatsapp', glyph: 'W' },
   { id: 'telegram', glyph: 'T' },
   { id: 'payments', glyph: 'P' },
