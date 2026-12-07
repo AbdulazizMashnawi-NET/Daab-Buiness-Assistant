@@ -23,7 +23,8 @@ const KEYS = {
 
 /** The channel's keys, or the names of those still unset. A pasted space or line break is not part of a key. */
 export function whatsAppKeys(env: Record<string, string | undefined>): { config: WhatsAppConfig | null; missing: string[] } {
-  const entries = Object.entries(KEYS).map(([field, name]) => [field, env[name]?.trim() ?? ''] as const);
+  // Quotes typed around a value in a host's variable editor are not part of it.
+  const entries = Object.entries(KEYS).map(([field, name]) => [field, (env[name]?.trim() ?? '').replace(/^(["'])(.*)\1$/s, '$2').trim()] as const);
   const missing = entries.flatMap(([field, value]) => (value ? [] : [KEYS[field as keyof typeof KEYS]]));
   return { config: missing.length ? null : (Object.fromEntries(entries) as unknown as WhatsAppConfig), missing };
 }

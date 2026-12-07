@@ -195,9 +195,18 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
   });
 
   app.get('/webhooks/whatsapp', (req, res) => {
-    if (whatsapp && req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === whatsapp.verifyToken) {
+    const given = typeof req.query['hub.verify_token'] === 'string' ? req.query['hub.verify_token'].trim() : '';
+    if (whatsapp && req.query['hub.mode'] === 'subscribe' && given === whatsapp.verifyToken) {
       res.type('text/plain').send(String(req.query['hub.challenge'] ?? ''));
-    } else res.sendStatus(403);
+      return;
+    }
+    // Why, in the host's log, for whoever sets the webhook up: names and lengths only, never the values.
+    console.warn(
+      !whatsapp
+        ? `WhatsApp webhook check refused: unset ${missing.join(', ')}.`
+        : `WhatsApp webhook check refused: the verify token sent (${given.length} characters) is not WHATSAPP_VERIFY_TOKEN (${whatsapp.verifyToken.length} characters).`,
+    );
+    res.sendStatus(403);
   });
 
   app.post('/webhooks/whatsapp', (req, res) => {

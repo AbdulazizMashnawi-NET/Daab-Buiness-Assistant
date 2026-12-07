@@ -42,6 +42,15 @@ test('conversations are for the owner alone, and unsigned deliveries are refused
   assert.equal(forged.status, 401);
   const challenge = await fetch(`${s.base}/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=verify&hub.challenge=42`);
   assert.equal(await challenge.text(), '42');
+  const wrong = await fetch(`${s.base}/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=nope&hub.challenge=42`);
+  assert.equal(wrong.status, 403);
+  s.close();
+});
+
+test('quotes and spaces around the verify token do not stop the webhook check', async () => {
+  const s = await server({ ...env, WHATSAPP_VERIFY_TOKEN: ' "verify" ' });
+  const challenge = await fetch(`${s.base}/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=%20verify&hub.challenge=7`);
+  assert.equal(await challenge.text(), '7');
   s.close();
 });
 
