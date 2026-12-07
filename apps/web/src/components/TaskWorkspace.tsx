@@ -1058,6 +1058,7 @@ export function TaskWorkspace() {
                 onOpenContract={handleOpenContractFromHome}
                 onOpenInvoices={() => handleSelectView('invoices')}
                 onOpenTasks={() => handleSelectView('all')}
+                onAddTask={handleAddTask}
               />
             )}
 

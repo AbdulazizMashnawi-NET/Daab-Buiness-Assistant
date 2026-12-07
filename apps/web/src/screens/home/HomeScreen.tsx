@@ -10,7 +10,7 @@ import type { Channel } from '../../services/dauobExternal';
 import type { ExternalEvent } from '../../services/dauobInbox';
 import type { AppLanguage, Translations } from '../../i18n/translations';
 import type { Contract, Invoice } from '../../types/business';
-import type { Task } from '../../types/task';
+import type { Task, TaskInput } from '../../types/task';
 import { Badge, MetricCard } from '../../ui';
 import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, moneyDir } from '../../utils/format';
 import { buildHomeModel, periodOfDay, type AttentionItem } from './homeModel';
@@ -34,6 +34,8 @@ export interface HomeScreenProps extends SuggestionActions {
   searchQuery: string;
   onOpenInvoices: () => void;
   onOpenTasks: () => void;
+  /** Adds one task (a mail in the morning summary); resolves to its id, or null. */
+  onAddTask?: (input: TaskInput) => Promise<string | null>;
   send: OutboundSend;
 }
 
@@ -360,6 +362,9 @@ export function HomeScreen(props: HomeScreenProps) {
         clearedEvents={props.clearedEvents}
         channels={props.clientChannels}
         excluded={profile.excluded}
+        contracts={props.contracts}
+        invoices={props.invoices}
+        onAddTask={props.onAddTask}
         onOpenInvoice={onOpenInvoice}
         onOpenNotifications={props.onOpenNotifications}
       />

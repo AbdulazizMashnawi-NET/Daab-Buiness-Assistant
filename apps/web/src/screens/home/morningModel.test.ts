@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ExternalEvent } from '../../services/dauobInbox';
 import { newMail, todayCalendar } from '../../services/morningCalendar';
+import type { Contract, Invoice } from '../../types/business';
 import type { Task } from '../../types/task';
 import type { AttentionItem } from './homeModel';
-import { calendarAppointments, mergeAppointments, newMessages, overdueItems, taskAppointments } from './morningModel';
+import { calendarAppointments, mailForTasks, mailTaskAdded, mailTaskInput, mergeAppointments, newMessages, overdueItems, taskAppointments } from './morningModel';
 
 const now = new Date(2026, 11, 6, 8, 0);
 const ago = (hours: number) => new Date(now.getTime() - hours * 3_600_000).toISOString();
@@ -55,5 +56,34 @@ test('new mail asks for the past day’s unread, leaves excluded contacts out an
     return new Response(JSON.stringify({ connected: true, messages: [{ id: '1', from: 'a', subject: 's', snippet: 'p' }] }));
   }) as typeof fetch;
   assert.deepEqual(await newMail(['x@y.com'], fetchFn), { mails: [{ id: '1', from: 'a', subject: 's' }], full: false });
-  assert.deepEqual(body, { query: 'is:unread', days: 1, excluded: ['x@y.com'] });
+  assert.deepEqual(body, { query: 'is:unread category:primary', days: 1, excluded: ['x@y.com'] });
+});
+
+const party = (name: string) => ({ name, role: 'client' as const });
+const contract = { id: 'c1', title: 'تطوير موقع', firstParty: party('مكتبي'), secondParty: party('شركة الأفق') } as unknown as Contract;
+const invoice = { id: 'i1', invoiceNumber: 'INV-7', client: party('Noura Ali'), vendor: party('مكتبي') } as unknown as Invoice;
+
+test('mail from a client in the records comes first, linked to the contract or invoice', () => {
+  const mails = [
+    { id: 'm1', from: 'Newsletter', subject: 'Weekly' },
+    { id: 'm2', from: '  noura   ALI ', subject: 'Payment' },
+    { id: 'm3', from: 'شركة الأفق', subject: 'تعديل' },
+    { id: 'm4', from: 'مكتبي', subject: 'own' },
+  ];
+  const sorted = mailForTasks(mails, [contract], [invoice]);
+  assert.deepEqual(sorted.map((m) => m.id), ['m2', 'm3', 'm1', 'm4']);
+  assert.deepEqual(sorted[0].link, { type: 'invoice', id: 'i1', label: 'Noura Ali' });
+  assert.deepEqual(sorted[1].link, { type: 'contract', id: 'c1', label: 'شركة الأفق' });
+  assert.equal(sorted[2].link, null);
+  // The owner's own side of a contract is not a client.
+  assert.equal(sorted[3].link, null);
+});
+
+test('a mail becomes a task due today, and is known as added once that task exists', () => {
+  const [mail] = mailForTasks([{ id: 'm2', from: 'Noura Ali', subject: 'Payment' }], [], [invoice]);
+  const title = (from: string, subject: string) => `رد على ${from}: ${subject}`;
+  const input = mailTaskInput(mail, now, title);
+  assert.deepEqual(input, { title: 'رد على Noura Ali: Payment', priority: 'medium', dueDate: '2026-12-06', dueTime: null, category: 'work', link: { type: 'invoice', id: 'i1', label: 'Noura Ali' } });
+  assert.equal(mailTaskAdded(mail, [{ title: input.title, completed: false } as Task], now, title), true);
+  assert.equal(mailTaskAdded(mail, [], now, title), false);
 });

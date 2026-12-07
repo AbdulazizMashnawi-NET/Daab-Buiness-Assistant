@@ -1,5 +1,5 @@
-// What the morning summary reads from a connected Google account, only when the owner asks for it. What
-// comes back is shown on his screen only: it is not sent to Gemini and not kept.
+// What the morning summary reads from a connected Google account when Home opens (and again on refresh).
+// What comes back is shown on his screen only: it is not sent to Gemini and not kept on the server.
 import { addDays } from '../screens/dauob/dauobModel';
 import { isoDay } from '../screens/home/homeModel';
 import type { CalendarRow } from '../screens/home/morningModel';
@@ -37,9 +37,10 @@ export interface UnreadMail {
 /** `full`: the search returned as many as it can, so there may be more. */
 export type NewMail = { mails: UnreadMail[]; full: boolean } | Refused;
 
-/** Unread mail of the past day, without the contacts the owner excluded. */
+/** Unread mail of the past day in the Primary inbox (no promotions, social or updates), without the
+ * contacts the owner excluded. */
 export async function newMail(excluded: string[] | undefined, fetchFn?: typeof fetch): Promise<NewMail> {
-  const found = await ask<{ messages?: UnreadMail[] }>(GOOGLE_PATHS.search, { query: 'is:unread', days: 1, excluded }, fetchFn);
+  const found = await ask<{ messages?: UnreadMail[] }>(GOOGLE_PATHS.search, { query: 'is:unread category:primary', days: 1, excluded }, fetchFn);
   if ('error' in found) return found;
   const mails = (found.messages ?? []).map(({ id, from, subject }) => ({ id, from, subject }));
   return { mails, full: mails.length >= GOOGLE_LIMITS.mails };

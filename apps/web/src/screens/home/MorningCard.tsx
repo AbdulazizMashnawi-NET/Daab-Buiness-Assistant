@@ -1,16 +1,19 @@
 // Dauob's morning summary on Home. A neutral card: Home already has its orange and its black one. Gmail
-// and the calendar are read only when their button is pressed, and what comes back stays on this screen.
-import { useState, type ReactNode } from 'react';
+// and the calendar are read when Home opens (kept a few minutes, so moving between screens does not read
+// them again) and on refresh. What comes back stays on this screen; nothing reads it with a model. A mail
+// becomes a task only when the owner presses its button.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Channel } from '../../services/dauobExternal';
 import type { ExternalEvent } from '../../services/dauobInbox';
 import { newMail, todayCalendar, type NewMail, type TodayCalendar } from '../../services/morningCalendar';
-import type { Task } from '../../types/task';
-import { BandsLoader, IconDauob } from '../../ui';
+import type { Contract, Invoice } from '../../types/business';
+import type { Task, TaskInput } from '../../types/task';
+import { Badge, BandsLoader, IconDauob } from '../../ui';
 import { formatMoney, formatTime, moneyDir } from '../../utils/format';
 import { useGoogleLink } from '../settings/useGoogleLink';
 import { periodOfDay, type AttentionItem } from './homeModel';
-import { calendarAppointments, mergeAppointments, MORNING_ROWS, newMessages, overdueItems, taskAppointments } from './morningModel';
+import { calendarAppointments, mailForTasks, mailTaskAdded, mailTaskInput, mergeAppointments, MORNING_ROWS, newMessages, overdueItems, taskAppointments, type MailForTask } from './morningModel';
 
 export interface MorningCardProps {
   /** 'guest' or the Firebase uid: a guest has no Google connection. */
@@ -24,6 +27,11 @@ export interface MorningCardProps {
   channels?: Channel[];
   /** Contacts whose mail is never read. */
   excluded?: string[];
+  /** To put mail from known clients first and link its task. */
+  contracts?: Contract[];
+  invoices?: Invoice[];
+  /** Adds one task; resolves to its id, or null when it was not saved. */
+  onAddTask?: (input: TaskInput) => Promise<string | null>;
   onOpenInvoice: (id: string) => void;
   onOpenNotifications: () => void;
 }
@@ -56,31 +64,55 @@ function Row({ main, sub, end }: { main: ReactNode; sub?: ReactNode; end?: React
   );
 }
 
-/** One thing read from Google on request. */
-function useOnRequest<T>(read: () => Promise<T>) {
-  const [found, setFound] = useState<T | null>(null);
+/** What was read last, per account and kind, so coming back to Home within a few minutes reads nothing. */
+const KEEP_MS = 5 * 60_000;
+const lastRead = new Map<string, { at: number; found: unknown }>();
+
+/** One thing read from Google: once when `auto` turns true, again on refresh. A failure is not kept. */
+function useGoogleRead<T extends object>(key: string | null, auto: boolean, read: () => Promise<T>) {
+  const kept = key ? lastRead.get(key) : undefined;
+  const fresh = kept && Date.now() - kept.at < KEEP_MS ? (kept.found as T) : null;
+  const [found, setFound] = useState<T | null>(fresh);
   const [busy, setBusy] = useState(false);
+  const started = useRef(fresh !== null);
   const run = async () => {
     setBusy(true);
-    setFound(await read());
+    const answer = await read();
+    if (key && !('error' in answer)) lastRead.set(key, { at: Date.now(), found: answer });
+    setFound(answer);
     setBusy(false);
   };
+  useEffect(() => {
+    if (!auto || started.current) return;
+    started.current = true;
+    void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount, when the connection is known
+  }, [auto]);
   return { found, busy, run };
 }
 
-export function MorningCard({ ownerKey, now, tasks, attention, events = [], clearedEvents = [], channels = [], excluded, onOpenInvoice, onOpenNotifications }: MorningCardProps) {
+export function MorningCard({ ownerKey, now, tasks, attention, events = [], clearedEvents = [], channels = [], excluded, contracts = [], invoices = [], onAddTask, onOpenInvoice, onOpenNotifications }: MorningCardProps) {
   const { t, lang } = useLanguage();
   const M = t.dashboard.morning;
-  const google = useGoogleLink(ownerKey && ownerKey !== 'guest' ? ownerKey : null).status;
+  const account = ownerKey && ownerKey !== 'guest' ? ownerKey : null;
+  const google = useGoogleLink(account).status;
   const status = typeof google === 'object' ? google : null;
-  const mail = useOnRequest<NewMail>(() => newMail(excluded));
-  const calendar = useOnRequest<TodayCalendar>(() => todayCalendar(new Date()));
+  const mail = useGoogleRead<NewMail>(account && `${account}:mail`, status?.gmail.connected === true, () => newMail(excluded));
+  const calendar = useGoogleRead<TodayCalendar>(account && `${account}:calendar`, status?.calendar.connected === true, () => todayCalendar(new Date()));
+  const [adding, setAdding] = useState<string | null>(null);
+  const addTask = async (m: MailForTask) => {
+    if (!onAddTask) return;
+    setAdding(m.id);
+    await onAddTask(mailTaskInput(m, new Date(), M.mail.taskTitle));
+    setAdding(null);
+  };
 
   const messages = newMessages(events, clearedEvents, now);
   const overdue = overdueItems(attention);
   const answered = calendar.found && 'events' in calendar.found ? calendar.found : null;
   const appointments = mergeAppointments(taskAppointments(tasks, now), calendarAppointments(answered?.events ?? []));
   const unread = mail.found && 'mails' in mail.found ? mail.found : null;
+  const sorted = unread ? mailForTasks(unread.mails, contracts, invoices) : [];
   const more = (total: number) => total > MORNING_ROWS && <p className={note}>{M.more(total - MORNING_ROWS)}</p>;
 
   const googleButton = (label: string, request: { busy: boolean; run: () => void }) => (
@@ -89,6 +121,25 @@ export function MorningCard({ ownerKey, now, tasks, attention, events = [], clea
       {label}
     </button>
   );
+  // While the first read runs, the section shows Daab Bands instead of a button nobody needs to press.
+  const reading = <span role="status" aria-label={M.reading} className="inline-flex py-[var(--space-1)]"><BandsLoader size={20} /></span>;
+
+  const mailTaskButton = (m: MailForTask) =>
+    mailTaskAdded(m, tasks, now, M.mail.taskTitle) ? (
+      <span className="shrink-0 font-body text-[12px] text-ink-muted">{M.mail.added}</span>
+    ) : (
+      onAddTask && (
+        <button
+          type="button"
+          disabled={adding !== null}
+          onClick={() => void addTask(m)}
+          className="daab-focus-ring inline-flex min-h-[var(--size-control)] shrink-0 items-center gap-[var(--space-2)] rounded-pill border border-line px-[var(--space-3)] font-body text-[13px] font-medium text-ink hover:bg-surface disabled:opacity-60"
+        >
+          {adding === m.id && <BandsLoader size={14} />}
+          {M.mail.addTask}
+        </button>
+      )
+    );
 
   return (
     <section aria-labelledby="home-morning-title" className="flex min-w-0 flex-col gap-[var(--space-4)] rounded-card bg-surface-raised p-[var(--space-6)]">
@@ -123,18 +174,31 @@ export function MorningCard({ ownerKey, now, tasks, attention, events = [], clea
                 </h4>
                 {unread.mails.length === 0 && <p className={note}>{M.mail.none}</p>}
                 <ul>
-                  {unread.mails.slice(0, MORNING_ROWS).map((m) => (
-                    <li key={m.id}>
-                      <Row main={m.from} sub={m.subject || M.mail.noSubject} />
+                  {sorted.slice(0, MORNING_ROWS).map((m) => (
+                    // As Figma's «يحتاج انتباهك» rows: a hairline between rows, the status as a Badge.
+                    <li key={m.id} className="border-b border-line last:border-b-0">
+                      <Row
+                        main={
+                          <span className="inline-flex flex-wrap items-center gap-[var(--space-2)]">
+                            {m.from}
+                            {m.link && <Badge status="due">{M.mail.client}</Badge>}
+                          </span>
+                        }
+                        sub={m.subject || M.mail.noSubject}
+                        end={mailTaskButton(m)}
+                      />
                     </li>
                   ))}
                 </ul>
-                {more(unread.mails.length)}
+                {more(sorted.length)}
+                {googleButton(M.mail.refresh, mail)}
               </div>
+            ) : mail.busy && !mail.found ? (
+              reading
             ) : (
               <>
                 {mail.found && 'error' in mail.found && <p role="status" className={note}>{M.mail[mail.found.error]}</p>}
-                {googleButton(M.mail.show, mail)}
+                {googleButton(M.mail.refresh, mail)}
               </>
             ))}
           {status?.available && !status.gmail.connected && <p className={note}>{M.mail.notConnected}</p>}
@@ -175,12 +239,15 @@ export function MorningCard({ ownerKey, now, tasks, attention, events = [], clea
             </ul>
           )}
           {answered?.more && <p className={note}>{M.appointments.hasMore}</p>}
-          {status?.calendar.connected && !answered && (
-            <>
-              {calendar.found && 'error' in calendar.found && <p role="status" className={note}>{M.appointments[calendar.found.error]}</p>}
-              {googleButton(M.appointments.show, calendar)}
-            </>
-          )}
+          {status?.calendar.connected &&
+            (calendar.busy && !calendar.found ? (
+              reading
+            ) : (
+              <>
+                {calendar.found && 'error' in calendar.found && <p role="status" className={note}>{M.appointments[calendar.found.error]}</p>}
+                {googleButton(M.appointments.refresh, calendar)}
+              </>
+            ))}
           {status?.available && !status.calendar.connected && <p className={note}>{M.appointments.notConnected}</p>}
         </Section>
       </div>
