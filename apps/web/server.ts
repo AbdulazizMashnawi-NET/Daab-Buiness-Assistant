@@ -14,6 +14,7 @@ import { firebaseVerifier } from './src/server/webhooks/auth';
 import { cors } from './src/server/cors';
 import { turnstileGate } from './src/server/turnstile';
 import { registerGoogle } from './src/server/integrations/google';
+import { registerMicrosoft } from './src/server/integrations/microsoft';
 import { registerPayments } from './src/server/payments';
 import { registerZatca } from './src/server/zatca';
 import { registerGoogleTools } from './src/server/integrations/googleTools';
@@ -157,6 +158,8 @@ async function startServer() {
   registerDauobAgent(app);
   registerAuthEmails(app, { env: process.env });
   const google = registerGoogle(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey) });
+  // Outlook mail and calendar: the connection only for now; nothing reads them yet.
+  registerMicrosoft(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey) });
   // Dauob's Gmail and Calendar lookups: behind registerAiGuard, which says whose account it is.
   registerGoogleTools(app, { accessToken: google.accessToken });
   // «Reply and follow up»: sends from the account's own Gmail what its owner approved.

@@ -28,6 +28,7 @@ import { clearStore } from '../screens/dauob/chatStore';
 import { LINK_EMAIL_KEY, sendConfirmationEmail, sendResetEmail, sendSignInEmail } from '../services/authEmail';
 import { isIdle, type SessionEndReason } from '../services/sessionPolicy';
 import { disconnectGoogle } from '../services/googleLink';
+import { disconnectMicrosoft } from '../services/microsoftLink';
 import { forgetExternal, resumeExternalSync } from '../services/dauobExternalSync';
 import { forgetFollowUps } from '../services/followUps';
 import { clearContractLibrary } from '../hooks/useContractLibrary';
@@ -435,11 +436,11 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: en ? 'Your follow-ups could not be erased, so nothing was deleted. Try again.' : 'تعذّر حذف المتابعات، فلم يُحذف شيء. حاول مرة أخرى.' };
       }
 
-      // The Google connection lives where the browser cannot delete it: the server removes it, while
-      // the account can still prove who it is.
-      if (!(await disconnectGoogle())) {
+      // The Google and Outlook connections live where the browser cannot delete them: the server removes
+      // them, while the account can still prove who it is.
+      if (!(await disconnectGoogle()) || !(await disconnectMicrosoft())) {
         const en = document.documentElement.lang === 'en';
-        return { ok: false, error: en ? 'The Google connection could not be removed, so nothing was deleted. Try again.' : 'تعذّر فصل ربط Google، فلم يُحذف شيء. حاول مرة أخرى.' };
+        return { ok: false, error: en ? 'The Google or Outlook connection could not be removed, so nothing was deleted. Try again.' : 'تعذّر فصل ربط Google أو Outlook، فلم يُحذف شيء. حاول مرة أخرى.' };
       }
 
       // Client-conversation records are on the server's own disk, not in Firestore.
