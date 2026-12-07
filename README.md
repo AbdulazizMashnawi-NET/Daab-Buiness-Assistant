@@ -166,7 +166,7 @@ Set `GEMINI_API_KEY` in `apps/web/.env`, then open http://localhost:3000 and sig
 | `VITE_TURNSTILE_SITE_KEY` | Browser | Cloudflare Turnstile site key (public). Required in production for AI features; empty in development turns the check off |
 | `TURNSTILE_SECRET_KEY` | Server | Cloudflare Turnstile secret. Required in production for AI features |
 | `ALLOWED_ORIGIN` | Server | Your domain, for example `https://app.example.com` (comma-separated for several) |
-| `APP_URL` | Server | Where the link in an account email brings the user back |
+| `APP_URL` | Server | The app's public address (`https://daab.example`): account-email links and the Google / Outlook connect callbacks return here |
 | `FIREBASE_SERVICE_ACCOUNT_FILE` or `FIREBASE_SERVICE_ACCOUNT_JSON` | Server | Firebase service account (a secret). Needed for account emails and the Google connections |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `ENCRYPTION_KEY` | Server | Gmail and Google Calendar connections in Settings. `ENCRYPTION_KEY` encrypts the saved Google tokens |
 | `DAUOB_OWNER_UID` | Server | Your Firebase user id, for the client auto-replies (off until set) |
