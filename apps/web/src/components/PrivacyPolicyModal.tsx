@@ -11,7 +11,6 @@ interface PrivacyPolicyModalProps {
 
 export function PrivacyPolicyModal({ open, onClose }: PrivacyPolicyModalProps) {
   const { t } = useLanguage();
-  const [dataHeader, whyHeader, whereHeader] = t.privacyModal.collectTableHeaders;
 
   return (
     <ResponsiveModal
@@ -24,6 +23,19 @@ export function PrivacyPolicyModal({ open, onClose }: PrivacyPolicyModalProps) {
       maxWidthClass="max-w-[960px]"
       icon={<ShieldCheck className="size-4 min-[600px]:size-[18px] shrink-0" aria-hidden="true" />}
     >
+      <PrivacyPolicyBody />
+    </ResponsiveModal>
+  );
+}
+
+/** The policy text, shared by the dialog and the page at /privacy. Each section's id is its anchor
+ * (/privacy#choices is the data-deletion link given to Meta). */
+export function PrivacyPolicyBody() {
+  const { t } = useLanguage();
+  const [dataHeader, whyHeader, whereHeader] = t.privacyModal.collectTableHeaders;
+
+  return (
+    <>
       {/* daab-page: every block rises in reading order (Sunrise + Cascade). */}
       <div className="daab-page flex flex-col gap-3.5 min-[600px]:gap-4 font-body text-ink-muted">
         <div data-rise>
@@ -36,7 +48,7 @@ export function PrivacyPolicyModal({ open, onClose }: PrivacyPolicyModalProps) {
         </div>
 
         {t.privacyModal.policyBlocks.map((block) => (
-          <section key={block.id} data-rise className="flex flex-col gap-3.5 min-[600px]:gap-4 pt-5 min-[600px]:pt-8">
+          <section key={block.id} id={block.id} data-rise className="flex flex-col gap-3.5 min-[600px]:gap-4 pt-5 min-[600px]:pt-8">
             <h3 className="font-display text-[1.375rem] min-[600px]:text-[1.625rem] font-bold leading-[1.3] text-ink">
               {block.heading}
             </h3>
@@ -115,6 +127,6 @@ export function PrivacyPolicyModal({ open, onClose }: PrivacyPolicyModalProps) {
           </section>
         ))}
       </div>
-    </ResponsiveModal>
+    </>
   );
 }

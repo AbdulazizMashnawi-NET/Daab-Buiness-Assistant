@@ -22,6 +22,17 @@ export function TermsModal({ open, onClose }: TermsModalProps) {
       maxWidthClass="max-w-[960px]"
       icon={<FileText className="size-4 min-[600px]:size-[18px] shrink-0" aria-hidden="true" />}
     >
+      <TermsBody />
+    </ResponsiveModal>
+  );
+}
+
+/** The terms text, shared by the dialog and the page at /terms. */
+export function TermsBody() {
+  const { t } = useLanguage();
+
+  return (
+    <>
       {/* daab-page: every block rises in reading order (Sunrise + Cascade). */}
       <div className="daab-page flex flex-col gap-3.5 min-[600px]:gap-4 font-body text-ink-muted">
         <div data-rise>
@@ -42,6 +53,6 @@ export function TermsModal({ open, onClose }: TermsModalProps) {
           </div>
         ))}
       </div>
-    </ResponsiveModal>
+    </>
   );
 }
