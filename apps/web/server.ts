@@ -12,6 +12,7 @@ import { DOCUMENT_LIMITS } from './src/services/documentLimits';
 import { contentRefusal, safeFileName } from './src/services/fileSafety';
 import { firebaseVerifier } from './src/server/webhooks/auth';
 import { cors } from './src/server/cors';
+import { registerFirebaseAuthProxy } from './src/server/firebaseAuthProxy';
 import { turnstileGate } from './src/server/turnstile';
 import { registerGoogle } from './src/server/integrations/google';
 import { registerMicrosoft } from './src/server/integrations/microsoft';
@@ -150,8 +151,10 @@ async function startServer() {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
-  const firebase: { apiKey: string; firestoreDatabaseId: string } = JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8'));
+  const firebase: { apiKey: string; authDomain: string; firestoreDatabaseId: string } = JSON.parse(readFileSync(path.join(__dirname, 'firebase-config.json'), 'utf8'));
   const firebaseApiKey = firebase.apiKey;
+  // Before the SPA fallback, which would otherwise answer /__/auth/handler with index.html.
+  registerFirebaseAuthProxy(app, firebase.authDomain);
   registerAiGuard(app, firebaseVerifier(firebaseApiKey), Date.now, turnstileGate({ secret: process.env.TURNSTILE_SECRET_KEY, production }));
   // The WhatsApp signature is computed over the bytes as received.
   app.use(express.json({ limit: '15mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
