@@ -25,6 +25,8 @@ import type { MailInvoicePrefill } from '../invoices/invoiceFormModel';
 import { MailCard, MailDialog, useMails, type MailCreate } from './MailView';
 import { MeetingCard } from './MeetingCard';
 import { meetingDraft, type MeetingDraft } from '../../services/meetingModel';
+import { DigestCard } from './DigestCard';
+import type { MailAutoHook } from '../../hooks/useMailAutoReply';
 import { FollowUpDraftCard, FollowUpList, FollowUpStatus, personTask, useFollowUps, type FollowUpDraft } from './FollowUpCard';
 import type { Contract, Invoice } from '../../types/business';
 import type { Task, TaskInput } from '../../types/task';
@@ -45,7 +47,7 @@ import { formatDayMonth, formatMoney, formatMonth, formatTime, moneyDir } from '
 import { isoDay, periodOfDay } from '../home/homeModel';
 import { addDays, answer, buildGreeting,
   dailySummary,
-  type ClientNews, followUpTask, isPlainReminder, mailtoHref, type DauobReply, type ReminderDraft } from './dauobModel';
+  type ClientNews, followUpTask, isDigestAsk, isPlainReminder, mailtoHref, type DauobReply, type ReminderDraft } from './dauobModel';
 
 /** `dauobCardId` ties the draft to its chat card, so saving it locks that card. */
 export type ContractDraft = DauobContractDraftResult['draft'] & { dauobCardId?: string };
@@ -84,13 +86,17 @@ type ChatEntry =
   | { id: string; role: 'dauob'; event: 'invoiceReady'; mailId: string; saved?: boolean; failed?: boolean }
   | ({ id: string; role: 'dauob'; event: 'followUp' } & FollowUpDraft)
   | { id: string; role: 'dauob'; event: 'meeting'; meeting: MeetingDraft }
-  | { id: string; role: 'dauob'; event: 'draftFailed' };
+  | { id: string; role: 'dauob'; event: 'draftFailed' }
+  /** «وش عندي؟»: only when it was asked is kept; the card reads the mail lists live. */
+  | { id: string; role: 'dauob'; event: 'digest'; at: string };
 
 export interface DauobScreenProps {
   /** False while another page is shown: the conversation stays mounted so a reply in progress still arrives. */
   visible?: boolean;
   /** Client conversations: which channels are connected and the brief. */
   external?: { channels: Channel[]; events: ClientNews[]; optedOut: string[] };
+  /** Dauob's own mail replies, for the «وش عندي؟» card. */
+  mailAuto?: MailAutoHook;
   /** A card raised outside the chat (a client's payment claim), waiting for approval here. */
   proposal?: { action: DauobAction; key: number } | null;
   tasks: Task[];
@@ -159,6 +165,7 @@ export function DauobScreen({
   initialPrompt,
   proposal,
   external,
+  mailAuto,
   onBack,
   onCreateTasks,
   onOpenContractDraft,
@@ -376,6 +383,14 @@ export function DauobScreen({
         logSummary();
       };
 
+      // «وش عندي؟» is answered by the app's own card, read live: no AI, nothing of the mail sent anywhere.
+      if (!retry && reply.kind !== 'safety' && isDigestAsk(clean, data.invoices)) {
+        setEntries((prev) => [...prev, userEntry, { id: newId(), role: 'dauob', event: 'digest', at: new Date().toISOString() }]);
+        mailAuto?.reload();
+        follows.refresh();
+        return;
+      }
+
       // Self-harm words are answered here and never sent; a plain «remind them» keeps its exact local card.
       // A bare «إيه» after the agent's own question answers that question, not a reminder.
       const last = current().filter((e) => !('event' in e && e.event === 'mail')).at(-1);
@@ -471,7 +486,7 @@ export function DauobScreen({
         }
       }
     },
-    [data, lang, theme, resolvedTheme, log, runDraft, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, profile.businessName, profile.businessType, profile.teamSize, profile.contactChannel, profile.excluded, external?.channels, gmailConnected, calendarConnected, ownerKey, fullName, mails.load, D],
+    [data, lang, theme, resolvedTheme, log, runDraft, ensureConsent, setEntriesFor, profile.rules.remindInvoices, profile.autoReply, profile.businessName, profile.businessType, profile.teamSize, profile.contactChannel, profile.excluded, external?.channels, gmailConnected, calendarConnected, ownerKey, fullName, mails.load, D, mailAuto, follows.refresh],
   );
 
   // A question handed over from another screen is sent once per key.
@@ -773,6 +788,12 @@ export function DauobScreen({
                     </DauobBubble>
                   );
                 }
+                case 'digest':
+                  return (
+                    <DauobBubble key={entry.id} wide>
+                      <DigestCard mailAuto={mailAuto} follows={follows.list} gmailConnected={typeof google === 'object' ? google.gmail.connected : undefined} at={entry.at} />
+                    </DauobBubble>
+                  );
                 case 'editFailed':
                   return <DauobBubble key={entry.id}><p>{D.reply.editFailed}</p></DauobBubble>;
                 case 'draftFailed':

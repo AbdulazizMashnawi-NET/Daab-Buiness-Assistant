@@ -103,7 +103,7 @@ export type DauobReply =
   | { kind: 'help' }
   | { kind: 'safety' };
 
-export type DauobIntent = 'invoices' | 'clientNews' | 'reminder' | 'dueThisWeek' | 'monthReport' | 'monthContracts' | 'draftContract' | 'help';
+export type DauobIntent = 'invoices' | 'clientNews' | 'reminder' | 'dueThisWeek' | 'monthReport' | 'monthContracts' | 'draftContract' | 'digest' | 'help';
 
 /** Lower-case, drop Arabic diacritics and tatweel, and unify alef / yaa / taa marbuta forms. */
 export function normalize(text: string): string {
@@ -125,6 +125,8 @@ const REPORT = /تقرير|دخل|ايراد|\breport\b|\bincome\b|\brevenue\b/;
 const DUE = /مستحق|هالاسبوع|الاسبوع|هذا الاسبوع|\bthis week\b|\bdue\b/;
 const REMINDER = /متاخر|تذكير|ذكر|\boverdue\b|\blate\b|\bremind|\bchase\b/;
 // \b doesn't see Arabic letters as word characters, so end each word explicitly.
+// «وش عندي؟»: what Dauob did and what waits on the owner. Checked after every specific question.
+const DIGEST = /(وش|ايش|شو|ويش)\s+(عندي|معي|صار|فاتني|الجديد|السالفه|الاخبار|اخر الاخبار)|(طمني|بشرني|لخص لي)(?=$|[\s،,.!؟?])|what'?s (new|up|waiting)|what (did i miss|happened)|catch me up|any(thing)? new/;
 const YES = /^(ايه|اي|ايوه|نعم|اكيد|طيب|تمام|ابدا|يلا|yes|yeah|yep|sure|ok|okay|go ahead)(?=$|[\s،,.!؟?])/;
 
 export function detectIntent(text: string): DauobIntent {
@@ -137,7 +139,13 @@ export function detectIntent(text: string): DauobIntent {
   if (REMINDER.test(q)) return 'reminder';
   if (DUE.test(q)) return 'dueThisWeek';
   if (YES.test(q)) return 'reminder';
+  if (DIGEST.test(q)) return 'digest';
   return 'help';
+}
+
+/** «وش عندي؟» with no invoice named: the app's own summary card answers it, with no AI. */
+export function isDigestAsk(text: string, invoices: Invoice[]): boolean {
+  return detectIntent(text) === 'digest' && findMentionedInvoice(text, invoices) === null;
 }
 
 /** A bare yes, or a reminder asked for a named invoice: no AI is needed to draft the card. */
@@ -223,7 +231,7 @@ export function answer(text: string, data: DauobData, now: Date): DauobReply {
 
   if (intent === 'draftContract') return { kind: 'draftContract', prompt: text.trim() };
 
-  const mentioned = intent === 'reminder' || intent === 'help' ? findMentionedInvoice(text, data.invoices) : null;
+  const mentioned = intent === 'reminder' || intent === 'help' || intent === 'digest' ? findMentionedInvoice(text, data.invoices) : null;
   if (mentioned) {
     if (isOverdue(mentioned, today)) return remind(mentioned, data, today, currency);
     if (isOpenInvoice(mentioned)) {

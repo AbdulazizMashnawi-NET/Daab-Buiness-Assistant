@@ -1198,6 +1198,23 @@ export interface Translations {
   };
   /** Dauob screen (Figma 06 and M11). */
   dauob: {
+    /** The card shown when the owner asks «وش عندي؟»: what Dauob's mail replies did and what waits on him (screens/dauob/DigestCard). */
+    digest: {
+      tag: string;
+      title: string;
+      on: (count: number) => string;
+      off: string;
+      noGmail: string;
+      waiting: string;
+      answering: string;
+      followUpTurn: string;
+      lastAt: (when: string) => string;
+      nothing: string;
+      more: (count: number) => string;
+      asOf: (time: string) => string;
+      loading: string;
+      failed: string;
+    };
     title: string;
     subtitle: string;
     /** Phone header subtitle while drafts wait for approval. */
@@ -3424,6 +3441,22 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       invalidTime: 'Due time must use HH:MM 24-hour format.',
     },
     dauob: {
+      digest: {
+        tag: 'Summary',
+        title: 'What happened in your mail',
+        on: (n) => (n ? `Replies are on, and Dauob is answering ${n === 1 ? 'one conversation' : `${n} conversations`} now.` : 'Replies are on, and no conversation is being answered now.'),
+        off: 'Dauob’s mail replies are off. Turn them on in Settings → Integrations.',
+        noGmail: 'Gmail is not connected. Connect it in Settings → Integrations so Dauob can answer your mail.',
+        waiting: 'Waiting for you',
+        answering: 'Dauob is answering',
+        followUpTurn: 'Replied to your follow-up in Reply and follow up',
+        lastAt: (when) => `Last reply ${when}`,
+        nothing: 'Nothing is waiting for you.',
+        more: (n) => `and ${n} more`,
+        asOf: (time) => `As of ${time}`,
+        loading: 'Getting the latest from your mail…',
+        failed: 'I could not get your mail status right now. Try again shortly.',
+      },
       title: 'Dauob',
       subtitle: 'Your assistant for contracts, invoices and tasks',
       pendingDrafts: (count) => (count === 1 ? 'Waiting for you to approve 1 draft' : `Waiting for you to approve ${count} drafts`),
@@ -5775,6 +5808,22 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       invalidTime: 'يجب أن يكون الوقت بصيغة HH:MM (24 ساعة).',
     },
     dauob: {
+      digest: {
+        tag: 'ملخص',
+        title: 'وش صار في بريدك',
+        on: (n) => (n ? `الردود شغّالة، ودؤوب يرد الحين على ${n === 1 ? 'محادثة وحدة' : n === 2 ? 'محادثتين' : n <= 10 ? `${n} محادثات` : `${n} محادثة`}.` : 'الردود شغّالة، وما فيه محادثة يرد عليها الحين.'),
+        off: 'ردود دؤوب على البريد متوقفة. تشغّلها من الإعدادات ← التكاملات.',
+        noGmail: 'Gmail مو مربوط. اربطه من الإعدادات ← التكاملات عشان يرد دؤوب على بريدك.',
+        waiting: 'ينتظرك',
+        answering: 'يرد عليها دؤوب',
+        followUpTurn: 'رد على متابعتك في «رد وتابع»',
+        lastAt: (when) => `آخر رد ${when}`,
+        nothing: 'ما فيه شي ينتظرك.',
+        more: (n) => `و${n} غيرها`,
+        asOf: (time) => `حتى ${time}`,
+        loading: 'أجيب آخر أخبار بريدك…',
+        failed: 'ما قدرت أجيب حالة البريد الحين. جرّب بعد شوي.',
+      },
       title: 'دؤوب',
       subtitle: 'مساعدك في العقود والفواتير والمهام',
       pendingDrafts: (count) => (count === 1 ? 'ينتظر موافقتك على مسودة وحدة' : count === 2 ? 'ينتظر موافقتك على مسودتين' : `ينتظر موافقتك على ${count} مسودات`),

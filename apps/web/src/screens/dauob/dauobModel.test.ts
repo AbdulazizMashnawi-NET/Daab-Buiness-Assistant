@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildDemoContracts, buildDemoInvoices, buildDemoTasks } from '../../fixtures/demo/businessDemo';
-import { dailySummary, addDays, answer, buildGreeting, detectIntent, findMentionedInvoice, followUpTask, isInDanger, isPlainReminder, mailtoHref, normalize, REMINDER_GRACE_DAYS } from './dauobModel';
+import { dailySummary, addDays, answer, buildGreeting, detectIntent, findMentionedInvoice, followUpTask, isDigestAsk, isInDanger, isPlainReminder, mailtoHref, normalize, REMINDER_GRACE_DAYS } from './dauobModel';
 import { isoDay } from '../home/homeModel';
 
 const NOW = new Date(2026, 10, 26, 10, 0);
@@ -39,6 +39,18 @@ test('only a bare yes or a reminder for a named invoice skips the agent', () => 
   assert.ok(!isPlainReminder('وش صار مع مؤسسة النخبة؟', data.invoices));
   assert.ok(!isPlainReminder('طيب كم باقي لي عند العملاء', data.invoices));
   assert.ok(!isPlainReminder('وش الفواتير المتأخرة؟', data.invoices));
+});
+
+test('«وش عندي؟» gets the summary card; specific questions and named invoices keep their own answers', () => {
+  for (const text of ['وش عندي؟', 'وش معي اليوم', 'وش صار؟', 'وش فاتني', 'طمني', "What's new?", 'what did I miss', 'catch me up']) {
+    assert.equal(detectIntent(text), 'digest', text);
+    assert.ok(isDigestAsk(text, data.invoices), text);
+  }
+  assert.equal(detectIntent('وش عندي هالأسبوع من فواتير مستحقة'), 'dueThisWeek');
+  assert.equal(detectIntent('وش الجديد من عملائي'), 'clientNews');
+  assert.ok(!isDigestAsk('وش صار مع مؤسسة النخبة؟', data.invoices));
+  assert.ok(!isDigestAsk('وش صار على الفاتورة 1042', data.invoices));
+  assert.ok(!isDigestAsk('hello there', data.invoices));
 });
 
 test('self-harm words get the fixed safety reply', () => {

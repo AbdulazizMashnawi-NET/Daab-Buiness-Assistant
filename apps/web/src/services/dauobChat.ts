@@ -120,6 +120,7 @@ export function chatHistory(entries: ShownEntry[], skip?: string): ChatTurn[] {
     else if (e.event === 'invoiceReady') add('model', '[app: an invoice draft card made from a mail was shown]');
     else if (e.event === 'meeting') add('model', `[app: an appointment card was shown, status ${e.meeting?.status}]`);
     else if (e.event === 'followUp') add('model', `[app: a «reply and follow up» card was shown${e.status === 'sent' ? ', and the owner approved it' : ''}]`);
+    else if (e.event === 'digest') add('model', '[app: a summary card of Dauob’s mail replies and what waits on the owner was shown]');
     else if (e.event === 'noReply') add('model', '[app: an error was shown because the model did not answer]');
     else if (e.reply) add('model', '[app: a basic reply from the app was shown]');
   }

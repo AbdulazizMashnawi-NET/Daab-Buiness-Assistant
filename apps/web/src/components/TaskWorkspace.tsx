@@ -1004,6 +1004,7 @@ export function TaskWorkspace() {
                   initialPrompt={dauobPrompt}
                   proposal={dauobProposal}
                   external={external}
+                  mailAuto={mailAuto}
                   onBack={() => handleSelectView('today')}
                   onCreateTasks={handleAddTasksBatch}
                   onOpenInvoice={handleOpenInvoiceFromHome}
