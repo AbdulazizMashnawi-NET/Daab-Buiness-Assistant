@@ -3,7 +3,13 @@
 // orange. Email clients need tables and inline styles. Sent by ./index when mail is configured;
 // otherwise Firebase sends its own message.
 
+import { readFileSync } from 'node:fs';
 import { ART_SIZES } from './art/sizes';
+
+/** packages/design-tokens/tokens.json, the one source of colours (the server image holds the whole repository). */
+const TOKENS: Record<string, { light: string; dark: string }> = JSON.parse(
+  readFileSync(new URL('../../../../../packages/design-tokens/tokens.json', import.meta.url), 'utf8'),
+).color;
 
 export interface VerificationEmailInput {
   /** The account's display name; the greeting works without one. */
@@ -25,12 +31,12 @@ export type Theme = 'light' | 'dark';
 
 // The design tokens of each theme (packages/design-tokens/tokens.json), written out for email clients.
 export const COLOURS = {
-  light: { page: '#F2F2F0', card: '#FFFFFF', header: '#111111', ink: '#111111', muted: '#6B6B6B', line: '#E4E4E2', accent: '#B8400F', tint: '#FDE3D6', onTint: '#8A2F0A' },
-  dark: { page: '#111111', card: '#1C1C1C', header: '#0A0A0A', ink: '#F5F5F3', muted: '#A3A3A3', line: '#2E2E2E', accent: '#FF8A5C', tint: '#4A2213', onTint: '#FDE3D6' },
+  light: { page: '#F2F2F0', card: '#FFFFFF', header: '#111111', ink: '#111111', muted: '#6B6B6B', line: '#E4E4E2', accent: '#B8400F', tint: TOKENS.tint.light, onTint: TOKENS['on-tint'].light },
+  dark: { page: '#111111', card: '#1C1C1C', header: '#0A0A0A', ink: '#F5F5F3', muted: '#A3A3A3', line: '#2E2E2E', accent: '#FF8A5C', tint: TOKENS.tint.dark, onTint: TOKENS['on-tint'].dark },
 };
 
 /** The orange pill with black text, and the cream of the logo, the same in both themes. */
-export const BRAND = { fill: '#EA5A1E', onFill: '#111111', cream: '#F3EBE0' };
+export const BRAND = { fill: TOKENS.brand.light, onFill: TOKENS['on-brand'].light, cream: TOKENS['logo-cream'].light };
 
 export const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Sora:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap';
 
