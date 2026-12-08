@@ -1083,7 +1083,7 @@ export interface Translations {
       /** Shown once Google can be connected. */
       googleNote: string;
       /** Google's app is in testing: only accounts the owner adds can connect; WhatsApp runs on the owner's number. */
-      trial: { title: string; body: string; request: string; subject: string; mailBody: (email: string) => string; whatsapp: string };
+      trial: { title: string; body: string; request: string; whatsapp: string };
       /** When Google's answer names no service. */
       googleAccount: string;
       connect: string;
@@ -3019,8 +3019,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           title: 'Gmail and Calendar are in a trial period',
           body: 'Google lets only accounts we add connect for now. Send us the Google account you want to connect and we add it, then come back and connect it here.',
           request: 'Ask to add my account',
-          subject: 'Add my Google account to Daab',
-          mailBody: (email) => `Hello,\n\nPlease add this Google account so I can connect Gmail and Calendar in Daab:\n${email}\n`,
           whatsapp: 'WhatsApp is a trial too: for now it runs only on the platform owner’s number.',
         },
         googleNote: 'Gmail and Google Calendar connect and disconnect separately, each with the Google account you choose. Dauob reads them when you ask, and checks your calendar while an appointment card is waiting. What it reads for the chat is sent to Google Gemini; what the morning summary and appointment cards show is not. It sends mail and changes your calendar only after you approve; in Reply and follow up it can answer the client by itself within limits the card shows.',
@@ -5305,8 +5303,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           title: 'Gmail والتقويم في مرحلة تجريبية',
           body: 'Google تسمح حاليًا بالربط للحسابات اللي نضيفها بس. أرسل لنا حساب Google اللي تبي تربطه ونضيفه، وبعدها ارجع هنا واربطه.',
           request: 'اطلب إضافة حسابي',
-          subject: 'إضافة حسابي في Google إلى دأب',
-          mailBody: (email) => `السلام عليكم،\n\nأبي أربط Gmail والتقويم في دأب، أرجو إضافة هذا الحساب:\n${email}\n`,
           whatsapp: 'الواتساب تجريبي بعد: يشتغل حاليًا على رقم صاحب المنصة بس.',
         },
         googleNote: 'Gmail والتقويم كل واحد ينربط وينفصل لحاله، وبحساب Google اللي تختاره. دؤوب يقرأ منها بطلبك، ويشيّك تقويمك وبطاقة الموعد تنتظرك. اللي يقرأه للمحادثة يُرسل إلى Google Gemini، واللي يعرضه الملخص الصباحي ما يُرسل. وما يرسل بريد ولا يضيف أو يعدّل موعد في تقويمك إلا بعد ما توافق؛ وفي «رد وتابع» يقدر يرد على العميل بنفسه في حدود تعرضها البطاقة.',
