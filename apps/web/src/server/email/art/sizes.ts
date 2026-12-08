@@ -87,5 +87,29 @@ export const ART_SIZES: Record<string, [number, number]> = {
   "en-tagline-dark": [
     340,
     24
+  ],
+  "ar-welcome-button": [
+    62,
+    24
+  ],
+  "ar-welcome-title": [
+    215,
+    44
+  ],
+  "ar-welcome-title-dark": [
+    215,
+    44
+  ],
+  "en-welcome-button": [
+    82,
+    24
+  ],
+  "en-welcome-title": [
+    255,
+    44
+  ],
+  "en-welcome-title-dark": [
+    255,
+    44
   ]
 };

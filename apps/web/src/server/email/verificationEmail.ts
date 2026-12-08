@@ -24,27 +24,30 @@ export interface VerificationEmailInput {
 export type Theme = 'light' | 'dark';
 
 // The design tokens of each theme (packages/design-tokens/tokens.json), written out for email clients.
-const COLOURS = {
-  light: { page: '#F2F2F0', card: '#FFFFFF', header: '#111111', ink: '#111111', muted: '#6B6B6B', line: '#E4E4E2', accent: '#B8400F' },
-  dark: { page: '#111111', card: '#1C1C1C', header: '#0A0A0A', ink: '#F5F5F3', muted: '#A3A3A3', line: '#2E2E2E', accent: '#FF8A5C' },
+export const COLOURS = {
+  light: { page: '#F2F2F0', card: '#FFFFFF', header: '#111111', ink: '#111111', muted: '#6B6B6B', line: '#E4E4E2', accent: '#B8400F', tint: '#FDE3D6', onTint: '#8A2F0A' },
+  dark: { page: '#111111', card: '#1C1C1C', header: '#0A0A0A', ink: '#F5F5F3', muted: '#A3A3A3', line: '#2E2E2E', accent: '#FF8A5C', tint: '#4A2213', onTint: '#FDE3D6' },
 };
+
+/** The orange pill with black text, and the cream of the logo, the same in both themes. */
+export const BRAND = { fill: '#EA5A1E', onFill: '#111111', cream: '#F3EBE0' };
 
 export const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Sora:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap';
 
 const KINDS = ['verify', 'signIn', 'reset'] as const;
 type Kind = (typeof KINDS)[number];
 
-const fontsFor = (lang: 'ar' | 'en') => ({
+export const fontsFor = (lang: 'ar' | 'en') => ({
   display: lang === 'ar' ? "'Alexandria', Tahoma, Arial, sans-serif" : "'Sora', 'Segoe UI', Arial, sans-serif",
   body: lang === 'ar' ? "'Noto Sans Arabic', Tahoma, Arial, sans-serif" : "'IBM Plex Sans', 'Segoe UI', Arial, sans-serif",
 });
 
 const copy = (lang: 'ar' | 'en', kind: Kind) => ({ ...TEXT[lang], ...(kind === 'signIn' ? SIGN_IN[lang] : kind === 'reset' ? RESET[lang] : {}) });
 
-const taglineHtml = ([first, second]: string[], accent: string) => `${first} <span style="color:${accent};">${second}</span>`;
+export const taglineHtml = ([first, second]: string[], accent: string) => `${first} <span style="color:${accent};">${second}</span>`;
 
 /** Dark pictures sit beside the light ones; the orange button is the same in both. */
-const themed = (name: string, theme: Theme) => (theme === 'dark' ? `${name}-dark` : name);
+export const themed = (name: string, theme: Theme) => (theme === 'dark' ? `${name}-dark` : name);
 
 /** Every picture the emails need, as scripts/emailArt.ts draws it. */
 export function emailArt() {
@@ -65,7 +68,7 @@ export function emailArt() {
   });
 }
 
-const TEXT = {
+export const TEXT = {
   ar: {
     subject: 'أكّد بريدك في دأب',
     preheader: 'خطوة واحدة ويصبح حسابك جاهزًا.',
@@ -136,7 +139,7 @@ const RESET = {
   },
 };
 
-const escape = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const escape = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'verify', art = false, theme = 'light' }: VerificationEmailInput) {
   // Plain http only for this machine, where the app runs during development.

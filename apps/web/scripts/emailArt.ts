@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ART_SIZES } from '../src/server/email/art/sizes';
 import { emailArt, FONTS_URL, verificationEmail } from '../src/server/email/verificationEmail';
+import { welcomeArt, welcomeEmail } from '../src/server/email/welcomeEmail';
 
 const emailDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'server', 'email');
 const artDir = path.join(emailDir, 'art');
@@ -69,7 +70,7 @@ const shoot = async (box: { x: number; y: number; width: number; height: number 
 try {
   await page('Page.enable');
   mkdirSync(artDir, { recursive: true });
-  const pieces = emailArt();
+  const pieces = [...emailArt(), ...welcomeArt()];
   await show(
     `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${FONTS_URL}"><body style="margin:0">` +
       pieces.map((p) => `<div style="padding:8px 0;background:${/background:(#\w+)/.exec(p.style)![1]}"><span id="${p.name}" dir="${p.dir}" style="display:inline-block;white-space:nowrap;${p.style}">${p.html}</span></div>`).join(''),
@@ -100,6 +101,12 @@ try {
       await show(html, 640);
       const height = await evaluate('Math.ceil(document.body.getBoundingClientRect().height)');
       await shoot({ x: 0, y: 0, width: 640, height }, path.join(previews, `reset-email-${lang}-${theme}.png`));
+      const welcome = welcomeEmail({ name: 'Example', appUrl: 'https://daab.example/', lang, theme, logoSrc: 'cid:daab-logo', art: true });
+      let page2 = welcome.html.replace('cid:daab-logo', dataUri(path.join(emailDir, 'logo-on-dark.png')));
+      for (const image of welcome.images) page2 = page2.replace(`cid:${image.cid}`, dataUri(path.join(artDir, image.file)));
+      await show(page2, 640);
+      const tall = await evaluate('Math.ceil(document.body.getBoundingClientRect().height)');
+      await shoot({ x: 0, y: 0, width: 640, height: tall }, path.join(previews, `welcome-email-${lang}-${theme}.png`));
     }
     console.log('Previews written.');
   }

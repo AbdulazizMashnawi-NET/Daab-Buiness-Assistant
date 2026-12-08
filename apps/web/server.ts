@@ -160,7 +160,7 @@ async function startServer() {
   // The WhatsApp signature is computed over the bytes as received.
   app.use(express.json({ limit: '15mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
   registerDauobAgent(app);
-  registerAuthEmails(app, { env: process.env });
+  registerAuthEmails(app, { env: process.env, databaseId: firebase.firestoreDatabaseId });
   const google = registerGoogle(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey) });
   // Outlook mail and calendar: the connection only for now; nothing reads them yet.
   registerMicrosoft(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey) });

@@ -48,3 +48,18 @@ export async function sendSignInEmail(auth: Auth, email: string): Promise<void> 
     // Storage unavailable: the address is asked again when the link is opened.
   }
 }
+
+/** Daab's welcome email for a new account. The server sends it once per account; there is no Firebase
+ *  fallback, so a failure is only skipped. Never awaited by sign-up. */
+export async function sendWelcomeEmail(user: User): Promise<void> {
+  try {
+    const root = document.documentElement;
+    await fetch('/api/auth/welcome', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+      body: JSON.stringify({ lang: screenLang(), theme: root.classList.contains('dark') ? 'dark' : 'light' }),
+    });
+  } catch {
+    // The account works without it.
+  }
+}
