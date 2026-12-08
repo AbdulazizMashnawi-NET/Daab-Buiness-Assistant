@@ -1,5 +1,6 @@
 // Under the Gmail row in Settings → Integrations: the account's switch for «Dauob answers client
 // mail», off until the owner turns it on, with the reply limit stated beside it.
+import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { MailAutoHook } from '../../hooks/useMailAutoReply';
@@ -38,7 +39,11 @@ export function MailAutoReplyControl({ mailAuto, gmailConnected }: { mailAuto: M
         <p id="mail-auto-hint" className="font-body text-[13px] leading-[1.7] text-ink-muted">
           {M.hint(MAIL_AUTO_LIMIT)}
         </p>
-        {note && <p className="font-body text-[13px] text-ink-muted">{note}</p>}
+        <p className="flex items-start gap-[var(--space-2)] font-body text-[13px] font-medium leading-[1.7] text-ink">
+          <Info size={16} strokeWidth={1.8} aria-hidden="true" className="mt-[4px] shrink-0" />
+          {M.workOnly}
+        </p>
+        {note &&<p className="font-body text-[13px] text-ink-muted">{note}</p>}
         {error && (
           <p role="alert" className="font-body text-[13px] text-danger">
             {error}

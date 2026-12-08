@@ -1726,6 +1726,7 @@ export interface Translations {
     title: string;
     hint: (limit: number) => string;
     switchLabel: string;
+    workOnly: string;
     on: string;
     off: string;
     needsGmail: string;
@@ -4072,6 +4073,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       title: 'Dauob answers client mail',
       hint: (limit) => `When someone emails your connected Gmail, Dauob replies within seconds in the same conversation, with its identity line: it answers what is already clear, asks what you will need to know, and commits to nothing. At most ${limit} replies per conversation; price, discounts, payment, signing or deleting come straight back to you. To write each reply, their message is sent to Google Gemini. Automated, promotional and mailing-list mail is left alone.`,
       switchLabel: 'Let Dauob answer client mail',
+      workOnly: 'Connect your work email only. Dauob answers anyone who writes to it, so a personal inbox would get replies to family and friends.',
       on: 'On',
       off: 'Off',
       needsGmail: 'Connect Gmail first.',
@@ -6423,6 +6425,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       title: 'دؤوب يرد على بريد العملاء',
       hint: (limit) => `إذا راسلك أي شخص على Gmail المربوط، يرد دؤوب خلال ثوانٍ في نفس المحادثة ويعرّف بنفسه في كل رسالة: يجاوب على الواضح، ويسأل عن التفاصيل اللي تحتاجها، وما يلتزم بشيء نيابة عنك. يرد ${limit} مرات كحد أقصى في المحادثة الواحدة، وأي سؤال عن السعر أو الخصم أو الدفع أو التوقيع أو الحذف يرجع لك مباشرة. ولكتابة كل رد تُرسل رسالته إلى Google Gemini. والرسائل الآلية والتسويقية والقوائم البريدية ما يرد عليها.`,
       switchLabel: 'ردود دؤوب على بريد العملاء',
+      workOnly: 'اربط بريد العمل فقط. دؤوب يرد على أي شخص يراسله، فلو ربطت بريدك الشخصي بيرد على أهلك وأصحابك.',
       on: 'مفعّل',
       off: 'متوقف',
       needsGmail: 'اربط Gmail أولًا.',
