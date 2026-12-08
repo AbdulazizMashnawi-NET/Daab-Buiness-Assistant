@@ -173,18 +173,38 @@ test('the owner answering from Gmail takes the conversation over', async () => {
   assert.deepEqual([(await s.thread())!.status, (await s.thread())!.reason], ['handedBack', 'owner']);
 });
 
-test('a conversation «Reply and follow up» looks after, or one he already wrote in, is not touched', async () => {
+test('a conversation «Reply and follow up» looks after is not touched', async () => {
   const followed = setup(undefined, async (id) => id === 't1');
   await followed.switchOn();
   followed.arrive('مرحبا');
   await followed.runner.check('u1');
   assert.equal(followed.sent.length, 0);
+});
+
+test('a client answering mail the owner sent is answered too, and his writing after that takes it back', async () => {
   const s = setup();
   await s.switchOn();
-  s.arrive('أهلا', { from: OWNER, labelIds: ['SENT'] });
-  s.arrive('شكرًا لك');
+  s.arrive('مرفق لكم عرضنا', { from: OWNER, labelIds: ['SENT'] });
   await s.runner.check('u1');
-  assert.equal(s.sent.length, 0);
+  assert.deepEqual(await s.store.threads('u1'), []);
+  // The client's answer and his earlier mail come in one check: only the client's is new.
+  s.arrive('شكرًا، وصلني العرض وبراجعه');
+  await s.runner.check('u1');
+  assert.equal(s.sent.length, 1);
+  assert.deepEqual([(await s.thread())!.status, (await s.thread())!.replies], ['active', 1]);
+  s.arrive('تمام، أنا معك', { from: OWNER, labelIds: ['SENT'] });
+  await s.runner.check('u1');
+  assert.deepEqual([(await s.thread())!.status, (await s.thread())!.reason], ['handedBack', 'owner']);
+  assert.equal(s.sent.length, 1);
+});
+
+test('his mail and the client answer in the same few seconds: the client is answered', async () => {
+  const s = setup();
+  await s.switchOn();
+  s.arrive('أهلا سارة', { from: OWNER, labelIds: ['SENT'] });
+  s.arrive('أهلين، متى نبدأ؟');
+  await s.runner.check('u1');
+  assert.equal(s.sent.length, 1);
 });
 
 test('a send whose result is unknown is never tried again', async () => {

@@ -144,10 +144,15 @@ export function maySend(account: MailAccount | undefined, thread: MailThread | u
 
 const handBack = (t: MailThread, reason: MailHandBack): MailThread => ({ ...t, status: 'handedBack', reason });
 
-/** A conversation's first sight: the client's message is new, everything before it is old news. */
+/**
+ * A conversation's first sight: the client's new message is where Dauob starts. Everything before it,
+ * the owner's own mail included, is old news; his writing after it takes the conversation back.
+ */
 export function newThread(threadId: string, client: { email: string; name: string }, messages: ThreadMessage[], fresh: Set<string>, now: Date): MailThread {
   const at = now.toISOString();
-  return { threadId, client: client.email, clientName: client.name, status: 'active', replies: 0, handled: messages.filter((m) => !fresh.has(m.id)).map((m) => m.id), startedAt: at, lastAt: at };
+  const start = messages.findIndex((m) => fresh.has(m.id) && !m.fromOwner && !m.automated);
+  const before = start < 0 ? messages.filter((m) => !fresh.has(m.id)) : messages.slice(0, start);
+  return { threadId, client: client.email, clientName: client.name, status: 'active', replies: 0, handled: before.map((m) => m.id), startedAt: at, lastAt: at };
 }
 
 /** What the conversation's new messages call for: at most one send, decided before any model is asked. */

@@ -161,8 +161,9 @@ export function mailAutoRunner(options: Omit<MailAutoOptions, 'verify' | 'pollMs
       // A mailbox holds more than clients: anything else is left alone, not even stored.
       const first = messages.find((m) => fresh.has(m.id) && !m.fromOwner && !m.automated);
       const client = first && account.contacts.find((c) => c.email === first.from);
-      // A conversation he already wrote in is his, not Dauob's.
-      if (!client || messages.some((m) => m.fromOwner)) return;
+      // A client answering his own mail (a quote, an invoice) is answered too: what he wrote before is old
+      // news, and only his writing here after Dauob started takes the conversation back.
+      if (!client) return;
       if (!(await store.addThread(account.uid, newThread(threadId, client, messages, fresh, date())))) return;
       found = await store.thread(account.uid, threadId);
       if (!found) return;
