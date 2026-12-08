@@ -1,7 +1,7 @@
 // Sign in / create account — Figma «07 — تسجيل الدخول» / «EN · 07 — Sign in».
 // Email + password (Firebase Auth), Google, and guest mode. Form on the start side, brand panel on the end side.
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { PrivacyPolicyModal } from '../components/PrivacyPolicyModal';
 import { TermsModal } from '../components/TermsModal';
 import { useFirebase } from '../context/FirebaseContext';
@@ -10,6 +10,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { emailProblem, nameProblem, passwordProblem, type FieldProblem } from '../services/accountFields';
 import { BrandMark, Button, Checkbox, LanguageToggle, TextField } from '../ui';
 import { Notice } from '../ui/Notice';
+import { PasswordRules, useMissingRulesText } from '../ui/PasswordRules';
 
 export type AuthMode = 'signIn' | 'signUp';
 
@@ -63,6 +64,8 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
 
   const [problems, setProblems] = useState<{ name?: FieldProblem; email?: FieldProblem; password?: FieldProblem }>({});
   const formRef = useRef<HTMLFormElement>(null);
+  const rulesId = useId();
+  const missingRulesText = useMissingRulesText();
 
   const isSignUp = mode === 'signUp';
   const fieldError = (problem?: FieldProblem) => (problem ? A.fields[problem] : undefined);
@@ -141,7 +144,16 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
             <p className="font-body text-[15px] leading-[1.7] text-ink-muted">{pendingLink ? A.link.finishBody : isSignUp ? A.signUpSubtitle : A.signInSubtitle}</p>
           </div>
 
-          {authError && <Notice tone="danger" {...A.errors[authError]} onDismiss={clearAuthError} dismissLabel={A.dismiss} />}
+          {authError && (
+            <Notice
+              tone="danger"
+              {...A.errors[authError]}
+              // Firebase refused the new password: say which rules it still misses.
+              body={(authError === 'weak-password' && missingRulesText(password)) || A.errors[authError].body}
+              onDismiss={clearAuthError}
+              dismissLabel={A.dismiss}
+            />
+          )}
           {resetSentTo && <Notice tone="success" title={A.sent.resetTitle} email={resetSentTo} body={A.sent.resetHint} />}
           {linkSentTo && <Notice tone="success" title={A.sent.linkTitle} email={linkSentTo} body={A.sent.linkHint} />}
 
@@ -166,10 +178,9 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
               label={A.passwordLabel}
               type={showPassword ? 'text' : 'password'}
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
-              minLength={6}
               required
               ltrValue
-              hint={isSignUp ? A.passwordHint : undefined}
+              aria-describedby={isSignUp ? rulesId : undefined}
               value={password}
               onChange={(e) => (setPassword(e.target.value), clearProblem('password'))}
               error={fieldError(problems.password)}
@@ -186,6 +197,7 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
               }
             />
             )}
+            {isSignUp && !pendingLink && <PasswordRules id={rulesId} password={password} />}
 
             {!isSignUp && !pendingLink && (
               <div className="flex items-center justify-between gap-[var(--space-3)]">

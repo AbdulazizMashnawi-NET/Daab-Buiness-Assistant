@@ -680,6 +680,17 @@ export interface Translations {
     passwordHint: string;
     showPassword: string;
     hidePassword: string;
+    /** The live checklist under a new password (Firebase password policy). */
+    passwordRules: {
+      length: string;
+      upper: string;
+      lower: string;
+      number: string;
+      symbol: string;
+      met: string;
+      missing: string;
+      missingBody: (rules: string[]) => string;
+    };
     rememberMe: string;
     forgotPassword: string;
     link: { send: string; finishTitle: string; finishBody: string; finish: string };
@@ -720,11 +731,12 @@ export interface Translations {
     backToSite: string;
     dismiss: string;
     /** Shown under a field of the account forms. */
-    fields: { name: string; email: string; emailInvalid: string; password: string; passwordShort: string };
+    fields: { name: string; email: string; emailInvalid: string; password: string; passwordRules: string };
     errors: Record<
       | 'invalid-credentials'
       | 'email-in-use'
       | 'weak-password'
+      | 'password-outdated'
       | 'invalid-email'
       | 'missing-email'
       | 'provider-disabled'
@@ -2526,9 +2538,19 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       emailLabel: 'Email',
       emailPlaceholder: 'name@company.com',
       passwordLabel: 'Password',
-      passwordHint: 'At least 6 characters.',
+      passwordHint: 'Use English letters. Your password needs:',
       showPassword: 'Show password',
       hidePassword: 'Hide password',
+      passwordRules: {
+        length: '8 to 60 characters',
+        upper: 'An uppercase letter (A–Z)',
+        lower: 'A lowercase letter (a–z)',
+        number: 'A number (0–9)',
+        symbol: 'A symbol, like ! @ # $ %',
+        met: 'Done',
+        missing: 'Missing',
+        missingBody: (rules) => `Still missing: ${rules.join(', ')}.`,
+      },
       rememberMe: 'Remember me',
       forgotPassword: 'Forgot password?',
       link: {
@@ -2601,12 +2623,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         email: 'Enter your email.',
         emailInvalid: 'Enter a valid email, like name@company.com',
         password: 'Enter your password.',
-        passwordShort: 'Use at least 6 characters.',
+        passwordRules: 'Complete the password rules below.',
       },
       errors: {
         'invalid-credentials': { title: 'Could not sign in', body: 'The email or password is incorrect. Try again or use “Forgot password?”.' },
         'email-in-use': { title: 'This email already has an account', body: 'Sign in with it instead of creating a new one.' },
-        'weak-password': { title: 'The password is too short', body: 'Choose at least 6 characters.' },
+        'weak-password': { title: 'The password does not meet the rules', body: 'Use 8 to 60 characters with an uppercase and a lowercase English letter, a number and a symbol.' },
+        'password-outdated': { title: 'Your password needs updating', body: 'Daab now asks for a stronger password. Use “Forgot password?” to choose a new one.' },
         'invalid-email': { title: 'The email is not valid', body: 'Check the spelling, like name@company.com.' },
         'missing-email': { title: 'Enter your email first', body: 'Then press the button again.' },
         'provider-disabled': { title: 'Email sign-in is not enabled', body: 'Continue with Google or try as a guest.' },
@@ -4894,9 +4917,19 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       emailLabel: 'البريد الإلكتروني',
       emailPlaceholder: 'name@company.com',
       passwordLabel: 'كلمة المرور',
-      passwordHint: '6 أحرف على الأقل.',
+      passwordHint: 'اكتبها بحروف إنجليزية، وتحتاج إلى:',
       showPassword: 'أظهر كلمة المرور',
       hidePassword: 'أخفِ كلمة المرور',
+      passwordRules: {
+        length: 'من 8 إلى 60 حرفًا',
+        upper: 'حرف إنجليزي كبير ⁦(A–Z)⁩',
+        lower: 'حرف إنجليزي صغير ⁦(a–z)⁩',
+        number: 'رقم ⁦(0–9)⁩',
+        symbol: 'رمز، مثل ⁦! @ # $ %⁩',
+        met: 'مكتمل',
+        missing: 'ناقص',
+        missingBody: (rules) => `ينقصها: ${rules.join('، ')}.`,
+      },
       rememberMe: 'تذكّرني',
       forgotPassword: 'نسيت كلمة المرور؟',
       link: {
@@ -4969,12 +5002,13 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         email: 'اكتب بريدك الإلكتروني.',
         emailInvalid: 'اكتب بريدًا صحيحًا، مثل name@company.com',
         password: 'اكتب كلمة المرور.',
-        passwordShort: 'اختر 6 أحرف على الأقل.',
+        passwordRules: 'أكمل شروط كلمة المرور أدناه.',
       },
       errors: {
         'invalid-credentials': { title: 'تعذّر تسجيل الدخول', body: 'البريد أو كلمة المرور غير صحيحين. جرّب مرة أخرى أو استخدم «نسيت كلمة المرور؟».' },
         'email-in-use': { title: 'هذا البريد له حساب', body: 'سجّل الدخول به بدل إنشاء حساب جديد.' },
-        'weak-password': { title: 'كلمة المرور قصيرة', body: 'اختر كلمة من 6 أحرف على الأقل.' },
+        'weak-password': { title: 'كلمة المرور لا تستوفي الشروط', body: 'استخدم من 8 إلى 60 حرفًا، فيها حرف إنجليزي كبير وصغير ورقم ورمز.' },
+        'password-outdated': { title: 'كلمة المرور تحتاج إلى تحديث', body: 'يطلب دأب الآن كلمة مرور أقوى. استخدم «نسيت كلمة المرور؟» لاختيار كلمة جديدة.' },
         'invalid-email': { title: 'البريد غير صحيح', body: 'راجع كتابة العنوان، مثل name@company.com' },
         'missing-email': { title: 'اكتب بريدك أولًا', body: 'ثم اضغط الزر مرة أخرى.' },
         'provider-disabled': { title: 'الدخول بالبريد غير مفعّل', body: 'ادخل بحساب Google أو جرّب كضيف.' },

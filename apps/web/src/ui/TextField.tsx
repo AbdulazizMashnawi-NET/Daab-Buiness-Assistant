@@ -17,7 +17,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  * Labelled input (Figma component "Input"): 48px field, 12px radius, 1px line border;
  * on focus the border becomes 2px brand (drawn with an inset shadow so the text doesn't shift).
  */
-export function TextField({ label, hint, error, icon, trailing, ltrValue = false, id, className = '', ...rest }: TextFieldProps) {
+export function TextField({ label, hint, error, icon, trailing, ltrValue = false, id, className = '', 'aria-describedby': describedBy, ...rest }: TextFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = hint ? `${inputId}-hint` : undefined;
@@ -40,7 +40,7 @@ export function TextField({ label, hint, error, icon, trailing, ltrValue = false
         <input
           id={inputId}
           dir={ltrValue ? 'ltr' : undefined}
-          aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+          aria-describedby={[hintId, errorId, describedBy].filter(Boolean).join(' ') || undefined}
           aria-invalid={error ? true : undefined}
           className={`h-full min-w-0 flex-1 bg-transparent font-body text-[length:var(--text-size-body)] text-ink outline-none placeholder:text-ink-muted ${
             ltrValue ? 'rtl:text-right' : ''

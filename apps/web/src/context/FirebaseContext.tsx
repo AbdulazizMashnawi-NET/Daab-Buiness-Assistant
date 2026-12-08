@@ -49,6 +49,7 @@ export type AuthErrorCode =
   | 'invalid-credentials'
   | 'email-in-use'
   | 'weak-password'
+  | 'password-outdated'
   | 'invalid-email'
   | 'missing-email'
   | 'provider-disabled'
@@ -78,6 +79,7 @@ function toAuthErrorCode(error: unknown): AuthErrorCode {
     case 'auth/email-already-in-use':
       return 'email-in-use';
     case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
       return 'weak-password';
     case 'auth/invalid-email':
       return 'invalid-email';
@@ -256,7 +258,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       exitGuestMode();
       return { ok: true };
     } catch (error) {
-      const code = toAuthErrorCode(error);
+      // With the policy set to "Require", an older password that misses the rules no longer
+      // signs in: the owner has to choose a new one through "Forgot password?".
+      const code = firebaseCode(error) === 'auth/password-does-not-meet-requirements' ? 'password-outdated' : toAuthErrorCode(error);
       setAuthError(code);
       return { ok: false, code };
     } finally {
