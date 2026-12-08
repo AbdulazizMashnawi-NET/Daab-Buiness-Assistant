@@ -2,10 +2,10 @@
 import { apiFetch } from './apiFetch';
 import { MAIL_AUTO_PATH, type MailAutoRefusal, type MailAutoSettings, type MailAutoState, type MailThreadSummary } from './mailAutoReplyProtocol';
 
-const REFUSALS: MailAutoRefusal[] = ['notConnected', 'unavailable', 'missing', 'limit', 'invalid'];
+const REFUSALS: MailAutoRefusal[] = ['notConnected', 'unavailable', 'missing', 'limit', 'invalid', 'refused', 'busy'];
 const refusal = (v: unknown): MailAutoRefusal | 'unknown' => REFUSALS.find((r) => r === v) ?? 'unknown';
 const json = { 'Content-Type': 'application/json' };
-const one = (threadId: string, action: 'summary' | 'close') => `${MAIL_AUTO_PATH}/threads/${encodeURIComponent(threadId)}/${action}`;
+const one = (threadId: string, action: 'summary' | 'close' | 'draft' | 'answer') => `${MAIL_AUTO_PATH}/threads/${encodeURIComponent(threadId)}/${action}`;
 
 /** Null when the server could not say. */
 export async function getMailAuto(fetchFn?: typeof fetch): Promise<MailAutoState | null> {
@@ -43,6 +43,28 @@ export async function closeMailThread(threadId: string, fetchFn?: typeof fetch):
     return (await apiFetch(one(threadId, 'close'), { method: 'POST', headers: json, body: '{}' }, fetchFn)).ok;
   } catch {
     return false;
+  }
+}
+
+/** Dauob words what the owner means to say. Nothing is sent. */
+export async function draftMailAnswer(threadId: string, intent: string, fetchFn?: typeof fetch): Promise<{ draft: string } | { error: MailAutoRefusal | 'unknown' }> {
+  try {
+    const res = await apiFetch(one(threadId, 'draft'), { method: 'POST', headers: json, body: JSON.stringify({ intent }) }, fetchFn);
+    const body = (await res.json()) as { draft?: string; error?: string };
+    return res.ok && typeof body.draft === 'string' ? { draft: body.draft } : { error: refusal(body.error) };
+  } catch {
+    return { error: 'unknown' };
+  }
+}
+
+/** The owner approved the worded answer: it leaves from his Gmail and Dauob carries on. */
+export async function sendMailAnswer(threadId: string, text: string, fetchFn?: typeof fetch): Promise<true | { error: MailAutoRefusal | 'unknown' }> {
+  try {
+    const res = await apiFetch(one(threadId, 'answer'), { method: 'POST', headers: json, body: JSON.stringify({ body: text }) }, fetchFn);
+    if (res.ok) return true;
+    return { error: refusal(((await res.json()) as { error?: string }).error) };
+  } catch {
+    return { error: 'unknown' };
   }
 }
 

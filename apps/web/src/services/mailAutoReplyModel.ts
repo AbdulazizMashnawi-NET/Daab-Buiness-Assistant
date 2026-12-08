@@ -42,6 +42,8 @@ export interface MailAccount {
   ownerName: string;
   /** Lower-case client addresses from the owner's records, with the names shown on his screen. */
   contacts: { email: string; name: string }[];
+  /** What Dauob may tell a client about the business: its name and kind. */
+  business?: { name?: string; type?: string };
   /** Gmail's mailbox position: only what arrives after it is read. Empty until the first check after switching on. */
   historyId?: string;
   /** The day (UTC, YYYY-MM-DD) `today` counts replies for. */
@@ -188,6 +190,19 @@ export function decide(t: MailThread, messages: ThreadMessage[], ownerName: stri
 /** The model's reply as it leaves: identity line first, the hand-over sentence after the last one. */
 export const replyBody = (text: string, ownerName: string, lang: ClientLang, last: boolean) =>
   withIdentity(last ? `${text.trim()}\n${HANDOVER_TEXT[lang](ownerName)}` : text.trim(), ownerName, lang);
+
+/**
+ * He answered through Daab (his intent, worded by Dauob and approved by him): the conversation is
+ * Dauob's again while replies remain, so it carries on gathering what is needed.
+ */
+export function afterOwnerAnswer(t: MailThread, sentId: string, now: Date): MailThread {
+  const at = now.toISOString();
+  const more = t.replies < MAIL_AUTO_LIMIT && t.status !== 'stopped';
+  return { ...t, handled: [...t.handled, sentId].slice(-400), lastAt: at, pending: undefined, ...(more ? { status: 'active', reason: undefined } : { status: 'closed' }) };
+}
+
+/** A worded answer may leave once he read it: in the client's language, with no link. */
+export const ownerTextOk = (text: string, lang: ClientLang) => text.trim().length > 0 && text.length <= 2000 && languageOf(text) === lang && !/https?:|www\./i.test(text);
 
 export const viewOf = ({ threadId, client, clientName, status, reason, replies, startedAt, lastAt }: MailThread): MailThreadView => ({
   threadId, client, clientName, status, ...(reason ? { reason } : {}), replies, startedAt, lastAt,

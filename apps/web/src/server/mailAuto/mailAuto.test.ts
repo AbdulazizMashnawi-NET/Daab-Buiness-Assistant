@@ -230,3 +230,49 @@ test('switching on needs the owner name and a connected Gmail; settings keep onl
   assert.equal(parseSettings({}), null);
   assert.equal(parseSettings({ ownerName: '  ' }), null);
 });
+
+test('Dauob carries the conversation in its own mode, told the business it speaks for', async () => {
+  const seen: ComposeInput[] = [];
+  const s = setup(async (input) => (seen.push(input), { reply: 'حياكم، وش نوع التصميم اللي تحتاجونه؟', handBack: false }));
+  await s.switchOn();
+  await s.runner.settings('u1', { business: { name: 'استوديو دأب', type: 'design' } });
+  s.arrive('السلام عليكم، أبي تصميم');
+  await s.runner.check('u1');
+  assert.equal(seen[0].kind, 'converse');
+  assert.deepEqual(seen[0].business, { name: 'استوديو دأب', type: 'design' });
+  assert.match(s.sent[0].body, /وش نوع التصميم/);
+});
+
+test('his intent is worded by Dauob, sent only when he sends it, and Dauob carries on after', async () => {
+  const seen: ComposeInput[] = [];
+  const s = setup(async (input) => (seen.push(input), input.kind === 'owner' ? { reply: 'سعر الشعار ٥٠٠ ريال، والتسليم خلال أسبوع من بدء العمل.', handBack: false } : { reply: 'أهلًا، وش تفضلون في الألوان؟', handBack: false }));
+  await s.switchOn();
+  s.arrive('كم سعر الشعار؟');
+  await s.runner.check('u1');
+  assert.deepEqual([(await s.thread())!.status, s.sent.length], ['handedBack', 1]);
+  const draft = await s.runner.draft('u1', 't1', 'قل له ٥٠٠ والتسليم أسبوع');
+  assert.equal(typeof draft, 'string');
+  assert.equal(seen.at(-1)!.kind, 'owner');
+  assert.equal(seen.at(-1)!.details, 'قل له ٥٠٠ والتسليم أسبوع');
+  // Wording sends nothing.
+  assert.equal(s.sent.length, 1);
+  const done = await s.runner.answer('u1', 't1', draft as string);
+  assert.ok(typeof done !== 'string');
+  assert.equal(s.sent.length, 2);
+  assert.match(s.sent[1].body, /^حياك الله، معك دؤوب، المساعد الشخصي لـ عبدالعزيز\.\nسعر الشعار/);
+  assert.doesNotMatch(s.sent[1].mime, /Auto-Submitted/);
+  assert.equal((await s.thread())!.status, 'active');
+  // His own message is not mistaken for him taking over: the client's next mail is answered.
+  s.arrive('تمام، والألوان؟');
+  await s.runner.check('u1');
+  assert.equal(s.sent.length, 3);
+  assert.equal((await s.thread())!.status, 'active');
+});
+
+test('a worded answer in the wrong language or with a link is not offered', async () => {
+  const s = setup(async (input) => (input.kind === 'owner' ? { reply: 'Price is 500, see https://x.example', handBack: false } : { reply: 'أهلًا بكم', handBack: false }));
+  await s.switchOn();
+  s.arrive('كم السعر؟');
+  await s.runner.check('u1');
+  assert.equal(await s.runner.draft('u1', 't1', 'السعر ٥٠٠'), 'refused');
+});

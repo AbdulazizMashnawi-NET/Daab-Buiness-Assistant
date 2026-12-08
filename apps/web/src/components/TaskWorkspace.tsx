@@ -262,8 +262,16 @@ export function TaskWorkspace() {
   const external = useDauobExternal(getToken, externalProfile);
   // «Dauob answers client mail»: the same name and client addresses, sent to the server only while it is on.
   const mailAutoProfile = useMemo(
-    () => (externalProfile ? { ownerName: externalProfile.ownerName, contacts: externalProfile.contacts.flatMap((c) => (c.email ? [{ email: c.email, name: c.name }] : [])) } : null),
-    [externalProfile],
+    () =>
+      externalProfile
+        ? {
+            ownerName: externalProfile.ownerName,
+            contacts: externalProfile.contacts.flatMap((c) => (c.email ? [{ email: c.email, name: c.name }] : [])),
+            // What Dauob may tell a client about the business.
+            business: { name: onboardingProfile.businessName.trim() || undefined, type: onboardingProfile.businessType ?? undefined },
+          }
+        : null,
+    [externalProfile, onboardingProfile.businessName, onboardingProfile.businessType],
   );
   const mailAuto = useMailAutoReply(Boolean(user), mailAutoProfile);
   const notifications = useMemo(

@@ -10,6 +10,7 @@ const POLL_MS = 30_000;
 export interface MailAutoProfile {
   ownerName: string;
   contacts: { email: string; name: string }[];
+  business?: { name?: string; type?: string };
 }
 
 export type MailAutoHook = ReturnType<typeof useMailAutoReply>;
@@ -32,7 +33,7 @@ export function useMailAutoReply(signedIn: boolean, profile: MailAutoProfile | n
   }, [signedIn, reload]);
 
   // Only what the server needs, and only addresses.
-  const settings = useMemo(() => (profile ? { ownerName: profile.ownerName, contacts: profile.contacts.filter((c) => c.email).slice(0, 500) } : null), [profile]);
+  const settings = useMemo(() => (profile ? { ownerName: profile.ownerName, contacts: profile.contacts.filter((c) => c.email).slice(0, 500), business: profile.business ?? {} } : null), [profile]);
   const sentRef = useRef('');
   const on = typeof state === 'object' && state.on;
   useEffect(() => {

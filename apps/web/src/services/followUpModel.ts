@@ -106,9 +106,15 @@ export interface Decision {
 
 /** The thread as the model may see it: Dauob's side and the client's, cleaned of what outsiders must not reach it. */
 export interface ComposeInput {
-  /** `owner`: a draft from the details the owner gave, which he reads before it is sent. */
-  kind: 'answer' | 'chase' | 'owner';
+  /**
+   * `owner`: a draft from the details the owner gave, which he reads before it is sent.
+   * `converse`: «Dauob answers client mail»: it carries the conversation, asks and gathers what the
+   * owner will need, and commits to nothing.
+   */
+  kind: 'answer' | 'chase' | 'owner' | 'converse';
   details?: string;
+  /** What Dauob may say about the business it speaks for. */
+  business?: { name?: string; type?: string };
   lang: ClientLang;
   ownerName: string;
   thread: { side: 'owner' | 'client'; text: string }[];
