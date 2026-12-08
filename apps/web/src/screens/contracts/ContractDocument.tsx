@@ -26,7 +26,7 @@ function Heading({ children }: { children: ReactNode }) {
   );
 }
 
-export function ContractDocument({ contract: c }: { contract: Contract }) {
+export function ContractDocument({ contract: c, className }: { contract: Contract; className?: string }) {
   const { t, lang } = useLanguage();
   const D = t.contractsUi.doc;
   const money = (n: number) => formatMoneyExact(n, c.financialTerms.currency, lang, t.dashboard.currency);
@@ -61,7 +61,7 @@ export function ContractDocument({ contract: c }: { contract: Contract }) {
   const last = clauses.length - 1;
 
   return (
-    <PaperSheet>
+    <PaperSheet className={className}>
       <header className="flex items-start justify-between gap-6 border-b-2 border-current pb-3">
         <div className="min-w-0">
           <h1 className="font-display text-[22px] font-bold leading-[1.5]"><bdi>{c.title}</bdi></h1>

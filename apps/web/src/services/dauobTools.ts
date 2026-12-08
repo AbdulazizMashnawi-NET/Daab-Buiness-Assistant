@@ -113,7 +113,12 @@ export function runDauobTool(name: string, args: Record<string, unknown>, data: 
   if (isActionTool(name)) {
     const planned = planAction(name, args, data, now, display);
     if (!planned.action) return { response: { shown: false, reason: planned.error } };
-    const note = planned.action.type === 'appearance' ? appliedNote(planned.action, args) : 'A card is on screen and waits for the owner. Nothing has changed yet.';
+    const note =
+      planned.action.type === 'appearance'
+        ? appliedNote(planned.action, args)
+        : planned.action.type === 'print'
+          ? `A card for ${planned.action.kind} ${safeText(planned.action.label)} is on screen; he taps it to print. Say it is there, not that it printed.`
+          : 'A card is on screen and waits for the owner. Nothing has changed yet.';
     return { response: { shown: true, note }, action: planned.action };
   }
   const today = isoDay(now);

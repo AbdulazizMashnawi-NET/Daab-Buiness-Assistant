@@ -70,3 +70,19 @@ test('a name is changed only by a card, and says what clients will see', () => {
   assert.ok(plan({}).error);
   assert.ok(plan({ accountName: 'نورة' }, { guest: true }).error);
 });
+
+test('a print card finds the one invoice or contract meant, and asks when several match', () => {
+  const byNumber = plan('print_document', { record: 'الفاتورة 1042' }).action;
+  assert.ok(byNumber?.type === 'print' && byNumber.kind === 'invoice' && byNumber.label === '#1042');
+  const byClient = plan('print_document', { kind: 'invoice', record: 'فاتورة مكتب الأفق' }).action;
+  assert.ok(byClient?.type === 'print' && byClient.label === '#1045');
+  const byTitle = plan('print_document', { record: 'عقد تصميم الموقع' }).action;
+  assert.ok(byTitle?.type === 'print' && byTitle.kind === 'contract' && byTitle.label === 'عقد تصميم موقع');
+  const byParty = plan('print_document', { kind: 'contract', record: 'النخبة' }).action;
+  assert.ok(byParty?.type === 'print' && byParty.id === 'demo-cnt-nokhba');
+  const several = plan('print_document', { record: 'عقد تصميم' });
+  assert.match(several.error ?? '', /Several match.*مدار.*رواد/);
+  assert.ok(plan('print_document', { record: 'عقد الصيانة' }).error);
+  assert.ok(plan('print_document', { record: '9999' }).error);
+  assert.ok(plan('print_document', { record: 'اطبع' }).error);
+});

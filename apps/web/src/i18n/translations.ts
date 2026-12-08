@@ -1240,6 +1240,8 @@ export interface Translations {
       recordPayment: (number: string) => string;
       setDue: (number: string) => string;
       open: (what: string) => string;
+      /** The card that prints an invoice or contract (screens/dauob/PrintCard). */
+      print: { invoice: string; contract: string; printInvoice: string; printContract: string; ends: (date: string) => string; missing: string };
       due: (date: string) => string;
       total: (amount: string, vat: boolean) => string;
       remaining: (amount: string) => string;
@@ -3418,6 +3420,14 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         recordPayment: (number) => `Record a payment received for ${number}`,
         setDue: (number) => `Move the due date of ${number}`,
         open: (what) => `Open ${what}`,
+        print: {
+          invoice: 'Invoice',
+          contract: 'Contract',
+          printInvoice: 'Print the invoice',
+          printContract: 'Print the contract',
+          ends: (date) => `Ends ${date}`,
+          missing: 'This record is no longer in your account.',
+        },
         due: (date) => `Due ${date}`,
         total: (amount, vat) => `Total ${amount}${vat ? ' incl. 15% VAT' : ''}`,
         remaining: (amount) => `${amount} will remain`,
@@ -5702,6 +5712,14 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         recordPayment: (number) => `تسجيل دفعة مستلمة للفاتورة ⁦${number}⁩`,
         setDue: (number) => `تغيير استحقاق الفاتورة ⁦${number}⁩`,
         open: (what) => `افتح ${what}`,
+        print: {
+          invoice: 'فاتورة',
+          contract: 'عقد',
+          printInvoice: 'اطبع الفاتورة',
+          printContract: 'اطبع العقد',
+          ends: (date) => `ينتهي ${date}`,
+          missing: 'هذا السجل لم يعد في حسابك.',
+        },
         due: (date) => `الاستحقاق ${date}`,
         total: (amount, vat) => `الإجمالي ${amount}${vat ? ' شامل الضريبة 15%' : ''}`,
         remaining: (amount) => `يبقى ${amount}`,

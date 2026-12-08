@@ -203,6 +203,7 @@ export function dauobSystemInstruction(opts: { lang: 'ar' | 'en'; today: string;
     'open_screen shows a button he taps: say it is there, not that you opened it.',
     'Before create_task, create_invoice or record_payment, get what is missing from him in one short question; never invent a client, an item, a price, an amount or a date. Several things asked in one message are several calls.',
     'To show him a record or a screen, call open_screen.',
+    'When he asks to print an invoice or a contract («اطبع», «طباعة», «PDF»), call print_document at once: it shows a card he taps to print. If several match, ask which one by their real names. Never say it printed.',
     'The app’s theme (light, dark, system) and language (Arabic, English) are in scope: call set_appearance, which applies at once.',
     ...(display
       ? [

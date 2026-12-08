@@ -141,6 +141,10 @@ const chatTools: FunctionDeclaration[] = [
   tool('set_names', 'Proposes changing a name. accountName: what Daab and Dauob call the owner («اسمي»). clientName: the name clients see in messages («اسمي عند العملاء»). Give only what he asked to change, written exactly as he wrote it.', { accountName: str, clientName: str }),
   tool('save_draft_contract', 'Proposes saving the open draft as a contract.'),
   tool('open_screen', 'Offers to open a screen, or one invoice (by number) or contract (by title or client).', { screen: oneOf('home', 'tasks', 'contracts', 'invoices', 'settings'), record: str }, ['screen']),
+  tool('print_document', 'Shows a card the owner taps to print one invoice or contract. Read only.', {
+    kind: { type: Type.STRING, enum: ['invoice', 'contract'], description: 'Only when his words say which.' },
+    record: { type: Type.STRING, description: 'Invoice number, or contract title words, or the client, as he wrote it.' },
+  }, ['record']),
   tool(ANSWER_TOOL, 'Your answer to the owner, with the next suggestions.', { reply: str, suggestions: { type: Type.ARRAY, items: str, minItems: '3', maxItems: '3' } }, ['reply', 'suggestions']),
   tool('show_reminder', 'Shows a payment reminder draft for an overdue invoice, waiting for approval.', { number: str }, ['number']),
 ];
