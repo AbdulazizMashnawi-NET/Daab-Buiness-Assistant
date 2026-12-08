@@ -1166,7 +1166,12 @@ export interface Translations {
   aiConsentModal: {
     title: string;
     closeAria: string;
-    body: string;
+    lead: string;
+    sentTitle: string;
+    sent: string[];
+    notSentTitle: string;
+    notSent: string;
+    freeTier: string;
     details: string;
     allowBtn: string;
     notNowBtn: string;
@@ -3296,12 +3301,22 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       clearedGuestDataMsg: 'Local guest data cleared.',
     },
     aiConsentModal: {
-      title: 'Smart features',
+      title: 'Allow Dauob to use AI?',
       closeAria: 'Close consent dialog',
-      body: 'When you use smart parsing, document reading or Dauob, Daab sends your text or file through our server to Google’s Gemini API. With your messages to Dauob go your name, your business details, and what it looks up in your records to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses. From your records it sends no contact details, notes or attachments; a document you upload to be read is sent whole. If you connected Google and ask about your mail or appointments, what it reads from them is sent too. Daab is a trial platform on Gemini’s free tier for now: Google may use what is sent to improve its models and people may read it, so don’t send sensitive information. We will move to the paid service before the official launch.',
+      lead: 'For smart parsing, document reading and Dauob’s replies, Daab sends your text or file through our server to Google’s Gemini API.',
+      sentTitle: 'What is sent',
+      sent: [
+        'Your name and business details',
+        'What Dauob looks up to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses',
+        'A document you upload to be read, in full',
+        'What it reads from your mail and appointments, if you connected Google and ask about them',
+      ],
+      notSentTitle: 'What is not sent',
+      notSent: 'Contact details, notes and attachments from your records.',
+      freeTier: 'Daab is a trial on Gemini’s free tier for now: Google may use what is sent to improve its models and people may read it, so don’t send sensitive information. We move to the paid service before the official launch.',
       details:
-        'Dauob changes none of your records without your approval on a card; the theme and language change when you ask. When you are signed in, your conversations with Dauob are saved in your account. If you choose Not now, entries are saved as typed, documents are not read, and Dauob gives basic replies and a sample draft without AI. You can change this anytime in Settings → Privacy & security.',
-      allowBtn: 'Allow',
+        'Dauob changes none of your records without your approval on a card, and when you are signed in your conversations are saved in your account. With Not now, entries are saved as typed, documents are not read, and Dauob gives basic replies without AI. Change this anytime in Settings → Privacy & security.',
+      allowBtn: 'Allow AI',
       notNowBtn: 'Not now',
     },
     termsModal: {
@@ -5564,12 +5579,22 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       clearedGuestDataMsg: 'تم مسح بيانات وضع الضيف المحلية.',
     },
     aiConsentModal: {
-      title: 'الميزات الذكية',
+      title: 'هل تسمح لدؤوب باستخدام الذكاء الاصطناعي؟',
       closeAria: 'إغلاق نافذة الموافقة',
-      body: 'عند استخدام التحليل الذكي أو قراءة المستندات أو دؤوب، يرسل دأب نصك أو ملفك عبر خادمنا إلى Google Gemini API. ومع رسائلك لدؤوب يُرسل اسمك وبيانات نشاطك وما يرجع إليه من سجلاتك للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات. ولا يُرسل من سجلاتك بيانات التواصل أو الملاحظات أو المرفقات، أما المستند الذي ترفعه لقراءته فيُرسل كاملًا. وإذا ربطت حساب Google وسألت عن بريدك أو مواعيدك يُرسل أيضًا ما يقرؤه منها. ودأب الآن منصة تجريبية على نسخة Gemini المجانية: قد تستخدم Google ما يُرسل لتحسين نماذجها وقد يقرؤه أشخاص، فلا ترسل معلومات حساسة. وقبل الإطلاق الفعلي ننتقل إلى النسخة المدفوعة.',
+      lead: 'للتحليل الذكي وقراءة المستندات وردود دؤوب، يرسل دأب نصك أو ملفك عبر خادمنا إلى Google Gemini API.',
+      sentTitle: 'ما يُرسل',
+      sent: [
+        'اسمك وبيانات نشاطك',
+        'ما يرجع إليه دؤوب للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات',
+        'المستند الذي ترفعه لقراءته، كاملًا',
+        'ما يقرؤه من بريدك ومواعيدك، إذا ربطت حساب Google وسألت عنها',
+      ],
+      notSentTitle: 'ما لا يُرسل',
+      notSent: 'بيانات التواصل والملاحظات والمرفقات من سجلاتك.',
+      freeTier: 'دأب الآن منصة تجريبية على نسخة Gemini المجانية: قد تستخدم Google ما يُرسل لتحسين نماذجها وقد يقرؤه أشخاص، فلا ترسل معلومات حساسة. وننتقل إلى النسخة المدفوعة قبل الإطلاق الفعلي.',
       details:
-        'لا يغيّر دؤوب شيئًا في سجلاتك إلا بعد اعتمادك على البطاقة، أما المظهر واللغة فيغيّرهما حين تطلب. ومع تسجيل الدخول تُحفظ محادثاتك مع دؤوب في حسابك. إذا اخترت «ليس الآن» تُحفظ مدخلاتك كما كتبتها، ولا تُقرأ المستندات، ويعطيك دؤوب ردودًا أساسية ومسودة تجريبية دون ذكاء اصطناعي. تغيّر اختيارك في أي وقت من الإعدادات ← الخصوصية والأمان.',
-      allowBtn: 'سماح',
+        'لا يغيّر دؤوب شيئًا في سجلاتك إلا بعد اعتمادك على البطاقة، ومع تسجيل الدخول تُحفظ محادثاتك في حسابك. مع «ليس الآن» تُحفظ مدخلاتك كما كتبتها، ولا تُقرأ المستندات، ويرد دؤوب ردودًا أساسية دون ذكاء اصطناعي. تغيّر اختيارك في أي وقت من الإعدادات ← الخصوصية والأمان.',
+      allowBtn: 'اسمح بالذكاء الاصطناعي',
       notNowBtn: 'ليس الآن',
     },
     termsModal: {
