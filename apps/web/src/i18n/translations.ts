@@ -819,7 +819,7 @@ export interface Translations {
       limits: { label: string; on: boolean }[];
     };
     cta: { title: string; body: string; button: string };
-    footer: { tagline: string; privacy: string; terms: string; contact: string; copyright: (year: number) => string };
+    footer: { tagline: string; privacy: string; terms: string; feedback: string; contact: string; copyright: (year: number) => string };
   };
   /** Copy for the design-system components in src/ui (Figma page "00 — Components"). */
   ui: {
@@ -2742,6 +2742,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         tagline: 'Persistent in your work, diligent with your tasks',
         privacy: 'Privacy',
         terms: 'Terms',
+        feedback: 'Share feedback',
         contact: 'Contact',
         copyright: (year) => `© ${year} Daab. All rights reserved.`,
       },
@@ -5109,6 +5110,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         tagline: 'دأب في عملك، دؤوب لمهامك',
         privacy: 'الخصوصية',
         terms: 'الشروط',
+        feedback: 'رأيك في دأب',
         contact: 'تواصل معنا',
         copyright: (year) => `© ${year} دأب. كل الحقوق محفوظة.`,
       },
