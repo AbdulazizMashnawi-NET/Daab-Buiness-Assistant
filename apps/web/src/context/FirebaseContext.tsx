@@ -3,6 +3,7 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   createUserWithEmailAndPassword,
+  getAdditionalUserInfo,
   deleteUser,
   onAuthStateChanged,
   reauthenticateWithPopup,
@@ -25,7 +26,7 @@ import {
 } from '../firebase';
 import { SessionGuard } from '../components/SessionGuard';
 import { clearStore } from '../screens/dauob/chatStore';
-import { LINK_EMAIL_KEY, sendConfirmationEmail, sendResetEmail, sendSignInEmail } from '../services/authEmail';
+import { LINK_EMAIL_KEY, sendConfirmationEmail, sendResetEmail, sendSignInEmail, sendWelcomeEmail } from '../services/authEmail';
 import { isIdle, type SessionEndReason } from '../services/sessionPolicy';
 import { disconnectGoogle } from '../services/googleLink';
 import { disconnectMicrosoft } from '../services/microsoftLink';
@@ -235,7 +236,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     setSigningIn(true);
     setAuthError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const credential = await signInWithPopup(auth, googleProvider);
+      if (getAdditionalUserInfo(credential)?.isNewUser) void sendWelcomeEmail(credential.user);
       exitGuestMode();
     } catch (error) {
       setAuthError(toAuthErrorCode(error));
@@ -275,6 +277,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       }
       // The account exists either way; the confirmation screen can send it again.
       await sendConfirmationEmail(auth, credential.user).catch(() => undefined);
+      void sendWelcomeEmail(credential.user);
       exitGuestMode();
       return { ok: true };
     } catch (error) {
@@ -315,6 +318,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         await updateProfile(credential.user, { displayName: name });
         setUser(Object.assign(Object.create(Object.getPrototypeOf(credential.user)), credential.user));
       }
+      if (getAdditionalUserInfo(credential)?.isNewUser) void sendWelcomeEmail(credential.user);
       window.localStorage.removeItem(LINK_EMAIL_KEY);
       window.localStorage.removeItem(`${LINK_EMAIL_KEY}-name`);
       // The one-time code must not stay in the address bar or history.
