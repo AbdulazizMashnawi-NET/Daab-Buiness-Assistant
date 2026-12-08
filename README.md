@@ -1,100 +1,100 @@
 <div align="center">
 
-<img src="apps/web/public/brand/icon-512.png" width="112" alt="دأب" />
+<img src="apps/web/public/brand/icon-512.png" width="112" alt="Daab" />
 
-# دأب
+# Daab
 
-**مدير أعمال ذكي لأصحاب الأعمال الحرة: العقود والفواتير والمهام والمتابعة مع العملاء في مكان واحد، ومعك دؤوب يجهّز وأنت تعتمد.**
+**An AI business manager for freelancers: contracts, invoices, tasks and client follow-up in one place, with Dauob preparing the work while you approve it.**
 
-[daab.example](https://daab.example) · [English](README.en.md)
+[daab.example](https://daab.example)
 
 </div>
 
 ---
 
-## المشكلة
+## The problem
 
-صاحب العمل يضيع وقته بين العقود والفواتير والمتابعة مع العملاء، ويصير يدير الأوراق أكثر مما يدير شغله. عقود يراجعها، وفواتير يلاحقها، وعملاء ينسى يرد عليهم، وكل شي مبعثر بين الإيميل والواتس والملفات.
+Business owners lose their time between contracts, invoices and following up with clients, and end up managing paperwork more than their actual work. Contracts to review, invoices to chase, clients they forget to answer, and everything scattered across email, WhatsApp and files.
 
-## الحل
+## What Daab does
 
-دأب يجمع شغلك في مكان واحد: عقودك وفواتيرك ومهامك وبريد عملائك. ومعه **دؤوب**، وكيل ذكي يقرأ سجلاتك، يجهّز المسودات ويرد على الأسئلة ويقترح الخطوة الجاية، وما يتغيّر شي في بياناتك إلا بعد ما توافق عليه.
+Daab brings the work into one place: contracts, invoices, tasks and client mail. With it comes **Dauob**, an AI agent that reads your records, drafts documents, answers questions and suggests the next step. Nothing in your data changes until you approve it.
 
 ---
 
-## لقطات من التطبيق
+## Screenshots
 
-لقطات حقيقية من التطبيق على [daab.example](https://daab.example) ببيانات تجريبية.
+Real captures of the app at [daab.example](https://daab.example), with sample data. The interface shown is Arabic; English is available in Settings.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/01-home.png" width="100%" alt="الرئيسية" /><br/><b>الرئيسية:</b> أرقام اليوم (فواتير غير مدفوعة، دخل الشهر، عقود تنتهي قريبًا، مهام اليوم)، وملخص دؤوب لليوم: بريد جديد وفواتير متأخرة ومواعيد اليوم، وكل رسالة يمكن تحويلها إلى مهمة.</td>
-<td width="50%"><img src="docs/screenshots/02-tasks.png" width="100%" alt="المهام" /><br/><b>المهام:</b> متأخرة واليوم وقادمة، كل مهمة مربوطة بعقد أو فاتورة، مع تقدّم الأسبوع واقتراح من دؤوب.</td>
+<td width="50%"><img src="docs/screenshots/01-home.png" width="100%" alt="Home" /><br/><b>Home:</b> today's figures (unpaid invoices, income this month, contracts ending soon, today's tasks) and Dauob's daily summary: new mail, overdue invoices and today's appointments, with any message one tap away from becoming a task.</td>
+<td width="50%"><img src="docs/screenshots/02-tasks.png" width="100%" alt="Tasks" /><br/><b>Tasks:</b> overdue, today and upcoming, each linked to a contract or invoice, with weekly progress and a suggestion from Dauob.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/03-contracts.png" width="100%" alt="العقود" /><br/><b>العقود:</b> القيمة وتاريخ الانتهاء والحالة، وتنبيه «تنتهي قريبًا»، ومكان لرفع عقد PDF أو صورة يقرأه دؤوب ويصنّفه.</td>
-<td width="50%"><img src="docs/screenshots/04-invoices.png" width="100%" alt="الفواتير" /><br/><b>الفواتير:</b> متأخرة ومستحقة ومدفوعة ونسبة التحصيل، وتذكيرات جهّزها دؤوب ما تنرسل إلا بموافقتك.</td>
+<td width="50%"><img src="docs/screenshots/03-contracts.png" width="100%" alt="Contracts" /><br/><b>Contracts:</b> value, end date and status, an "ending soon" warning, and a drop zone for a PDF or image contract that Dauob reads and files.</td>
+<td width="50%"><img src="docs/screenshots/04-invoices.png" width="100%" alt="Invoices" /><br/><b>Invoices:</b> overdue, due, paid and the collection rate, plus reminders Dauob prepared that are only sent with your approval.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/05-dauob.png" width="100%" alt="دؤوب" /><br/><b>دؤوب:</b> يقرأ رسالة من Gmail ويقترح إضافة موعدها إلى التقويم، والقرار لك.</td>
-<td width="50%"><img src="docs/screenshots/06-dauob-limits.png" width="100%" alt="حدود دؤوب" /><br/><b>حدود دؤوب:</b> ما يلتزم بشي بدون موافقتك، ما يعرض سعر ولا يفاوض، ما يوقّع ولا يدفع أبدًا، وأنت تحدد طريقة الرد على العملاء.</td>
+<td width="50%"><img src="docs/screenshots/05-dauob.png" width="100%" alt="Dauob" /><br/><b>Dauob:</b> reads a Gmail message and offers to add its appointment to the calendar; the decision is yours.</td>
+<td width="50%"><img src="docs/screenshots/06-dauob-limits.png" width="100%" alt="Dauob's limits" /><br/><b>Dauob's limits:</b> commits to nothing without your approval, never quotes a price or negotiates, never signs or pays, and you choose how clients are answered.</td>
 </tr>
 </table>
 
 ---
 
-## المزايا
+## Features
 
-العلامة «تجريبي» تعني أن الميزة مبنية ومختبرة في الكود، لكنها لم تُشغَّل بعد على بيانات حقيقية في البيئة المباشرة.
+"Trial" means the feature is built and tested in code but has not yet run on real data in the live environment.
 
-### العقود
-- إنشاء عقد بمعالج خطوة بخطوة، أو صياغته مع دؤوب.
-- متابعة الحالة (مسودة، سارٍ، قيد المراجعة، مكتمل، منتهٍ)، وتنبيه للعقود التي تنتهي خلال 30 يومًا.
-- تجديد العقد من نفس السجل.
+### Contracts
+- Create a contract with a step-by-step wizard, or draft it with Dauob.
+- Track status (draft, active, under review, completed, terminated), with a warning for contracts ending within 30 days.
+- Renew a contract from its record.
 
-### الفواتير
-- إصدار فاتورة ببنودها وضريبتها وخصمها، وربطها بعقد.
-- تسجيل الدفعات الجزئية والكاملة (تسجيل فقط، دأب لا يحرّك أي مبلغ).
-- تصنيف الفواتير إلى مدفوعة ومستحقة ومتأخرة، وحساب نسبة التحصيل.
+### Invoices
+- Issue invoices with line items, VAT and discounts, and link them to a contract.
+- Record partial and full payments (record-keeping only; Daab never moves money).
+- Paid, due and overdue groups, and the collection rate.
 
-### المهام
-- مهام بأولوية وتاريخ وتصنيف، يمكن ربط كل مهمة بعقد أو فاتورة.
-- عرض اليوم والأسبوع والشهر، ومتأخرة وقادمة ومنجزة.
+### Tasks
+- Tasks with priority, due date and category; any task can be linked to a contract or invoice.
+- Day, week and month views; overdue, upcoming and completed.
 
-### دؤوب، الوكيل الذكي
-- يقرأ عقودك وفواتيرك ومهامك ويجاوب عنها، ويصيغ مسودات العقود والرسائل.
-- كل تغيير يقترحه (مهمة، فاتورة، دفعة، تعديل موعد) يظهر كبطاقة تعتمدها أو ترفضها، وما يُحفظ شي قبل موافقتك.
-- يطبع الفاتورة أو العقد من المحادثة مباشرة.
+### Dauob, the AI agent
+- Reads your contracts, invoices and tasks, answers questions about them, and drafts contracts and messages.
+- Every change it suggests (a task, an invoice, a payment, a new due date) appears as a card you approve or decline; nothing is saved before you approve.
+- Prints an invoice or contract straight from the chat.
 
-### Gmail وتقويم Google
-- كل حساب يربط بريده وتقويمه من الإعدادات.
-- ملخص صباحي على الرئيسية: البريد الجديد ومواعيد اليوم والفواتير المتأخرة.
-- تحويل رسالة بريد إلى مهمة مربوطة بالعميل، بضغطة منك.
+### Gmail and Google Calendar
+- Each account connects its own mail and calendar in Settings.
+- Morning summary on Home: new mail, today's appointments and overdue invoices.
+- Turn an email into a task linked to the client, with one tap.
 
-### «رد وتابع» والرد التلقائي على البريد (تجريبي)
-- «رد وتابع»: تعتمد الرد مرة واحدة، ودؤوب يرسله من Gmail ويتابع العميل إذا ما رد.
-- الرد التلقائي: دؤوب يرد على رسائل العملاء بنفسه حتى 10 ردود في المحادثة، ثم يعيدها لك.
-- أي سؤال عن السعر أو الدفع أو الشروط يرجع لك فورًا، ودؤوب ما يعرض سعر ولا يفاوض.
+### "Reply and follow up" and automatic email replies (trial)
+- Reply and follow up: you approve the reply once, Dauob sends it from your Gmail and follows up if the client does not answer.
+- Automatic replies: Dauob answers client mail on its own, up to 10 replies per conversation, then hands it back to you.
+- Any question about price, payment or terms comes straight to you; Dauob never quotes a price or negotiates.
 
-### واتساب
-- قريبًا. الربط مبني لرقم المالك الواحد، ولم يُشغَّل بعد.
+### WhatsApp
+- Coming soon. The connection is built for the owner's single number and has not run yet.
 
-### قراءة العقود من الملفات (تجريبي)
-- ترفع عقدًا أو فاتورة بصيغة PDF أو صورة، ودؤوب يستخرج الأطراف والمبالغ والتواريخ، وأنت تراجعها قبل الحفظ.
+### Reading contracts from files (trial)
+- Upload a contract or invoice as a PDF or image; Dauob extracts the parties, amounts and dates, and you review them before saving.
 
-### الأمان من التصميم
-- دؤوب لا يحذف ولا يوقّع ولا يدفع، ولا توجد عنده أداة لذلك أصلًا.
-- إذا قال عميل إنه دفع، يتحوّل كلامه إلى بطاقة تحقق عندك، وهي الطريق الوحيد لتسجيل الفاتورة كمدفوعة.
-- كل رسالة يرسلها دؤوب لعميل تعرّف بأنه مساعد آلي.
+### Safe by design
+- Dauob cannot delete, sign or pay; it has no tool for any of these.
+- When a client says they paid, it becomes a verification card for you, the only path from a client's word to a paid invoice.
+- Every message Dauob sends to a client says it is an automated assistant.
 
-### في كل مكان
-- العربية والإنجليزية، من اليمين لليسار ومن اليسار لليمين.
-- وضع فاتح وداكن.
-- واجهة ويب مناسبة للجوال.
+### Everywhere
+- Arabic (right to left) and English (left to right).
+- Light and dark themes.
+- A web app that works well on phones.
 
 ---
 
-## البنية
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -107,30 +107,30 @@ flowchart LR
     M["Android app<br/>apps/mobile, Expo"] -.->|"shares pure TypeScript"| U
 ```
 
-- **الواجهة:** تطبيق React + Vite بصفحة واحدة في `apps/web/src`. أدوات دؤوب تعمل في المتصفح على سجلات المالك، وأي تغيير يصير اقتراحًا ينتظر موافقته.
-- **الخادم:** Express في `apps/web/server.ts`، يعمل على Railway خلف Cloudflare. يخدم التطبيق ونقاط الذكاء الاصطناعي.
-- **الذكاء الاصطناعي:** Gemini على الخادم فقط (`apps/web/dauobAgent.ts`)، والمفتاح لا يصل للمتصفح. نقاط الذكاء الاصطناعي تحتاج حسابًا مسجلًا، وعليها Cloudflare Turnstile وحدود استخدام لكل حساب ولكل عنوان IP.
-- **البيانات:** Firebase Auth و Cloud Firestore. كل سجل يحمل `ownerId`، والقواعد في [`firebase/firestore.rules`](firebase/firestore.rules) تمنع أي حساب من الوصول لسجلات غيره.
-- **Google:** رموز Gmail والتقويم تُحفظ مشفّرة لكل حساب على حدة.
-- **تطبيق أندرويد:** في `apps/mobile` (Expo)، يشارك المنطق المكتوب بـ TypeScript الخالص مع تطبيق الويب.
+- **Client:** a single-page React + Vite app in `apps/web/src`. Dauob's tools run in the browser over the owner's records, and every change becomes a proposal the owner approves.
+- **Server:** Express in `apps/web/server.ts`, running on Railway behind Cloudflare. It serves the app and the AI endpoints.
+- **AI:** Gemini runs on the server only (`apps/web/dauobAgent.ts`); the key never reaches the browser. AI endpoints need a signed-in account and are protected by Cloudflare Turnstile and per-account and per-IP limits.
+- **Data:** Firebase Auth and Cloud Firestore. Every record carries an `ownerId`, and the rules in [`firebase/firestore.rules`](firebase/firestore.rules) keep each account to its own records.
+- **Google:** Gmail and Calendar tokens are stored encrypted, per account.
+- **Android app:** in `apps/mobile` (Expo), sharing pure TypeScript logic with the web app.
 
-## التقنيات
+## Tech stack
 
-TypeScript · React 19 · Vite · Tailwind CSS 4 · Express · Firebase Auth و Cloud Firestore · Google Gemini (`@google/genai`) · Cloudflare Turnstile · Railway · Expo / React Native
+TypeScript · React 19 · Vite · Tailwind CSS 4 · Express · Firebase Auth and Cloud Firestore · Google Gemini (`@google/genai`) · Cloudflare Turnstile · Railway · Expo / React Native
 
-## هيكل المستودع
+## Repository structure
 
 ```
-apps/web/                 تطبيق الويب (React + Vite) وخادم Express
-apps/mobile/              تطبيق أندرويد (Expo)
-packages/design-tokens/   الألوان والخطوط والمسافات، مصدر واحد للتصميم
-firebase/                 قواعد Firestore ونموذج البيانات ومواصفات الأمان
-docs/                     لقطات الشاشة
+apps/web/                 web app (React + Vite) and Express server
+apps/mobile/              Android app (Expo)
+packages/design-tokens/   colours, fonts and spacing, the single design source
+firebase/                 Firestore rules, data model and security spec
+docs/                     screenshots
 ```
 
-## التشغيل محليًا
+## Running locally
 
-المتطلبات: Node.js و npm.
+Requirements: Node.js and npm.
 
 ```bash
 npm install --legacy-peer-deps
@@ -138,38 +138,38 @@ cp apps/web/.env.example apps/web/.env
 npm run dev
 ```
 
-ثم افتح http://localhost:3000.
+Then open http://localhost:3000.
 
-| الأمر | الوظيفة |
+| Command | What it does |
 |---|---|
-| `npm run dev` | يولّد ملف الألوان ثم يشغّل Express و Vite على المنفذ 3000 |
-| `npm run lint` | فحص الأنواع (TypeScript) |
-| `npm test` | اختبارات تباين الألوان واختبارات الوحدات |
-| `npm run build` | بناء نسخة الإنتاج في `apps/web/dist/` |
+| `npm run dev` | Generates the design tokens, then runs Express and Vite on port 3000 |
+| `npm run lint` | Type check (TypeScript) |
+| `npm test` | Colour contrast tests and unit tests |
+| `npm run build` | Production build into `apps/web/dist/` |
 
-### متغيرات البيئة
+### Environment variables
 
-كل المتغيرات مع شرح كل واحد في [`apps/web/.env.example`](apps/web/.env.example). أهمها `GEMINI_API_KEY` لمزايا الذكاء الاصطناعي، ومفاتيح Turnstile و Firebase و Google لبقية المزايا. لا تضع قيمًا حقيقية في المستودع.
+Every variable, with notes, is in [`apps/web/.env.example`](apps/web/.env.example). The main one is `GEMINI_API_KEY` for the AI features; Turnstile, Firebase and Google keys enable the rest. Never commit real values.
 
-## الخصوصية
+## Privacy
 
-- [سياسة الخصوصية](https://daab.example/privacy)
-- [شروط الاستخدام](https://daab.example/terms)
+- [Privacy policy](https://daab.example/privacy)
+- [Terms of use](https://daab.example/terms)
 
-نص رسائل العملاء لا يُحفظ على الخادم، ودؤوب لا يقرأ البريد أو التقويم إلا لحساب صاحبه.
+Client message text is not kept on the server, and Dauob reads mail and calendar only for the account that connected them.
 
-## الحالة وخارطة الطريق
+## Status and roadmap
 
-**يعمل الآن:** العقود والفواتير والمهام، ومحادثة دؤوب واقتراحاته وبطاقات الموافقة، وربط Gmail والتقويم مع الملخص الصباحي، والطباعة، واللغتان والوضعان.
+**Working now:** contracts, invoices and tasks; Dauob's chat, suggestions and approval cards; Gmail and Calendar with the morning summary; printing; both languages and both themes.
 
-**تجريبي:** «رد وتابع» والرد التلقائي على البريد، وقراءة العقود من الملفات. دؤوب يعمل حاليًا بوكيل Gemini مؤقت.
+**Trial:** "Reply and follow up", automatic email replies, and reading contracts from files. Dauob currently runs on a temporary Gemini agent.
 
-**التالي:**
-- تشغيل الردود التلقائية على بريد حقيقي.
-- واتساب.
-- الربط مع هيئة الزكاة والضريبة والجمارك (الفاتورة الآن فيها رمز QR للمرحلة الأولى فقط).
-- تطبيق الجوال، مؤجل حاليًا والتركيز على الويب.
+**Next:**
+- Run automatic replies on real mail.
+- WhatsApp.
+- Connection to ZATCA (invoices currently carry a phase 1 QR code only).
+- The mobile app, postponed for now while the focus is on the web.
 
-## الترخيص
+## License
 
-لا يوجد ملف ترخيص في المستودع حاليًا، فكل الحقوق محفوظة لصاحب المشروع.
+There is no license file in the repository yet, so all rights are reserved by the project owner.
