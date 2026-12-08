@@ -31,6 +31,7 @@ export function isAutomated(payload: Part | undefined): boolean {
     (submitted !== '' && submitted !== 'no') ||
     /bulk|list|junk|auto_reply/i.test(header(payload, 'Precedence')) ||
     header(payload, 'List-Id') !== '' ||
+    header(payload, 'List-Unsubscribe') !== '' ||
     /(no|do-?not)[-_.]?reply|mailer-daemon|postmaster/i.test(header(payload, 'From'))
   );
 }

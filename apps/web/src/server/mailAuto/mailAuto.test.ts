@@ -140,16 +140,28 @@ test('a model reply that promises or prices is not sent: a fixed receipt goes an
   assert.deepEqual([(await s.thread())!.status, (await s.thread())!.reason], ['handedBack', 'refused']);
 });
 
-test('mail from someone not in the records, from a machine, or from before the switch is left alone and not stored', async () => {
+test('mail from a machine, a mailing list, a promotions tab, or from before the switch is left alone and not stored', async () => {
   const s = setup();
   s.arrive('رسالة قديمة قبل التشغيل');
   await s.switchOn();
   await s.runner.check('u1');
-  s.arrive('Your bank statement', { from: 'bank@bank.example', threadId: 't2' });
   s.arrive('Out of office', { threadId: 't3', headers: [['Auto-Submitted', 'auto-replied']] });
+  s.arrive('Weekly offers', { from: 'shop@shop.example', threadId: 't4', headers: [['List-Unsubscribe', '<mailto:u@shop.example>']] });
+  s.arrive('Sale ends today', { from: 'deals@shop.example', threadId: 't5', labelIds: ['INBOX', 'CATEGORY_PROMOTIONS'] });
   await s.runner.check('u1');
   assert.equal(s.sent.length, 0);
   assert.deepEqual(await s.store.threads('u1'), []);
+});
+
+test('someone not in the records is answered too, under their address', async () => {
+  const s = setup();
+  await s.switchOn();
+  s.arrive('السلام عليكم، أبغى أعرف عن خدماتكم', { from: 'new@person.example', threadId: 't2' });
+  await s.runner.check('u1');
+  assert.equal(s.sent.length, 1);
+  const [thread] = await s.store.threads('u1');
+  assert.equal(thread.value.client, 'new@person.example');
+  assert.equal(thread.value.clientName, 'new@person.example');
 });
 
 test('switched off, nothing is read or sent', async () => {

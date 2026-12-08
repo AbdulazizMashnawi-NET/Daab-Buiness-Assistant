@@ -165,12 +165,13 @@ export function mailAutoRunner(options: Omit<MailAutoOptions, 'verify' | 'pollMs
     if (await options.followed?.(threadId)) return;
     const messages = await gmail.read(token, threadId);
     if (!found) {
-      // A mailbox holds more than clients: anything else is left alone, not even stored.
+      // Any person who writes is answered; automated, bulk and list mail is left alone, not even stored.
+      // A known client keeps the name from the owner's records.
       const first = messages.find((m) => fresh.has(m.id) && !m.fromOwner && !m.automated);
-      const client = first && account.contacts.find((c) => c.email === first.from);
-      // A client answering his own mail (a quote, an invoice) is answered too: what he wrote before is old
-      // news, and only his writing here after Dauob started takes the conversation back.
-      if (!client) return;
+      if (!first?.from) return;
+      const client = account.contacts.find((c) => c.email === first.from) ?? { email: first.from, name: first.from };
+      // Someone answering the owner's own mail (a quote, an invoice) is answered too: what they wrote before is old
+      // news, and only the owner's writing here after Dauob started takes the conversation back.
       if (!(await store.addThread(account.uid, newThread(threadId, client, messages, fresh, date())))) return;
       found = await store.thread(account.uid, threadId);
       if (!found) return;
@@ -207,7 +208,8 @@ export function mailAutoRunner(options: Omit<MailAutoOptions, 'verify' | 'pollMs
         const q = new URLSearchParams({ startHistoryId: account.historyId, historyTypes: 'messageAdded', maxResults: '100', ...(page ? { pageToken: page } : {}) });
         const body = await call<{ history?: { messagesAdded?: Added[] }[]; historyId?: string; nextPageToken?: string }>(token, `history?${q}`);
         for (const { message } of (body.history ?? []).flatMap((h) => h.messagesAdded ?? [])) {
-          if (message.labelIds?.some((l) => l === 'DRAFT' || l === 'SPAM' || l === 'TRASH')) continue;
+          // Gmail's promotions, social, updates and forums tabs hold no one to answer.
+          if (message.labelIds?.some((l) => l === 'DRAFT' || l === 'SPAM' || l === 'TRASH' || /^CATEGORY_(PROMOTIONS|SOCIAL|UPDATES|FORUMS)$/.test(l))) continue;
           (changed.get(message.threadId) ?? changed.set(message.threadId, new Set()).get(message.threadId)!).add(message.id);
         }
         latest = body.historyId ?? latest;
