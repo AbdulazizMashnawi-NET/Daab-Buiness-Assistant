@@ -1717,6 +1717,30 @@ export interface Translations {
     emptyFiltered: string;
     showAll: string;
   };
+  /** «Dauob answers client mail»: the switch in Settings → Integrations and the hand-back card on Home. */
+  mailAuto: {
+    title: string;
+    hint: (limit: number) => string;
+    switchLabel: string;
+    on: string;
+    off: string;
+    needsGmail: string;
+    unavailable: string;
+    failed: string;
+    notConnected: string;
+    cardTitle: string;
+    cardIntro: (count: number) => string;
+    replies: (count: number) => string;
+    reasons: Record<'limit' | 'money' | 'payment' | 'terms' | 'negotiation' | 'delete' | 'self' | 'person' | 'attachment' | 'sender' | 'unclear' | 'refused' | 'owner' | 'cap' | 'clientStop' | 'unknownSend', string>;
+    answering: (count: number) => string;
+    summary: string;
+    summaryLoading: string;
+    summaryFailed: string;
+    said: string;
+    wants: string;
+    openGmail: string;
+    done: string;
+  };
 }
 
 /** A contract by its title, without saying «عقد» twice when the title already starts with it. */
@@ -4014,6 +4038,46 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       emptyFiltered: 'No notifications match this filter.',
       showAll: 'Show all',
     },
+    mailAuto: {
+      title: 'Dauob answers client mail',
+      hint: (limit) => `When a client from your records emails your connected Gmail, Dauob replies within seconds in the same conversation, with its identity line. At most ${limit} replies per conversation; price, discounts, payment, signing or deleting come straight back to you.`,
+      switchLabel: 'Let Dauob answer client mail',
+      on: 'On',
+      off: 'Off',
+      needsGmail: 'Connect Gmail first.',
+      unavailable: 'Not available on this server yet.',
+      failed: 'The setting could not be saved. Try again.',
+      notConnected: 'Gmail is not connected, so Dauob cannot answer. Connect it and try again.',
+      cardTitle: 'Conversations back with you',
+      cardIntro: (count) => (count === 1 ? 'Dauob handed one client conversation back to you.' : `Dauob handed ${count} client conversations back to you.`),
+      replies: (count) => (count === 0 ? 'Dauob did not reply' : count === 1 ? 'Dauob replied once' : `Dauob replied ${count} times`),
+      reasons: {
+        limit: 'Reached the reply limit',
+        money: 'Asked about price or a discount',
+        payment: 'Mentioned a payment',
+        terms: 'Asked about the contract or signing',
+        negotiation: 'Wants to negotiate',
+        delete: 'Asked to delete something',
+        self: 'Asked who is answering',
+        person: 'Asked to talk to you',
+        attachment: 'Sent an attachment',
+        sender: 'Someone else joined the conversation',
+        unclear: 'Message needs your reading',
+        refused: 'Dauob was not sure how to answer',
+        owner: 'You answered it yourself',
+        cap: "Today's reply allowance was used up",
+        clientStop: 'Asked not to be messaged',
+        unknownSend: 'A reply may not have been sent',
+      },
+      answering: (count) => (count === 1 ? 'Dauob is answering one conversation now.' : `Dauob is answering ${count} conversations now.`),
+      summary: 'Summary',
+      summaryLoading: 'Reading the conversation…',
+      summaryFailed: 'The summary could not be made. Open it in Gmail.',
+      said: 'What was said',
+      wants: 'What they want',
+      openGmail: 'Open in Gmail',
+      done: 'Done',
+    },
   },
   ar: {
     contractDraft: {
@@ -6298,6 +6362,46 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       empty: { title: 'لا إشعارات جديدة', body: 'تظهر هنا الفواتير المتأخرة والعقود القريبة من الانتهاء وتذكيرات المهام.' },
       emptyFiltered: 'لا إشعارات تطابق هذه التصفية.',
       showAll: 'اعرض الكل',
+    },
+    mailAuto: {
+      title: 'دؤوب يرد على بريد العملاء',
+      hint: (limit) => `إذا راسلك عميل من سجلاتك على Gmail المربوط، يرد دؤوب خلال ثوانٍ في نفس المحادثة، ويعرّف بنفسه في كل رسالة. يرد ${limit} مرات كحد أقصى في المحادثة الواحدة، وأي سؤال عن السعر أو الخصم أو الدفع أو التوقيع أو الحذف يرجع لك مباشرة.`,
+      switchLabel: 'ردود دؤوب على بريد العملاء',
+      on: 'مفعّل',
+      off: 'متوقف',
+      needsGmail: 'اربط Gmail أولًا.',
+      unavailable: 'غير متاح على هذا الخادم بعد.',
+      failed: 'تعذّر حفظ الإعداد. حاول مرة أخرى.',
+      notConnected: 'Gmail غير مربوط، فلا يستطيع دؤوب الرد. اربطه وحاول مرة أخرى.',
+      cardTitle: 'محادثات رجعت لك',
+      cardIntro: (count) => (count === 1 ? 'رجّع لك دؤوب محادثة عميل واحدة.' : count === 2 ? 'رجّع لك دؤوب محادثتين مع عملاء.' : `رجّع لك دؤوب ${count} محادثات مع عملاء.`),
+      replies: (count) => (count === 0 ? 'لم يرد دؤوب' : count === 1 ? 'رد دؤوب مرة واحدة' : count === 2 ? 'رد دؤوب مرتين' : `رد دؤوب ${count} مرات`),
+      reasons: {
+        limit: 'وصل حد الردود',
+        money: 'سأل عن السعر أو الخصم',
+        payment: 'ذكر دفعة',
+        terms: 'سأل عن العقد أو التوقيع',
+        negotiation: 'يريد التفاوض',
+        delete: 'طلب حذف شيء',
+        self: 'سأل من يرد عليه',
+        person: 'طلب التحدث معك',
+        attachment: 'أرسل مرفقًا',
+        sender: 'دخل شخص آخر في المحادثة',
+        unclear: 'الرسالة تحتاج قراءتك',
+        refused: 'لم يكن دؤوب متأكدًا من الرد',
+        owner: 'رددت عليها بنفسك',
+        cap: 'انتهت ردود اليوم',
+        clientStop: 'طلب إيقاف المراسلة',
+        unknownSend: 'ربما لم يُرسل آخر رد',
+      },
+      answering: (count) => (count === 1 ? 'دؤوب يرد الآن على محادثة واحدة.' : count === 2 ? 'دؤوب يرد الآن على محادثتين.' : `دؤوب يرد الآن على ${count} محادثات.`),
+      summary: 'الملخص',
+      summaryLoading: 'دؤوب يقرأ المحادثة…',
+      summaryFailed: 'تعذّر الملخص. افتحها في Gmail.',
+      said: 'ما دار في المحادثة',
+      wants: 'طلب العميل',
+      openGmail: 'افتح في Gmail',
+      done: 'تم',
     },
   },
 };

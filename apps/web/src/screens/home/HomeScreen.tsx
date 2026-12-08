@@ -14,7 +14,9 @@ import type { Task, TaskInput } from '../../types/task';
 import { Badge, MetricCard } from '../../ui';
 import { formatCompact, formatDayMonth, formatMoney, formatMonth, formatNumber, moneyDir } from '../../utils/format';
 import { buildHomeModel, periodOfDay, type AttentionItem } from './homeModel';
+import { MailHandBackCard } from './MailHandBackCard';
 import { MorningCard } from './MorningCard';
+import type { MailAutoHook } from '../../hooks/useMailAutoReply';
 import { findSuggestions, visibleSuggestions } from './suggestionsModel';
 import { SuggestionsCard, type SuggestionActions } from './SuggestionsCard';
 
@@ -37,6 +39,8 @@ export interface HomeScreenProps extends SuggestionActions {
   /** Adds one task (a mail in the morning summary); resolves to its id, or null. */
   onAddTask?: (input: TaskInput) => Promise<string | null>;
   send: OutboundSend;
+  /** «Dauob answers client mail»: the conversations it handed back. */
+  mailAuto?: MailAutoHook;
 }
 
 function Card({ className = '', children, labelledBy }: { className?: string; children: ReactNode; labelledBy?: string }) {
@@ -368,6 +372,8 @@ export function HomeScreen(props: HomeScreenProps) {
         onOpenInvoice={onOpenInvoice}
         onOpenNotifications={props.onOpenNotifications}
       />
+
+      {props.mailAuto && <MailHandBackCard mailAuto={props.mailAuto} />}
 
       <div className="flex flex-col gap-[var(--space-4)] max-[599px]:flex-col-reverse xl:flex-row">
         <IncomeChart model={model} />

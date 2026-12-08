@@ -31,6 +31,7 @@ import { disconnectGoogle } from '../services/googleLink';
 import { disconnectMicrosoft } from '../services/microsoftLink';
 import { forgetExternal, resumeExternalSync } from '../services/dauobExternalSync';
 import { forgetFollowUps } from '../services/followUps';
+import { forgetMailAuto } from '../services/mailAutoReply';
 import { clearContractLibrary } from '../hooks/useContractLibrary';
 import { clearSuggestionMemory } from '../hooks/useSuggestionMemory';
 import { endedReason, lastActivity, releaseSession, setEndedReason } from '../services/sessionRegistry';
@@ -433,7 +434,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       }
 
       // Followed conversations first: with them gone nothing more is sent for this account.
-      if (!(await forgetFollowUps())) {
+      if (!(await forgetFollowUps()) || !(await forgetMailAuto())) {
         const en = document.documentElement.lang === 'en';
         return { ok: false, error: en ? 'Your follow-ups could not be erased, so nothing was deleted. Try again.' : 'تعذّر حذف المتابعات، فلم يُحذف شيء. حاول مرة أخرى.' };
       }

@@ -22,6 +22,8 @@ import { LimitsCard } from '../dauob/LimitsCard';
 import { AlertThresholds } from './AlertThresholds';
 import { EmailBrief } from './EmailBrief';
 import { GoogleLinkControl, integrationsSummary } from './GoogleLinkControl';
+import { MailAutoReplyControl } from './MailAutoReplyControl';
+import type { MailAutoHook } from '../../hooks/useMailAutoReply';
 import { useChannelStatus } from './useWhatsAppStatus';
 import { TelegramControl, TelegramDetail } from './TelegramControl';
 import type { TelegramStatus } from '../../services/telegramStatus';
@@ -48,6 +50,8 @@ export interface SettingsScreenProps {
   /** Google just sent the browser back: say how it went, once. */
   googleReturn?: GoogleReturn | null;
   onGoogleReturnShown?: () => void;
+  /** «Dauob answers client mail»: signed-in accounts only. */
+  mailAuto?: MailAutoHook;
 }
 
 const BUSINESS_TYPES: BusinessType[] = ['design', 'consulting', 'tech', 'ecommerce', 'services', 'other'];
@@ -67,7 +71,7 @@ const NOTIFICATIONS = ['morning', 'approvals', 'payments'] as const;
 
 const sectionId = (s: SettingsSection) => `settings-${s}`;
 
-export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn, onGoogleReturnShown }: SettingsScreenProps) {
+export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn, onGoogleReturnShown, mailAuto }: SettingsScreenProps) {
   const { lang, setLang, t } = useLanguage();
   const S = t.settings;
   const { theme, setTheme } = useTheme();
@@ -421,6 +425,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
                       <bdi dir="ltr">{googleState[id].email}</bdi>
                     </p>
                   )}
+                  {id === 'gmail' && mailAuto && googleState && <MailAutoReplyControl mailAuto={mailAuto} gmailConnected={googleState.gmail.connected} />}
                 </div>
               ))}
               <p className="pt-[var(--space-2)] font-body text-[13px] text-ink-muted">{googleState?.available || googleState?.gmail.connected || googleState?.calendar.connected ? S.integrations.googleNote : S.integrations.note}</p>

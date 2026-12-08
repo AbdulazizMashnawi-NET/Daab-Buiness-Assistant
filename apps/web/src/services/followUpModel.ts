@@ -90,6 +90,8 @@ export interface ThreadMessage {
   from?: string;
   /** Anything attached, or inline: the model cannot see it. */
   attachment?: boolean;
+  /** The mail's subject line, to answer under it. */
+  subject?: string;
 }
 
 export interface Decision {

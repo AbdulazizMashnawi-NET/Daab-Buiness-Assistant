@@ -39,6 +39,7 @@ import { DauobScreen, type ContractDraft } from '../screens/dauob/DauobScreen';
 import { withIdentity } from '../services/dauobExternal';
 import { claimedInvoice, NEEDS_OWNER, type ExternalProfile } from '../services/dauobInbox';
 import { useDauobExternal } from '../hooks/useDauobExternal';
+import { useMailAutoReply } from '../hooks/useMailAutoReply';
 import { useChatSync } from '../hooks/useChatSync';
 import { ClientBrief } from '../screens/notifications/ClientBrief';
 import { formatFullDate } from '../utils/format';
@@ -259,6 +260,12 @@ export function TaskWorkspace() {
   }, [user, onboardingProfile, contracts, invoices, businessLoading]);
   const getToken = useMemo(() => (user ? () => user.getIdToken() : null), [user]);
   const external = useDauobExternal(getToken, externalProfile);
+  // «Dauob answers client mail»: the same name and client addresses, sent to the server only while it is on.
+  const mailAutoProfile = useMemo(
+    () => (externalProfile ? { ownerName: externalProfile.ownerName, contacts: externalProfile.contacts.flatMap((c) => (c.email ? [{ email: c.email, name: c.name }] : [])) } : null),
+    [externalProfile],
+  );
+  const mailAuto = useMailAutoReply(Boolean(user), mailAutoProfile);
   const notifications = useMemo(
     () => buildNotifications(tasks, contracts, invoices, dauobActivity, notificationsNow, contractDays, { channel: onboardingProfile.contactChannel, optedOut: external.optedOut }),
     [tasks, contracts, invoices, dauobActivity, notificationsNow, contractDays, onboardingProfile.contactChannel, external.optedOut],
@@ -967,6 +974,7 @@ export function TaskWorkspace() {
                 onBack={() => handleSelectView('today')}
                 googleReturn={googleReturn}
                 onGoogleReturnShown={() => setGoogleReturn(null)}
+                mailAuto={user ? mailAuto : undefined}
               />
             )}
 
@@ -1035,6 +1043,7 @@ export function TaskWorkspace() {
               <HomeScreen
                 ownerKey={ownerKey}
                 clientEvents={external.events}
+                mailAuto={user ? mailAuto : undefined}
                 clientChannels={external.channels}
                 optedOut={external.optedOut}
                 clearedEvents={notificationState.state.dismissed}

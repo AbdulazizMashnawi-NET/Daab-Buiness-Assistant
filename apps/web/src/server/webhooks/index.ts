@@ -25,6 +25,8 @@ export interface ExternalOptions {
   verify?: VerifyToken;
   /** Gmail conversations the follow-ups look after: the automatic reply leaves them alone. */
   followed?: (threadId: string) => Promise<boolean>;
+  /** True while the owner's account answers its Gmail itself (server/mailAuto): this poller then reads nothing. */
+  gmailElsewhere?: () => Promise<boolean>;
 }
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -264,6 +266,7 @@ export function registerDauobExternal(app: Express, options: ExternalOptions) {
       // Replies off: the mailbox is not opened at all.
       if (busy || !profile?.autoReply) return;
       busy = true;
+      if (await options.gmailElsewhere?.().catch(() => true)) return void (busy = false);
       try {
         const handled = new Set(seen);
         const addresses = profile.contacts.flatMap((c) => (c.email && !isExcluded(profile.excluded, 'gmail', c.email) ? [c.email] : []));

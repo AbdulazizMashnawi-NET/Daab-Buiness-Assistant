@@ -72,6 +72,7 @@ export function gmailThreads(fetchFn: typeof fetch = fetch) {
         text: m.payload ? plainText(m.payload) : '',
         from: addressOf(header(m, 'from')),
         attachment: m.payload ? hasAttachment(m.payload) : false,
+        subject: oneLine(header(m, 'subject')),
       }));
     },
 

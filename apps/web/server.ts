@@ -4,7 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { readFileSync } from 'fs';
-import { composeFollowUp, registerDauobAgent, understandMessage } from './dauobAgent';
+import { composeFollowUp, registerDauobAgent, summarizeMailThread, understandMessage } from './dauobAgent';
 import { registerDauobExternal } from './src/server/webhooks';
 import { registerAuthEmails } from './src/server/email';
 import { registerAiGuard } from './src/server/aiGuard';
@@ -20,6 +20,7 @@ import { registerPayments } from './src/server/payments';
 import { registerZatca } from './src/server/zatca';
 import { registerGoogleTools } from './src/server/integrations/googleTools';
 import { wireFollowUps } from './src/server/followups/wire';
+import { wireMailAuto } from './src/server/mailAuto/wire';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -173,8 +174,18 @@ async function startServer() {
       return apiKey ? composeFollowUp(apiKey, input) : Promise.resolve(null);
     },
   });
+  // Dauob answers client mail by itself, per account, up to 10 replies a conversation; off by default.
+  const geminiKey = () => process.env.GEMINI_API_KEY?.trim();
+  const mailAuto = wireMailAuto(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey), accessToken: google.accessToken,
+    followed: followUps?.followed,
+    compose: geminiKey() ? (input) => composeFollowUp(geminiKey()!, input) : undefined,
+    summarize: geminiKey() ? (input) => summarizeMailThread(geminiKey()!, input) : undefined,
+  });
+  const ownerUid = process.env.DAUOB_OWNER_UID?.trim();
   registerDauobExternal(app, {
     followed: followUps?.followed,
+    // The older single-owner Gmail poller steps aside once the owner's own switch is on: one answer, not two.
+    gmailElsewhere: mailAuto && ownerUid ? () => mailAuto.isOn(ownerUid) : undefined,
     env: process.env,
     firebaseApiKey,
     understand: (text, attachment) => {
