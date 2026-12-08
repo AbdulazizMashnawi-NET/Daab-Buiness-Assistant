@@ -1740,6 +1740,19 @@ export interface Translations {
     wants: string;
     openGmail: string;
     done: string;
+    /** He says what he means; Dauob words it, he reads it and sends it. */
+    reply: string;
+    intentLabel: string;
+    intentPlaceholder: string;
+    word: string;
+    wording: string;
+    draftLabel: string;
+    draftNote: string;
+    send: string;
+    sending: string;
+    cancel: string;
+    draftFailed: string;
+    sendFailed: string;
   };
 }
 
@@ -4040,7 +4053,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     mailAuto: {
       title: 'Dauob answers client mail',
-      hint: (limit) => `When a client from your records emails your connected Gmail, Dauob replies within seconds in the same conversation, with its identity line. At most ${limit} replies per conversation; price, discounts, payment, signing or deleting come straight back to you. To write each reply, the client's message is sent to Google Gemini.`,
+      hint: (limit) => `When a client from your records emails your connected Gmail, Dauob replies within seconds in the same conversation, with its identity line: it answers what is already clear, asks what you will need to know, and commits to nothing. At most ${limit} replies per conversation; price, discounts, payment, signing or deleting come straight back to you. To write each reply, the client's message is sent to Google Gemini.`,
       switchLabel: 'Let Dauob answer client mail',
       on: 'On',
       off: 'Off',
@@ -4077,6 +4090,18 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       wants: 'What they want',
       openGmail: 'Open in Gmail',
       done: 'Done',
+      reply: 'Answer through Dauob',
+      intentLabel: 'What do you want to tell them?',
+      intentPlaceholder: 'In your own words, e.g. the price is 500 riyals and delivery takes a week',
+      word: 'Word it',
+      wording: 'Dauob is wording it…',
+      draftLabel: 'The message as it will be sent',
+      draftNote: 'Read it and change anything you like. It is sent from your Gmail with Dauob’s identity line, and Dauob carries on the conversation after it.',
+      send: 'Send',
+      sending: 'Sending…',
+      cancel: 'Cancel',
+      draftFailed: 'Dauob could not word it. Try saying it differently.',
+      sendFailed: 'It was not sent. Try again.',
     },
   },
   ar: {
@@ -6365,7 +6390,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     mailAuto: {
       title: 'دؤوب يرد على بريد العملاء',
-      hint: (limit) => `إذا راسلك عميل من سجلاتك على Gmail المربوط، يرد دؤوب خلال ثوانٍ في نفس المحادثة، ويعرّف بنفسه في كل رسالة. يرد ${limit} مرات كحد أقصى في المحادثة الواحدة، وأي سؤال عن السعر أو الخصم أو الدفع أو التوقيع أو الحذف يرجع لك مباشرة. ولكتابة كل رد تُرسل رسالة العميل إلى Google Gemini.`,
+      hint: (limit) => `إذا راسلك عميل من سجلاتك على Gmail المربوط، يرد دؤوب خلال ثوانٍ في نفس المحادثة ويعرّف بنفسه في كل رسالة: يجاوب على الواضح، ويسأل عن التفاصيل اللي تحتاجها، وما يلتزم بشيء نيابة عنك. يرد ${limit} مرات كحد أقصى في المحادثة الواحدة، وأي سؤال عن السعر أو الخصم أو الدفع أو التوقيع أو الحذف يرجع لك مباشرة. ولكتابة كل رد تُرسل رسالة العميل إلى Google Gemini.`,
       switchLabel: 'ردود دؤوب على بريد العملاء',
       on: 'مفعّل',
       off: 'متوقف',
@@ -6402,6 +6427,18 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       wants: 'طلب العميل',
       openGmail: 'افتح في Gmail',
       done: 'تم',
+      reply: 'رد عبر دؤوب',
+      intentLabel: 'وش تبغى توصل للعميل؟',
+      intentPlaceholder: 'اكتبها بكلامك، مثلًا: السعر ٥٠٠ ريال والتسليم خلال أسبوع',
+      word: 'صِغها',
+      wording: 'دؤوب يصيغ الرد…',
+      draftLabel: 'الرسالة كما سترسل',
+      draftNote: 'اقرأها وعدّل ما تريد. تُرسل من Gmail حسابك بسطر تعريف دؤوب، ويكمل دؤوب المحادثة بعدها.',
+      send: 'أرسل',
+      sending: 'يرسل…',
+      cancel: 'إلغاء',
+      draftFailed: 'تعذّر على دؤوب صياغة الرد. جرّب تكتبها بطريقة ثانية.',
+      sendFailed: 'لم تُرسل. حاول مرة أخرى.',
     },
   },
 };

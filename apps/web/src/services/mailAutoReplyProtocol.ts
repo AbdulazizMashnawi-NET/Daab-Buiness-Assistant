@@ -16,6 +16,7 @@ export interface MailAutoSettings {
   on?: boolean;
   ownerName?: string;
   contacts?: { email: string; name: string }[];
+  business?: { name?: string; type?: string };
 }
 
 /** Built when the owner asks, from the conversation as it is in Gmail; the server keeps none of it. */
@@ -26,4 +27,4 @@ export interface MailThreadSummary {
   wants: string;
 }
 
-export type MailAutoRefusal = 'notConnected' | 'unavailable' | 'missing' | 'limit' | 'invalid';
+export type MailAutoRefusal = 'notConnected' | 'unavailable' | 'missing' | 'limit' | 'invalid' | 'refused' | 'busy';

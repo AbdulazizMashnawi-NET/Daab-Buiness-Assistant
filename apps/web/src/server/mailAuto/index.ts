@@ -10,10 +10,11 @@ import type { Express, Request, Response } from 'express';
 import type { ComposeInput, ThreadMessage } from '../../services/followUpModel';
 import { isSafeAutoText } from '../../services/followUpModel';
 import {
-  MAIL_AUTO_LIMIT, MAIL_CLAIM_MS, MAIL_VIEW_DAYS, countReply, decide, maySend, newThread, replyBody, roomToday, viewOf,
+  MAIL_AUTO_LIMIT, MAIL_CLAIM_MS, MAIL_VIEW_DAYS, afterOwnerAnswer, countReply, decide, maySend, newThread, ownerTextOk, replyBody, roomToday, viewOf,
   type MailAccount, type MailDecision, type MailThread,
 } from '../../services/mailAutoReplyModel';
 import { MAIL_AUTO_PATH, type MailAutoRefusal, type MailThreadSummary } from '../../services/mailAutoReplyProtocol';
+import { languageOf, withIdentity } from '../../services/dauobExternal';
 import { outsideText } from '../../services/outsideText';
 import { GmailRefused, gmailThreads, isFinal } from '../followups/gmailThread';
 import type { VerifyToken } from '../webhooks/auth';
@@ -58,9 +59,15 @@ const threadFor = (messages: ThreadMessage[]) =>
 const line = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 /** Only known settings, within sane bounds; null when nothing valid was sent. */
-export function parseSettings(raw: unknown): { on?: boolean; ownerName?: string; contacts?: MailAccount['contacts'] } | null {
+export function parseSettings(raw: unknown): Partial<Pick<MailAccount, 'on' | 'ownerName' | 'contacts' | 'business'>> | null {
   const b = (raw ?? {}) as Record<string, unknown>;
-  const out: { on?: boolean; ownerName?: string; contacts?: MailAccount['contacts'] } = {};
+  const out: Partial<Pick<MailAccount, 'on' | 'ownerName' | 'contacts' | 'business'>> = {};
+  if (b.business !== undefined) {
+    const raw = (b.business ?? {}) as Record<string, unknown>;
+    const name = line(raw.name, 80);
+    const type = line(raw.type, 40);
+    out.business = { ...(name ? { name } : {}), ...(type ? { type } : {}) };
+  }
   if (typeof b.on === 'boolean') out.on = b.on;
   if (b.ownerName !== undefined) {
     const name = line(b.ownerName, 80);
@@ -117,7 +124,7 @@ export function mailAutoRunner(options: Omit<MailAutoOptions, 'verify' | 'pollMs
   async function written(account: MailAccount, messages: ThreadMessage[], lang: 'ar' | 'en'): Promise<string | null> {
     if (!options.compose) return null;
     try {
-      const out = await options.compose({ kind: 'answer', lang, ownerName: account.ownerName, thread: threadFor(messages) });
+      const out = await options.compose({ kind: 'converse', lang, ownerName: account.ownerName, business: account.business, thread: threadFor(messages) });
       const text = out?.reply?.trim() ?? '';
       return out && !out.handBack && isSafeAutoText(text, lang) ? text : null;
     } catch (err) {
@@ -286,6 +293,52 @@ export function mailAutoRunner(options: Omit<MailAutoOptions, 'verify' | 'pollMs
       const out = await options.summarize({ lang, ownerName: account.ownerName, thread: threadFor(messages).slice(-MAIL_AUTO_LIMIT * 2) }).catch(() => null);
       return out ?? 'unavailable';
     },
+    /** Dauob words what he means to tell the client. Nothing is sent: he reads it and sends it himself. */
+    async draft(uid: string, threadId: string, intent: string): Promise<string | 'missing' | 'notConnected' | 'unavailable' | 'refused'> {
+      const found = await store.thread(uid, threadId);
+      const account = await store.account(uid);
+      if (!found || !account?.ownerName || found.value.status === 'closed') return 'missing';
+      if (!options.compose) return 'unavailable';
+      const token = await tokenFor(uid);
+      if (!token) return 'notConnected';
+      let messages: ThreadMessage[];
+      try {
+        messages = await gmail.read(token, threadId);
+      } catch (err) {
+        if (isFinal(err)) return 'missing';
+        throw err;
+      }
+      const last = messages.filter((m) => !m.fromOwner && !m.automated).at(-1);
+      const lang = last ? languageOf(last.text) : languageOf(intent);
+      const out = await options.compose({ kind: 'owner', lang, ownerName: account.ownerName, business: account.business, thread: threadFor(messages), details: intent }).catch(() => null);
+      const text = out?.reply?.trim() ?? '';
+      return ownerTextOk(text, lang) ? text : 'refused';
+    },
+    /** He approved the worded answer: it leaves from his Gmail, in the conversation, and Dauob carries on. */
+    async answer(uid: string, threadId: string, body: string): Promise<MailThread | 'missing' | 'notConnected' | 'busy' | 'refused'> {
+      const found = await store.thread(uid, threadId);
+      const account = await store.account(uid);
+      if (!found || !account?.ownerName || found.value.status === 'closed' || found.value.status === 'stopped') return 'missing';
+      if (found.value.pending) return 'busy';
+      const token = await tokenFor(uid);
+      if (!token) return 'notConnected';
+      const lang = languageOf(body);
+      const claimed: MailThread = { ...found.value, pending: { at: date().toISOString() } };
+      if (!(await store.replaceThread(uid, claimed, found.version))) return 'busy';
+      let sent: { id: string };
+      try {
+        const subject = (await gmail.read(token, threadId)).find((m) => m.subject)?.subject ?? '';
+        sent = await gmail.send(token, { to: claimed.client, subject, body: withIdentity(body, account.ownerName, lang), threadId });
+      } catch (err) {
+        // A refusal sent nothing; anything else leaves the claim, which the screen reports later.
+        if (isFinal(err)) {
+          await update(uid, threadId, (t) => ({ ...t, pending: undefined }));
+          return 'refused';
+        }
+        throw err;
+      }
+      return (await update(uid, threadId, (t) => afterOwnerAnswer(t, sent.id, date()))) ?? 'missing';
+    },
     forget: (uid: string) => {
       tokens.delete(uid);
       return store.removeAccount(uid);
@@ -312,7 +365,16 @@ export function registerMailAuto(app: Express, options: MailAutoOptions) {
     }
   };
   const refuse = (res: Response, why: MailAutoRefusal) =>
-    res.status({ notConnected: 409, unavailable: 503, missing: 404, limit: 429, invalid: 400 }[why]).json({ error: why });
+    res.status({ notConnected: 409, unavailable: 503, missing: 404, limit: 429, invalid: 400, refused: 409, busy: 409 }[why]).json({ error: why });
+  /** One more model call for this account today, or false when the day's allowance is spent. */
+  const spend = (uid: string) => {
+    const day = new Date(now()).toISOString().slice(0, 10);
+    const used = summaries.get(uid);
+    const count = used?.day === day ? used.count : 0;
+    if (count >= SUMMARIES_PER_DAY) return false;
+    summaries.set(uid, { day, count: count + 1 });
+    return true;
+  };
   const threadId = (req: Request) => (THREAD_ID.test(req.params.id) ? req.params.id : null);
 
   app.get(MAIL_AUTO_PATH, handle(async (uid, _req, res) => {
@@ -328,13 +390,25 @@ export function registerMailAuto(app: Express, options: MailAutoOptions) {
   app.post(`${MAIL_AUTO_PATH}/threads/:id/summary`, handle(async (uid, req, res) => {
     const id = threadId(req);
     if (!id) return refuse(res, 'invalid');
-    const day = new Date(now()).toISOString().slice(0, 10);
-    const used = summaries.get(uid);
-    const count = used?.day === day ? used.count : 0;
-    if (count >= SUMMARIES_PER_DAY) return refuse(res, 'limit');
-    summaries.set(uid, { day, count: count + 1 });
+    if (!spend(uid)) return refuse(res, 'limit');
     const made = await runner.summary(uid, id, req.body?.lang === 'en' ? 'en' : 'ar');
     return typeof made === 'string' ? refuse(res, made) : res.json({ summary: made });
+  }));
+  // His intent, worded by Dauob; shares the day's allowance with the summaries.
+  app.post(`${MAIL_AUTO_PATH}/threads/:id/draft`, handle(async (uid, req, res) => {
+    const id = threadId(req);
+    const intent = typeof req.body?.intent === 'string' ? req.body.intent.trim().slice(0, 1000) : '';
+    if (!id || !intent) return refuse(res, 'invalid');
+    if (!spend(uid)) return refuse(res, 'limit');
+    const made = await runner.draft(uid, id, intent);
+    return made === 'missing' || made === 'notConnected' || made === 'unavailable' || made === 'refused' ? refuse(res, made) : res.json({ draft: made });
+  }));
+  app.post(`${MAIL_AUTO_PATH}/threads/:id/answer`, handle(async (uid, req, res) => {
+    const id = threadId(req);
+    const body = typeof req.body?.body === 'string' ? req.body.body.replace(/\r\n?/g, '\n').trim() : '';
+    if (!id || !body || body.length > 2000) return refuse(res, 'invalid');
+    const made = await runner.answer(uid, id, body);
+    return typeof made === 'string' ? refuse(res, made) : res.json({ thread: viewOf(made) });
   }));
   app.post(`${MAIL_AUTO_PATH}/threads/:id/close`, handle(async (uid, req, res) => {
     const id = threadId(req);
