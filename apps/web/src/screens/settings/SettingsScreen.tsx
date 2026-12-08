@@ -2,7 +2,7 @@
 // Phone: a grouped list (M12); each row opens that section's card on its own.
 // Only controls that work are interactive. What has no backend yet (notifications, ZATCA) is listed as
 // "not available yet" instead of showing toggles or connect buttons that do nothing. Gmail and Calendar
-// are connected each on its own; the WhatsApp row reports the one number set up on the server.
+// are connected each on its own; WhatsApp shows as coming soon, like Outlook and Telegram.
 import { ChevronRight, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -22,10 +22,9 @@ import { LimitsCard } from '../dauob/LimitsCard';
 import { AlertThresholds } from './AlertThresholds';
 import { EmailBrief } from './EmailBrief';
 import { GoogleLinkControl, integrationsSummary } from './GoogleLinkControl';
-import { useChannelStatus, useWhatsAppStatus } from './useWhatsAppStatus';
+import { useChannelStatus } from './useWhatsAppStatus';
 import { TelegramControl, TelegramDetail } from './TelegramControl';
 import type { TelegramStatus } from '../../services/telegramStatus';
-import { WhatsAppControl, WhatsAppDetail } from './WhatsAppControl';
 import { NamesCard } from './NamesCard';
 import { Segmented } from '../../ui/Segmented';
 import type { GoogleReturn } from '../../services/googleLink';
@@ -107,7 +106,6 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
   }, [initialSection?.key]);
 
   const google = useGoogleLink(user?.uid ?? null);
-  const whatsapp = useWhatsAppStatus(user?.uid ?? null, async () => (await user?.getIdToken()) ?? '');
   const telegram = useChannelStatus<TelegramStatus>('telegram', user?.uid ?? null, async () => (await user?.getIdToken()) ?? '');
   const googleState = typeof google.status === 'string' ? null : google.status;
   const serviceName = (service: GoogleService | null) => (service ? S.integrations.items[service].name : S.integrations.googleAccount);
@@ -385,7 +383,7 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
             </div>,
           )}
 
-          {/* Integrations: Google (Gmail and Calendar) per account; one WhatsApp number for the owner; one Telegram bot, offered in the future; ZATCA not yet. */}
+          {/* Integrations: Google (Gmail and Calendar) per account; WhatsApp shown as coming soon (it runs only on the owner's number for now); one Telegram bot, offered in the future; ZATCA not yet. */}
           {card(
             'integrations',
             <div className="flex flex-col">
@@ -411,14 +409,11 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
                       onRetry={() => void google.reload()}
                       notAvailable={<NotAvailable label={S.notAvailable} />}
                     />
-                  ) : id === 'whatsapp' ? (
-                    <WhatsAppControl status={whatsapp.status} onRetry={() => void whatsapp.reload()} notAvailable={<NotAvailable label={S.notAvailable} />} />
                   ) : id === 'telegram' ? (
                     <TelegramControl status={telegram.status} onRetry={() => void telegram.reload()} future={<NotAvailable label={S.integrations.future} />} />
                   ) : (
                     <NotAvailable label={S.integrations.future} />
                   )}
-                  {id === 'whatsapp' && <WhatsAppDetail status={whatsapp.status} />}
                   {id === 'telegram' && <TelegramDetail status={telegram.status} />}
                   {/* The connected address on its own line, so a long one is read whole on a phone. */}
                   {isGoogleService(id) && googleState?.[id].connected && googleState[id].email && (
