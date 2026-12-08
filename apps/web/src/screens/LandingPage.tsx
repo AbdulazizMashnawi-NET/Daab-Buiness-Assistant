@@ -8,6 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { BrandMark, Button, IconCheck, IconDauob, LanguageToggle, Switch, ThemeToggle } from '../ui';
+import { FEEDBACK_FORM } from '../utils/typeforms';
 
 export interface LandingPageProps {
   onSignIn: () => void;
@@ -329,13 +330,21 @@ export function LandingPage({ onSignIn, onStart }: LandingPageProps) {
             <BrandMark width={48} decorative className="text-ink dark:text-logo-cream" />
             <p className="font-body text-[14px] font-medium text-ink-muted">{L.footer.tagline}</p>
           </div>
-          <nav aria-label={L.nav.ariaLabel} className="flex gap-[28px]">
+          <nav aria-label={L.nav.ariaLabel} className="flex flex-wrap gap-x-[28px]">
             <button type="button" onClick={() => setTermsOpen(true)} className="daab-focus-ring min-h-[var(--size-control)] rounded-field font-body text-[14px] font-medium text-ink hover:text-brand-text">
               {L.footer.terms}
             </button>
             <button type="button" onClick={() => setPrivacyOpen(true)} className="daab-focus-ring min-h-[var(--size-control)] rounded-field font-body text-[14px] font-medium text-ink hover:text-brand-text">
               {L.footer.privacy}
             </button>
+            <a
+              href={FEEDBACK_FORM}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="daab-focus-ring inline-flex min-h-[var(--size-control)] items-center rounded-field font-body text-[14px] font-medium text-ink hover:text-brand-text"
+            >
+              {L.footer.feedback}
+            </a>
           </nav>
           <div className="flex flex-wrap items-center gap-[var(--space-3)]">
             <ThemeToggle className="min-[600px]:hidden" />

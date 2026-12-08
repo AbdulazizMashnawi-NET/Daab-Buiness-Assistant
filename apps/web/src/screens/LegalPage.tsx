@@ -6,6 +6,7 @@ import { TermsBody } from '../components/TermsModal';
 import { useLanguage } from '../context/LanguageContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { BrandMark, LanguageToggle, ThemeToggle } from '../ui';
+import { FEEDBACK_FORM } from '../utils/typeforms';
 
 export type LegalDoc = 'privacy' | 'terms';
 
@@ -49,9 +50,10 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
       </main>
 
       <footer className="mx-auto flex max-w-[960px] flex-wrap items-center justify-between gap-[var(--space-4)] border-t border-line px-[var(--space-4)] py-[var(--space-6)] min-[600px]:px-[var(--space-6)]">
-        <nav aria-label={t.landing.nav.ariaLabel} className="flex gap-[28px]">
+        <nav aria-label={t.landing.nav.ariaLabel} className="flex flex-wrap gap-x-[28px]">
           <a href="/terms" className={link} aria-current={doc === 'terms' ? 'page' : undefined}>{t.landing.footer.terms}</a>
           <a href="/privacy" className={link} aria-current={doc === 'privacy' ? 'page' : undefined}>{t.landing.footer.privacy}</a>
+          <a href={FEEDBACK_FORM} target="_blank" rel="noopener noreferrer" className={link}>{t.landing.footer.feedback}</a>
         </nav>
         <p className="font-body text-[14px] text-ink-muted">{t.landing.footer.copyright(new Date().getFullYear())}</p>
       </footer>
