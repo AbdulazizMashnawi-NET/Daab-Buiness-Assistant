@@ -46,7 +46,7 @@ export function BrandPanel() {
 export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenProps) {
   const { t, lang } = useLanguage();
   const A = t.auth;
-  const { signInWithEmail, signUpWithEmail, sendPasswordReset, signInWithGoogle, enterGuestMode, signingIn, authError, clearAuthError, sendSignInLink, pendingLink, completeLinkSignIn } =
+  const { signInWithEmail, signUpWithEmail, sendPasswordReset, signInWithGoogle, signingIn, authError, clearAuthError, sendSignInLink, pendingLink, completeLinkSignIn } =
     useFirebase();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -225,18 +225,6 @@ export function SignInScreen({ initialMode = 'signIn', onBack }: SignInScreenPro
           </p>
           </>
           )}
-
-          <div className="flex flex-col items-center gap-[var(--space-1)] border-t border-line pt-[var(--space-4)]">
-            <button
-              type="button"
-              onClick={enterGuestMode}
-              disabled={signingIn}
-              className="daab-focus-ring min-h-[var(--size-control)] rounded-field px-[var(--space-3)] font-body text-[14px] font-medium text-ink underline-offset-4 hover:underline"
-            >
-              {A.tryGuest}
-            </button>
-            <p className="text-center font-body text-[12px] leading-relaxed text-ink-muted">{t.signIn.guestHelper}</p>
-          </div>
 
           <p className="text-center font-body text-[12px] leading-relaxed text-ink-muted">
             {t.signIn.consentPrefix}{' '}

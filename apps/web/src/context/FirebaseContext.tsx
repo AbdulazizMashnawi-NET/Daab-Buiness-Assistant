@@ -138,10 +138,12 @@ const FirebaseContext = createContext<FirebaseContextValue | null>(null);
 function getInitialGuestMode(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return window.localStorage.getItem(GUEST_MODE_STORAGE_KEY) === 'true';
+    // Guest mode was removed: clear a flag left from an earlier visit so that browser goes back to sign-in
+    window.localStorage.removeItem(GUEST_MODE_STORAGE_KEY);
   } catch {
-    return false;
+    // Ignore storage access failures
   }
+  return false;
 }
 
 export function FirebaseProvider({ children }: { children: ReactNode }) {
