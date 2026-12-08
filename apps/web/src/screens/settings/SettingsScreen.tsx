@@ -38,6 +38,7 @@ import {
   type SettingsSection,
 } from './settingsModel';
 import { useGoogleLink } from './useGoogleLink';
+import { TrialAccessNotice } from './TrialAccessNotice';
 
 export interface SettingsScreenProps {
   /** 'guest' or the Firebase uid; keys the business details and Dauob's limits. */
@@ -389,6 +390,8 @@ export function SettingsScreen({ ownerKey, initialSection, onBack, googleReturn,
             'integrations',
             <div className="flex flex-col">
               {cardHeader('integrations', S.integrations.subtitle)}
+              {/* Hidden once an account is connected: it was added, so the trial note has done its job. */}
+              {!googleState?.gmail.connected && !googleState?.calendar.connected && <TrialAccessNotice email={user?.email} />}
               {INTEGRATIONS.map(({ id, glyph }, i) => (
                 <div key={id} className={`flex flex-wrap items-center gap-x-[14px] gap-y-[var(--space-2)] py-[14px] ${i === INTEGRATIONS.length - 1 ? '' : 'border-b border-line'}`}>
                   <span aria-hidden="true" className="flex size-[var(--size-control)] shrink-0 items-center justify-center rounded-field bg-surface font-display text-[17px] font-bold text-ink" dir="ltr">
