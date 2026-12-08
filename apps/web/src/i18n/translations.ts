@@ -3156,7 +3156,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'Daab is an early trial version. This policy says what Daab collects, where it goes and how you remove it.',
       policyMeta:
-        'Last updated 8 December 2026 · Operator: Abdulaziz Mashnawi · Contact: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
+        'Last updated 8 December 2026 · Operator: Abdulaziz Mashnawi · Contact: help@daab.example',
       collectTableHeaders: ['Data', 'Why', 'Where it lives'],
       collectTableRows: [
         {
@@ -3310,7 +3310,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
             'Turn Dauob’s automatic mail replies on or off in Settings → Integrations, under Gmail.',
             'Turn the AI features off in Settings → Privacy & security. Automatic client replies are turned off in Dauob’s limits.',
             'Remove Daab from the third-party connections in your Google Account.',
-            'Ask for a copy of your data, a correction or deletion by emailing 253412782+AbdulazizMashnawi-NET@users.noreply.github.com.',
+            'Ask for a copy of your data, a correction or deletion by emailing help@daab.example.',
           ],
         },
         {
@@ -3330,7 +3330,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         {
           id: 'contact',
           heading: 'Contact',
-          paragraphs: ['253412782+AbdulazizMashnawi-NET@users.noreply.github.com'],
+          paragraphs: ['help@daab.example'],
         },
       ],
       aiConsentHeading: 'Smart operations parsing (Gemini AI)',
@@ -3381,7 +3381,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       title: 'Terms of use',
       closeAria: 'Close Terms of Use',
       eyebrow: 'TERMS',
-      meta: 'Last updated 8 December 2026 · Operator: Abdulaziz Mashnawi · Contact: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
+      meta: 'Last updated 8 December 2026 · Operator: Abdulaziz Mashnawi · Contact: help@daab.example',
       intro: 'By using Daab, you agree to these terms. Daab helps you manage tasks, contracts and invoices, with an assistant called Dauob.',
       sections: [
         {
@@ -3410,7 +3410,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         {
           heading: 'Stopping and changes',
-          body: 'You may stop using Daab or delete your account at any time in Settings → Privacy & security. We may change these terms and will update the date above. Questions: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
+          body: 'You may stop using Daab or delete your account at any time in Settings → Privacy & security. We may change these terms and will update the date above. Questions: help@daab.example',
         },
       ],
     },
@@ -5506,7 +5506,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'دأب نسخة تجريبية أولية. توضّح هذه السياسة ما يجمعه دأب، وأين يذهب، وكيف تحذفه.',
       policyMeta:
-        'آخر تحديث: 8 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
+        'آخر تحديث: 8 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦help@daab.example⁩',
       collectTableHeaders: ['البيانات', 'السبب', 'مكان الحفظ'],
       collectTableRows: [
         {
@@ -5660,7 +5660,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
             'تشغيل ردود دؤوب التلقائية على البريد أو إيقافها من الإعدادات ← التكاملات، تحت Gmail.',
             'إيقاف مزايا الذكاء الاصطناعي من الإعدادات ← الخصوصية والأمان. أما الرد التلقائي على العملاء فيُوقف من حدود دؤوب.',
             'إزالة دأب من الاتصالات الخارجية في حسابك على Google.',
-            'طلب نسخة من بياناتك أو تصحيحها أو حذفها عبر مراسلة ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩.',
+            'طلب نسخة من بياناتك أو تصحيحها أو حذفها عبر مراسلة ⁦help@daab.example⁩.',
           ],
         },
         {
@@ -5680,7 +5680,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         {
           id: 'contact',
           heading: 'التواصل',
-          paragraphs: ['⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩'],
+          paragraphs: ['⁦help@daab.example⁩'],
         },
       ],
       aiConsentHeading: 'تحليل العمليات الذكي (Gemini AI)',
@@ -5731,7 +5731,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       title: 'شروط الاستخدام',
       closeAria: 'إغلاق شروط الاستخدام',
       eyebrow: 'TERMS',
-      meta: 'آخر تحديث: 8 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
+      meta: 'آخر تحديث: 8 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦help@daab.example⁩',
       intro: 'باستخدامك دأب فإنك توافق على هذه الشروط. يساعدك دأب في إدارة مهامك وعقودك وفواتيرك، ومعه مساعد اسمه دؤوب.',
       sections: [
         {
@@ -5760,7 +5760,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         {
           heading: 'التوقف والتغييرات',
-          body: 'يمكنك التوقف عن استخدام دأب أو حذف حسابك في أي وقت من الإعدادات ← الخصوصية والأمان. وقد نغيّر هذه الشروط ونحدّث التاريخ أعلاه. للاستفسار: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
+          body: 'يمكنك التوقف عن استخدام دأب أو حذف حسابك في أي وقت من الإعدادات ← الخصوصية والأمان. وقد نغيّر هذه الشروط ونحدّث التاريخ أعلاه. للاستفسار: ⁦help@daab.example⁩',
         },
       ],
     },
