@@ -4040,7 +4040,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     mailAuto: {
       title: 'Dauob answers client mail',
-      hint: (limit) => `When a client from your records emails your connected Gmail, Dauob replies within seconds in the same conversation, with its identity line. At most ${limit} replies per conversation; price, discounts, payment, signing or deleting come straight back to you.`,
+      hint: (limit) => `When a client from your records emails your connected Gmail, Dauob replies within seconds in the same conversation, with its identity line. At most ${limit} replies per conversation; price, discounts, payment, signing or deleting come straight back to you. To write each reply, the client's message is sent to Google Gemini.`,
       switchLabel: 'Let Dauob answer client mail',
       on: 'On',
       off: 'Off',
@@ -6365,7 +6365,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     mailAuto: {
       title: 'دؤوب يرد على بريد العملاء',
-      hint: (limit) => `إذا راسلك عميل من سجلاتك على Gmail المربوط، يرد دؤوب خلال ثوانٍ في نفس المحادثة، ويعرّف بنفسه في كل رسالة. يرد ${limit} مرات كحد أقصى في المحادثة الواحدة، وأي سؤال عن السعر أو الخصم أو الدفع أو التوقيع أو الحذف يرجع لك مباشرة.`,
+      hint: (limit) => `إذا راسلك عميل من سجلاتك على Gmail المربوط، يرد دؤوب خلال ثوانٍ في نفس المحادثة، ويعرّف بنفسه في كل رسالة. يرد ${limit} مرات كحد أقصى في المحادثة الواحدة، وأي سؤال عن السعر أو الخصم أو الدفع أو التوقيع أو الحذف يرجع لك مباشرة. ولكتابة كل رد تُرسل رسالة العميل إلى Google Gemini.`,
       switchLabel: 'ردود دؤوب على بريد العملاء',
       on: 'مفعّل',
       off: 'متوقف',

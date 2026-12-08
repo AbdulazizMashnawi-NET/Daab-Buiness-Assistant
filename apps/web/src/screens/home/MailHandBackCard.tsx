@@ -21,7 +21,8 @@ export function MailHandBackCard({ mailAuto }: { mailAuto: MailAutoHook }) {
   const state = typeof mailAuto.state === 'object' ? mailAuto.state : null;
   if (!state) return null;
   const back = handedBack(state.threads);
-  const answering = state.threads.filter((th) => th.status === 'active').length;
+  // With the switch off, nothing is being answered, whatever the conversations last were.
+  const answering = state.on ? state.threads.filter((th) => th.status === 'active').length : 0;
   if (!back.length && !answering) return null;
 
   const summarize = async (threadId: string) => {
