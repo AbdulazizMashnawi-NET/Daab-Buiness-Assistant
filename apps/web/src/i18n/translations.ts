@@ -3155,7 +3155,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'Daab is an early trial version. This policy says what Daab collects, where it goes and how you remove it.',
       policyMeta:
-        'Last updated 6 December 2026 · Operator: Abdulaziz Mashnawi · Contact: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
+        'Last updated 8 December 2026 · Operator: Abdulaziz Mashnawi · Contact: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
       collectTableHeaders: ['Data', 'Why', 'Where it lives'],
       collectTableRows: [
         {
@@ -3172,6 +3172,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           data: 'Your Google connections, only if you connect Gmail or Google Calendar: for each, the connected Google address, the permissions you granted, the date of the connection and an encrypted refresh token',
           why: 'To keep each service you connected linked to your account until you disconnect',
           where: 'Cloud Firestore, under users/{your ID}/integrations. Only Daab’s server reads it; your browser is told only whether you are connected and to which address',
+        },
+        {
+          data: 'Dauob’s automatic mail replies, only if you turn them on: the switch, the name used with clients, your business name and type, the names and email addresses of clients in your contracts and invoices, and for each conversation Dauob answered the client’s address and name, Gmail’s identifiers, the number of replies, its state and dates. Not the words or subjects of messages',
+          why: 'To answer only your clients, keep to the reply limits and show you the conversations that came back to you',
+          where: 'Cloud Firestore, in a collection only Daab’s server reads',
         },
         {
           data: 'Tasks: titles, priorities, due dates, categories, completion status and the contract or invoice they are linked to',
@@ -3208,11 +3213,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           why: 'To remember your setup and your unfinished work',
           where: 'Your device only (browser storage). Parts of it are sent as described under Who else handles your data and Client conversations',
         },
-        {
-          data: 'Guest mode: your tasks, contracts, invoices, files and Dauob conversations',
-          why: 'To let you try Daab without an account',
-          where: 'Your browser only. The AI features need a signed-in account',
-        },
       ],
       policyBlocks: [
         {
@@ -3232,11 +3232,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'Who else handles your data',
           paragraphs: [
             'Google provides sign-in (Firebase Authentication) and Cloud Firestore storage for Daab. Google processes this data on our behalf, to run the app, under its data-processing terms. It is stored in Google\'s data centers, which may be outside your country.',
-            'Daab’s server runs at a cloud hosting provider, which may be outside your country. What the app sends the server passes through it. The AI features, account emails, Google connections and client conversations go through this server.',
-            'AI features need a signed-in account and your permission. Smart parsing sends the text you enter to Google’s Gemini API. Reading a document sends the whole PDF or image you chose, with everything written in it; the server keeps the file’s name and what was read from it in memory for up to ten minutes. Asking Dauob to draft a contract sends your request and business name, and asking it to change a draft sends the draft’s text without the parties’ contact fields. Daab is a trial platform for now and uses the free tier of the Gemini API. Its terms let Google use what is sent, and the responses, to provide, improve and develop its products and machine-learning models, and human reviewers may read them. This includes what Dauob reads from a connected Google account, client messages handled by auto replies, and followed conversations Dauob answers by itself. Do not send sensitive, confidential or personal information through these features. Before the official launch we will move to the paid Gemini service, whose terms say Google does not use what is sent or the responses to improve its products, and we will update this policy.',
-            'When you chat with Dauob, your recent messages and a summary of an open draft are sent to Gemini with your name, the name used with clients, your business name, field and team size, and what Dauob looks up to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses, names of your saved clauses and templates, its recent activity, and who sent a client message, when and of what type. Opening an empty chat also sends a short summary of your invoices, contracts and tasks to suggest what to ask. Email addresses, phone numbers, tax numbers, addresses, notes and attachments are not added from your records, but anything you type in a message or write in a title is sent as written. What Dauob reads from a connected Google account is described under Connecting Gmail and Google Calendar.',
+            'Daab’s server runs at Railway, a cloud hosting provider, which may be outside your country. What the app sends the server passes through it. The AI features, account emails, Google connections and client conversations go through this server.',
+            'AI features need a signed-in account and your permission. Smart parsing sends the text you enter to Google’s Gemini API. Reading a document sends the whole PDF or image you chose, with everything written in it; the server keeps the file’s name and what was read from it in memory for up to ten minutes. Asking Dauob to draft a contract sends your request and business name, and asking it to change a draft sends the draft’s text without the parties’ contact fields. Daab is a trial platform for now and uses the free tier of the Gemini API. Its terms let Google use what is sent, and the responses, to provide, improve and develop its products and machine-learning models, and human reviewers may read them. This includes what Dauob reads from a connected Google account, client messages handled by auto replies, followed conversations Dauob answers by itself, and client emails it answers when you turn on automatic mail replies. Do not send sensitive, confidential or personal information through these features. Before the official launch we will move to the paid Gemini service, whose terms say Google does not use what is sent or the responses to improve its products, and we will update this policy.',
+            'When you chat with Dauob, your recent messages and a summary of an open draft are sent to Gemini with your name, the name used with clients, your business name, field and team size, and what Dauob looks up to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses, names of your saved clauses and templates, its recent activity, and who sent a client message, when and of what type. Opening an empty chat also sends a short summary of your invoices, contracts and tasks to suggest what to ask. Email addresses, phone numbers, tax numbers, addresses, notes and attachments are not added from your records, but anything you type in a message or write in a title is sent as written. What Dauob reads from a connected Google account is described under Connecting Gmail and Google Calendar. Printing an invoice or contract, including from a print card in the chat, uses your browser’s print dialog: the sheet is made on your device and Daab sends nothing for it.',
             'The connection between your browser and the web version of Daab may pass through Cloudflare’s network. We use Cloudflare Turnstile to check that requests to the AI features come from a person and not a bot: when you use them, Cloudflare processes your IP address and signals about your browser and device. Turnstile is not given your messages or records. Cloudflare’s Turnstile Privacy Addendum applies to this check: https://www.cloudflare.com/turnstile-privacy-policy/',
             'Account emails (sign-in link, address confirmation and password reset) are sent through Gmail from the operator’s mailbox, or by Firebase. Your email address and the message go through that service, and a copy may stay in the sending mailbox. The app loads its fonts from Google Fonts, so Google receives your IP address and browser details when the page loads.',
+            'While Google lets only accounts we add connect Gmail and Google Calendar, the «Ask to add my account» button in Settings → Integrations opens a Typeform form in a new tab: https://form.typeform.com/to/TpjLl6Ky. It asks for your name, the Google account you want to connect, which services, and an optional note, and it also receives the email you are signed in to Daab with. Typeform keeps the answers in the operator’s Typeform account, and Typeform’s privacy policy applies to the form. We use them only to add that Google account as a tester and tell you; Daab’s app and server send Typeform nothing else.',
           ],
         },
         {
@@ -3250,6 +3251,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
             'Appointments: you can start an appointment card from a message shown to you, or by asking Dauob in a new chat message. The app itself, without Gemini, reads the day and hour from the message shown to you. While a card with a day and hour is waiting, Daab’s server reads your main calendar from that day for about 11 days to find clashes and free times; the titles and times it finds clashing, and whole-day entries, reach your screen only, are not sent to Gemini and are not saved.',
             'Nothing is written until you approve the card. Then the server adds the appointment to your main calendar (title and times, marked as made by Daab, with the Gmail conversation’s identifier; tentative while the client is being asked) and, if you left the reply ticked, sends it from your connected Gmail to the sender of that message, opening with the line saying it is from Dauob on your behalf. No calendar invitation is sent. So that the same reply is not sent twice, a fingerprint of it and the sent message’s identifier are noted on the calendar entry. Later, with your approval, Daab can move or confirm only appointments it made; it deletes none. When a card waiting for an answer is checked, by your press, the server looks in that conversation and shows you the answer as written, without sending it to Gemini. The card (its title, which may hold the sender’s name, the day, hour, your reply text and the identifiers) is saved with your conversation with Dauob, without the address.',
             'For each followed conversation the server keeps, in Daab’s database where your browser cannot read it directly: your account, the client’s address and name, your name, the subject, the follow-ups you approved, Gmail’s message and conversation identifiers, dates, the state, and up to 30 entries of what Dauob sent in it, so you can read them. It does not keep the client’s words. The approval card, with the address and your texts, is saved with your conversation with Dauob. These records are kept until you delete your account.',
+            'Dauob answers client mail by itself: this is off until you turn it on under Gmail in Settings → Integrations, and it needs Gmail connected. While it is on, Daab’s server checks your Gmail for new messages about every 10 seconds; mail that arrived before you turned it on is not answered. It answers only a new message from an email address in your contracts or invoices, and leaves other mail, and conversations followed under Reply and follow up, alone, storing nothing about them. For such a message the last 8 messages of the conversation (yours and the client’s, each up to 800 characters, cleaned of links, email addresses and long numbers) are sent to Google’s Gemini API with the name used with clients and your business name and type. The reply Gemini writes is checked by the app and sent from your Gmail in the same conversation, opening with the line saying it is from Dauob on your behalf, without you seeing it first. A message about price, discounts, payment, contracts or signing, negotiation or deleting, with an attachment, from someone other than the client, asking for a person or unclear is not sent to Gemini: the client gets one fixed sentence saying you will answer, and the conversation comes back to you. Dauob sends at most 10 replies in one conversation, the fixed ones included, and 60 a day across your account; with the last it tells the client you carry on, and the conversation comes back to you. It also comes back when you write in it from Gmail, and Dauob stops if the client asks not to be messaged. Conversations that came back are shown on Home: on your request a summary is written with Gemini from the same 8 messages, and if you tell Dauob what to answer it words it with Gemini from your words and those messages. Neither is saved, and nothing is sent until you read it and press send; Dauob then carries on in that conversation while replies remain. You are responsible for what is sent on your behalf.',
+            'While it is on, your browser sends the server the name used with clients, your business name and type, and the names and email addresses of up to 500 clients from your contracts and invoices. The server keeps, in a collection of Daab’s database your browser cannot read: whether it is on, those details, Gmail’s mailbox position and today’s reply count; and for each conversation Dauob answered, the client’s address and name, Gmail’s conversation identifier and up to 400 message identifiers, the reply count, its state and why it came back, and dates. It does not keep or log the words or subjects of messages, or the replies sent. Turning it off stops the replies but keeps these records; they are deleted with your account, and if they cannot be deleted the account deletion stops.',
             'Daab is a trial platform for now and uses the free tier of the Gemini API, so the Limited Use requirements of the Google API Services User Data Policy are not met today for what Dauob sends to Gemini: Google may use it to improve its products and models, and human reviewers may read it. At this stage, do not connect an account that holds sensitive or confidential mail.',
             'Before the official launch we will move to the paid Gemini service and update this policy. From then on, Daab’s use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy and the Google Workspace API User Data and Developer Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy',
             'Daab itself uses data from this connection only to provide features you see in it. We do not sell it, use it for advertising or to assess creditworthiness, or train models with it. The Daab team does not read it unless you explicitly agree for specific data, it is needed for security, or the law requires it.',
@@ -3267,7 +3270,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           id: 'client-conversations',
           heading: 'Client conversations over Gmail and WhatsApp',
           paragraphs: [
-            'This is separate from the Google connection above. It uses one Gmail mailbox and one WhatsApp Business number that the operator sets up on Daab’s server for a single account; it is off for everyone else and until it is set up. Automatic replies are off until that account’s owner turns them on.',
+            'This is separate from the Google connection above. It uses one Gmail mailbox and one WhatsApp Business number that the operator sets up on Daab’s server for a single account; it is off for everyone else and until it is set up. Automatic replies are off until that account’s owner turns them on. In Settings, WhatsApp is shown as coming soon. While that owner has Dauob’s automatic mail replies (above) on, this Gmail channel leaves the mailbox to them.',
             'When you are signed in to the account these channels are set up for, the app sends Daab’s server the name used with clients, your automatic-reply settings, away hours and time zone, preferred contact method, excluded contacts, and the names, email addresses and phone numbers of clients in your contracts and invoices. Other accounts only ask the server whether the channels are theirs, and send none of this.',
             'In Gmail, with automatic replies on, the server asks only for unread inbox messages of the last day from those client addresses, with a supported attachment (an image or a PDF up to 4 MB), and changes nothing already in the mailbox. WhatsApp messages sent to the business number reach the server through Meta’s WhatsApp Business Platform. Excluded contacts are not answered or recorded.',
             'With automatic replies on, up to 1,500 characters of a client’s message and a supported attachment are sent to Google’s Gemini API to understand it. This does not happen once you take over the conversation or the client asks to stop. Replies are sent through Gmail or WhatsApp and say they come from Dauob, the owner’s assistant.',
@@ -3289,9 +3292,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'How long we keep it',
           paragraphs: [
             'Tasks, contracts, invoices, files and conversations stay saved until you delete them or delete your account. A deleted conversation leaves an empty marker, without its title or words, so your other devices remove it too.',
-            'Deleting your account removes your tasks, contracts, invoices, archived files, conversations, signed-in browser list, Google connections, client-conversation records and sign-in record. It does not clear everything kept on your devices: your business details and settings, Dauob’s activity log, notification state and unfinished forms stay in the browser until you clear the site’s data.',
+            'Deleting your account removes your tasks, contracts, invoices, archived files, conversations, signed-in browser list, Google connections, automatic mail reply records, client-conversation records and sign-in record. It does not clear everything kept on your devices: your business details and settings, Dauob’s activity log, notification state and unfinished forms stay in the browser until you clear the site’s data.',
             'A document sent to be read is dropped from server memory within ten minutes. The IP addresses and account identifiers used to limit requests, and the email addresses an account email was asked for, can stay in server memory until the server restarts; the limits count only recent requests. What Google, Cloudflare and the hosting provider keep follows their own terms.',
             'A Google connection stays saved until you disconnect it or delete your account.',
+            'Automatic mail reply records stay until you delete your account or ask us to delete them; turning the replies off does not delete them. The conversations shown on Home are those of the last 30 days.',
             'Client-conversation records stay on the server until the contact is excluded, newer entries push them past the limits above, the account is deleted, or you ask us to delete them.',
           ],
         },
@@ -3302,16 +3306,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
             'Delete tasks, conversations and other entries wherever the app offers deletion.',
             'Delete your account and its stored data in Settings → Privacy & security → Delete account. It needs no email or call.',
             'Disconnect Gmail and Google Calendar at any time in Settings → Integrations.',
+            'Turn Dauob’s automatic mail replies on or off in Settings → Integrations, under Gmail.',
             'Turn the AI features off in Settings → Privacy & security. Automatic client replies are turned off in Dauob’s limits.',
             'Remove Daab from the third-party connections in your Google Account.',
             'Ask for a copy of your data, a correction or deletion by emailing 253412782+AbdulazizMashnawi-NET@users.noreply.github.com.',
-          ],
-        },
-        {
-          id: 'guest',
-          heading: 'Guest mode',
-          paragraphs: [
-            'In guest mode, your business operations are saved only in this browser on this device. They are not saved on our server or in Cloud Firestore, and they are lost if you clear site data or select "Clear local guest data". The AI features need an account: if you allow them and try one as a guest, the request reaches Daab’s server, which refuses it without reading it.',
           ],
         },
         {
@@ -3368,6 +3366,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         'What Dauob looks up to answer: invoice numbers, client names, contract and task titles, amounts, dates and statuses',
         'A document you upload to be read, in full',
         'What it reads from your mail and appointments, if you connected Google and ask about them',
+        'Client emails Dauob answers by itself, if you turn that on in Settings → Integrations (a switch of its own)',
       ],
       notSentTitle: 'What is not sent',
       notSent: 'Contact details, notes and attachments from your records.',
@@ -3381,7 +3380,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       title: 'Terms of use',
       closeAria: 'Close Terms of Use',
       eyebrow: 'TERMS',
-      meta: 'Last updated 6 December 2026 · Operator: Abdulaziz Mashnawi · Contact: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
+      meta: 'Last updated 8 December 2026 · Operator: Abdulaziz Mashnawi · Contact: 253412782+AbdulazizMashnawi-NET@users.noreply.github.com',
       intro: 'By using Daab, you agree to these terms. Daab helps you manage tasks, contracts and invoices, with an assistant called Dauob.',
       sections: [
         {
@@ -3402,15 +3401,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         {
           heading: 'Contracts, invoices and sending',
-          body: 'Daab is not connected to ZATCA and sends it no invoices; the invoice QR code covers the phase-one fields only, and meeting your tax obligations is your responsibility. Daab offers no electronic signature and moves no money; payments are records you enter. Reminders, invoices and contracts open in your own mail or messaging app, and you send them. The exceptions are Reply and follow up and appointment cards: what you approve there is sent from your connected Gmail or added or changed in your Google Calendar, and you are responsible for it, including what Dauob answers by itself in a follow-up where you left that on.',
+          body: 'Daab is not connected to ZATCA and sends it no invoices; the invoice QR code covers the phase-one fields only, and meeting your tax obligations is your responsibility. Daab offers no electronic signature and moves no money; payments are records you enter. Reminders, invoices and contracts open in your own mail or messaging app, and you send them. The exceptions are Reply and follow up and appointment cards: what you approve there is sent from your connected Gmail or added or changed in your Google Calendar, and you are responsible for it, including what Dauob answers by itself in a follow-up where you left that on. The same holds for automatic mail replies, if you turn them on: Dauob answers your clients’ emails from your Gmail without your seeing each reply first, within the limits shown in Settings, and you are responsible for them.',
         },
         {
           heading: 'Integrations and automatic replies',
-          body: 'Connecting Gmail or Google Calendar is optional, still in testing and may not be available to every account; Google’s terms apply to it. Automatic replies to clients over Gmail or WhatsApp exist only for an account whose channels are set up on the server, and stay off until its owner turns them on. They are sent on the owner’s behalf, who is responsible for using them lawfully and respecting a request to stop. WhatsApp use is also subject to Meta’s terms.',
-        },
-        {
-          heading: 'Guest mode',
-          body: 'Guest mode saves your records only on the current device and browser, and clearing browser data loses them.',
+          body: 'Connecting Gmail or Google Calendar is optional, still in testing and may not be available to every account; Google’s terms apply to it. Dauob’s automatic mail replies from your own Gmail stay off until you turn them on. Automatic replies over the operator’s Gmail mailbox or WhatsApp number exist only for an account whose channels are set up on the server, and stay off until its owner turns them on; elsewhere WhatsApp is shown as coming soon. They are sent on the owner’s behalf, who is responsible for using them lawfully and respecting a request to stop. WhatsApp use is also subject to Meta’s terms.',
         },
         {
           heading: 'Stopping and changes',
@@ -5509,7 +5504,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       policyIntro:
         'دأب نسخة تجريبية أولية. توضّح هذه السياسة ما يجمعه دأب، وأين يذهب، وكيف تحذفه.',
       policyMeta:
-        'آخر تحديث: 6 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
+        'آخر تحديث: 8 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
       collectTableHeaders: ['البيانات', 'السبب', 'مكان الحفظ'],
       collectTableRows: [
         {
@@ -5526,6 +5521,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           data: 'ربط حساب Google، فقط إذا ربطت Gmail أو تقويم Google: لكل ربط، عنوان الحساب المربوط والصلاحيات التي وافقت عليها وتاريخ الربط ورمز تحديث (refresh token) مشفّر',
           why: 'لتبقى كل خدمة ربطتها مربوطة بحسابك حتى تفصل ربطها',
           where: 'Cloud Firestore في المسار ⁦users/{uid}/integrations⁩. لا يقرؤه إلا خادم دأب؛ ولا يعرف متصفحك إلا حالة الربط وعنوان الحساب المربوط',
+        },
+        {
+          data: 'ردود دؤوب التلقائية على البريد، فقط إذا شغّلتها: حالة التشغيل، واسمك عند العملاء، واسم نشاطك ونوعه، وأسماء العملاء في عقودك وفواتيرك وعناوين بريدهم، ولكل محادثة رد عليها دؤوب: بريد العميل واسمه، ومعرّفات Gmail، وعدد الردود، وحالتها، والتواريخ. ولا يُحفظ نص الرسائل ولا عناوينها',
+          why: 'للرد على عملائك فقط، والالتزام بحدود الردود، وعرض المحادثات التي رجعت إليك',
+          where: 'Cloud Firestore، في مجموعة لا يقرؤها إلا خادم دأب',
         },
         {
           data: 'المهام: العناوين والأولويات وتواريخ الاستحقاق والفئات وحالة الإنجاز والعقد أو الفاتورة المرتبطة بها',
@@ -5562,11 +5562,6 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           why: 'لتذكّر إعداداتك وما لم تكمله',
           where: 'جهازك فقط (تخزين المتصفح). ويُرسل جزء منها كما في قسمي الجهات الأخرى ومحادثات العملاء',
         },
-        {
-          data: 'وضع الضيف: مهامك وعقودك وفواتيرك وملفاتك ومحادثاتك مع دؤوب',
-          why: 'لإتاحة تجربة دأب دون حساب',
-          where: 'متصفحك فقط. ومزايا الذكاء الاصطناعي تحتاج حسابًا مسجّلًا',
-        },
       ],
       policyBlocks: [
         {
@@ -5586,11 +5581,12 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'الجهات الأخرى التي تعالج بياناتك',
           paragraphs: [
             'توفّر Google تسجيل الدخول (Firebase Authentication) وتخزين Cloud Firestore لتطبيق دأب. وتعالج Google هذه البيانات نيابةً عنا لتشغيل التطبيق وفق شروط معالجة البيانات لديها. وتُحفظ في مراكز بيانات Google، وقد تكون خارج بلدك.',
-            'يعمل خادم دأب لدى مزوّد استضافة سحابية قد يكون خارج بلدك، ويمر به ما يرسله التطبيق إلى الخادم. ومن خلال هذا الخادم تعمل مزايا الذكاء الاصطناعي ورسائل الحساب وربط Google ومحادثات العملاء.',
-            'مزايا الذكاء الاصطناعي تحتاج حسابًا مسجّلًا وموافقتك. التحليل الذكي يرسل النص الذي تدخله إلى Google Gemini API. وقراءة مستند ترسل ملف PDF أو الصورة التي اخترتها كاملة بكل ما كُتب فيها؛ ويبقي الخادم اسم الملف وما قُرئ منه في ذاكرته مدة لا تزيد على عشر دقائق. وعند طلب صياغة عقد من دؤوب يُرسل طلبك واسم منشأتك، وعند طلب تعديل مسودة يُرسل نصها دون حقول التواصل للطرفين. ودأب الآن منصة تجريبية تستخدم النسخة المجانية من Gemini API، وشروطها تسمح لـ Google باستخدام ما يُرسل إليها وردودها لتقديم منتجاتها ونماذج التعلّم الآلي لديها وتحسينها وتطويرها، وقد يقرأها مراجعون بشريون. ويشمل ذلك ما يقرؤه دؤوب من حساب Google المربوط ورسائل العملاء في الرد التلقائي والمحادثات المتابَعة التي يرد عليها دؤوب بنفسه. لا ترسل عبر هذه المزايا معلومات حساسة أو سرية أو شخصية. وقبل الإطلاق الفعلي ننتقل إلى خدمة Gemini المدفوعة، التي تنص شروطها على أن Google لا تستخدم ما يُرسل ولا ردوده لتحسين منتجاتها، ونحدّث هذه السياسة.',
-            'وعند محادثة دؤوب تُرسل إلى Gemini رسائلك الأخيرة وملخص المسودة المفتوحة، ومعها اسمك واسمك عند العملاء واسم نشاطك ومجاله وحجم الفريق، وما يرجع إليه للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات، وأسماء البنود والقوالب المحفوظة، ونشاط دؤوب الأخير، ومن أرسل رسالة من العملاء ومتى ونوعها. وفتح محادثة جديدة يرسل أيضًا ملخصًا قصيرًا لفواتيرك وعقودك ومهامك لاقتراح ما تسأل عنه. ولا يُضاف من سجلاتك البريد أو الجوال أو الرقم الضريبي أو العنوان أو الملاحظات أو المرفقات، لكن ما تكتبه في رسالة أو عنوان يُرسل كما كتبته. أما ما يقرؤه دؤوب من حساب Google المربوط فمذكور في قسم ربط Gmail وتقويم Google.',
+            'يعمل خادم دأب لدى Railway، وهو مزوّد استضافة سحابية قد يكون خارج بلدك، ويمر به ما يرسله التطبيق إلى الخادم. ومن خلال هذا الخادم تعمل مزايا الذكاء الاصطناعي ورسائل الحساب وربط Google ومحادثات العملاء.',
+            'مزايا الذكاء الاصطناعي تحتاج حسابًا مسجّلًا وموافقتك. التحليل الذكي يرسل النص الذي تدخله إلى Google Gemini API. وقراءة مستند ترسل ملف PDF أو الصورة التي اخترتها كاملة بكل ما كُتب فيها؛ ويبقي الخادم اسم الملف وما قُرئ منه في ذاكرته مدة لا تزيد على عشر دقائق. وعند طلب صياغة عقد من دؤوب يُرسل طلبك واسم منشأتك، وعند طلب تعديل مسودة يُرسل نصها دون حقول التواصل للطرفين. ودأب الآن منصة تجريبية تستخدم النسخة المجانية من Gemini API، وشروطها تسمح لـ Google باستخدام ما يُرسل إليها وردودها لتقديم منتجاتها ونماذج التعلّم الآلي لديها وتحسينها وتطويرها، وقد يقرأها مراجعون بشريون. ويشمل ذلك ما يقرؤه دؤوب من حساب Google المربوط ورسائل العملاء في الرد التلقائي والمحادثات المتابَعة التي يرد عليها دؤوب بنفسه ورسائل العملاء التي يرد عليها حين تشغّل الرد التلقائي على البريد. لا ترسل عبر هذه المزايا معلومات حساسة أو سرية أو شخصية. وقبل الإطلاق الفعلي ننتقل إلى خدمة Gemini المدفوعة، التي تنص شروطها على أن Google لا تستخدم ما يُرسل ولا ردوده لتحسين منتجاتها، ونحدّث هذه السياسة.',
+            'وعند محادثة دؤوب تُرسل إلى Gemini رسائلك الأخيرة وملخص المسودة المفتوحة، ومعها اسمك واسمك عند العملاء واسم نشاطك ومجاله وحجم الفريق، وما يرجع إليه للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات، وأسماء البنود والقوالب المحفوظة، ونشاط دؤوب الأخير، ومن أرسل رسالة من العملاء ومتى ونوعها. وفتح محادثة جديدة يرسل أيضًا ملخصًا قصيرًا لفواتيرك وعقودك ومهامك لاقتراح ما تسأل عنه. ولا يُضاف من سجلاتك البريد أو الجوال أو الرقم الضريبي أو العنوان أو الملاحظات أو المرفقات، لكن ما تكتبه في رسالة أو عنوان يُرسل كما كتبته. أما ما يقرؤه دؤوب من حساب Google المربوط فمذكور في قسم ربط Gmail وتقويم Google. وطباعة فاتورة أو عقد، ومنها الطباعة من بطاقة الطباعة في المحادثة، تتم عبر نافذة الطباعة في متصفحك: تُجهَّز الورقة على جهازك ولا يرسل دأب شيئًا لأجلها.',
             'قد يمر الاتصال بين متصفحك ونسخة الويب من دأب عبر شبكة Cloudflare. ونستخدم خدمة Cloudflare Turnstile للتأكد من أن طلبات مزايا الذكاء الاصطناعي صادرة من إنسان لا من برنامج آلي: عند استخدامك هذه المزايا تعالج Cloudflare عنوان IP وإشارات عن متصفحك وجهازك. ولا تُسلَّم إلى Turnstile رسائلك ولا سجلاتك. ويسري على هذا الفحص ملحق خصوصية Turnstile من Cloudflare: ⁦https://www.cloudflare.com/turnstile-privacy-policy/⁩',
             'تُرسل رسائل الحساب (رابط الدخول وتأكيد البريد وإعادة تعيين كلمة المرور) عبر Gmail من بريد المشغّل، أو عبر Firebase. يمر بريدك والرسالة بهذه الخدمة، وقد تبقى نسخة منها في البريد المرسِل. ويحمّل التطبيق خطوطه من Google Fonts، فيصل إلى Google عنوان IP وبيانات متصفحك عند تحميل الصفحة.',
+            'وما دامت Google تسمح بربط Gmail وتقويم Google للحسابات التي نضيفها فقط، فإن زر «اطلب إضافة حسابي» في الإعدادات ← التكاملات يفتح نموذج Typeform في نافذة جديدة: ⁦https://form.typeform.com/to/TpjLl6Ky⁩. ويطلب اسمك وحساب Google الذي تريد ربطه والخدمات المطلوبة وملاحظة اختيارية، ويصله أيضًا البريد الذي سجّلت به الدخول في دأب. وتحفظ Typeform الإجابات في حساب المشغّل لديها، وتسري على النموذج سياسة خصوصية Typeform. ولا نستخدمها إلا لإضافة حساب Google ذاك مختبِرًا وإبلاغك؛ ولا يرسل تطبيق دأب ولا خادمه إلى Typeform شيئًا غير ذلك.',
           ],
         },
         {
@@ -5604,6 +5600,8 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
             '«المواعيد»: تبدأ بطاقة موعد من رسالة معروضة لك، أو بطلبك من دؤوب في رسالة جديدة في المحادثة. والتطبيق نفسه، دون Gemini، يقرأ اليوم والساعة من الرسالة المعروضة لك. وطوال انتظار بطاقة فيها يوم وساعة يقرأ خادم دأب تقويمك الأساسي من ذلك اليوم لنحو 11 يوماً ليعرف التعارض والأوقات الفاضية؛ وعناوين المواعيد المتعارضة وأوقاتها ومواعيد اليوم الكامل تصل إلى شاشتك فقط، ولا تُرسل إلى Gemini ولا تُحفظ.',
             'ولا يُكتب شيء حتى توافق على البطاقة. فعندها يضيف الخادم الموعد إلى تقويمك الأساسي (العنوان والوقت، وعلامة أنه من دأب مع معرّف المحادثة في Gmail، ويكون مبدئياً طالما العميل يُسأل عنه)، وإن أبقيت خيار الرد يرسله من Gmail المربوط بحسابك إلى مرسل تلك الرسالة، مبتدئاً بسطر يبيّن أنه من دؤوب نيابةً عنك. ولا تُرسل دعوة تقويم. ولئلا يُرسل الرد نفسه مرتين تُدوَّن على الموعد في التقويم بصمة للرد ومعرّف الرسالة المرسلة. وبعدها، بموافقتك، لا يعدّل دأب أو يؤكد إلا المواعيد التي أنشأها، ولا يحذف شيئاً. وحين تضغط التحقق من رد العميل يبحث الخادم في تلك المحادثة ويعرض لك رده كما وصل دون إرساله إلى Gemini. وتُحفظ البطاقة (عنوانها، وقد يتضمن اسم المرسل، واليوم والساعة ونص ردك والمعرّفات) مع محادثتك مع دؤوب، دون البريد.',
             'ويحفظ الخادم لكل محادثة متابَعة، في قاعدة بيانات دأب حيث لا يقرؤها متصفحك مباشرة: حسابك، وبريد العميل واسمه، واسمك، والعنوان، والمتابعات التي وافقت عليها، ومعرّفات الرسائل والمحادثة في Gmail، والتواريخ والحالة، وحتى 30 سجلاً لما أرسله دؤوب فيها لتقرأها. ولا يحفظ كلام العميل. وتُحفظ بطاقة الموافقة، بما فيها البريد ونصوصك، مع محادثتك مع دؤوب. وتبقى هذه السجلات حتى تحذف حسابك.',
+            'دؤوب يرد على بريد العملاء بنفسه: هذه الميزة متوقفة حتى تشغّلها تحت Gmail في الإعدادات ← التكاملات، وتحتاج ربط Gmail. وطوال تشغيلها يتفقد خادم دأب بريدك بحثًا عن رسائل جديدة كل 10 ثوانٍ تقريبًا، ولا يرد على بريد وصل قبل تشغيلها. ولا يرد إلا على رسالة جديدة من عنوان بريد موجود في عقودك أو فواتيرك، ويترك ما سواها، والمحادثات المتابَعة في «رد وتابع»، دون أن يحفظ عنها شيئًا. ولكل رسالة من هذه تُرسل آخر 8 رسائل من المحادثة (رسائلك ورسائل العميل، كل منها حتى 800 حرف، بعد حذف الروابط وعناوين البريد والأرقام الطويلة) إلى Google Gemini API مع اسمك عند العملاء واسم نشاطك ونوعه. ويفحص التطبيق الرد الذي يكتبه Gemini ثم يُرسل من Gmail المربوط في المحادثة نفسها، مبتدئًا بسطر يبيّن أنه من دؤوب نيابةً عنك، دون أن تراه قبل إرساله. والرسالة التي تخص السعر أو الخصم أو الدفع أو العقود أو التوقيع أو التفاوض أو الحذف، أو فيها مرفق، أو من غير العميل، أو تطلب شخصًا، أو غير واضحة، لا تُرسل إلى Gemini: يصل العميلَ سطر ثابت بأنك سترد عليه، وترجع المحادثة إليك. ولا يرسل دؤوب أكثر من 10 ردود في المحادثة الواحدة، بما فيها الثابتة، ولا أكثر من 60 في اليوم على حسابك كله؛ ومع آخر رد يخبر العميل أنك ستكمل معه، وترجع المحادثة إليك. وترجع أيضًا حين تكتب فيها من Gmail، ويتوقف دؤوب إذا طلب العميل عدم مراسلته. وتظهر المحادثات التي رجعت إليك في الرئيسية: بطلبك يُكتب ملخصها بـ Gemini من الرسائل الثماني نفسها، وإن أخبرت دؤوب بما تريد قوله يصوغه بـ Gemini من كلامك ومن تلك الرسائل. ولا يُحفظ أي منهما، ولا يُرسل شيء حتى تقرأه وتضغط إرسال؛ وبعدها يكمل دؤوب تلك المحادثة ما بقيت له ردود. وأنت المسؤول عما يُرسل نيابةً عنك.',
+            'وطوال تشغيلها يرسل متصفحك إلى الخادم اسمك عند العملاء واسم نشاطك ونوعه وأسماء ما يصل إلى 500 عميل من عقودك وفواتيرك وعناوين بريدهم. ويحفظ الخادم، في مجموعة من قاعدة بيانات دأب لا يقرؤها متصفحك: حالة التشغيل وتلك البيانات وموضع صندوق البريد في Gmail وعدد ردود اليوم؛ ولكل محادثة رد عليها دؤوب: بريد العميل واسمه ومعرّف المحادثة في Gmail وحتى 400 معرّف رسالة وعدد الردود وحالتها وسبب رجوعها والتواريخ. ولا يحفظ ولا يسجّل نص الرسائل ولا عناوينها ولا الردود المرسلة. وإيقاف الميزة يوقف الردود ويبقي هذه السجلات؛ وتُحذف مع حسابك، وإذا تعذّر حذفها يتوقف حذف الحساب.',
             'دأب الآن منصة تجريبية تستخدم النسخة المجانية من Gemini API، لذلك لا تتحقق حاليًا متطلبات الاستخدام المحدود (Limited Use) في سياسة بيانات المستخدم لخدمات Google API فيما يرسله دؤوب إلى Gemini: قد تستخدمه Google لتحسين منتجاتها ونماذجها، وقد يقرؤه مراجعون بشريون. لا تربط في هذه المرحلة حسابًا فيه مراسلات حساسة أو سرية.',
             'وقبل الإطلاق الفعلي ننتقل إلى خدمة Gemini المدفوعة ونحدّث هذه السياسة. ومن حينها يلتزم دأب في استخدامه للمعلومات المستلمة من واجهات Google البرمجية ونقلها إلى أي تطبيق آخر بسياسة بيانات المستخدم لخدمات Google API وسياسة بيانات المستخدم والمطوّرين لواجهات Google Workspace، بما فيها متطلبات الاستخدام المحدود (Limited Use): ⁦https://developers.google.com/terms/api-services-user-data-policy⁩',
             'ودأب نفسه لا يستخدم بيانات هذا الربط إلا لتقديم مزايا تراها داخله. ولا نبيعها، ولا نستخدمها للإعلانات أو لتقييم الجدارة الائتمانية، ولا ندرّب بها نماذج. ولا يطّلع عليها فريق دأب إلا بموافقتك الصريحة على بيانات محددة، أو لضرورة أمنية، أو لإلزام نظامي.',
@@ -5621,7 +5619,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           id: 'client-conversations',
           heading: 'محادثات العملاء عبر Gmail وواتساب',
           paragraphs: [
-            'هذا منفصل عن ربط Google أعلاه. ويستخدم بريد Gmail واحداً ورقم WhatsApp Business واحداً يجهّزهما المشغّل على خادم دأب لحساب واحد فقط؛ وهو متوقف لبقية الحسابات وقبل تجهيزه. والرد التلقائي متوقف حتى يفعّله صاحب ذلك الحساب.',
+            'هذا منفصل عن ربط Google أعلاه. ويستخدم بريد Gmail واحداً ورقم WhatsApp Business واحداً يجهّزهما المشغّل على خادم دأب لحساب واحد فقط؛ وهو متوقف لبقية الحسابات وقبل تجهيزه. والرد التلقائي متوقف حتى يفعّله صاحب ذلك الحساب. ويظهر واتساب في الإعدادات «قريبًا». وما دام صاحب ذلك الحساب قد شغّل ردود دؤوب التلقائية على البريد (أعلاه)، تترك قناة Gmail هذه البريد لها.',
             'عند تسجيل دخولك بالحساب المجهّزة له هذه القنوات، يرسل التطبيق إلى خادم دأب الاسم المستخدم مع العملاء وإعدادات الرد التلقائي وأوقات عدم التوفر والمنطقة الزمنية وطريقة التواصل المفضلة وجهات الاتصال المستثناة، وأسماء العملاء في عقودك وفواتيرك وعناوين بريدهم وأرقام جوالاتهم. أما بقية الحسابات فتسأل الخادم فقط هل القنوات تخصها، ولا ترسل شيئاً من ذلك.',
             'في Gmail، ومع تشغيل الرد التلقائي، لا يطلب الخادم إلا رسائل الوارد غير المقروءة خلال آخر يوم من عناوين أولئك العملاء، مع مرفق مدعوم (صورة أو ملف PDF حتى 4 ميجابايت)، ولا يغيّر شيئاً موجوداً في البريد. أما رسائل واتساب المرسلة إلى رقم النشاط فتصل إلى الخادم عبر منصة WhatsApp Business من Meta. ولا يُرد على جهات الاتصال المستثناة ولا تُسجَّل.',
             'مع تشغيل الرد التلقائي، يُرسل حتى 1500 حرف من رسالة العميل ومعها المرفق المدعوم إلى Google Gemini API لفهمها. ولا يحدث ذلك بعد استلامك المحادثة أو طلب العميل التوقف. وتُرسل الردود عبر Gmail أو واتساب، وتذكر أنها من دؤوب مساعد صاحب الحساب.',
@@ -5643,9 +5641,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
           heading: 'مدة الاحتفاظ بالبيانات',
           paragraphs: [
             'تبقى المهام والعقود والفواتير والملفات والمحادثات محفوظة حتى تحذفها أو تحذف حسابك. والمحادثة المحذوفة تترك علامة فارغة بلا عنوان ولا كلام، لتُحذف من أجهزتك الأخرى.',
-            'حذف حسابك يزيل مهامك وعقودك وفواتيرك وملفاتك المؤرشفة ومحادثاتك وقائمة المتصفحات المسجّلة وربط Google وسجلات محادثات العملاء وسجل تسجيل الدخول. ولا يمسح كل ما هو محفوظ على أجهزتك: بيانات نشاطك وإعداداتك وسجل نشاط دؤوب وحالة الإشعارات والنماذج غير المكتملة تبقى في المتصفح حتى تمسح بيانات الموقع.',
+            'حذف حسابك يزيل مهامك وعقودك وفواتيرك وملفاتك المؤرشفة ومحادثاتك وقائمة المتصفحات المسجّلة وربط Google وسجلات الرد التلقائي على البريد وسجلات محادثات العملاء وسجل تسجيل الدخول. ولا يمسح كل ما هو محفوظ على أجهزتك: بيانات نشاطك وإعداداتك وسجل نشاط دؤوب وحالة الإشعارات والنماذج غير المكتملة تبقى في المتصفح حتى تمسح بيانات الموقع.',
             'المستند المرسل لقراءته يُزال من ذاكرة الخادم خلال عشر دقائق. أما عناوين IP ومعرّفات الحسابات المستخدمة لتحديد عدد الطلبات، وعناوين البريد التي طُلبت لها رسالة حساب، فقد تبقى في ذاكرة الخادم حتى يُعاد تشغيله، ولا يُحتسب في الحدود إلا الطلبات الحديثة. وما تحتفظ به Google وCloudflare ومزوّد الاستضافة يخضع لشروطهم.',
             'ويبقى ربط Google محفوظًا حتى تفصله أو تحذف حسابك.',
+            'وتبقى سجلات الرد التلقائي على البريد حتى تحذف حسابك أو تطلب منا حذفها؛ وإيقاف الردود لا يحذفها. والمحادثات المعروضة في الرئيسية هي محادثات آخر 30 يومًا.',
             'وتبقى سجلات محادثات العملاء على الخادم حتى تُستثنى جهة الاتصال، أو تزيحها سجلات أحدث عند بلوغ الحدود أعلاه، أو يُحذف الحساب، أو تطلب منا حذفها.',
           ],
         },
@@ -5656,16 +5655,10 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
             'حذف المهام والمحادثات وغيرها حيث يتيح التطبيق الحذف.',
             'حذف حسابك وبياناته المحفوظة من الإعدادات ← الخصوصية والأمان ← حذف الحساب، دون حاجة إلى بريد أو اتصال.',
             'فصل ربط Gmail وتقويم Google في أي وقت من الإعدادات ← التكاملات.',
+            'تشغيل ردود دؤوب التلقائية على البريد أو إيقافها من الإعدادات ← التكاملات، تحت Gmail.',
             'إيقاف مزايا الذكاء الاصطناعي من الإعدادات ← الخصوصية والأمان. أما الرد التلقائي على العملاء فيُوقف من حدود دؤوب.',
             'إزالة دأب من الاتصالات الخارجية في حسابك على Google.',
             'طلب نسخة من بياناتك أو تصحيحها أو حذفها عبر مراسلة ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩.',
-          ],
-        },
-        {
-          id: 'guest',
-          heading: 'وضع الضيف',
-          paragraphs: [
-            'في وضع الضيف، تُحفظ بياناتك في هذا المتصفح على هذا الجهاز فقط. ولا تُحفظ على خادمنا ولا في Cloud Firestore، وتُفقد إذا مسحت بيانات الموقع أو اخترت "مسح بيانات الضيف المحلية". ومزايا الذكاء الاصطناعي تحتاج حسابًا: إن سمحت بها وجرّبت إحداها وأنت ضيف يصل الطلب إلى خادم دأب فيرفضه دون أن يقرأه.',
           ],
         },
         {
@@ -5722,6 +5715,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         'ما يرجع إليه دؤوب للرد: أرقام الفواتير وأسماء العملاء وعناوين العقود والمهام والمبالغ والتواريخ والحالات',
         'المستند الذي ترفعه لقراءته، كاملًا',
         'ما يقرؤه من بريدك ومواعيدك، إذا ربطت حساب Google وسألت عنها',
+        'رسائل العملاء التي يرد عليها دؤوب بنفسه، إذا شغّلت ذلك من الإعدادات ← التكاملات (له مفتاح خاص)',
       ],
       notSentTitle: 'ما لا يُرسل',
       notSent: 'بيانات التواصل والملاحظات والمرفقات من سجلاتك.',
@@ -5735,7 +5729,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       title: 'شروط الاستخدام',
       closeAria: 'إغلاق شروط الاستخدام',
       eyebrow: 'TERMS',
-      meta: 'آخر تحديث: 6 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
+      meta: 'آخر تحديث: 8 ديسمبر 2026 · المشغّل: عبدالعزيز مشنوي · للتواصل: ⁦253412782+AbdulazizMashnawi-NET@users.noreply.github.com⁩',
       intro: 'باستخدامك دأب فإنك توافق على هذه الشروط. يساعدك دأب في إدارة مهامك وعقودك وفواتيرك، ومعه مساعد اسمه دؤوب.',
       sections: [
         {
@@ -5756,15 +5750,11 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
         },
         {
           heading: 'العقود والفواتير والإرسال',
-          body: 'دأب غير مربوط بهيئة الزكاة والضريبة والجمارك ولا يرسل إليها فواتير؛ ورمز QR في الفاتورة يغطي حقول المرحلة الأولى فقط، والوفاء بالتزاماتك الضريبية مسؤوليتك. ولا يقدّم دأب توقيعًا إلكترونيًا ولا ينقل أموالًا، فالدفعات سجلات تدخلها أنت. والتذكيرات والفواتير والعقود تُفتح في تطبيق بريدك أو مراسلتك، وأنت من يرسلها. والاستثناء «رد وتابع» وبطاقات المواعيد: ما توافق عليه فيها يُرسل من Gmail المربوط بحسابك أو يُضاف أو يُعدّل في تقويم Google، وأنت المسؤول عنه، بما فيه ما يرد به دؤوب بنفسه في متابعة تركت ذلك مفعّلاً فيها.',
+          body: 'دأب غير مربوط بهيئة الزكاة والضريبة والجمارك ولا يرسل إليها فواتير؛ ورمز QR في الفاتورة يغطي حقول المرحلة الأولى فقط، والوفاء بالتزاماتك الضريبية مسؤوليتك. ولا يقدّم دأب توقيعًا إلكترونيًا ولا ينقل أموالًا، فالدفعات سجلات تدخلها أنت. والتذكيرات والفواتير والعقود تُفتح في تطبيق بريدك أو مراسلتك، وأنت من يرسلها. والاستثناء «رد وتابع» وبطاقات المواعيد: ما توافق عليه فيها يُرسل من Gmail المربوط بحسابك أو يُضاف أو يُعدّل في تقويم Google، وأنت المسؤول عنه، بما فيه ما يرد به دؤوب بنفسه في متابعة تركت ذلك مفعّلاً فيها. وكذلك الردود التلقائية على البريد إن شغّلتها: يرد دؤوب على بريد عملائك من Gmail المربوط دون أن ترى كل رد قبل إرساله، في الحدود المعروضة في الإعدادات، وأنت المسؤول عنها.',
         },
         {
           heading: 'التكاملات والرد التلقائي',
-          body: 'ربط Gmail أو تقويم Google اختياري وما زال تجريبيًا وقد لا يتاح لكل حساب، وتسري عليه شروط Google. والرد التلقائي على العملاء عبر Gmail أو واتساب لا يوجد إلا لحساب جُهّزت قنواته على الخادم، ويبقى متوقفًا حتى يشغّله صاحبه. وتُرسل الردود نيابةً عنه، وهو المسؤول عن استخدامها وفق الأنظمة واحترام طلب التوقف. ويخضع استخدام واتساب أيضًا لشروط Meta.',
-        },
-        {
-          heading: 'وضع الضيف',
-          body: 'في وضع الضيف تُحفظ سجلاتك على الجهاز والمتصفح الحاليين فقط، ومسح بيانات المتصفح يفقدها.',
+          body: 'ربط Gmail أو تقويم Google اختياري وما زال تجريبيًا وقد لا يتاح لكل حساب، وتسري عليه شروط Google. وردود دؤوب التلقائية من Gmail المربوط بحسابك تبقى متوقفة حتى تشغّلها. أما الرد التلقائي عبر بريد المشغّل أو رقم واتساب الخاص به فلا يوجد إلا لحساب جُهّزت قنواته على الخادم، ويبقى متوقفًا حتى يشغّله صاحبه؛ وفي غيره يظهر واتساب «قريبًا». وتُرسل الردود نيابةً عنه، وهو المسؤول عن استخدامها وفق الأنظمة واحترام طلب التوقف. ويخضع استخدام واتساب أيضًا لشروط Meta.',
         },
         {
           heading: 'التوقف والتغييرات',
