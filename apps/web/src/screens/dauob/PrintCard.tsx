@@ -25,11 +25,18 @@ export function PrintCard({ action, invoices, contracts }: { action: Extract<Dau
   useEffect(() => {
     if (!printing) return;
     const done = () => setPrinting(false);
+    // Some browsers never send afterprint; a sheet left behind would take over later prints.
+    const media = window.matchMedia('print');
+    const changed = () => {
+      if (!media.matches) done();
+    };
     window.addEventListener('afterprint', done, { once: true });
+    media.addEventListener('change', changed);
     const frame = window.requestAnimationFrame(() => window.print());
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener('afterprint', done);
+      media.removeEventListener('change', changed);
     };
   }, [printing]);
 

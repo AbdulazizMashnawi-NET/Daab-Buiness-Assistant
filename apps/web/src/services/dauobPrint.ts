@@ -27,6 +27,11 @@ export function findPrintable(
   kind: PrintKind | undefined,
   data: { invoices: Invoice[]; contracts: Contract[] },
 ): { match: PrintMatch; error?: undefined } | { match?: undefined; error: string } {
+  // «١٠٤٢» is 1042.
+  record = record.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  // «عقد النخبة» is the contract even when the model did not say so.
+  const all = words(record);
+  kind ??= all.some((w) => w === 'عقد' || w === 'contract') ? 'contract' : all.some((w) => w === 'فاتوره' || w === 'invoice') ? 'invoice' : undefined;
   const asked = words(record).filter((w) => !GENERIC.has(w) && !GENERIC.has(`ال${w}`));
   const digits = record.replace(/\D/g, '');
   if (!asked.length && !digits) return { error: 'Ask which invoice (its number or client) or which contract (its title or client) he wants printed.' };

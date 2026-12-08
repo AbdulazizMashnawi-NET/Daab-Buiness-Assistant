@@ -86,3 +86,15 @@ test('a print card finds the one invoice or contract meant, and asks when severa
   assert.ok(plan('print_document', { record: '9999' }).error);
   assert.ok(plan('print_document', { record: 'اطبع' }).error);
 });
+
+test('a print card reads Arabic-Indic digits', () => {
+  const found = plan('print_document', { record: 'فاتورة ١٠٤٢' }).action;
+  assert.ok(found?.type === 'print' && found.label === '#1042');
+});
+
+test('«عقد» or «فاتورة» in his words picks the kind of document', () => {
+  const contract = plan('print_document', { record: 'عقد النخبة' }).action;
+  assert.ok(contract?.type === 'print' && contract.id === 'demo-cnt-nokhba');
+  const invoice = plan('print_document', { record: 'فاتورة النخبة' }).action;
+  assert.ok(invoice?.type === 'print' && invoice.label === '#1042');
+});
