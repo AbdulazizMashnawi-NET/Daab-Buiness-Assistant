@@ -59,7 +59,7 @@ export function AiConsentModal({ open, onAllow, onDecline }: AiConsentModalProps
       <p className="mt-2 font-body text-[0.8125rem] leading-[1.7] text-ink-muted">{C.details}</p>
 
       {/* Stays in view on short screens: the choice is never below the fold. */}
-      <div className="sticky bottom-0 -mx-6 mt-4 flex flex-col gap-2.5 bg-surface-raised px-6 pt-4 min-[600px]:-mx-7 min-[600px]:flex-row min-[600px]:px-7">
+      <div className="sticky -bottom-6 -mx-6 -mb-6 mt-4 flex flex-col gap-2.5 bg-surface-raised px-6 pb-6 pt-4 min-[600px]:-bottom-7 min-[600px]:-mx-7 min-[600px]:-mb-7 min-[600px]:flex-row min-[600px]:px-7 min-[600px]:pb-7">
         <button type="button" onClick={onAllow} className={`${ACTION} border-transparent bg-brand text-on-brand`}>
           {C.allowBtn}
         </button>
