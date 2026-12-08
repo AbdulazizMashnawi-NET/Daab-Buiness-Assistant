@@ -12,11 +12,11 @@ test('an empty password misses every rule, in display order', () => {
   assert.deepEqual(missingPasswordRules(''), ['length', 'upper', 'lower', 'number', 'symbol']);
 });
 
-test('length must be 8 to 20 characters', () => {
+test('length must be 8 to 60 characters', () => {
   assert.deepEqual(missingPasswordRules('Aa1!aaa'), ['length']);
   assert.deepEqual(missingPasswordRules('Aa1!aaaa'), []);
-  assert.deepEqual(missingPasswordRules('Aa1!' + 'a'.repeat(16)), []);
-  assert.deepEqual(missingPasswordRules('Aa1!' + 'a'.repeat(17)), ['length']);
+  assert.deepEqual(missingPasswordRules('Aa1!' + 'a'.repeat(56)), []);
+  assert.deepEqual(missingPasswordRules('Aa1!' + 'a'.repeat(57)), ['length']);
 });
 
 test('each kind of character is checked on its own', () => {

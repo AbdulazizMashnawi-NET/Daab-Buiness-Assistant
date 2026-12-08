@@ -4,7 +4,7 @@
 // symbols Firebase accepts count as special characters.
 
 export const PASSWORD_MIN_LENGTH = 8;
-export const PASSWORD_MAX_LENGTH = 20;
+export const PASSWORD_MAX_LENGTH = 60;
 
 /** The characters Firebase counts as "special" (Identity Platform password policy). */
 export const PASSWORD_SYMBOLS = '^$*.[]{}()?"!@#%&/\\,><\':;|_~`';

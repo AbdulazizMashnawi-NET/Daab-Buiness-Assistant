@@ -2542,7 +2542,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       showPassword: 'Show password',
       hidePassword: 'Hide password',
       passwordRules: {
-        length: '8 to 20 characters',
+        length: '8 to 60 characters',
         upper: 'An uppercase letter (A–Z)',
         lower: 'A lowercase letter (a–z)',
         number: 'A number (0–9)',
@@ -2628,7 +2628,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       errors: {
         'invalid-credentials': { title: 'Could not sign in', body: 'The email or password is incorrect. Try again or use “Forgot password?”.' },
         'email-in-use': { title: 'This email already has an account', body: 'Sign in with it instead of creating a new one.' },
-        'weak-password': { title: 'The password does not meet the rules', body: 'Use 8 to 20 characters with an uppercase and a lowercase English letter, a number and a symbol.' },
+        'weak-password': { title: 'The password does not meet the rules', body: 'Use 8 to 60 characters with an uppercase and a lowercase English letter, a number and a symbol.' },
         'password-outdated': { title: 'Your password needs updating', body: 'Daab now asks for a stronger password. Use “Forgot password?” to choose a new one.' },
         'invalid-email': { title: 'The email is not valid', body: 'Check the spelling, like name@company.com.' },
         'missing-email': { title: 'Enter your email first', body: 'Then press the button again.' },
@@ -4920,7 +4920,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       showPassword: 'أظهر كلمة المرور',
       hidePassword: 'أخفِ كلمة المرور',
       passwordRules: {
-        length: 'من 8 إلى 20 حرفًا',
+        length: 'من 8 إلى 60 حرفًا',
         upper: 'حرف إنجليزي كبير ⁦(A–Z)⁩',
         lower: 'حرف إنجليزي صغير ⁦(a–z)⁩',
         number: 'رقم ⁦(0–9)⁩',
@@ -5006,7 +5006,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       errors: {
         'invalid-credentials': { title: 'تعذّر تسجيل الدخول', body: 'البريد أو كلمة المرور غير صحيحين. جرّب مرة أخرى أو استخدم «نسيت كلمة المرور؟».' },
         'email-in-use': { title: 'هذا البريد له حساب', body: 'سجّل الدخول به بدل إنشاء حساب جديد.' },
-        'weak-password': { title: 'كلمة المرور لا تستوفي الشروط', body: 'استخدم من 8 إلى 20 حرفًا، فيها حرف إنجليزي كبير وصغير ورقم ورمز.' },
+        'weak-password': { title: 'كلمة المرور لا تستوفي الشروط', body: 'استخدم من 8 إلى 60 حرفًا، فيها حرف إنجليزي كبير وصغير ورقم ورمز.' },
         'password-outdated': { title: 'كلمة المرور تحتاج إلى تحديث', body: 'يطلب دأب الآن كلمة مرور أقوى. استخدم «نسيت كلمة المرور؟» لاختيار كلمة جديدة.' },
         'invalid-email': { title: 'البريد غير صحيح', body: 'راجع كتابة العنوان، مثل name@company.com' },
         'missing-email': { title: 'اكتب بريدك أولًا', body: 'ثم اضغط الزر مرة أخرى.' },
