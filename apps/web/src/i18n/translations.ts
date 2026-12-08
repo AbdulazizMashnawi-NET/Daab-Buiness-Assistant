@@ -638,6 +638,8 @@ export interface Translations {
     /** Dauob's morning summary card. */
     morning: {
       title: (morning: boolean) => string;
+      /** One line under the title: what is waiting today. `mail` is null until Gmail is read. */
+      lead: (counts: { mail: number | null; overdue: number; appointments: number }) => string;
       /** `n` more than are listed. */
       more: (n: number) => string;
       messages: { title: string; none: string; noChannel: string; waiting: (n: number) => string; open: string };
@@ -2449,10 +2451,19 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       search: { title: (query) => `Results for “${query}”`, empty: 'No clients, contracts or invoices match.', task: 'Task', contract: 'Contract', invoice: 'Invoice' },
       morning: {
         title: (morning) => (morning ? 'Dauob’s morning summary' : 'Dauob’s summary for today'),
+        lead: ({ mail, overdue, appointments }) => {
+          const parts = [
+            mail ? `${mail} new ${mail === 1 ? 'email' : 'emails'}` : '',
+            overdue ? `${overdue} overdue ${overdue === 1 ? 'invoice' : 'invoices'}` : '',
+            appointments ? `${appointments} ${appointments === 1 ? 'appointment' : 'appointments'} today` : '',
+          ].filter(Boolean);
+          if (!parts.length) return 'Nothing is waiting for you right now. We will tell you when something new comes in.';
+          return `You have ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ` : ''}${parts[parts.length - 1]}.`;
+        },
         more: (n) => `and ${n} more`,
         messages: { title: 'New client messages', none: 'No new client messages.', noChannel: 'No client message channel is connected to this account.', waiting: (n) => `${n} waiting for you`, open: 'Open notifications' },
         reading: 'Reading from Google',
-        mail: { refresh: 'Refresh mail', title: 'Unread mail, past day', none: 'No unread mail from the past day.', atLeast: (n) => `${n} or more`, noSubject: 'No subject', failed: 'Gmail could not be read. Try again.', notConnected: 'Gmail is not connected. Connect it in Settings, under Integrations.', client: 'Client', addTask: 'Add as task', added: 'Added to tasks', taskTitle: (from, subject) => `Reply to ${from}: ${subject}` },
+        mail: { refresh: 'Refresh mail', title: 'New mail', none: 'No unread mail from the past day.', atLeast: (n) => `${n} or more`, noSubject: 'No subject', failed: 'Gmail could not be read. Try again.', notConnected: 'Gmail is not connected. Connect it in Settings, under Integrations.', client: 'Client', addTask: 'Add as task', added: 'Added to tasks', taskTitle: (from, subject) => `Reply to ${from}: ${subject}` },
         overdue: { title: 'Overdue invoices', none: 'No overdue invoices.' },
         appointments: { title: 'Today’s appointments', none: 'No task of today has a time.', refresh: 'Refresh calendar', allDay: 'All day', task: 'Task', calendar: 'Calendar', noTitle: 'Untitled', empty: 'Nothing in your calendar today.', failed: 'The calendar could not be read. Try again.', notConnected: 'Google Calendar is not connected. Connect it in Settings, under Integrations.', hasMore: 'Your calendar has more today.' },
         googleNote: 'What is read from Google here stays on your screen: it is not sent to Gemini or saved.',
@@ -4781,12 +4792,22 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       search: { title: (query) => `نتائج «${query}»`, empty: 'ما فيه عميل أو عقد أو فاتورة بهالاسم.', task: 'مهمة', contract: 'عقد', invoice: 'فاتورة' },
       morning: {
         title: (morning) => (morning ? 'ملخص دؤوب الصباحي' : 'ملخص دؤوب لليوم'),
+        lead: ({ mail, overdue, appointments }) => {
+          const count = (n: number, one: string, two: string, few: string, many: string) => (n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`);
+          const parts = [
+            mail ? count(mail, 'إيميل جديد', 'إيميلين جداد', 'إيميلات جديدة', 'إيميل جديد') : '',
+            overdue ? count(overdue, 'فاتورة متأخرة', 'فاتورتين متأخرة', 'فواتير متأخرة', 'فاتورة متأخرة') : '',
+            appointments ? count(appointments, 'موعد اليوم', 'موعدين اليوم', 'مواعيد اليوم', 'موعد اليوم') : '',
+          ].filter(Boolean);
+          if (!parts.length) return 'ما فيه شي ينتظرك الحين، وبنبهك أول ما يوصل جديد.';
+          return `عندك ${parts.length > 1 ? `${parts.slice(0, -1).join('، ')}، و` : ''}${parts[parts.length - 1]}.`;
+        },
         more: (n) => `و${n} غيرها`,
         messages: { title: 'رسائل العملاء الجديدة', none: 'لا توجد رسائل جديدة من العملاء.', noChannel: 'لا توجد قناة لرسائل العملاء مربوطة بهذا الحساب.', waiting: (n) => `تنتظر قرارك: ${n}`, open: 'افتح الإشعارات' },
         reading: 'تجري القراءة من Google',
-        mail: { refresh: 'حدّث البريد', title: 'بريد غير مقروء خلال يوم', none: 'لا يوجد بريد غير مقروء خلال اليوم الماضي.', atLeast: (n) => `${n} أو أكثر`, noSubject: 'بلا عنوان', failed: 'تعذّرت قراءة Gmail. حاول مرة أخرى.', notConnected: 'Gmail غير مربوط. اربطه من الإعدادات، قسم التكاملات.', client: 'عميل', addTask: 'أضفها مهمة', added: 'أُضيفت إلى المهام', taskTitle: (from, subject) => `الرد على ${from}: ${subject}` },
-        overdue: { title: 'الفواتير المتأخرة', none: 'لا توجد فواتير متأخرة.' },
-        appointments: { title: 'مواعيد اليوم', none: 'لا توجد مهمة اليوم لها وقت محدد.', refresh: 'حدّث التقويم', allDay: 'طوال اليوم', task: 'مهمة', calendar: 'التقويم', noTitle: 'بلا عنوان', empty: 'لا توجد مواعيد في تقويمك اليوم.', failed: 'تعذّرت قراءة التقويم. حاول مرة أخرى.', notConnected: 'تقويم Google غير مربوط. اربطه من الإعدادات، قسم التكاملات.', hasMore: 'في تقويمك مواعيد أخرى اليوم.' },
+        mail: { refresh: 'حدّث البريد', title: 'بريد جديد', none: 'ما فيه بريد جديد خلال آخر يوم.', atLeast: (n) => `${n} أو أكثر`, noSubject: 'بلا عنوان', failed: 'تعذّرت قراءة Gmail. حاول مرة أخرى.', notConnected: 'Gmail مو مربوط. اربطه من الإعدادات ← التكاملات.', client: 'عميل', addTask: 'أضفها مهمة', added: 'أُضيفت إلى المهام', taskTitle: (from, subject) => `الرد على ${from}: ${subject}` },
+        overdue: { title: 'فواتير متأخرة', none: 'ما فيه فواتير متأخرة.' },
+        appointments: { title: 'مواعيد اليوم', none: 'ما فيه مهمة اليوم بوقت محدد.', refresh: 'حدّث التقويم', allDay: 'طوال اليوم', task: 'مهمة', calendar: 'التقويم', noTitle: 'بلا عنوان', empty: 'ما عندك مواعيد في التقويم اليوم.', failed: 'تعذّرت قراءة التقويم. حاول مرة أخرى.', notConnected: 'تقويم Google مو مربوط. اربطه من الإعدادات ← التكاملات.', hasMore: 'في تقويمك مواعيد أخرى اليوم.' },
         googleNote: 'ما يُقرأ من Google هنا يظهر على شاشتك فقط: لا يُرسل إلى Gemini ولا يُحفظ.',
       },
     },

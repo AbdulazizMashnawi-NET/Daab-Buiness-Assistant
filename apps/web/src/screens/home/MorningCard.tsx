@@ -2,6 +2,7 @@
 // and the calendar are read when Home opens (kept a few minutes, so moving between screens does not read
 // them again) and on refresh. What comes back stays on this screen; nothing reads it with a model. A mail
 // becomes a task only when the owner presses its button.
+import { Check, Plus, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Channel } from '../../services/dauobExternal';
@@ -36,17 +37,29 @@ export interface MorningCardProps {
   onOpenNotifications: () => void;
 }
 
-const action =
-  'daab-focus-ring inline-flex min-h-[var(--size-control)] items-center gap-[var(--space-2)] self-start rounded-pill border border-line px-[var(--space-4)] font-body text-[14px] font-medium text-ink hover:bg-surface disabled:opacity-60';
-const note = 'font-body text-[13px] text-ink-muted';
+// Figma has no Home summary frame: built from its «ملخص اليوم» counters (233:3270), the «يحتاج انتباهك» rows
+// (4:267) and Dauob's card measures (radius 24, padding 24, pill buttons). Neutral card: Home already has
+// its orange one and its black one.
+const textButton =
+  'daab-focus-ring inline-flex min-h-[var(--size-control)] shrink-0 items-center gap-[var(--space-2)] rounded-pill px-[var(--space-3)] font-body text-[13px] font-medium text-brand-text hover:bg-surface disabled:opacity-60';
+const note = 'py-[var(--space-1)] font-body text-[13px] leading-[1.7] text-ink-muted';
 
-function Section({ title, count, children }: { title: string; count?: string | number; children: ReactNode }) {
+function Stat({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--space-2)] border-t border-line pt-[var(--space-4)]">
-      <h3 className="flex items-baseline justify-between gap-[var(--space-3)] font-body text-[13px] font-medium text-ink-muted">
-        {title}
-        {count !== undefined && <span className="font-display text-[20px] font-semibold text-ink">{count}</span>}
-      </h3>
+    <div className="flex min-w-0 flex-col gap-[6px] rounded-[16px] bg-surface px-[var(--space-4)] py-[14px]">
+      <span className="font-display text-[26px] font-semibold leading-none text-ink">{value}</span>
+      <span className="font-body text-[13px] text-ink-muted">{label}</span>
+    </div>
+  );
+}
+
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-[var(--space-1)]">
+      <div className="flex min-h-[var(--size-control)] items-center justify-between gap-[var(--space-3)]">
+        <h3 className="font-display text-[15px] font-semibold text-ink">{title}</h3>
+        {action}
+      </div>
       {children}
     </div>
   );
@@ -54,8 +67,8 @@ function Section({ title, count, children }: { title: string; count?: string | n
 
 function Row({ main, sub, end }: { main: ReactNode; sub?: ReactNode; end?: ReactNode }) {
   return (
-    <span className="flex w-full min-w-0 items-center justify-between gap-[var(--space-3)] py-[var(--space-1)]">
-      <span className="flex min-w-0 flex-col">
+    <span className="flex w-full min-w-0 items-center justify-between gap-[var(--space-3)] py-[10px]">
+      <span className="flex min-w-0 flex-col gap-[2px]">
         <span className="break-words font-body text-[14px] font-medium text-ink" dir="auto">{main}</span>
         {sub && <span className="break-words font-body text-[12px] text-ink-muted" dir="auto">{sub}</span>}
       </span>
@@ -63,6 +76,8 @@ function Row({ main, sub, end }: { main: ReactNode; sub?: ReactNode; end?: React
     </span>
   );
 }
+
+const list = 'flex flex-col [&>li]:border-b [&>li]:border-line [&>li:last-child]:border-b-0';
 
 /** What was read last, per account and kind, so coming back to Home within a few minutes reads nothing. */
 const KEEP_MS = 5 * 60_000;
@@ -116,143 +131,162 @@ export function MorningCard({ ownerKey, now, tasks, attention, events = [], clea
   const more = (total: number) => total > MORNING_ROWS && <p className={note}>{M.more(total - MORNING_ROWS)}</p>;
 
   const googleButton = (label: string, request: { busy: boolean; run: () => void }) => (
-    <button type="button" className={action} disabled={request.busy} onClick={() => void request.run()}>
-      {request.busy && <BandsLoader size={16} />}
+    <button type="button" className={textButton} disabled={request.busy} onClick={() => void request.run()}>
+      {request.busy ? <BandsLoader size={14} /> : <RefreshCw size={15} strokeWidth={1.8} aria-hidden="true" />}
       {label}
     </button>
   );
   // While the first read runs, the section shows Daab Bands instead of a button nobody needs to press.
-  const reading = <span role="status" aria-label={M.reading} className="inline-flex py-[var(--space-1)]"><BandsLoader size={20} /></span>;
+  const reading = <span role="status" aria-label={M.reading} className="inline-flex py-[var(--space-2)]"><BandsLoader size={20} /></span>;
 
   const mailTaskButton = (m: MailForTask) =>
     mailTaskAdded(m, tasks, now, M.mail.taskTitle) ? (
-      <span className="shrink-0 font-body text-[12px] text-ink-muted">{M.mail.added}</span>
+      <span className="inline-flex shrink-0 items-center gap-[6px] font-body text-[12px] text-ink-muted">
+        <Check size={14} strokeWidth={2} aria-hidden="true" />
+        {M.mail.added}
+      </span>
     ) : (
       onAddTask && (
         <button
           type="button"
           disabled={adding !== null}
           onClick={() => void addTask(m)}
-          className="daab-focus-ring inline-flex min-h-[var(--size-control)] shrink-0 items-center gap-[var(--space-2)] rounded-pill border border-line px-[var(--space-3)] font-body text-[13px] font-medium text-ink hover:bg-surface disabled:opacity-60"
+          className="daab-focus-ring inline-flex min-h-[var(--size-control)] shrink-0 items-center gap-[6px] rounded-pill border border-ink px-[14px] font-body text-[13px] font-medium text-ink transition-opacity hover:opacity-80 disabled:opacity-50 motion-reduce:transition-none"
         >
-          {adding === m.id && <BandsLoader size={14} />}
+          {adding === m.id ? <BandsLoader size={14} /> : <Plus size={15} strokeWidth={1.8} aria-hidden="true" />}
           {M.mail.addTask}
         </button>
       )
     );
 
-  return (
-    <section aria-labelledby="home-morning-title" className="flex min-w-0 flex-col gap-[var(--space-4)] rounded-card bg-surface-raised p-[var(--space-6)]">
-      <h2 id="home-morning-title" className="flex items-center gap-[10px] font-display text-[18px] font-semibold text-ink">
-        <IconDauob />
-        {M.title(periodOfDay(now) === 'morning')}
-      </h2>
+  const gmailOn = status?.gmail.connected === true;
+  const calendarOn = status?.calendar.connected === true;
+  const showMessages = channels.length > 0 || messages.items.length > 0;
+  const mailCount = gmailOn && unread ? unread.mails.length : null;
+  const mailColumn = showMessages || gmailOn || status?.available === true;
+  const mailStat = mailCount === null ? '–' : unread?.full ? `${mailCount}+` : mailCount;
 
-      <div className="grid gap-[var(--space-4)] min-[1200px]:grid-cols-3 min-[1200px]:gap-[var(--space-6)]">
-        <Section title={M.messages.title} count={channels.length || messages.items.length ? messages.items.length : undefined}>
-          {messages.items.length === 0 ? (
-            <p className={note}>{channels.length ? M.messages.none : M.messages.noChannel}</p>
-          ) : (
-            <>
-              {messages.waiting > 0 && <p className="font-body text-[13px] text-brand-text">{M.messages.waiting(messages.waiting)}</p>}
-              <ul>
-                {messages.items.slice(0, MORNING_ROWS).map((e) => (
-                  <li key={e.id}>
-                    <Row main={t.notifications.brief.heading[e.kind](e.contact)} sub={`${t.notifications.brief.channel[e.channel]} · ${formatTime(e.at, lang)}`} />
+  return (
+    <section aria-labelledby="home-morning-title" className="flex min-w-0 flex-col gap-[var(--space-5)] rounded-card bg-surface-raised p-[var(--space-5)] min-[600px]:p-[var(--space-6)]">
+      <div className="flex flex-col gap-[var(--space-2)]">
+        <h2 id="home-morning-title" className="flex items-center gap-[10px] font-display text-[20px] font-semibold text-ink">
+          <IconDauob />
+          {M.title(periodOfDay(now) === 'morning')}
+        </h2>
+        <p aria-live="polite" className="font-body text-[15px] leading-[1.7] text-ink-muted">
+          {M.lead({ mail: mailCount, overdue: overdue.length, appointments: appointments.length })}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-[var(--space-2)] min-[600px]:gap-[var(--space-3)]">
+        <Stat value={mailStat} label={M.mail.title} />
+        <Stat value={overdue.length} label={M.overdue.title} />
+        <Stat value={appointments.length} label={M.appointments.title} />
+      </div>
+
+      <div className={`grid gap-[var(--space-5)] min-[1200px]:gap-[var(--space-8)] ${mailColumn ? 'min-[1200px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}>
+        {mailColumn && <div className="flex min-w-0 flex-col gap-[var(--space-5)]">
+          {showMessages && (
+            <Section title={M.messages.title} action={messages.items.length > 0 && <button type="button" className={textButton} onClick={onOpenNotifications}>{M.messages.open}</button>}>
+              {messages.items.length === 0 ? (
+                <p className={note}>{M.messages.none}</p>
+              ) : (
+                <>
+                  {messages.waiting > 0 && <p className="font-body text-[13px] font-medium text-brand-text">{M.messages.waiting(messages.waiting)}</p>}
+                  <ul className={list}>
+                    {messages.items.slice(0, MORNING_ROWS).map((e) => (
+                      <li key={e.id}>
+                        <Row main={t.notifications.brief.heading[e.kind](e.contact)} sub={`${t.notifications.brief.channel[e.channel]} · ${formatTime(e.at, lang)}`} />
+                      </li>
+                    ))}
+                  </ul>
+                  {more(messages.items.length)}
+                </>
+              )}
+            </Section>
+          )}
+
+          {(gmailOn || status?.available) && <Section title={M.mail.title} action={gmailOn && (unread || !mail.busy) && googleButton(M.mail.refresh, mail)}>
+            {!gmailOn ? (
+              <p className={note}>{M.mail.notConnected}</p>
+            ) : unread ? (
+              <div aria-live="polite">
+                {unread.mails.length === 0 ? (
+                  <p className={note}>{M.mail.none}</p>
+                ) : (
+                  <ul className={list}>
+                    {sorted.slice(0, MORNING_ROWS).map((m) => (
+                      <li key={m.id}>
+                        <Row
+                          main={
+                            <span className="inline-flex flex-wrap items-center gap-[var(--space-2)]">
+                              {m.from}
+                              {m.link && <Badge status="due">{M.mail.client}</Badge>}
+                            </span>
+                          }
+                          sub={m.subject || M.mail.noSubject}
+                          end={mailTaskButton(m)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {more(sorted.length)}
+              </div>
+            ) : mail.busy ? (
+              reading
+            ) : (
+              mail.found && 'error' in mail.found && <p role="status" className={note}>{M.mail[mail.found.error]}</p>
+            )}
+          </Section>}
+        </div>}
+
+        {/* Side by side when there is no mail column, stacked beside it when there is. */}
+        <div className={`grid min-w-0 gap-[var(--space-5)] ${mailColumn ? '' : 'min-[900px]:grid-cols-2 min-[900px]:gap-[var(--space-8)]'}`}>
+          <Section title={M.overdue.title}>
+            {overdue.length === 0 ? (
+              <p className={note}>{M.overdue.none}</p>
+            ) : (
+              <ul className={list}>
+                {overdue.slice(0, MORNING_ROWS).map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => onOpenInvoice(item.id)} className="daab-focus-ring flex min-h-[var(--size-control)] w-full rounded-field text-start hover:bg-surface">
+                      <Row
+                        main={`${t.dashboard.search.invoice} ${item.title} · ${item.party}`}
+                        sub={item.detail.kind === 'overdueBy' ? t.dashboard.attention.overdueBy(item.detail.days) : undefined}
+                        end={<span className="shrink-0 font-display text-[14px] font-semibold text-ink" dir={moneyDir(lang)}>{formatMoney(item.amount, item.currency, lang, t.dashboard.currency)}</span>}
+                      />
+                    </button>
                   </li>
                 ))}
               </ul>
-              {more(messages.items.length)}
-              <button type="button" className={action} onClick={onOpenNotifications}>{M.messages.open}</button>
-            </>
-          )}
-          {status?.gmail.connected &&
-            (unread ? (
-              <div aria-live="polite" className="flex flex-col gap-[var(--space-1)]">
-                <h4 className="font-body text-[13px] font-medium text-ink">
-                  {M.mail.title}: {unread.full ? M.mail.atLeast(unread.mails.length) : unread.mails.length}
-                </h4>
-                {unread.mails.length === 0 && <p className={note}>{M.mail.none}</p>}
-                <ul>
-                  {sorted.slice(0, MORNING_ROWS).map((m) => (
-                    // As Figma's «يحتاج انتباهك» rows: a hairline between rows, the status as a Badge.
-                    <li key={m.id} className="border-b border-line last:border-b-0">
-                      <Row
-                        main={
-                          <span className="inline-flex flex-wrap items-center gap-[var(--space-2)]">
-                            {m.from}
-                            {m.link && <Badge status="due">{M.mail.client}</Badge>}
-                          </span>
-                        }
-                        sub={m.subject || M.mail.noSubject}
-                        end={mailTaskButton(m)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                {more(sorted.length)}
-                {googleButton(M.mail.refresh, mail)}
-              </div>
-            ) : mail.busy && !mail.found ? (
-              reading
-            ) : (
-              <>
-                {mail.found && 'error' in mail.found && <p role="status" className={note}>{M.mail[mail.found.error]}</p>}
-                {googleButton(M.mail.refresh, mail)}
-              </>
-            ))}
-          {status?.available && !status.gmail.connected && <p className={note}>{M.mail.notConnected}</p>}
-        </Section>
+            )}
+            {more(overdue.length)}
+          </Section>
 
-        <Section title={M.overdue.title} count={overdue.length}>
-          {overdue.length === 0 ? (
-            <p className={note}>{M.overdue.none}</p>
-          ) : (
-            <ul>
-              {overdue.slice(0, MORNING_ROWS).map((item) => (
-                <li key={item.id}>
-                  <button type="button" onClick={() => onOpenInvoice(item.id)} className="daab-focus-ring flex min-h-[var(--size-control)] w-full rounded-field text-start hover:bg-surface">
-                    <Row
-                      main={`${t.dashboard.search.invoice} ${item.title} · ${item.party}`}
-                      sub={item.detail.kind === 'overdueBy' ? t.dashboard.attention.overdueBy(item.detail.days) : undefined}
-                      end={<span className="shrink-0 font-display text-[14px] font-semibold text-ink" dir={moneyDir(lang)}>{formatMoney(item.amount, item.currency, lang, t.dashboard.currency)}</span>}
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {more(overdue.length)}
-        </Section>
-
-        <Section title={M.appointments.title} count={appointments.length}>
-          {appointments.length === 0 ? (
-            <p className={note}>{answered ? M.appointments.empty : M.appointments.none}</p>
-          ) : (
-            // Every one of today's: an appointment left out is one missed.
-            <ul>
-              {appointments.map((a) => (
-                <li key={a.key}>
-                  <Row main={a.title || M.appointments.noTitle} sub={`${a.at ? formatTime(a.at, lang) : M.appointments.allDay} · ${M.appointments[a.source]}`} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {answered?.more && <p className={note}>{M.appointments.hasMore}</p>}
-          {status?.calendar.connected &&
-            (calendar.busy && !calendar.found ? (
+          <Section title={M.appointments.title} action={calendarOn && (calendar.found || !calendar.busy) && googleButton(M.appointments.refresh, calendar)}>
+            {calendarOn && calendar.busy && !calendar.found ? (
               reading
+            ) : appointments.length === 0 ? (
+              <p className={note}>{answered ? M.appointments.empty : M.appointments.none}</p>
             ) : (
-              <>
-                {calendar.found && 'error' in calendar.found && <p role="status" className={note}>{M.appointments[calendar.found.error]}</p>}
-                {googleButton(M.appointments.refresh, calendar)}
-              </>
-            ))}
-          {status?.available && !status.calendar.connected && <p className={note}>{M.appointments.notConnected}</p>}
-        </Section>
+              // Every one of today's: an appointment left out is one missed.
+              <ul className={list}>
+                {appointments.map((a) => (
+                  <li key={a.key}>
+                    <Row main={a.title || M.appointments.noTitle} sub={`${a.at ? formatTime(a.at, lang) : M.appointments.allDay} · ${M.appointments[a.source]}`} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {answered?.more && <p className={note}>{M.appointments.hasMore}</p>}
+            {calendar.found && 'error' in calendar.found && <p role="status" className={note}>{M.appointments[calendar.found.error]}</p>}
+            {status?.available && !calendarOn && <p className={note}>{M.appointments.notConnected}</p>}
+          </Section>
+        </div>
       </div>
 
-      {(status?.gmail.connected || status?.calendar.connected) && <p className="font-body text-[12px] text-ink-muted">{M.googleNote}</p>}
+      {(gmailOn || calendarOn) && <p className="border-t border-line pt-[var(--space-4)] font-body text-[12px] text-ink-muted">{M.googleNote}</p>}
     </section>
   );
 }
