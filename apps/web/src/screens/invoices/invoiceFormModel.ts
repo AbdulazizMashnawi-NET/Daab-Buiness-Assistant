@@ -339,7 +339,7 @@ export function knownClients(invoices: Invoice[], contracts: Contract[]): Client
 
 // ---------- Details (Figma 12 / M14) ----------
 
-export type TimelineKind = 'created' | 'payment' | 'overdue' | 'reminder' | 'amended' | 'pending';
+export type TimelineKind = 'created' | 'drafted' | 'payment' | 'overdue' | 'reminder' | 'amended' | 'pending';
 
 export interface TimelineEvent {
   kind: TimelineKind;
@@ -356,7 +356,8 @@ export const needsReminder = (inv: Invoice, todayIso: string) =>
 
 /** «سجل الفاتورة»: created, payments, due date passed, reminders, amendments, and a pending reminder now. */
 export function invoiceTimeline(inv: Invoice, todayIso: string, reminderPending: boolean): TimelineEvent[] {
-  const events: TimelineEvent[] = [{ kind: 'created', date: inv.issueDate }];
+  // A draft has not been issued yet: its first line must not say «أُصدرت».
+  const events: TimelineEvent[] = [{ kind: inv.status === 'draft' ? 'drafted' : 'created', date: inv.issueDate }];
   for (const p of inv.paymentHistory) events.push({ kind: 'payment', date: p.date.slice(0, 10), amount: p.amount });
   if (needsReminder(inv, todayIso)) events.push({ kind: 'overdue', date: inv.dueDate });
   for (const a of inv.activityHistory ?? []) {

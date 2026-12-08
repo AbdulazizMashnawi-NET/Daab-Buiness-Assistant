@@ -16,11 +16,16 @@ export function isEndingSoon(c: Contract, todayIso: string): boolean {
   return d !== null && d >= 0 && d <= ENDING_SOON_DAYS;
 }
 
+/** Marked active, but its end date has passed: shown as «انتهت مدته», not «ساري». */
+export function isEnded(c: Contract, todayIso: string): boolean {
+  return c.status === 'active' && Boolean(c.endDate) && (c.endDate as string) < todayIso;
+}
+
 export function matchesFilter(c: Contract, filter: ContractFilter, todayIso: string): boolean {
   if (filter === 'all') return true;
   if (filter === 'expiring') return isEndingSoon(c, todayIso);
   // «سارية» lists active contracts that aren't already shown as ending soon, like the design's counts.
-  if (filter === 'active') return c.status === 'active' && !isEndingSoon(c, todayIso);
+  if (filter === 'active') return c.status === 'active' && !isEndingSoon(c, todayIso) && !isEnded(c, todayIso);
   return c.status === filter;
 }
 

@@ -111,7 +111,7 @@ export interface Translations {
     reminderSent: string;
     facts: { client: string; total: string; paid: string; remaining: string; contract: string; due: string };
     historyTitle: string;
-    timeline: { created: string; payment: (amount: string) => string; overdue: string; reminder: string; amended: string; pending: string; now: string };
+    timeline: { created: string; drafted: string; payment: (amount: string) => string; overdue: string; reminder: string; amended: string; pending: string; now: string };
     attachmentsTitle: (n: number) => string;
     itemsTitle: string;
     doc: {
@@ -1878,6 +1878,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       historyTitle: 'Invoice history',
       timeline: {
         created: 'Issued',
+        drafted: 'Saved as a draft',
         payment: (amount) => `Payment received · ${amount}`,
         overdue: 'Passed the due date',
         reminder: 'Dauob sent a reminder with your approval',
@@ -4222,6 +4223,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       historyTitle: 'سجل الفاتورة',
       timeline: {
         created: 'أُصدرت الفاتورة',
+        drafted: 'حُفظت كمسودة',
         payment: (amount) => `وصلت دفعة · ${amount}`,
         overdue: 'تجاوزت تاريخ الاستحقاق',
         reminder: 'أرسل دؤوب تذكيرًا بموافقتك',

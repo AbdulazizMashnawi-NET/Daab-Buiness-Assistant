@@ -112,4 +112,6 @@ test('invoiceTimeline orders created, overdue, reminders and a pending reminder 
   assert.deepEqual(kinds, ['created', 'overdue', 'reminder', 'pending']);
   const paidInv = invoices.find((i) => i.id === 'demo-inv-1039')!;
   assert.deepEqual(invoiceTimeline(paidInv, TODAY, false).map((e) => e.kind), ['created', 'payment']);
+  // A draft was never issued.
+  assert.equal(invoiceTimeline({ ...paidInv, status: 'draft', paymentHistory: [] }, TODAY, false)[0].kind, 'drafted');
 });

@@ -424,6 +424,7 @@ function ReminderPanel({ days, second, lastReminder, email, subject, draft, onEd
 
 const DOT: Record<TimelineEvent['kind'], string> = {
   created: 'bg-line',
+  drafted: 'bg-line',
   payment: 'bg-success',
   overdue: 'bg-danger',
   reminder: 'bg-brand',
@@ -435,7 +436,7 @@ function Timeline({ events, money }: { events: TimelineEvent[]; money: (n: numbe
   const { t, lang } = useLanguage();
   const T = t.invoiceDetail.timeline;
   const label = (e: TimelineEvent) =>
-    e.kind === 'payment' ? T.payment(money(e.amount ?? 0)) : e.kind === 'created' ? T.created : e.kind === 'overdue' ? T.overdue : e.kind === 'reminder' ? T.reminder : e.kind === 'amended' ? T.amended : T.pending;
+    e.kind === 'payment' ? T.payment(money(e.amount ?? 0)) : e.kind === 'created' ? T.created : e.kind === 'drafted' ? T.drafted : e.kind === 'overdue' ? T.overdue : e.kind === 'reminder' ? T.reminder : e.kind === 'amended' ? T.amended : T.pending;
   return (
     <ol className="flex flex-col gap-[14px]">
       {events.map((e, i) => {

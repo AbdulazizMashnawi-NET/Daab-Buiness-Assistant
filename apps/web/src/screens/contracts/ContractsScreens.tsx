@@ -8,7 +8,7 @@ import { justFiledByDauob } from '../../utils/justFiled';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Contract, ContractStatus, Invoice } from '../../types/business';
 import { Button, Checkbox, Chip, IconDauob } from '../../ui';
-import { contractStatusLabel, contractTypeLabel, invoiceStatusLabel } from '../../utils/businessLabels';
+import { contractActivityLabel, contractStatusLabel, contractTypeLabel, invoiceStatusLabel } from '../../utils/businessLabels';
 import { formatDayMonth, formatMoney, moneyDir } from '../../utils/format';
 import { netTotal } from '../../utils/invoiceAdjustments';
 import {
@@ -19,6 +19,7 @@ import {
   filterCounts,
   flaggedClauseIds,
   initialOf,
+  isEnded,
   isEndingSoon,
   matchesFilter,
   sortContracts,
@@ -36,6 +37,7 @@ function fullDate(iso: string, lang: 'ar' | 'en') {
 export function ContractStatusBadge({ contract, todayIso }: { contract: Contract; todayIso: string }) {
   const { t, lang } = useLanguage();
   const ending = isEndingSoon(contract, todayIso);
+  const ended = isEnded(contract, todayIso);
   const tone: Record<ContractStatus, string> = {
     active: 'bg-success-bg text-success',
     draft: 'bg-line text-ink',
@@ -44,8 +46,8 @@ export function ContractStatusBadge({ contract, todayIso }: { contract: Contract
     terminated: 'bg-danger-bg text-danger',
   };
   return (
-    <span className={`inline-flex items-center rounded-pill px-[var(--space-3)] py-[var(--space-1)] font-body text-[13px] font-medium whitespace-nowrap ${ending ? 'bg-tint text-on-tint' : tone[contract.status]}`}>
-      {ending ? t.contractsUi.statusExpiring : contractStatusLabel(contract.status, lang === 'ar')}
+    <span className={`inline-flex items-center rounded-pill px-[var(--space-3)] py-[var(--space-1)] font-body text-[13px] font-medium whitespace-nowrap ${ending ? 'bg-tint text-on-tint' : ended ? 'bg-danger-bg text-danger' : tone[contract.status]}`}>
+      {ending ? t.contractsUi.statusExpiring : contractStatusLabel(ended ? 'ended' : contract.status, lang === 'ar')}
     </span>
   );
 }
@@ -507,7 +509,7 @@ export function ContractDetail(props: ContractDetailProps) {
                 {c.activityHistory.map((act) => (
                   <li key={act.id} className="flex items-start justify-between gap-[var(--space-3)] border-b border-line py-[var(--space-2)] last:border-b-0">
                     <span className="flex flex-col">
-                      <span className="font-body text-[14px] text-ink" dir="auto">{act.action}</span>
+                      <span className="font-body text-[14px] text-ink" dir="auto">{contractActivityLabel(act.action, lang === 'ar')}</span>
                       <span className="font-body text-[12px] text-ink-muted" dir="auto">{act.actor}</span>
                     </span>
                     <span className="shrink-0 font-body text-[12px] text-ink-muted">{formatDayMonth(act.timestamp.slice(0, 10), lang)}</span>

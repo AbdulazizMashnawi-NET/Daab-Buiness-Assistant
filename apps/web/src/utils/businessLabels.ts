@@ -4,13 +4,15 @@ import type { ContractStatus, ContractType, InvoiceStatus } from '../types/busin
 
 type Bilingual = { en: string; ar: string };
 
-const CONTRACT_STATUS: Record<ContractStatus | 'expiring_soon', Bilingual> = {
+const CONTRACT_STATUS: Record<ContractStatus | 'expiring_soon' | 'ended', Bilingual> = {
   draft: { en: 'Draft', ar: 'مسودة' },
   active: { en: 'Active', ar: 'ساري' },
   under_review: { en: 'Under review', ar: 'قيد المراجعة' },
   completed: { en: 'Completed', ar: 'مكتمل' },
   terminated: { en: 'Terminated', ar: 'منتهٍ' },
   expiring_soon: { en: 'Expiring soon', ar: 'ينتهي قريباً' },
+  // Still marked active, but its end date has passed.
+  ended: { en: 'Term ended', ar: 'انتهت مدته' },
 };
 
 const INVOICE_STATUS: Record<InvoiceStatus, Bilingual> = {
@@ -35,8 +37,17 @@ const CONTRACT_TYPE: Record<ContractType, Bilingual> = {
 const pick = (b: Bilingual | undefined, isAr: boolean, fallback: string) =>
   b ? (isAr ? b.ar : b.en) : fallback;
 
-export const contractStatusLabel = (s: ContractStatus | 'expiring_soon', isAr: boolean) =>
+export const contractStatusLabel = (s: ContractStatus | 'expiring_soon' | 'ended', isAr: boolean) =>
   pick(CONTRACT_STATUS[s], isAr, s);
+
+/** The contract history stores «Contract created (active)»; show it in the screen's language. */
+export function contractActivityLabel(action: string, isAr: boolean): string {
+  const m = /^Contract (created|updated) \((\w+)\)$/.exec(action);
+  if (!m) return action;
+  const status = contractStatusLabel(m[2] as ContractStatus, isAr);
+  if (isAr) return `${m[1] === 'created' ? 'أُنشئ العقد' : 'عُدّل العقد'} (${status})`;
+  return `Contract ${m[1]} (${status})`;
+}
 
 export const invoiceStatusLabel = (s: InvoiceStatus, isAr: boolean) =>
   pick(INVOICE_STATUS[s], isAr, s);
