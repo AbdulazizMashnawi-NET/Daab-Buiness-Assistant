@@ -2,7 +2,7 @@
 // address. Replaces Firebase's hosted action page; same layout as the sign-in screen.
 import { applyActionCode, confirmPasswordReset, verifyPasswordResetCode } from 'firebase/auth';
 import { Eye, EyeOff } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useFirebase } from '../context/FirebaseContext';
 import { useLanguage } from '../context/LanguageContext';
 import { auth } from '../firebase';
@@ -11,6 +11,7 @@ import type { AccountAction } from '../services/accountAction';
 import { passwordProblem, type FieldProblem } from '../services/accountFields';
 import { BandsLoader } from '../ui/BandsLoader';
 import { Notice } from '../ui/Notice';
+import { PasswordRules, useMissingRulesText } from '../ui/PasswordRules';
 import { BrandMark, Button, LanguageToggle, TextField } from '../ui';
 import { BrandPanel } from './SignInScreen';
 
@@ -33,6 +34,8 @@ export function AccountActionScreen({ action, onDone }: { action: AccountAction;
   const [problem, setProblem] = useState<Problem | null>(null);
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | undefined>();
   const checked = useRef(false);
+  const rulesId = useId();
+  const missingRulesText = useMissingRulesText();
   const reset = action.mode === 'resetPassword';
 
   const check = async () => {
@@ -72,7 +75,7 @@ export function AccountActionScreen({ action, onDone }: { action: AccountAction;
       else setStep('saved');
     } catch (error) {
       if (linkIsDead(error)) setStep('expired');
-      else setProblem(codeOf(error) === 'auth/weak-password' ? 'weak-password' : codeOf(error) === 'auth/network-request-failed' ? 'network' : 'unknown');
+      else setProblem(/auth\/(weak-password|password-does-not-meet-requirements)/.test(codeOf(error)) ? 'weak-password' : codeOf(error) === 'auth/network-request-failed' ? 'network' : 'unknown');
     } finally {
       setSaving(false);
     }
@@ -103,7 +106,9 @@ export function AccountActionScreen({ action, onDone }: { action: AccountAction;
             {body && <p className="break-words font-body text-[15px] leading-[1.7] text-ink-muted">{body}</p>}
           </div>
 
-          {problem && <Notice tone="danger" {...A.errors[problem]} />}
+          {problem && (
+            <Notice tone="danger" {...A.errors[problem]} body={(problem === 'weak-password' && missingRulesText(password)) || A.errors[problem].body} />
+          )}
 
           {step === 'form' && (
             <form onSubmit={save} className="flex flex-col gap-[20px]" noValidate>
@@ -113,10 +118,9 @@ export function AccountActionScreen({ action, onDone }: { action: AccountAction;
                 label={T.newPassword}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
-                minLength={6}
                 required
                 ltrValue
-                hint={A.passwordHint}
+                aria-describedby={rulesId}
                 value={password}
                 onChange={(e) => (setPassword(e.target.value), setFieldProblem(undefined))}
                 error={fieldProblem ? A.fields[fieldProblem] : undefined}
@@ -132,6 +136,7 @@ export function AccountActionScreen({ action, onDone }: { action: AccountAction;
                   </button>
                 }
               />
+              <PasswordRules id={rulesId} password={password} />
               <Button type="submit" fullWidth disabled={saving}>
                 {saving ? A.working : T.save}
               </Button>
