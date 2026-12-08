@@ -1,6 +1,6 @@
-// Daab's own account emails over Gmail SMTP. Firebase makes the link (service account); this server
-// puts it in the brand's message and sends it. Without both keys the routes answer 503 and the app
-// falls back to Firebase's own email.
+// Daab's own account emails, over Resend (HTTPS) or Gmail SMTP. Firebase makes the link (service
+// account); this server puts it in the brand's message and sends it. Without a sender the routes answer
+// 503 and the app falls back to Firebase's own email.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Express, Request, Response } from 'express';
@@ -8,6 +8,7 @@ import { getAuth } from 'firebase-admin/auth';
 import nodemailer from 'nodemailer';
 import { clientIp } from '../clientIp';
 import { adminApp, serviceAccount, type ServiceAccountKey } from '../firebaseAdmin';
+import { resendSender } from './resend';
 import { verificationEmail, type Theme } from './verificationEmail';
 
 export { serviceAccount };
@@ -108,7 +109,10 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
       const key = serviceAccount(env);
       links = key ? firebaseLinks(key) : undefined;
     }
-    send ??= user && pass ? gmailSender(user, pass) : undefined;
+    // Resend first: it works over HTTPS where the host blocks SMTP. Gmail SMTP stays for hosts that allow it.
+    const resendKey = env.RESEND_API_KEY?.trim();
+    const resendFromAddress = env.RESEND_FROM?.trim();
+    send ??= resendKey && resendFromAddress ? resendSender(resendKey, resendFromAddress) : user && pass ? gmailSender(user, pass) : undefined;
   } catch (err) {
     console.warn('Daab account emails are off:', err instanceof Error ? err.message : err);
   }
