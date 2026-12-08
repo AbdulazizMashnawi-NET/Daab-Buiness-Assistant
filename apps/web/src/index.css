@@ -604,6 +604,10 @@
   body:has(> .daab-paper) > *:not(.daab-paper) {
     display: none !important;
   }
+  /* Printed from Dauob's chat: only that sheet, even when a record's own page is open behind it. */
+  body:has(> .daab-paper-only) > .daab-paper:not(.daab-paper-only) {
+    display: none !important;
+  }
   body > .daab-paper {
     display: block !important;
     color-scheme: light;

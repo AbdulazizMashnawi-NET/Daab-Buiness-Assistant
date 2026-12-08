@@ -226,3 +226,10 @@ test('a name the owner never wrote is not proposed', async () => {
   assert.deepEqual((await rename('غير اسمي', 'نورة'))?.actions, []);
   assert.equal((await rename('غير اسمي لـ عبد العزيز', 'عبدالعزيز'))?.actions?.[0]?.type, 'setNames');
 });
+
+test('asked to print, Dauob answers with a print card for that record', async () => {
+  let round = 0;
+  const result = await ask(async () => (round++ === 0 ? call('print_document', { kind: 'invoice', record: '1042' }) : call('answer', { reply: 'بطاقة الطباعة جاهزة تحت.', suggestions: ['أ', 'ب', 'ج'] })), 'اطبع الفاتورة 1042');
+  const card = result?.actions?.[0];
+  assert.ok(card?.type === 'print' && card.kind === 'invoice' && card.label === '#1042');
+});

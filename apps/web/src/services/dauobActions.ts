@@ -8,6 +8,7 @@ import { normalize, type DauobData } from '../screens/dauob/dauobModel';
 import { addDays, emptyInvoiceForm, invoiceFromForm, nextInvoiceNumber } from '../screens/invoices/invoiceFormModel';
 import { balanceOf } from '../utils/invoiceAdjustments';
 import { clientFacingName } from '../screens/settings/settingsModel';
+import { findPrintable, type PrintKind } from './dauobPrint';
 
 export type DauobScreenName = 'home' | 'tasks' | 'contracts' | 'invoices' | 'settings';
 
@@ -43,9 +44,11 @@ export type DauobAction =
   | { type: 'setNames'; account?: string; client?: string; previousAccount: string; clientSeen: string }
   /** Display preferences: applied at once, since asking again undoes them. */
   | { type: 'appearance'; theme?: 'light' | 'dark' | 'system'; language?: 'ar' | 'en' }
-  | { type: 'open'; screen: DauobScreenName; id?: string; label?: string };
+  | { type: 'open'; screen: DauobScreenName; id?: string; label?: string }
+  /** A card he taps to print an invoice or contract (screens/dauob/PrintCard). Read only: nothing to approve. */
+  | { type: 'print'; kind: PrintKind; id: string; label: string };
 
-export const ACTION_TOOLS = ['create_task', 'update_task', 'create_invoice', 'record_payment', 'set_invoice_due', 'verify_payment', 'set_invoice_status', 'renew_contract', 'notify_owner', 'save_draft_contract', 'open_screen', 'set_appearance', 'set_names'] as const;
+export const ACTION_TOOLS = ['create_task', 'update_task', 'create_invoice', 'record_payment', 'set_invoice_due', 'verify_payment', 'set_invoice_status', 'renew_contract', 'notify_owner', 'save_draft_contract', 'open_screen', 'print_document', 'set_appearance', 'set_names'] as const;
 export type ActionTool = (typeof ACTION_TOOLS)[number];
 export const isActionTool = (name: string): name is ActionTool => (ACTION_TOOLS as readonly string[]).includes(name);
 
@@ -225,6 +228,11 @@ export function planAction(name: ActionTool, args: Record<string, unknown>, data
         screen === 'contracts' ? data.contracts.find((c) => normalize(c.title).includes(q) || normalize(c.secondParty.name).includes(q)) : undefined;
       if (!inv && !contract) return { error: 'No such record. List the records first.' };
       return { action: { type: 'open', screen, id: inv?.id ?? contract!.id, label: inv?.invoiceNumber ?? contract!.title } };
+    }
+    case 'print_document': {
+      const kind = (['invoice', 'contract'] as const).find((k) => k === args.kind);
+      const found = findPrintable(str(args.record), kind, data);
+      return found.match ? { action: { type: 'print', ...found.match } } : { error: found.error };
     }
   }
 }

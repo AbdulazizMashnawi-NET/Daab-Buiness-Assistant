@@ -94,6 +94,10 @@ export function ActionCard({ action, status, onApprove, onDismiss, onEdit }: { a
     case 'open':
       title = A.open(action.label ?? t.dauob.actions.screens[action.screen]);
       break;
+    case 'print':
+      // Shown by PrintCard; named here so the chat history reads the same.
+      title = action.label;
+      break;
   }
 
   const navigation = action.type === 'open';

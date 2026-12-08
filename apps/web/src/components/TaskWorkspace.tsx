@@ -830,6 +830,9 @@ export function TaskWorkspace() {
         else handleSelectView(action.screen === 'home' ? 'today' : action.screen === 'tasks' ? 'all' : action.screen);
         return {};
       }
+      // Printed from its card in the chat (screens/dauob/PrintCard): nothing to carry out.
+      case 'print':
+        return {};
     }
   };
 

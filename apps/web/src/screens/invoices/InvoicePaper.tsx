@@ -10,7 +10,7 @@ import { termOf } from './invoiceFormModel';
 import { AdjustmentLines } from './InvoiceNotes';
 import { InvoiceQr } from './InvoiceQr';
 
-export function InvoicePaper({ invoice: inv }: { invoice: Invoice }) {
+export function InvoicePaper({ invoice: inv, className }: { invoice: Invoice; className?: string }) {
   const { t, lang } = useLanguage();
   const Doc = t.invoiceDetail.doc;
   const money = (n: number) => <bdi dir={moneyDir(lang)}>{formatMoneyExact(n, inv.currency, lang, t.dashboard.currency)}</bdi>;
@@ -25,7 +25,7 @@ export function InvoicePaper({ invoice: inv }: { invoice: Invoice }) {
   );
 
   return (
-    <PaperSheet>
+    <PaperSheet className={className}>
       {/* A page tall, so the mark sits at the foot of a short invoice. */}
       <div className="flex min-h-[256mm] flex-col [&>*]:shrink-0">
         <header className="flex items-start justify-between gap-6 border-b-2 border-current pb-4">

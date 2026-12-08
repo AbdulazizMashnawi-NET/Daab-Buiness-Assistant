@@ -37,6 +37,7 @@ import { mergeCloud, type CloudChat } from './chatSync';
 import { CHAT_CLOUD_EVENT } from '../../hooks/useChatSync';
 import { Conversations } from './Conversations';
 import { ActionCard, type ActionStatus } from './ActionCard';
+import { PrintCard } from './PrintCard';
 import type { DauobAction } from '../../services/dauobActions';
 import type { Channel } from '../../services/dauobExternal';
 import { contractTypeLabel } from '../../utils/businessLabels';
@@ -144,7 +145,7 @@ const waitingIn = (session: ChatSession<ChatEntry>) =>
     (e) =>
       ('card' in e && e.card && (e.card.status === 'pending' || e.card.status === 'editing')) ||
       ('event' in e && (e.event === 'draftReady' || e.event === 'invoiceReady') && !e.saved) ||
-      ('event' in e && e.event === 'action' && e.status === 'pending' && e.action.type !== 'open'),
+      ('event' in e && e.event === 'action' && e.status === 'pending' && e.action.type !== 'open' && e.action.type !== 'print'),
   );
 
 export function DauobScreen({
@@ -535,6 +536,7 @@ export function DauobScreen({
       onAct(action);
       return;
     }
+    if (action.type === 'print') return;
     const drafts = entries.flatMap((e) => ('event' in e && e.event === 'draftReady' && !e.saved ? [e] : []));
     const open = action.type === 'saveDraft' ? drafts[drafts.length - 1] : undefined;
     const done = action.type === 'saveDraft' && !open ? null : onAct(action, open?.draft);
@@ -698,6 +700,13 @@ export function DauobScreen({
                     </DauobBubble>
                   );
                 case 'action':
+                  if (entry.action.type === 'print') {
+                    return (
+                      <DauobBubble key={entry.id} wide>
+                        <PrintCard action={entry.action} invoices={invoices} contracts={contracts} />
+                      </DauobBubble>
+                    );
+                  }
                   return (
                     <DauobBubble key={entry.id} wide>
                       <ActionCard action={entry.action} status={entry.status} onApprove={() => approveAction(entry.id, entry.action)}
