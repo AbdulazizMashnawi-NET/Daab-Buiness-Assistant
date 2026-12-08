@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Contract } from '../../types/business';
-import { buildTimeline, durationMonths, filterCounts, flaggedClauseIds, isEndingSoon, matchesFilter, sortContracts } from './contractsModel';
+import { buildTimeline, durationMonths, filterCounts, flaggedClauseIds, isEnded, isEndingSoon, matchesFilter, sortContracts } from './contractsModel';
+import { contractActivityLabel } from '../../utils/businessLabels';
 
 const TODAY = '2026-11-26';
 
@@ -61,4 +62,19 @@ test('timeline: past done, first upcoming is next, end last', () => {
   });
   const tl = buildTimeline(c, TODAY, { start: 'start', end: 'end' });
   assert.deepEqual(tl.map((i) => [i.id, i.state]), [['start', 'done'], ['o1', 'done'], ['o2', 'next'], ['end', 'end']]);
+});
+
+test('an active contract whose end date has passed is ended, not «سارية»', () => {
+  const past = contract('past', 'active', '2026-11-01');
+  assert.equal(isEnded(past, TODAY), true);
+  assert.equal(matchesFilter(past, 'active', TODAY), false);
+  assert.equal(isEnded(contract('open', 'active', null), TODAY), false);
+  assert.equal(isEnded(contract('done', 'completed', '2026-11-01'), TODAY), false);
+  assert.equal(isEnded(contract('today', 'active', TODAY), TODAY), false);
+});
+
+test('the stored contract history line is shown in the screen language', () => {
+  assert.equal(contractActivityLabel('Contract created (active)', true), 'أُنشئ العقد (ساري)');
+  assert.equal(contractActivityLabel('Contract updated (draft)', false), 'Contract updated (Draft)');
+  assert.equal(contractActivityLabel('Something else', true), 'Something else');
 });
