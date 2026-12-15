@@ -22,24 +22,32 @@ Daab brings the work into one place: contracts, invoices, tasks and client mail.
 
 ---
 
-## Screenshots
+## Site showcase
 
 Real captures of the app at [daab.example](https://daab.example), with sample data. The interface shown is Arabic; English is available in Settings.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/01-home.png" width="100%" alt="Home" /><br/><b>Home:</b> today's figures (unpaid invoices, income this month, contracts ending soon, today's tasks) and Dauob's daily summary: new mail, overdue invoices and today's appointments, with any message one tap away from becoming a task.</td>
-<td width="50%"><img src="docs/screenshots/02-tasks.png" width="100%" alt="Tasks" /><br/><b>Tasks:</b> overdue, today and upcoming, each linked to a contract or invoice, with weekly progress and a suggestion from Dauob.</td>
+<td width="50%"><img src="docs/site-showcase/01-home.png" width="100%" alt="Home" /><br/><b>Home:</b> today's figures (unpaid invoices, income this month, contracts ending soon, today's tasks) and Dauob's daily summary: new mail, overdue invoices and today's appointments, with any message one tap away from becoming a task.</td>
+<td width="50%"><img src="docs/site-showcase/02-tasks.png" width="100%" alt="Tasks" /><br/><b>Tasks:</b> overdue, today and upcoming, each linked to a contract or invoice, with weekly progress and a suggestion from Dauob.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/03-contracts.png" width="100%" alt="Contracts" /><br/><b>Contracts:</b> value, end date and status, an "ending soon" warning, and a drop zone for a PDF or image contract that Dauob reads and files.</td>
-<td width="50%"><img src="docs/screenshots/04-invoices.png" width="100%" alt="Invoices" /><br/><b>Invoices:</b> overdue, due, paid and the collection rate, plus reminders Dauob prepared that are only sent with your approval.</td>
+<td width="50%"><img src="docs/site-showcase/03-contracts.png" width="100%" alt="Contracts" /><br/><b>Contracts:</b> value, end date and status, an "ending soon" warning, and a drop zone for a PDF or image contract that Dauob reads and files.</td>
+<td width="50%"><img src="docs/site-showcase/04-invoices.png" width="100%" alt="Invoices" /><br/><b>Invoices:</b> overdue, due, paid and the collection rate, plus reminders Dauob prepared that are only sent with your approval.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/05-dauob.png" width="100%" alt="Dauob" /><br/><b>Dauob:</b> reads a Gmail message and offers to add its appointment to the calendar; the decision is yours.</td>
-<td width="50%"><img src="docs/screenshots/06-dauob-limits.png" width="100%" alt="Dauob's limits" /><br/><b>Dauob's limits:</b> commits to nothing without your approval, never quotes a price or negotiates, never signs or pays, and you choose how clients are answered.</td>
+<td width="50%"><img src="docs/site-showcase/05-dauob.png" width="100%" alt="Dauob" /><br/><b>Dauob:</b> reads a Gmail message and offers to add its appointment to the calendar; the decision is yours.</td>
+<td width="50%"><img src="docs/site-showcase/06-dauob-limits.png" width="100%" alt="Dauob's limits" /><br/><b>Dauob's limits:</b> commits to nothing without your approval, never quotes a price or negotiates, never signs or pays, and you choose how clients are answered.</td>
 </tr>
 </table>
+
+---
+
+## Demo video
+
+https://github.com/user-attachments/assets/aa6c6659-a0f9-4918-a346-f6a19a0a9ec0
+
+A short film of the platform at work.
 
 ---
 
@@ -125,7 +133,7 @@ apps/web/                 web app (React + Vite) and Express server
 apps/mobile/              Android app (Expo)
 packages/design-tokens/   colours, fonts and spacing, the single design source
 firebase/                 Firestore rules, data model and security spec
-docs/                     screenshots
+docs/                     site showcase screenshots and test report
 ```
 
 ## Running locally
