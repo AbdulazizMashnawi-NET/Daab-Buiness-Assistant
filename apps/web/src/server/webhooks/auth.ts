@@ -6,14 +6,18 @@ const CACHE_MS = 5 * 60_000;
 
 export type VerifyToken = (idToken: string) => Promise<string | null>;
 
-export function firebaseVerifier(apiKey: string, fetchFn: typeof fetch = fetch): VerifyToken {
+/** The key is restricted to Daab's websites in Google Cloud, which judges a call by its Referer: the server
+ *  has none of its own, so it presents the app's address. */
+export const DEFAULT_REFERER = 'https://daab.example/';
+
+export function firebaseVerifier(apiKey: string, fetchFn: typeof fetch = fetch, referer: string = DEFAULT_REFERER): VerifyToken {
   const cache = new Map<string, { uid: string; until: number }>();
   return async (idToken) => {
     const hit = cache.get(idToken);
     if (hit && hit.until > Date.now()) return hit.uid;
     const res = await fetchFn(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Referer: referer },
       body: JSON.stringify({ idToken }),
       signal: AbortSignal.timeout(10_000),
     });
