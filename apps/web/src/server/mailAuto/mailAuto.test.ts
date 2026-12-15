@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ComposeInput } from '../../services/followUpModel';
 import { MAIL_AUTO_LIMIT } from '../../services/mailAutoReplyModel';
-import { mailAutoRunner, parseSettings } from './index';
+import { isRoleAddress, mailAutoRunner, parseSettings } from './index';
 import { memoryMailAuto } from './store';
 
 const CLIENT = 'sara@client.example';
@@ -162,6 +162,16 @@ test('someone not in the records is answered too, under their address', async ()
   const [thread] = await s.store.threads('u1');
   assert.equal(thread.value.client, 'new@person.example');
   assert.equal(thread.value.clientName, 'new@person.example');
+});
+
+test('a shared inbox that is not in the records (sales@, info@) is left to the owner, not stored', async () => {
+  const s = setup();
+  await s.switchOn();
+  s.arrive('عرض خاص لك', { from: 'sales@vendor.example', threadId: 't3' });
+  await s.runner.check('u1');
+  assert.equal(s.sent.length, 0);
+  assert.equal((await s.store.threads('u1')).length, 0);
+  assert.ok(isRoleAddress('Info@x.co') && isRoleAddress('no.reply@x.co') === false && isRoleAddress('support-ksa@x.co') && !isRoleAddress('sara@x.co'));
 });
 
 test('switched off, nothing is read or sent', async () => {

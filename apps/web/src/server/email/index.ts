@@ -224,7 +224,9 @@ export function registerAuthEmails(app: Express, options: AuthEmailOptions) {
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
     const account = token ? await links!.who(token).catch(() => null) : null;
     if (!account) return void res.status(401).json({ error: 'Not signed in.' });
-    const profile = await links!.profile?.(account.uid).catch(() => undefined);
+    // The account's age decides, so when it cannot be read nothing is sent (an old account must never be welcomed late).
+    const profile = links!.profile ? await links!.profile(account.uid).catch(() => null) : undefined;
+    if (profile === null) return void res.json({ ok: true, sent: false });
     if (profile && (options.now ?? Date.now)() - profile.createdAt > WELCOME_WINDOW) return void res.json({ ok: true, sent: false });
     try {
       if (!(await welcomes.claim(account.uid))) return void res.json({ ok: true, sent: false });

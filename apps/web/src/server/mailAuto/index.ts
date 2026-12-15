@@ -23,6 +23,10 @@ import type { MailAutoStore } from './store';
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 /** How often each switched-on account is checked. */
 export const MAIL_POLL_MS = 10_000;
+
+/** A shared or system inbox (sales@, info@, alerts@…): not a person to hold a conversation with. */
+export const isRoleAddress = (email: string) =>
+  /^(info|sales|support|help|admin|contact|hello|team|billing|accounts?|marketing|news(letter)?|notifications?|alerts?|updates?|offers?|promo(tions)?|mail|office|service|security|orders?|jobs|careers|hr)([._+-][^@]*)?@/i.test(email);
 /** Google's access tokens last an hour; one is reused for less than that. */
 const TOKEN_MS = 45 * 60_000;
 /** Summaries per account and day: each is a model call over the conversation. */
@@ -169,7 +173,10 @@ export function mailAutoRunner(options: Omit<MailAutoOptions, 'verify' | 'pollMs
       // A known client keeps the name from the owner's records.
       const first = messages.find((m) => fresh.has(m.id) && !m.fromOwner && !m.automated);
       if (!first?.from) return;
-      const client = account.contacts.find((c) => c.email === first.from) ?? { email: first.from, name: first.from };
+      const known = account.contacts.find((c) => c.email === first.from);
+      // Someone not in the owner's records must look like a person: shared inboxes (sales@, info@, alerts@) are left to the owner.
+      if (!known && isRoleAddress(first.from)) return;
+      const client = known ?? { email: first.from, name: first.from };
       // Someone answering the owner's own mail (a quote, an invoice) is answered too: what they wrote before is old
       // news, and only the owner's writing here after Dauob started takes the conversation back.
       if (!(await store.addThread(account.uid, newThread(threadId, client, messages, fresh, date())))) return;

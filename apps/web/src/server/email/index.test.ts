@@ -12,7 +12,7 @@ test('the service account comes from a variable first, and a broken one is never
   assert.equal(serviceAccount({ FIREBASE_SERVICE_ACCOUNT_JSON: pasted })?.private_key, 'BEGIN\nabc\nEND');
 });
 
-async function server(configured = true, created = Date.now()) {
+async function server(configured = true, created = Date.now(), profileFails = false) {
   const app = express();
   app.use(express.json());
   const sent: { to: string; subject: string; text: string; html: string }[] = [];
@@ -30,7 +30,7 @@ async function server(configured = true, created = Date.now()) {
             signIn: async () => 'https://x.firebaseapp.com/__/auth/action?apiKey=k&mode=signIn&oobCode=s1',
             verify: async () => 'https://x.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=v1',
             who: async (t: string) => (t === 'good' ? { uid: 'u1', email: 'me@x.co', verified: false } : t === 'two' ? { uid: 'u2', email: 'two@x.co', verified: true } : null),
-            profile: async (uid: string) => ({ name: uid === 'u1' ? 'عبدالعزيز المشنوي' : undefined, createdAt: created }),
+            profile: async (uid: string) => profileFails ? Promise.reject(new Error('Auth is down')) : ({ name: uid === 'u1' ? 'عبدالعزيز المشنوي' : undefined, createdAt: created }),
           },
           send: async (to: string, m: { subject: string; text: string; html: string }) => {
             if (failNext) throw ((failNext = false), new Error('Resend is down'));
@@ -139,6 +139,14 @@ test('a failed send can be tried again, and an old account is never welcomed lat
   assert.equal(old.sent.length, 0);
   assert.ok(!old.welcomed.has('u1'));
   old.close();
+});
+
+test('when the account’s age cannot be read, nothing is sent', async () => {
+  const s = await server(true, Date.now(), true);
+  assert.equal((await s.post('welcome', {}, 'good')).status, 200);
+  assert.equal(s.sent.length, 0);
+  assert.ok(!s.welcomed.has('u1'));
+  s.close();
 });
 
 test('without keys the welcome is not sent', async () => {
