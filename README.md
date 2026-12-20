@@ -26,7 +26,8 @@ This project was entered in the **Namkeen AI Hackathon** as a **solo project**: 
 | Prototype and AI model | Google AI Studio, Google Gemini API |
 | App stack | TypeScript, React, Vite, Tailwind CSS, Node.js, Express, Expo |
 | Accounts and data | Firebase Authentication, Cloud Firestore, Google OAuth, Gmail and Calendar APIs |
-| Hosting and protection | Railway, Cloudflare (DNS and Turnstile) |
+| Messaging | Meta for Developers (WhatsApp Cloud API) |
+| Hosting, domain and protection | Railway, name.com, Cloudflare (DNS and Turnstile) |
 | Email and feedback | Resend, Typeform |
 | Film and voice | Remotion, ElevenLabs |
 | Code hosting | GitHub |
