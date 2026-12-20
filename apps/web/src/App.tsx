@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { TaskWorkspace } from './components/TaskWorkspace';
 import { FirebaseProvider, useFirebase } from './context/FirebaseContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { PreferencesProvider } from './context/PreferencesContext';
@@ -14,6 +13,9 @@ import { SignInScreen, type AuthMode } from './screens/SignInScreen';
 import { VerifyEmailScreen } from './screens/VerifyEmailScreen';
 import { readAccountAction } from './services/accountAction';
 import { BandsLoader } from './ui/BandsLoader';
+
+// The signed-in app is most of the code: visitors on the landing and sign-in screens don't download it.
+const TaskWorkspace = lazy(() => import('./components/TaskWorkspace').then((m) => ({ default: m.TaskWorkspace })));
 
 function AppContent() {
   const { user, isGuest, authReady, pendingLink, sessionEnded, dismissSessionEnded } = useFirebase();
@@ -86,7 +88,18 @@ function AppContent() {
     }
     return (
       <div className="daab-app-enter">
-        <TaskWorkspace />
+        <Suspense
+          fallback={
+            <div className="min-h-dvh bg-surface flex items-center justify-center">
+              <div className="text-center space-y-3">
+                <BandsLoader size={24} />
+                <p className="text-sm text-ink-muted">{t.loadingWorkspace}</p>
+              </div>
+            </div>
+          }
+        >
+          <TaskWorkspace />
+        </Suspense>
       </div>
     );
   }

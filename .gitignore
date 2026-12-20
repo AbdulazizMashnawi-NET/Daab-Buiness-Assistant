@@ -40,3 +40,6 @@ desktop.ini
 
 # Session handoff notes (local only)
 Progress.md
+
+# Internal test notes (local only)
+docs/test-report-*
