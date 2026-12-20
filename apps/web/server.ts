@@ -12,6 +12,7 @@ import { DOCUMENT_LIMITS } from './src/services/documentLimits';
 import { contentRefusal, safeFileName } from './src/services/fileSafety';
 import { firebaseVerifier } from './src/server/webhooks/auth';
 import { cors } from './src/server/cors';
+import { securityHeaders } from './src/server/securityHeaders';
 import { registerFirebaseAuthProxy } from './src/server/firebaseAuthProxy';
 import { turnstileGate } from './src/server/turnstile';
 import { registerGoogle } from './src/server/integrations/google';
@@ -145,8 +146,10 @@ async function callWithRetry<T>(fn: () => Promise<T>, label: string, timeoutMs =
 async function startServer() {
   const app = express();
   const production = process.env.NODE_ENV === 'production';
-  // Behind Cloudflare: one proxy in front. The visitor's own address is read by clientIp().
+  // One proxy in front (Railway or Cloudflare). The visitor's own address is read by clientIp().
   app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  app.use(securityHeaders(production));
   app.use('/api', cors(process.env.ALLOWED_ORIGIN));
   // Registered before the AI guard so health probes need no sign-in.
   app.get('/api/health', (_req, res) => {
