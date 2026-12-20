@@ -94,7 +94,9 @@ export function isSafeReply(text: string): boolean {
 // A client asking to be left alone. Narrow on purpose: «لا تراسلني قبل العصر» is about timing.
 const OPT_OUT =
   /(لا|ما\s+(أبغى|ابغى|أبي|ابي|أريد|اريد)\s+(أحد\s+)?)\s*ت(راسلني|راسلونا|راسلوني)(?!\s+(قبل|بعد|في|على|إلا|الا|بالليل))|(أوقف|اوقف|أوقفوا|اوقفوا|وقف|وقفوا)\s+(إرسال\s+|ارسال\s+)?(ال)?(رسائل|مراسلة|مراسلتي)|\b(stop|quit)\s+(messaging|texting|emailing|contacting)\s+(me|us)\b|\b(do not|don['’]t)\s+(message|text|email|contact)\s+(me|us)(\s+(again|any ?more))?\s*([.!]|$)|^\s*(stop|unsubscribe)\s*[.!]?\s*$/im;
-export const asksToStop = (text: string) => OPT_OUT.test(text);
+// Runs of space and blank lines are closed up first: the pattern stalls on a long one, and a stranger
+// writes the text.
+export const asksToStop = (text: string) => OPT_OUT.test(text.replace(/[^\S\n]+/g, ' ').replace(/ ?\n\s*/g, '\n'));
 
 /** The client's short answer to «a call or a message?», read in code and never stored as words. */
 export function channelAnswer(text: string): ContactChannel | undefined {
