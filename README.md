@@ -13,7 +13,7 @@
 
 ## Namkeen AI Hackathon
 
-<img src="docs/hackathon/namkeen-logo.png" width="200" alt="Namkeen" />
+<img src="docs/hackathon/namkeen-logo.png" width="100%" alt="Namkeen AI Hackathon, solo project" />
 
 This project was entered in the **Namkeen AI Hackathon** as a **solo project**: I designed the brand identity, its guide and the interfaces, and built the MVP.
 
