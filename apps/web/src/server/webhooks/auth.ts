@@ -22,7 +22,9 @@ export function firebaseVerifier(apiKey: string, fetchFn: typeof fetch = fetch, 
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return null;
-    const uid = ((await res.json()) as { users?: { localId?: string }[] }).users?.[0]?.localId;
+    const user = ((await res.json()) as { users?: { localId?: string; emailVerified?: boolean }[] }).users?.[0];
+    // As in firestore.rules: an account whose address nobody has proven is not let in.
+    const uid = user?.emailVerified === true ? user.localId : undefined;
     if (!uid) return null;
     if (cache.size > 50) cache.clear();
     cache.set(idToken, { uid, until: Date.now() + CACHE_MS });

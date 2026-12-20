@@ -6,7 +6,7 @@ test('the token check presents the app’s address, since the Firebase key is re
   const seen: { url: string; referer?: string }[] = [];
   const fake = (async (url: string, init: RequestInit) => {
     seen.push({ url, referer: (init.headers as Record<string, string>).Referer });
-    return new Response(JSON.stringify({ users: [{ localId: 'u1' }] }), { status: 200 });
+    return new Response(JSON.stringify({ users: [{ localId: 'u1', emailVerified: true }] }), { status: 200 });
   }) as unknown as typeof fetch;
   assert.equal(await firebaseVerifier('KEY', fake)('tok'), 'u1');
   assert.equal(seen[0].referer, defaultReferer());
@@ -16,4 +16,9 @@ test('the token check presents the app’s address, since the Firebase key is re
 test('a refused or unknown token gives no account', async () => {
   const refuse = (async () => new Response('{}', { status: 403 })) as unknown as typeof fetch;
   assert.equal(await firebaseVerifier('KEY', refuse)('tok'), null);
+});
+
+test('an account with an unproven address is not let in', async () => {
+  const unverified = (async () => new Response(JSON.stringify({ users: [{ localId: 'u1', emailVerified: false }] }), { status: 200 })) as unknown as typeof fetch;
+  assert.equal(await firebaseVerifier('KEY', unverified)('tok'), null);
 });

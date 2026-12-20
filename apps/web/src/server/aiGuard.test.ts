@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import express from 'express';
-import { AI_LIMITS, AI_PATHS, registerAiGuard } from './aiGuard';
+import { AI_LIMITS, AI_PATHS, SCAN_LIMITS, registerAiGuard } from './aiGuard';
 
 async function serve(now: () => number) {
   const app = express();
@@ -42,5 +42,12 @@ test('each account has its own ceiling, and polling is not counted', async () =>
   }
   time += 61_000;
   assert.equal((await s.call('/api/dauob/chat', 'good-a')).status, 429);
+  s.close();
+});
+
+test('the open scan has a ceiling per address', async () => {
+  const s = await serve(() => 1_000_000_000);
+  for (let i = 0; i < SCAN_LIMITS.perMinute; i += 1) assert.equal((await s.call('/api/dauob/proactive-scan')).status, 200);
+  assert.equal((await s.call('/api/dauob/proactive-scan')).status, 429);
   s.close();
 });

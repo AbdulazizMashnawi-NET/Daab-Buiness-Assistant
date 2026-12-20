@@ -147,12 +147,15 @@ const RESET = {
 
 export const escape = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** The account holder types their own name, so one that reads like a link or an address is left out. */
+export const greetingName = (name: string) => (/:\/\/|www\.|[@<>\/\\]|[\p{L}\p{N}-]\.\p{L}{2,}/iu.test(name) ? '' : name);
+
 export function verificationEmail({ name = '', link, lang, logoSrc, kind = 'verify', art = false, theme = 'light' }: VerificationEmailInput) {
   // Plain http only for this machine, where the app runs during development.
   if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/.test(link)) throw new Error('The confirmation link must be https.');
   const T = copy(lang, kind);
   const c = COLOURS[theme];
-  const who = name.replace(/\s+/g, ' ').trim().slice(0, 60);
+  const who = greetingName(name.replace(/\s+/g, ' ').trim()).slice(0, 60);
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const align = lang === 'ar' ? 'right' : 'left';
   const { display, body } = fontsFor(lang);

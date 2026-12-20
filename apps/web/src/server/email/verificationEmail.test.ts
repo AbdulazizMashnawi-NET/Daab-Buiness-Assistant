@@ -1,3 +1,4 @@
+import { greetingName } from './verificationEmail';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -38,4 +39,9 @@ test('every heading, button and tagline has its picture, with the words as alt t
       }
     }
   }
+});
+
+test('a name that reads like a link is not put in the email', () => {
+  for (const name of ['سارة', 'Abdulaziz Al-Harbi', 'M. J. Smith']) assert.equal(greetingName(name), name);
+  for (const name of ['claim at evil.com', 'https://x', 'www.x', 'a@b.co', 'زوروا موقع.شبكة']) assert.equal(greetingName(name), '', name);
 });

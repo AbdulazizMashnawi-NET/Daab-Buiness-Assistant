@@ -1,5 +1,6 @@
 // Gmail by polling with an OAuth refresh token. Only unread mail from the clients in the owner's
 // records is asked for, and nothing in the mailbox is changed.
+import { parseAddress } from '../mailAddress';
 import type { InboundMessage } from './inbound';
 import { MAX_ATTACHMENT_BYTES, readableType } from './whatsapp';
 
@@ -22,7 +23,7 @@ const header = (payload: Part | undefined, name: string) => payload?.headers?.fi
 const flatten = (part: Part): Part[] => [part, ...(part.parts ?? []).flatMap(flatten)];
 const decode = (data: string) => Buffer.from(data, 'base64url').toString('utf8');
 
-export const addressOf = (from: string) => (/<([^<>]+)>/.exec(from)?.[1] ?? from).trim().toLowerCase();
+export const addressOf = (from: string) => parseAddress(from).toLowerCase();
 
 /** Mail written by a machine is never answered: two auto-responders would loop. */
 export function isAutomated(payload: Part | undefined): boolean {
@@ -104,7 +105,8 @@ export function gmailClient(config: GmailConfig, fetchFn: typeof fetch = fetch) 
         for (const { id } of (list.messages ?? []).reverse()) {
           if (handled(id)) continue;
           const message = await get(id);
-          if (isAutomated(message.payload)) continue;
+          const from = addressOf(header(message.payload, 'From'));
+          if (!from || isAutomated(message.payload)) continue;
           // «Reply and follow up» answers that conversation: one receipt, not two.
           if (await followed?.(message.threadId)) continue;
           const file = flatten(message.payload).find((p) => p.body?.attachmentId && readableType(p.mimeType ?? '') && (p.body.size ?? 0) <= MAX_ATTACHMENT_BYTES);
@@ -114,7 +116,7 @@ export function gmailClient(config: GmailConfig, fetchFn: typeof fetch = fetch) 
           out.push({
             channel: 'gmail',
             id,
-            from: addressOf(header(message.payload, 'From')),
+            from,
             text: plainText(message.payload),
             hasAttachment: Boolean(file),
             attachment: data ? { mimeType: file!.mimeType!, data: Buffer.from(data, 'base64url').toString('base64') } : undefined,

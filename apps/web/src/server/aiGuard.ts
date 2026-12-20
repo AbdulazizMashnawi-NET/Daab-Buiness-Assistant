@@ -12,6 +12,8 @@ export { AI_PATHS };
 export const AI_LIMITS = { perMinute: 40, perDay: 600 } as const;
 // Higher than an account's: an office shares one address.
 export const IP_LIMITS = { perMinute: 80, perDay: 2000 } as const;
+/** The scan calls no model and needs no account, so each address gets its own small ceiling. */
+export const SCAN_LIMITS = { perMinute: 20, perDay: 500 } as const;
 
 const DAY = 86_400_000;
 const MAX_KEYS = 10_000;
@@ -38,6 +40,12 @@ export function registerAiGuard(app: Express, verify: VerifyToken, now: () => nu
   const allowAddress = ceiling(IP_LIMITS, now);
   const allowAccount = ceiling(AI_LIMITS, now);
   const tooMany = (res: Response) => void res.status(429).json({ error: 'Too many requests.' });
+
+  const allowScan = ceiling(SCAN_LIMITS, now);
+  app.use('/api/dauob/proactive-scan', (req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'POST' || allowScan(clientIp(req))) return next();
+    tooMany(res);
+  });
 
   // First, so a flood costs neither a bot check nor an account lookup.
   app.use(AI_PATHS, (req: Request, res: Response, next: NextFunction) => {

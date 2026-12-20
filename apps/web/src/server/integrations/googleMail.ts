@@ -1,6 +1,7 @@
 // What the Google routes know about one Gmail message.
 import { isExcluded } from '../../services/dauobInbox';
 import { GOOGLE_LIMITS } from '../../services/googleToolsProtocol';
+import { parseAddress } from '../mailAddress';
 
 export interface MailPart {
   mimeType?: string;
@@ -27,7 +28,7 @@ export const REORDERING = /[\u202A-\u202E\u2066-\u2069]/g;
 export const oneLine = (text: string, max: number) => text.replace(REORDERING, '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** The sender's address as the owner is shown it, or empty. */
-export const addressIn = (from: string) => oneLine((/<([^<>\s]+@[^<>\s]+)>/.exec(from) ?? /([^\s<>"]+@[^\s<>"]+)/.exec(from))?.[1] ?? '', 200);
+export const addressIn = (from: string) => oneLine(parseAddress(from), 200);
 
 /** The addresses the owner told Dauob never to read, as the app sends them. */
 export const excludedFrom = (value: unknown): string[] =>

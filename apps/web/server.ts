@@ -8,6 +8,7 @@ import { composeFollowUp, registerDauobAgent, summarizeMailThread, understandMes
 import { registerDauobExternal } from './src/server/webhooks';
 import { registerAuthEmails } from './src/server/email';
 import { registerAiGuard } from './src/server/aiGuard';
+import { bodyParsers } from './src/server/bodyLimits';
 import { DOCUMENT_LIMITS } from './src/services/documentLimits';
 import { contentRefusal, safeFileName } from './src/services/fileSafety';
 import { firebaseVerifier } from './src/server/webhooks/auth';
@@ -161,7 +162,7 @@ async function startServer() {
   registerFirebaseAuthProxy(app, firebase.authDomain);
   registerAiGuard(app, firebaseVerifier(firebaseApiKey), Date.now, turnstileGate({ secret: process.env.TURNSTILE_SECRET_KEY, production }));
   // The WhatsApp signature is computed over the bytes as received.
-  app.use(express.json({ limit: '15mb', verify: (req, _res, buf) => void ((req as { rawBody?: Buffer }).rawBody = buf) }));
+  bodyParsers(app);
   registerDauobAgent(app);
   registerAuthEmails(app, { env: process.env, databaseId: firebase.firestoreDatabaseId });
   const google = registerGoogle(app, { env: process.env, databaseId: firebase.firestoreDatabaseId, verify: firebaseVerifier(firebaseApiKey) });
@@ -233,7 +234,7 @@ async function startServer() {
         : getDefaultTodayIso();
     const dayOfWeek =
       typeof body.dayOfWeek === 'string' && body.dayOfWeek.trim().length > 0
-        ? body.dayOfWeek.trim()
+        ? body.dayOfWeek.trim().slice(0, 20)
         : new Date(`${todayIso}T12:00:00Z`).toLocaleDateString('en-US', {
             weekday: 'long',
             timeZone: 'UTC',
@@ -363,7 +364,7 @@ async function startServer() {
         });
         return;
       }
-      res.status(502).json({ error: `AI parsing failed: ${message}` });
+      res.status(502).json({ error: 'AI parsing failed.' });
     }
   });
 

@@ -8,7 +8,7 @@
 // drop the keyframes and show the card as it ends, so nothing depends on it.
 
 import { ART_SIZES } from './art/sizes';
-import { BRAND, COLOURS, escape, fontsFor, FONTS_URL, TEXT, taglineHtml, themed, type Theme } from './verificationEmail';
+import { BRAND, COLOURS, escape, greetingName, fontsFor, FONTS_URL, TEXT, taglineHtml, themed, type Theme } from './verificationEmail';
 
 export interface WelcomeEmailInput {
   /** The account's display name; only the first word is used. */
@@ -84,7 +84,7 @@ export function welcomeEmail({ name, appUrl, lang, theme = 'light', logoSrc, art
   if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$))/.test(appUrl)) throw new Error('The app address must be https.');
   const T = WELCOME[lang];
   const c = COLOURS[theme];
-  const who = firstName(name);
+  const who = firstName(greetingName(name ?? ''));
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const align = lang === 'ar' ? 'right' : 'left';
   const { display, body } = fontsFor(lang);
