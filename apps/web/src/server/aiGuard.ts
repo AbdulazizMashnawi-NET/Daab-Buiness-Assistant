@@ -15,6 +15,9 @@ export const IP_LIMITS = { perMinute: 80, perDay: 2000 } as const;
 /** The scan calls no model and needs no account, so each address gets its own small ceiling. */
 export const SCAN_LIMITS = { perMinute: 20, perDay: 500 } as const;
 
+/** Checking a large file takes the server over a second on its one thread, so documents have a lower ceiling. */
+export const DOCUMENT_UPLOAD_LIMITS = { perMinute: 10, perDay: 200 } as const;
+
 const DAY = 86_400_000;
 const MAX_KEYS = 10_000;
 
@@ -39,6 +42,7 @@ type Guard = (req: Request, res: Response, next: NextFunction) => unknown;
 export function registerAiGuard(app: Express, verify: VerifyToken, now: () => number = Date.now, botCheck?: Guard) {
   const allowAddress = ceiling(IP_LIMITS, now);
   const allowAccount = ceiling(AI_LIMITS, now);
+  const allowDocument = ceiling(DOCUMENT_UPLOAD_LIMITS, now);
   const tooMany = (res: Response) => void res.status(429).json({ error: 'Too many requests.' });
 
   const allowScan = ceiling(SCAN_LIMITS, now);
@@ -62,7 +66,9 @@ export function registerAiGuard(app: Express, verify: VerifyToken, now: () => nu
     res.locals.uid = uid;
 
     // Polling a document job (GET) calls no model.
-    if (req.method !== 'POST' || allowAccount(uid)) return next();
+    // baseUrl is the mount path as the caller typed it, in any case.
+    const upload = req.baseUrl.toLowerCase() === '/api/documents';
+    if (req.method !== 'POST' || ((!upload || allowDocument(uid)) && allowAccount(uid))) return next();
     tooMany(res);
   });
 }
