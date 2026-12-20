@@ -44,7 +44,7 @@ Daab brings the work into one place: contracts, invoices, tasks and client mail.
 
 ---
 
-## Site showcase
+## Screenshots
 
 Real captures of the app, with sample data. The interface shown is Arabic; English is available in Settings.
 
@@ -155,7 +155,7 @@ apps/web/                 web app (React + Vite) and Express server
 apps/mobile/              Android app (Expo)
 packages/design-tokens/   colours, fonts and spacing, the single design source
 firebase/                 Firestore rules, data model and security spec
-docs/                     site showcase screenshots and test report
+docs/                     screenshots and hackathon logo
 ```
 
 ## Running locally
@@ -183,12 +183,11 @@ Every variable, with notes, is in [`apps/web/.env.example`](apps/web/.env.exampl
 
 ## Privacy
 
-
 Client message text is not kept on the server, and Dauob reads mail and calendar only for the account that connected them.
 
 ## Status and roadmap
 
-**Working now:** contracts, invoices and tasks; Dauob's chat, suggestions and approval cards; Gmail and Calendar with the morning summary; printing; both languages and both themes.
+**Built:** contracts, invoices and tasks; Dauob's chat, suggestions and approval cards; Gmail and Calendar with the morning summary; printing; both languages and both themes.
 
 **Trial:** "Reply and follow up", automatic email replies, and reading contracts from files. Dauob currently runs on a temporary Gemini agent.
 
