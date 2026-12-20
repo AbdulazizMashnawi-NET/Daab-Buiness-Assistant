@@ -183,7 +183,6 @@ Every variable, with notes, is in [`apps/web/.env.example`](apps/web/.env.exampl
 
 ## Privacy
 
-- [Privacy policy](docs/privacy-policy-en.pdf)
 
 Client message text is not kept on the server, and Dauob reads mail and calendar only for the account that connected them.
 
