@@ -37,14 +37,22 @@ export function isAutomated(payload: Part | undefined): boolean {
   );
 }
 
+/** A stranger chooses the mail's size, and everything after this reads it on the server's one thread. */
+const MAX_TEXT = 100_000;
+
+/** «في … كتب …:», the line above a quoted mail. No pattern: one with two open ends stalls on a long line. */
+const quotedInArabic = (line: string) => line.startsWith('في ') && line.endsWith(':') && line.indexOf('كتب', 4) >= 0;
+
 /** The words the sender typed: the plain part, without the quoted history below them. */
 export function plainText(payload: Part): string {
   const parts = flatten(payload);
   const plain = parts.find((p) => p.mimeType === 'text/plain' && p.body?.data);
   const html = parts.find((p) => p.mimeType === 'text/html' && p.body?.data);
-  const text = plain ? decode(plain.body!.data!) : html ? decode(html.body!.data!).replace(/<blockquote[\s\S]*/i, '').replace(/<[^>]+>/g, ' ') : '';
+  const body = (part: Part) => decode(part.body!.data!).slice(0, MAX_TEXT);
+  // A tag holds no «<»: allowing one inside makes a run of them take minutes.
+  const text = plain ? body(plain) : html ? body(html).replace(/<blockquote[\s\S]*/i, '').replace(/<[^<>]*>/g, ' ') : '';
   const lines = text.split(/\r?\n/);
-  const quote = lines.findIndex((l) => /^>|^On .+ wrote:$|^في .+كتب.*:$|^-{3,}\s*Original/i.test(l.trim()));
+  const quote = lines.findIndex((l) => /^>|^On .+ wrote:$|^-{3,}\s*Original/i.test(l.trim()) || quotedInArabic(l.trim()));
   return (quote < 0 ? lines : lines.slice(0, quote)).join('\n').trim();
 }
 
