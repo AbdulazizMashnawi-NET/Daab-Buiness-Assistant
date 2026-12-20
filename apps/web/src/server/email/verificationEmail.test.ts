@@ -1,8 +1,7 @@
-import { greetingName } from './verificationEmail';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { verificationEmail } from './verificationEmail';
+import { greetingName, verificationEmail } from './verificationEmail';
 
 const link = 'https://example.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=abc';
 
