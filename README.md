@@ -11,6 +11,28 @@
 
 ---
 
+## Namkeen AI Hackathon
+
+<img src="docs/hackathon/namkeen-logo.png" width="200" alt="Namkeen" />
+
+This project was entered in the **Namkeen AI Hackathon** as a **solo project**: I designed the brand identity, its guide and the interfaces, and built the MVP.
+
+### Tools used
+
+| Area | Tools |
+|---|---|
+| Idea, design and coding | Claude, Claude Code |
+| Brand and interface design | Figma, Canva |
+| Prototype and AI model | Google AI Studio, Google Gemini API |
+| App stack | TypeScript, React, Vite, Tailwind CSS, Node.js, Express, Expo |
+| Accounts and data | Firebase Authentication, Cloud Firestore, Google OAuth, Gmail and Calendar APIs |
+| Hosting and protection | Railway, Cloudflare (DNS and Turnstile) |
+| Email and feedback | Resend, Typeform |
+| Film and voice | Remotion, ElevenLabs |
+| Code hosting | GitHub |
+
+---
+
 ## The problem
 
 Business owners lose their time between contracts, invoices and following up with clients, and end up managing paperwork more than their actual work. Contracts to review, invoices to chase, clients they forget to answer, and everything scattered across email, WhatsApp and files.
