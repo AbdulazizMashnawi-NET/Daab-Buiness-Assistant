@@ -6,7 +6,6 @@
 
 **An AI business manager for freelancers: contracts, invoices, tasks and client follow-up in one place, with Dauob preparing the work while you approve it.**
 
-[daab.example](https://daab.example)
 
 </div>
 
@@ -24,7 +23,7 @@ Daab brings the work into one place: contracts, invoices, tasks and client mail.
 
 ## Site showcase
 
-Real captures of the app at [daab.example](https://daab.example), with sample data. The interface shown is Arabic; English is available in Settings.
+Real captures of the app, with sample data. The interface shown is Arabic; English is available in Settings.
 
 <table>
 <tr>
@@ -161,8 +160,7 @@ Every variable, with notes, is in [`apps/web/.env.example`](apps/web/.env.exampl
 
 ## Privacy
 
-- [Privacy policy](https://daab.example/privacy)
-- [Terms of use](https://daab.example/terms)
+- [Privacy policy](docs/privacy-policy-en.pdf)
 
 Client message text is not kept on the server, and Dauob reads mail and calendar only for the account that connected them.
 

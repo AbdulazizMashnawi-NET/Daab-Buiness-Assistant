@@ -50,7 +50,7 @@ main() {
 
   # Only the VITE_ values reach the build. An empty one is left unset, not passed as "".
   local build_args=()
-  for name in VITE_TURNSTILE_SITE_KEY VITE_ENABLE_AGENT VITE_DAUOB_ENDPOINT VITE_DOCUMENT_ANALYSIS_ENDPOINT; do
+  for name in VITE_TURNSTILE_SITE_KEY VITE_PUBLIC_HOST VITE_ENABLE_AGENT VITE_DAUOB_ENDPOINT VITE_DOCUMENT_ANALYSIS_ENDPOINT; do
     v="$(value "$name")"
     if [[ -n "$v" ]]; then build_args+=(--build-arg "$name=$v"); fi
   done

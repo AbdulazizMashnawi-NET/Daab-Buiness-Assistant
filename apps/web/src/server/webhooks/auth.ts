@@ -8,9 +8,9 @@ export type VerifyToken = (idToken: string) => Promise<string | null>;
 
 /** The key is restricted to Daab's websites in Google Cloud, which judges a call by its Referer: the server
  *  has none of its own, so it presents the app's address. */
-export const DEFAULT_REFERER = 'https://daab.example/';
+export const defaultReferer = () => `${process.env.APP_URL?.trim().replace(/\/+$/, '') || 'http://localhost:3000'}/`;
 
-export function firebaseVerifier(apiKey: string, fetchFn: typeof fetch = fetch, referer: string = DEFAULT_REFERER): VerifyToken {
+export function firebaseVerifier(apiKey: string, fetchFn: typeof fetch = fetch, referer: string = defaultReferer()): VerifyToken {
   const cache = new Map<string, { uid: string; until: number }>();
   return async (idToken) => {
     const hit = cache.get(idToken);

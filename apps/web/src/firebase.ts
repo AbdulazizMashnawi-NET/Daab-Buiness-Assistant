@@ -5,10 +5,10 @@ import firebaseConfig from '../firebase-config.json';
 import { setChallengeSolver, setTokenSource } from './services/apiFetch';
 import { turnstileSolver } from './services/turnstile';
 
-// On the public address the sign-in window opens on daab.example itself (server.ts passes /__/auth through
+// On the public address (VITE_PUBLIC_HOST) the sign-in window opens on that host itself (server.ts passes /__/auth through
 // to firebaseapp.com). Elsewhere (development, other hosts) it keeps Firebase's own domain.
-export const PUBLIC_HOST = 'daab.example';
-const onPublicHost = typeof window !== 'undefined' && window.location.hostname === PUBLIC_HOST;
+const PUBLIC_HOST = import.meta.env.VITE_PUBLIC_HOST;
+const onPublicHost = !!PUBLIC_HOST && typeof window !== 'undefined' && window.location.hostname === PUBLIC_HOST;
 const app = initializeApp({ ...firebaseConfig, authDomain: onPublicHost ? PUBLIC_HOST : firebaseConfig.authDomain });
 setChallengeSolver(turnstileSolver());
 

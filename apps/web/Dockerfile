@@ -14,6 +14,7 @@ RUN rm -f package-lock.json && npm install --legacy-peer-deps
 # after the install so changing one does not reinstall. Firebase's public settings come from
 # apps/web/firebase-config.json, not from variables.
 ARG VITE_TURNSTILE_SITE_KEY
+ARG VITE_PUBLIC_HOST
 ARG VITE_ENABLE_AGENT
 ARG VITE_DAUOB_ENDPOINT
 ARG VITE_DOCUMENT_ANALYSIS_ENDPOINT
