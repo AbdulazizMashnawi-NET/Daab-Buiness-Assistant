@@ -199,4 +199,4 @@ Client message text is not kept on the server, and Dauob reads mail and calendar
 
 ## License
 
-There is no license file in the repository yet, so all rights are reserved by the project owner.
+All rights reserved: the code is published for viewing only. See [LICENSE](LICENSE), [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
