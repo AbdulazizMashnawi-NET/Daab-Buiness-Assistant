@@ -1,6 +1,6 @@
 // An approved invoice is never rewritten: it is corrected by a credit note (less is owed) or a debit
 // note (more is owed). The invoice keeps its own total; what is owed is worked out from the notes.
-// Pure, and tested in invoiceAdjustments.test.ts. Shared with the Android app.
+// Pure, and tested in invoiceAdjustments.test.ts.
 import type { Invoice, InvoiceAdjustment, InvoiceStatus } from '../types/business';
 import { round2 } from './invoiceCalculations';
 

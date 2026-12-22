@@ -24,7 +24,7 @@ This project was entered in the **Namkeen AI Hackathon** as a **solo project**: 
 | Idea, design and coding | Claude, Claude Code |
 | Brand and interface design | Figma, Canva |
 | Prototype and AI model | Google AI Studio, Google Gemini API |
-| App stack | TypeScript, React, Vite, Tailwind CSS, Node.js, Express, Expo |
+| App stack | TypeScript, React, Vite, Tailwind CSS, Node.js, Express |
 | Accounts and data | Firebase Authentication, Cloud Firestore, Google OAuth, Gmail and Calendar APIs |
 | Messaging | Meta for Developers (WhatsApp Cloud API) |
 | Hosting, domain and protection | Railway, name.com, Cloudflare (DNS and Turnstile) |
@@ -134,7 +134,6 @@ flowchart LR
     S -->|"Gemini API<br/>server only"| G["Google Gemini"]
     S -->|"OAuth tokens<br/>encrypted per account"| GG["Gmail + Google Calendar"]
     S -->|"Admin SDK"| FB
-    M["Android app<br/>apps/mobile, Expo"] -.->|"shares pure TypeScript"| U
 ```
 
 - **Client:** a single-page React + Vite app in `apps/web/src`. Dauob's tools run in the browser over the owner's records, and every change becomes a proposal the owner approves.
@@ -142,17 +141,15 @@ flowchart LR
 - **AI:** Gemini runs on the server only (`apps/web/dauobAgent.ts`); the key never reaches the browser. AI endpoints need a signed-in account and are protected by Cloudflare Turnstile and per-account and per-IP limits.
 - **Data:** Firebase Auth and Cloud Firestore. Every record carries an `ownerId`, and the rules in [`firebase/firestore.rules`](firebase/firestore.rules) keep each account to its own records.
 - **Google:** Gmail and Calendar tokens are stored encrypted, per account.
-- **Android app:** in `apps/mobile` (Expo), sharing pure TypeScript logic with the web app.
 
 ## Tech stack
 
-TypeScript · React 19 · Vite · Tailwind CSS 4 · Express · Firebase Auth and Cloud Firestore · Google Gemini (`@google/genai`) · Cloudflare Turnstile · Railway · Expo / React Native
+TypeScript · React 19 · Vite · Tailwind CSS 4 · Express · Firebase Auth and Cloud Firestore · Google Gemini (`@google/genai`) · Cloudflare Turnstile · Railway
 
 ## Repository structure
 
 ```
 apps/web/                 web app (React + Vite) and Express server
-apps/mobile/              Android app (Expo)
 packages/design-tokens/   colours, fonts and spacing, the single design source
 firebase/                 Firestore rules, data model and security spec
 docs/                     screenshots and hackathon logo
@@ -195,7 +192,6 @@ Client message text is not kept on the server, and Dauob reads mail and calendar
 - Run automatic replies on real mail.
 - WhatsApp.
 - Connection to ZATCA (invoices currently carry a phase 1 QR code only).
-- The mobile app, postponed for now while the focus is on the web.
 
 ## License
 
